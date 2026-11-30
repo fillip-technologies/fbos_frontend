@@ -185,7 +185,7 @@ export function readiness(template, ctx) {
   }
 
   const checklist = type ? ctx.templates.find((t) => (t.task_type?.code ?? t.task_type_code) === type.code && (t.checklist?.length ?? 0) > 0) : null
-  add('checklist', 'Checklist', checklist ? 'configured' : 'missing', checklist ? `${checklist.checklist.length} items.` : 'No checklist for this kind of work.', checklist ? null : { to: '/playbooks', label: 'Checklists' })
+  add('checklist', 'Checklist', checklist ? 'configured' : 'missing', checklist ? `${checklist.checklist.length} items.` : 'No checklist for this kind of work.', checklist ? null : { to: `/playbooks?type=${code}`, label: 'Write the checklist' })
 
   const reviewStages = template.stages.filter((s) => s.status_category === 'in_review')
   if (reviewStages.length === 0) add('reviewer', 'Reviewer', 'not_applicable', 'No stage is a review.')

@@ -1,4 +1,36 @@
-import { serviceLabel } from '@/features/access/permissions.js'
+import { abilitiesFor, serviceLabel } from '@/features/access/permissions.js'
+
+// What a role (or a person's access) lets them do, in the questions people ask: "can they approve work?",
+// "can they send invoices?". The ticked ones come first, in plain words; the technical list stays one click away.
+export function Abilities({ codes, catalog }) {
+  const rows = abilitiesFor(codes, catalog.map((p) => p.code))
+  const yes = rows.filter((r) => r.state !== 'none')
+  const no = rows.filter((r) => r.state === 'none')
+  if (yes.length === 0) return <p className="muted small">Nothing yet. This role cannot do any of the everyday things.</p>
+  return (
+    <div className="small" style={{ marginTop: 8 }}>
+      <div style={{ fontWeight: 600, marginBottom: 4 }}>This role can</div>
+      <ul style={{ margin: 0, paddingLeft: 0, listStyle: 'none', columns: '2 260px' }}>
+        {yes.map((r) => (
+          <li key={r.key} style={{ breakInside: 'avoid', padding: '1px 0' }}>
+            <span aria-hidden="true" style={{ color: 'var(--green-fg)', fontWeight: 700 }}>✓</span> {r.label}
+            {r.state === 'some' && <span className="muted"> (part of it)</span>}
+          </li>
+        ))}
+      </ul>
+      {no.length > 0 && (
+        <details style={{ marginTop: 6 }}>
+          <summary className="muted">What it cannot do ({no.length})</summary>
+          <ul style={{ margin: '4px 0 0', paddingLeft: 0, listStyle: 'none', columns: '2 260px' }}>
+            {no.map((r) => (
+              <li key={r.key} className="muted" style={{ breakInside: 'avoid', padding: '1px 0' }}>– {r.label}</li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </div>
+  )
+}
 
 // How much access, as a level with its own colour. It says how much, not whether it is good or bad:
 // more access is more power, so no green or red here. Shares of everything the catalog offers.

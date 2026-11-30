@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react'
 import '@/features/access/access.css'
 import { accessApi } from '@/features/access/api.js'
-import AccessChips, { AccessLevel } from '@/features/access/components/AccessChips.jsx'
+import AccessChips, { Abilities, AccessLevel } from '@/features/access/components/AccessChips.jsx'
+import PeopleAccess from '@/features/access/components/PeopleAccess.jsx'
 import { friendlyMessage, getFieldErrors } from '@/shared/api/errors.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
-import { actionLabel, entityLabel, groupCatalog, serviceLabel } from '@/features/access/permissions.js'
+import { abilitiesFor, actionLabel, entityLabel, groupCatalog, serviceLabel } from '@/features/access/permissions.js'
 import useAccessCatalog from '@/features/access/useAccessCatalog.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { PanelSkeleton } from '@/shared/components/Skeleton.jsx'
@@ -22,6 +23,7 @@ export default function Roles() {
   const { catalog, roles, loading, error, reload } = useAccessCatalog(orgId)
   const [editing, setEditing] = useState(null) // role being edited, or 'new'
   const [notice, setNotice] = useState('')
+  const [view, setView] = useState('roles') // 'roles' | 'people'
 
   const saved = (message) => {
     setEditing(null)
@@ -45,18 +47,26 @@ export default function Roles() {
         </div>
       </div>
 
-      <p className="role-help">
-        <strong>How it works:</strong> make a role once, then open a person under <strong>Users → Access</strong> and add the role.
-        Changing a role later affects only people who are given it from then on.
-      </p>
+      <div className="version-tabs" role="tablist" aria-label="Roles and people">
+        <button type="button" role="tab" aria-selected={view === 'roles'} className={`version-tab${view === 'roles' ? ' active' : ''}`} onClick={() => setView('roles')}>Roles</button>
+        <button type="button" role="tab" aria-selected={view === 'people'} className={`version-tab${view === 'people' ? ' active' : ''}`} onClick={() => { setEditing(null); setView('people') }}>Who has what access</button>
+      </div>
+      {view === 'people' && <PeopleAccess orgId={orgId} catalog={catalog} roles={roles} />}
+
+      {view === 'roles' && (
+        <p className="role-help">
+          <strong>How it works:</strong> make a role once, then open a person under <strong>Users → Access</strong> and add the role.
+          Changing a role later affects only people who are given it from then on.
+        </p>
+      )}
       {notice && <div className="alert success">{notice}</div>}
       <ErrorBanner error={error} onRetry={reload} />
 
-      {editing === 'new' && (
+      {view === 'roles' && editing === 'new' && (
         <RoleForm orgId={orgId} catalog={catalog} onCancel={() => setEditing(null)} onSaved={(r) => saved(`Role “${r.name}” created.`)} />
       )}
 
-      {loading ? (
+      {view !== 'roles' ? null : loading ? (
         <PanelSkeleton panels={3} lines={3} />
       ) : (
         roles.map((role) =>
@@ -68,17 +78,18 @@ export default function Roles() {
                 <div>
                   <h2>{role.name} <AccessLevel count={role.permissions.length} total={catalog.length} /></h2>
                   <p className="muted small" style={{ margin: '2px 0 0' }}>
-                    {role.is_system ? 'Built in · can do everything' : 'Made by you'} · {role.permissions.length} permissions
+                    {role.is_system ? (role.permissions.length >= catalog.length * 0.85 ? 'Built in · can do everything' : 'Built in') : 'Made by you'} · {role.permissions.length} permissions
                   </p>
                 </div>
                 {!role.is_system && canUpdate && (
                   <button className="btn secondary" onClick={() => setEditing(role)}>Edit permissions</button>
                 )}
               </div>
-              <AccessChips codes={role.permissions} catalog={catalog} empty="No permissions yet." />
+              <Abilities codes={role.permissions} catalog={catalog} />
               {role.permissions.length > 0 && (
                 <details className="ae-list">
                   <summary>See every permission</summary>
+                  <AccessChips codes={role.permissions} catalog={catalog} empty="No permissions yet." />
                   <div className="chips">
                     {role.permissions.map((code) => (
                       <span key={code} className="chip" title={code}>{actionLabel(code)} · {code.split('.').slice(0, -1).join(' ')}</span>
@@ -108,6 +119,7 @@ function RoleForm({ orgId, catalog, role, onCancel, onSaved }) {
   const allGroups = useMemo(() => groupCatalog(catalog), [catalog])
   const [openAreas, setOpenAreas] = useState(() => new Set(allGroups.filter((g) => g.entities.some((e) => e.permissions.some((p) => role?.permissions.includes(p.code)))).map((g) => g.service)))
   const term = search.trim().toLowerCase()
+  const abilities = useMemo(() => abilitiesFor(selected, catalog.map((p) => p.code)), [selected, catalog])
   const groups = useMemo(() => {
     if (!term) return allGroups
     const hit = (p, entity, service) => [p.code, p.description, actionLabel(p.code), entityLabel(entity, service), serviceLabel(service)].some((t) => (t || '').toLowerCase().includes(term))
@@ -187,6 +199,23 @@ function RoleForm({ orgId, catalog, role, onCancel, onSaved }) {
         <p className="muted small">Changes apply to users this role is given to from now on. Users who already have it keep their current permissions.</p>
       )}
 
+      <p style={{ margin: '14px 0 6px', fontWeight: 600 }}>What should this role be able to do?</p>
+      <p className="muted small" style={{ margin: '0 0 8px' }}>Tick the everyday things. Each one switches on the permissions it needs. Anything unusual can be fine-tuned below.</p>
+      <div style={{ columns: '2 280px', marginBottom: 12 }}>
+        {abilities.map((a) => (
+          <label key={a.key} className="inline-check" style={{ display: 'flex', breakInside: 'avoid', padding: '2px 0' }}>
+            <input
+              type="checkbox"
+              checked={a.state === 'all'}
+              ref={(el) => { if (el) el.indeterminate = a.state === 'some' }}
+              onChange={() => setMany(a.codes.map((code) => ({ code })), a.state !== 'all')}
+            />
+            {a.label}
+          </label>
+        ))}
+      </div>
+      <details className="ae-list" open={Boolean(term)}>
+      <summary>Fine-tune every permission ({selected.size} ticked)</summary>
       <p className="muted small" style={{ margin: '12px 0 6px' }}>Tick what this role may do. Open an area to see its actions, or search.</p>
       <div className="field role-search">
         <input type="search" aria-label="Search permissions" placeholder="Search, e.g. invoice, task, leave" value={search} onChange={(e) => setSearch(e.target.value)} />
@@ -238,6 +267,7 @@ function RoleForm({ orgId, catalog, role, onCancel, onSaved }) {
         </div>
         )
       })}
+      </details>
 
       <div className="row-actions" style={{ marginTop: 12 }}>
         <button className="btn" type="submit" disabled={saving}>

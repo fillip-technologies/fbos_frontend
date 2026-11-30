@@ -1,7 +1,7 @@
 import '@/features/delivery/task-types.css'
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { lookupsApi, projectsApi, routingApi, tasksApi } from '@/features/delivery/api.js'
+import { lookupsApi, projectsApi, routingApi, setupApi, tasksApi } from '@/features/delivery/api.js'
 import AssigneeOptions from '@/features/delivery/components/AssigneeOptions.jsx'
 import CustomFieldInputs from '@/shared/components/CustomFieldInputs.jsx'
 import { CustomizeFormLink } from '@/features/verticals/components/CustomFieldsSection.jsx'
@@ -54,6 +54,14 @@ export default function TaskCreate() {
     checklist: '',
     labels: '',
   })
+  // A kind of work can have one saved checklist (Service checklists). A new task of that kind starts with
+  // its steps, so the person given it sees what must be done without anyone retyping it. If two saved
+  // checklists share a kind of work there is no telling which one is meant, so nothing is filled in.
+  const { data: savedChecklists } = useLookup(['task-templates', orgId], ({ signal }) => setupApi.taskTemplates(orgId, { signal }), { enabled: enabled && canManage })
+  const matching = (savedChecklists ?? []).filter((t) => t.task_type?.code === form.task_type_code && (t.checklist?.length ?? 0) > 0)
+  const typeChecklist = matching.length === 1 ? matching[0] : null
+  const [checklistEdited, setChecklistEdited] = useState(false)
+  const fromChecklist = typeChecklist && !checklistEdited
   const [values, setValues] = useState({})
   const [problems, setProblems] = useState({})
   const [submitting, setSubmitting] = useState(false)
@@ -140,7 +148,9 @@ export default function TaskCreate() {
         title: form.title.trim(),
         task_type_code: form.task_type_code,
         priority: form.priority,
-        checklist: form.checklist.split('\n').map((line) => line.trim()).filter(Boolean).map((text) => ({ text })),
+        checklist: fromChecklist
+          ? typeChecklist.checklist.map((i) => ({ text: i.text, mandatory: i.mandatory !== false }))
+          : form.checklist.split('\n').map((line) => line.trim()).filter(Boolean).map((text) => ({ text })),
         labels: form.labels.split(',').map((l) => l.trim()).filter(Boolean),
       }
       const subject = subjectOf()
@@ -359,9 +369,9 @@ export default function TaskCreate() {
           )}
         </section>
 
-        {/* ---------------- More ---------------- */}
-        <details className="tt-block tt-more">
-          <summary>More options <small>(you can skip these)</small></summary>
+        {/* ---------------- How it is checked: shown up front, so nobody has to know to look for it ---------------- */}
+        <section className="tt-block">
+          <h3><span className="tt-step-no">4</span> What must be done, and who checks it?</h3>
           <div className="grid-3">
             <div className="field">
               <label htmlFor="reviewer_user_id">Who checks it?</label>
@@ -393,6 +403,40 @@ export default function TaskCreate() {
                 </div>
               )}
             </div>
+          </div>
+          <div className="field">
+            <label htmlFor="checklist">Steps to tick</label>
+            {fromChecklist ? (
+              <div className="alert info" style={{ margin: 0 }}>
+                <strong>{typeChecklist.checklist.length} steps from the saved checklist “{typeChecklist.title_template}”</strong> will be on this task, for the person it is given to to tick.
+                <ol className="small" style={{ margin: '6px 0 0', paddingLeft: 20 }}>
+                  {typeChecklist.checklist.map((i, n) => <li key={n}>{i.text}{i.mandatory === false && <span className="muted"> (optional)</span>}</li>)}
+                </ol>
+                <button type="button" className="link-btn" style={{ marginTop: 6 }} onClick={() => { setChecklistEdited(true); set('checklist', typeChecklist.checklist.map((i) => i.text).join('\n')) }}>
+                  Change these steps for this task
+                </button>
+              </div>
+            ) : (
+              <textarea
+                id="checklist"
+                rows={3}
+                placeholder="One step per line. Each must be ticked before the task is handed in."
+                value={form.checklist}
+                onChange={(e) => set('checklist', e.target.value)}
+              />
+            )}
+            {!fromChecklist && <div className="hint">The person it is given to sees these steps and ticks them off. Leave empty if there are none.</div>}
+          </div>
+          {!form.personal && form.subject_kind === 'project' && form.project_id && (
+            <p className="muted small" style={{ margin: '8px 0 0' }}>
+              The same work every day, week or month? Add it as a repeating service on <Link to={`/projects/${form.project_id}`}>the project</Link>: it comes back by itself with the same steps.
+            </p>
+          )}
+        </section>
+
+        <details className="tt-block tt-more">
+          <summary>More options <small>(you can skip these)</small></summary>
+          <div className="grid-3">
             {usesTime && (
               <div className="field">
                 <label htmlFor="estimate">How long will it take?</label>
@@ -404,16 +448,6 @@ export default function TaskCreate() {
               <label htmlFor="labels">Tags</label>
               <input id="labels" placeholder="Separated by commas" value={form.labels} onChange={(e) => set('labels', e.target.value)} />
             </div>
-          </div>
-          <div className="field">
-            <label htmlFor="checklist">Steps to tick</label>
-            <textarea
-              id="checklist"
-              rows={3}
-              placeholder="One step per line. Each must be ticked before the task is handed in."
-              value={form.checklist}
-              onChange={(e) => set('checklist', e.target.value)}
-            />
           </div>
         </details>
 
