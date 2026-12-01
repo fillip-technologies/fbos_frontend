@@ -1,11 +1,10 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { setupApi } from '@/features/delivery/api.js'
-import ProjectWorkflows from '@/features/delivery/components/ProjectWorkflows.jsx'
-import useDeliveryNames from '@/features/delivery/useDeliveryNames.js'
 import { toUpperCode } from '@/features/delivery/utils.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
+import useDeliveryNames from '@/features/delivery/useDeliveryNames.js'
 import { getFieldErrors } from '@/shared/api/errors.js'
 import { invalidate, useLookup, useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
@@ -14,8 +13,8 @@ import StatusBadge from '@/shared/components/StatusBadge.jsx'
 
 const CODE_PATTERN = /^[A-Za-z0-9_-]+$/
 
-// The company's project templates: what a new project can start with (its phases and
-// milestones). A template shows on the New project form once a version of it is published.
+// The company's project templates, each kept by a team: what a project handed to that team can
+// start with. A template is offered once a version of it is published.
 export default function ProjectTemplates() {
   const navigate = useNavigate()
   const { orgId, activeOrg } = useActiveOrg()
@@ -36,7 +35,7 @@ export default function ProjectTemplates() {
         <div>
           <h1>Project templates</h1>
           <p className="muted small" style={{ margin: '4px 0 0' }}>
-            The phases and milestones a new project in {activeOrg ? `“${activeOrg.name}”` : 'this company'} can start with.
+            Ready-made plans (milestones, stages and tasks) a team head sets up a project in {activeOrg ? `“${activeOrg.name}”` : 'this company'} with.
           </p>
         </div>
         <div className="row-actions">
@@ -45,7 +44,7 @@ export default function ProjectTemplates() {
         </div>
       </div>
 
-      {creating && <NewTemplate orgId={orgId} types={types} names={names} onClose={() => setCreating(false)} />}
+      {creating && <NewTemplate orgId={orgId} types={types} units={names.units} onClose={() => setCreating(false)} />}
 
       <ErrorBanner error={error} onRetry={reload} />
       <div className="panel" style={{ padding: 0, overflowX: 'auto' }}>
@@ -54,7 +53,7 @@ export default function ProjectTemplates() {
             <tr>
               <th>Template</th>
               <th>Kind of project</th>
-              <th>Vertical</th>
+              <th>Team</th>
               <th>In use</th>
               <th>Status</th>
             </tr>
@@ -65,7 +64,7 @@ export default function ProjectTemplates() {
             ) : templates.length === 0 ? (
               <tr>
                 <td colSpan={5} className="center-note">
-                  No templates yet. Make one for work you deliver again and again, so its projects start with their phases and milestones.
+                  No templates yet. Make one for work a team delivers again and again, so its projects start with their milestones, stages and tasks.
                 </td>
               </tr>
             ) : (
@@ -76,12 +75,12 @@ export default function ProjectTemplates() {
                     <div className="muted small mono">{t.code}</div>
                   </td>
                   <td>{typeName(t.work_unit_type_code)}</td>
-                  <td>{t.vertical ? names.verticalName(t.vertical) : <span className="muted">Any</span>}</td>
+                  <td>{t.owning_unit ? names.unitName(t.owning_unit) : <span className="muted">Whole company</span>}</td>
                   <td>
                     {t.published_version_no ? (
                       `Version ${t.published_version_no}`
                     ) : (
-                      <span className="muted">Not published: hidden from New project</span>
+                      <span className="muted">Not published: not offered yet</span>
                     )}
                   </td>
                   <td><StatusBadge status={t.status} label={t.status === 'retired' ? 'Retired' : 'Active'} /></td>
@@ -91,14 +90,13 @@ export default function ProjectTemplates() {
           </tbody>
         </table>
       </div>
-      <ProjectWorkflows orgId={orgId} templates={templates} />
     </div>
   )
 }
 
-function NewTemplate({ orgId, types, names, onClose }) {
+function NewTemplate({ orgId, types, units, onClose }) {
   const navigate = useNavigate()
-  const [form, setForm] = useState({ name: '', code: '', codeEdited: false, work_unit_type_code: 'project', vertical_id: '' })
+  const [form, setForm] = useState({ name: '', code: '', codeEdited: false, work_unit_type_code: 'project', owning_unit_id: '' })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const fieldErrors = getFieldErrors(error)
@@ -115,7 +113,7 @@ function NewTemplate({ orgId, types, names, onClose }) {
         code: form.code,
         name: form.name.trim(),
         work_unit_type_code: form.work_unit_type_code,
-        ...(form.vertical_id ? { vertical_id: form.vertical_id } : {}),
+        owning_unit_id: form.owning_unit_id,
       })
       invalidate(['project-templates', orgId])
       navigate(`/project-templates/${encodeURIComponent(created.code)}`)
@@ -165,16 +163,17 @@ function NewTemplate({ orgId, types, names, onClose }) {
           <div className="hint">The template is offered for this kind only.</div>
         </div>
         <div className="field">
-          <label htmlFor="tpl_vertical">Vertical</label>
-          <select id="tpl_vertical" value={form.vertical_id} onChange={(e) => set('vertical_id', e.target.value)}>
-            <option value="">— Any —</option>
-            {(names.verticals || []).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+          <label htmlFor="tpl_team">Team *</label>
+          <select id="tpl_team" required value={form.owning_unit_id} onChange={(e) => set('owning_unit_id', e.target.value)}>
+            <option value="">— Choose a team —</option>
+            {(units || []).filter((u) => u.status !== 'inactive').map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
           </select>
-          <div className="hint">Filled in on projects made from it when they have none.</div>
+          {fieldErrors.owning_unit_id && <div className="field-error">{fieldErrors.owning_unit_id}</div>}
+          <div className="hint">Its heads install it on projects handed to them.</div>
         </div>
       </div>
       <div className="row-actions">
-        <button className="btn" type="submit" disabled={busy} aria-busy={busy}>Create and add phases</button>
+        <button className="btn" type="submit" disabled={busy} aria-busy={busy}>Create and plan it</button>
         <button className="btn secondary" type="button" onClick={onClose}>Cancel</button>
       </div>
     </form>

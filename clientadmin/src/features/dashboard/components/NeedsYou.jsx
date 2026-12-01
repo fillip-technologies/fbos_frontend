@@ -81,6 +81,9 @@ export default function NeedsYou() {
   const followUps = useQuery(['attention', orgId, 'lead-follow-ups', today], (o) => attentionApi.leadFollowUps(orgId, user?.id, today, o), {
     enabled: may(ACCESS.manageLeads) && Boolean(user?.id),
   })
+  const setups = useQuery(['attention', orgId, 'projects-to-set-up'], (o) => attentionApi.projectsToSetUp(orgId, o), {
+    enabled: may(ACCESS.setUpProjects),
+  })
   const count = (page) => (page?.data?.length ?? 0)
   const countLabel = (page) => `${count(page)}${page?.page?.has_more ? '+' : ''}`
 
@@ -149,9 +152,19 @@ export default function NeedsYou() {
     items.push({ key: 'leave', figure: leaveList.length, title: `${plural(leaveList.length, 'leave request')} pending`, hint: 'Waiting for a decision', to: '/people/leaves' })
   }
 
+  if (count(setups.data) > 0) {
+    const n = count(setups.data)
+    const only = n === 1 && !setups.data.page?.has_more ? setups.data.data[0] : null
+    items.push({
+      key: 'set-up', figure: countLabel(setups.data), title: `${plural(n, 'project')} waiting to be set up`,
+      hint: only ? `${only.name}: choose its template, people and dates` : 'Handed to a team: choose their template, people and dates',
+      to: only ? `/projects/${only.id}/setup` : '/projects?needs_setup=true',
+    })
+  }
+
   const longest = Math.max(0, ...items.map((i) => queueLength(i.figure) ?? 0))
-  const sources = [tasks, toReview, given, quotes, billing, invoices, roles, leave, unclaimed, followUps]
-  const asked = [may(ACCESS.tasks), may(ACCESS.tasks), may(ACCESS.tasks), may(ACCESS.approveQuotations) && may(ACCESS.opportunities), may(ACCESS.billingSchedules), may(ACCESS.invoices), may(ACCESS.approveRoleChanges), may(ACCESS.approveLeaves), may(ACCESS.manageLeads), may(ACCESS.manageLeads)]
+  const sources = [tasks, toReview, given, quotes, billing, invoices, roles, leave, unclaimed, followUps, setups]
+  const asked = [may(ACCESS.tasks), may(ACCESS.tasks), may(ACCESS.tasks), may(ACCESS.approveQuotations) && may(ACCESS.opportunities), may(ACCESS.billingSchedules), may(ACCESS.invoices), may(ACCESS.approveRoleChanges), may(ACCESS.approveLeaves), may(ACCESS.manageLeads), may(ACCESS.manageLeads), may(ACCESS.setUpProjects)]
   const anyAsked = asked.some(Boolean)
   const stillLoading = sources.some((q, i) => asked[i] && q.loading)
   if (!anyAsked) return null

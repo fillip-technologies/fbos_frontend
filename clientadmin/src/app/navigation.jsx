@@ -599,7 +599,6 @@ const BELONGS_UNDER = {
   '/quotations': '/opportunities',
   '/people/employees': '/users',
   '/task-workflows': '/task-types',
-  '/project-workflows': '/project-templates',
   '/customer-boards': '/customers',
 }
 

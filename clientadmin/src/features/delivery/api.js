@@ -30,6 +30,15 @@ export const projectsApi = {
   milestones: (orgId, id, { signal } = {}) => listAll(`${DELIVERY}/work-units/${id}/milestones`, orgId, {}, { signal }),
   addMilestone: (orgId, id, body) => api.post(`${DELIVERY}/work-units/${id}/milestones`, body, { headers: inOrg(orgId) }),
   // Copied from its template, phase by phase: [{ id, phase_id, name, owner_unit, estimated_hours, status }].
+  // Setting a project up from its team's template (milestones → stages → tasks).
+  // { template_code, template_version_no? } -> what it would make, with dates and suggested people.
+  previewInstall: (orgId, id, body) => api.post(`${DELIVERY}/work-units/${id}/template-installs/preview`, body, { headers: inOrg(orgId) }),
+  // { template_code, milestones: [{ key, planned_start?, planned_date? }], tasks: [{ key, skip?, assignee_user_id?, ... }] } -> the plan.
+  installTemplate: (orgId, id, body) => api.post(`${DELIVERY}/work-units/${id}/template-installs`, body, { headers: inOrg(orgId) }),
+  // { installed, can_edit, milestones: [{ ..., tasks_done, tasks_total, board_id, columns: [{ ..., tasks: [card] }] }] }
+  plan: (orgId, id, { signal } = {}) => api.get(`${DELIVERY}/work-units/${id}/plan`, { headers: inOrg(orgId), signal }),
+  // A task card to a stage of its milestone's board: { column_id, after_task_id? | before_task_id? }.
+  placeTask: (orgId, taskId, body) => api.put(`${DELIVERY}/tasks/${taskId}/board-position`, body, { headers: inOrg(orgId) }),
   workPackages: (orgId, id, { signal } = {}) => api.get(`${DELIVERY}/work-units/${id}/work-packages`, { headers: inOrg(orgId), signal }),
   risks: (orgId, id, { signal } = {}) => listAll(`${DELIVERY}/work-units/${id}/risks`, orgId, {}, { signal }),
   addRisk: (orgId, id, body) => api.post(`${DELIVERY}/work-units/${id}/risks`, body, { headers: inOrg(orgId) }),
@@ -231,7 +240,7 @@ export const setupApi = {
   updateProjectType: (orgId, id, body) => api.patch(`${DELIVERY}/work-unit-types/${id}`, body, { headers: inOrg(orgId) }),
   templates: (orgId, { signal } = {}) => listAll(`${DELIVERY}/templates`, orgId, {}, { signal }),
   createTemplate: (orgId, body) => api.post(`${DELIVERY}/templates`, body, { headers: inOrg(orgId) }),
-  // { name?, vertical_id? (null: any), status?: 'active' | 'retired' }; a retired template starts no new project.
+  // { name?, owning_unit_id?, status?: 'active' | 'retired' }; a retired template starts no new project.
   updateTemplate: (orgId, code, body) => api.patch(`${DELIVERY}/templates/${code}`, body, { headers: inOrg(orgId) }),
   templateVersions: (orgId, code, { signal } = {}) => listAll(`${DELIVERY}/templates/${code}/versions`, orgId, {}, { signal }),
   createTemplateVersion: (orgId, code, body) => api.post(`${DELIVERY}/templates/${code}/versions`, body, { headers: inOrg(orgId) }),

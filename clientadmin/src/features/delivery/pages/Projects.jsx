@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { projectsApi } from '@/features/delivery/api.js'
 import useDeliveryNames from '@/features/delivery/useDeliveryNames.js'
 import { HEALTH_LABELS, PROJECT_STATUS_LABELS } from '@/features/delivery/utils.js'
@@ -13,7 +13,7 @@ import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import { formatDate } from '@/shared/utils/format.js'
 
-const NO_FILTERS = { status: '', health: '', manager_user_id: '', client_id: '', q: '' }
+const NO_FILTERS = { status: '', health: '', manager_user_id: '', client_id: '', q: '', needs_setup: '' }
 
 export default function Projects() {
   const navigate = useNavigate()
@@ -21,7 +21,9 @@ export default function Projects() {
   const { orgId, activeOrg } = useActiveOrg()
   const names = useDeliveryNames(orgId)
 
-  const [filters, setFilters] = useState(NO_FILTERS)
+  const [params] = useSearchParams()
+  // ?needs_setup=true (from home's Needs you): projects waiting for their team head to set them up.
+  const [filters, setFilters] = useState(() => ({ ...NO_FILTERS, needs_setup: params.get('needs_setup') === 'true' ? 'true' : '' }))
   const [cursor, setCursor] = useState(undefined)
   const [stack, setStack] = useState([])
 
@@ -67,6 +69,10 @@ export default function Projects() {
           value={filters.q}
           onChange={(e) => setFilter('q', e.target.value)}
         />
+        <label className="inline-check">
+          <input type="checkbox" checked={filters.needs_setup === 'true'} onChange={(e) => setFilter('needs_setup', e.target.checked ? 'true' : '')} />
+          Waiting for setup
+        </label>
         <select value={filters.status} onChange={(e) => setFilter('status', e.target.value)}>
           <option value="">All statuses</option>
           {Object.entries(PROJECT_STATUS_LABELS).map(([value, label]) => (
@@ -120,7 +126,9 @@ export default function Projects() {
               projects.map((p) => (
                 <tr key={p.id} onClick={() => navigate(`/projects/${p.id}`)} onMouseEnter={() => warm(p.id)}>
                   <td>
-                    <div style={{ fontWeight: 600 }}>{p.name}</div>
+                    <div style={{ fontWeight: 600 }}>
+                      {p.name} {p.needs_setup && <StatusBadge status="pending" label="Needs setup" />}
+                    </div>
                     <div className="muted small">
                       <span className="mono">{p.code}</span> · {p.type.name}
                       {p.workstream_count > 0 && ` · ${p.workstream_count} workstream${p.workstream_count === 1 ? '' : 's'}`}
