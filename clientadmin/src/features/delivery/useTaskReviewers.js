@@ -14,16 +14,24 @@ export default function useTaskReviewers(orgId, enabled = true) {
   return { people: data?.data ?? [], error }
 }
 
-// Whether the company's review rules (the `maker_checker` delivery setting) are on: true or false,
-// or null when this person may not read the delivery settings (only setup managers may).
-export function useReviewRules(orgId) {
+// The company's review rules (the `maker_checker` delivery setting): `on` is true or false, or null
+// when this person may not read the delivery settings (only setup managers may); `available` says
+// whether delivery has the setting at all (a delivery without it works as if it were off, and has
+// no switch to turn it on), null when unknown.
+export function useReviewRulesSetting(orgId) {
   const { user: me } = useAuth()
   const allowed = hasAccess(me, ACCESS.deliverySetup)
   const { data } = useQuery(['delivery-settings', orgId], ({ signal }) => setupApi.settings(orgId, { signal }), {
     enabled: Boolean(orgId) && allowed,
   })
-  if (!allowed || !data) return null
-  return Boolean(data.maker_checker)
+  if (!allowed || !data) return { on: null, available: null }
+  const available = data.maker_checker !== undefined
+  return { on: available ? Boolean(data.maker_checker) : false, available }
+}
+
+// Whether the company's review rules are on: true, false, or null when unknown here.
+export function useReviewRules(orgId) {
+  return useReviewRulesSetting(orgId).on
 }
 
 // Whether handing the task in sends it to be checked (delivery's rule): when its kind says someone
