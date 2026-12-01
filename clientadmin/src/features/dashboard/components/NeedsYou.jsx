@@ -92,19 +92,25 @@ export default function NeedsYou() {
   if (t?.due_today > 0) {
     items.push({ key: 'today', figure: t.due_today, title: `${plural(t.due_today, 'task')} due today`, hint: 'Assigned to you', to: '/tasks' })
   }
+  // The lists are filtered by delivery (reviewer=me, created_by=me); filtering again here keeps
+  // them right against a delivery that doesn't know those filters yet. The counts come from the
+  // summary, which counts all of them, not just a page.
   const checking = (toReview.data?.data ?? []).filter((task) => task.reviewer?.id === user?.id)
-  if (checking.length > 0) {
+  const checkingCount = t?.waiting_for_my_review ?? checking.length
+  if (checkingCount > 0) {
     items.push({
-      key: 'to-review', figure: checking.length, title: `${plural(checking.length, 'task')} waiting for your check`,
-      hint: checking.length === 1 ? checking[0].title : 'Handed in. Approve it or send it back.', to: checking.length === 1 ? `/tasks/${checking[0].id}` : '/tasks',
+      key: 'to-review', figure: checkingCount, title: `${plural(checkingCount, 'task')} waiting for your check`,
+      hint: checkingCount === 1 && checking[0] ? checking[0].title : 'Handed in. Approve it or send it back.',
+      to: checkingCount === 1 && checking[0] ? `/tasks/${checking[0].id}` : '/tasks',
     })
   }
-  const givenOut = (given.data?.data ?? []).filter((task) => task.created_by?.id === user?.id && task.assignee?.id && task.assignee.id !== user?.id)
-  if (givenOut.length > 0) {
+  const givenOut = (given.data?.data ?? []).filter((task) => task.created_by?.id === user?.id && task.assignee?.id !== user?.id)
+  const givenCount = t?.given_by_me_in_progress ?? givenOut.length
+  if (givenCount > 0) {
     const stuck = givenOut.filter((task) => task.status === 'blocked').length
     items.push({
-      key: 'given', tone: stuck > 0 ? 'late' : undefined, figure: givenOut.length, title: `${plural(givenOut.length, 'task')} you gave, still in progress`,
-      hint: stuck > 0 ? `${stuck} stuck. They may need your help.` : 'Waiting on the people you gave them to', to: '/tasks',
+      key: 'given', tone: stuck > 0 ? 'late' : undefined, figure: givenCount, title: `${plural(givenCount, 'task')} you gave, still in progress`,
+      hint: stuck > 0 ? `${stuck} stuck. They may need your help.` : 'Waiting on the people or teams you gave them to', to: '/tasks',
     })
   }
   const quoteList = quotes.data?.data ?? []

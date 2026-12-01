@@ -86,6 +86,7 @@ export default function TaskDetail() {
           <p className="muted small" style={{ margin: '4px 0 0' }}>
             <span className={`discipline-dot ${task.task_type.discipline}`} /> <span className="mono">{task.code}</span> · {task.task_type.name}
             {' '}({disciplineLabel(task.task_type.discipline)})
+            {task.template && <> · from the <strong>{task.template.title}</strong> checklist</>}
             {task.work_unit_id && (
               <>
                 {' · '}

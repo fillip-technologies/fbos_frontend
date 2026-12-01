@@ -39,6 +39,7 @@ export default function TaskTable({ orgId, tasks, loading, refreshing, names, sh
                   <div className="muted small">
                     <span className={`discipline-dot ${t.task_type.discipline}`} /> <span className="mono">{t.code}</span> · {t.task_type.name}
                     {t.outcome && ` · ${t.outcome.replace(/_/g, ' ')}`}
+                    {t.template && ` · from the ${t.template.title} checklist`}
                   </div>
                   {t.checklist?.length > 0 && (() => {
                     const total = t.checklist.length
