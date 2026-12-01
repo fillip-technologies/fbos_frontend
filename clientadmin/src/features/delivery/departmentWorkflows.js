@@ -1,11 +1,10 @@
-// Ready-made task workflows for the departments, kept here so the Task types page can install and
-// set them up with the same calls the workflow builder and the Task types page make. Nothing installs
-// by itself: an administrator presses "Set up". The same list went to the backend team for
-// workflow_templates.py (FBOS_NEW_WORKFLOW_TEMPLATES.py); a template the server already lists is
-// skipped here.
-// `home` is the team that does the work (matched by name, confirmed by the person setting up);
-// `teams` names stages that belong to another team. A template has no team field of its own, so
-// the setup form writes each stage's team into the first published version.
+// Ready-made task workflows for the departments: the catalogue the Department setup page and the
+// Task types page show, grouped by department (`home`, the team that does the work, matched by name
+// and confirmed by the person setting up). Nothing installs by itself: an administrator presses
+// "Set up". Delivery holds the same 30 (workflow_templates.py, from FBOS_NEW_WORKFLOW_TEMPLATES.py);
+// when it lists one, setup installs delivery's copy with its teams mapped (team_map) and this copy
+// only names the department and the stages to ask a team for (`teams`). A delivery that doesn't list
+// it yet gets this copy saved and published, each stage's team written into it.
 export const DEPARTMENT_WORKFLOWS = [
   {
     "code": "seo-audit",

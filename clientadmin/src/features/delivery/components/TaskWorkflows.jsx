@@ -57,8 +57,13 @@ export default function TaskWorkflows({ orgId, types, installed, canDesign }) {
     }
   }
 
-  const serverCodes = new Set((templates ?? []).map((t) => t.code))
-  const departmentTemplates = DEPARTMENT_WORKFLOWS.filter((t) => !serverCodes.has(t.code))
+  // Department operations are set up by department (team, type, link and routing in one go), from
+  // the server's copy when it lists one; the plain list keeps the general ready-made workflows. One
+  // whose stages belong to other teams (required_refs) is never installed bare: it needs its teams.
+  const departmentCodes = new Set(DEPARTMENT_WORKFLOWS.map((t) => t.code))
+  const serverByCode = Object.fromEntries((templates ?? []).map((t) => [t.code, t]))
+  const departmentTemplates = DEPARTMENT_WORKFLOWS
+  const generalTemplates = (templates ?? []).filter((t) => !departmentCodes.has(t.code))
   const departments = Object.entries(
     departmentTemplates.reduce((groups, t) => ({ ...groups, [t.home]: [...(groups[t.home] || []), t] }), {})
   )
@@ -120,6 +125,7 @@ export default function TaskWorkflows({ orgId, types, installed, canDesign }) {
               key={setup.code}
               orgId={orgId}
               template={setup}
+              serverTemplate={serverByCode[setup.code]}
               units={(names.units || []).filter((u) => u.status !== 'inactive')}
               types={types}
               onClose={() => setSetup(null)}
@@ -156,7 +162,7 @@ export default function TaskWorkflows({ orgId, types, installed, canDesign }) {
       )}
 
       <div className="type-cards">
-        {(templates ?? []).map((t) => (
+        {generalTemplates.map((t) => (
           <article key={t.code} className="type-card" style={{ cursor: 'default' }}>
             <div className="row-actions" style={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
               <strong>{t.name}</strong>
@@ -171,6 +177,8 @@ export default function TaskWorkflows({ orgId, types, installed, canDesign }) {
             {canDesign && (
               installedCodes.has(t.code) ? (
                 <span className="muted small">Installed</span>
+              ) : t.required_refs?.length ? (
+                <span className="muted small">Its stages belong to other teams: it is set up with a department.</span>
               ) : (
                 <button
                   type="button"

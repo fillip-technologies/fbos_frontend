@@ -50,10 +50,11 @@ export default function DepartmentOperations() {
   const templates = useLookup(['task-templates', orgId], ({ signal }) => setupApi.taskTemplates(orgId, { signal }), { enabled })
   const policies = useLookup(['assignment-policies', orgId], ({ signal }) => setupApi.assignmentPolicies(orgId, { signal }), { enabled })
 
-  // The published stages of this department's installed workflows, to see which stages have a team.
-  const installedWithTeams = operations.filter(
-    (t) => Object.keys(t.teams || {}).length > 0 && (definitions.data ?? []).some((d) => d.code === t.code && d.current_version_no)
-  )
+  // The server's copies of the ready-made workflows (installed from them, with their teams).
+  const serverTemplates = useLookup(['workflow-templates', orgId], ({ signal }) => workflowsApi.templates(orgId, { signal }), { enabled })
+  // The published stages of this department's installed workflows: which stages have a team, who
+  // checks each review stage, and which stages have their own time limit.
+  const installedWithTeams = operations.filter((t) => (definitions.data ?? []).some((d) => d.code === t.code && d.current_version_no))
   const versions = useQuery(
     ['department-setup', orgId, 'versions', department, installedWithTeams.map((t) => t.code).join(',')],
     async ({ signal }) => {
@@ -148,6 +149,7 @@ export default function DepartmentOperations() {
           key={selected.code}
           orgId={orgId}
           template={selected}
+          serverTemplate={(serverTemplates.data ?? []).find((t) => t.code === selected.code)}
           result={result(selected)}
           units={units}
           types={types}
@@ -160,7 +162,7 @@ export default function DepartmentOperations() {
   )
 }
 
-function Operation({ orgId, template, result, units, types, canSetUp, opening, setOpening }) {
+function Operation({ orgId, template, serverTemplate, result, units, types, canSetUp, opening, setOpening }) {
   const typeCode = template.code.replace(/-/g, '_')
   return (
     <div className="panel">
@@ -191,7 +193,14 @@ function Operation({ orgId, template, result, units, types, canSetUp, opening, s
       </p>
 
       {opening ? (
-        <DepartmentSetup orgId={orgId} template={template} units={units} types={types} onClose={() => setOpening(false)} />
+        <DepartmentSetup
+          orgId={orgId}
+          template={template}
+          serverTemplate={serverTemplate}
+          units={units}
+          types={types}
+          onClose={() => setOpening(false)}
+        />
       ) : (
         <div className="row-actions">
           {canSetUp ? (
