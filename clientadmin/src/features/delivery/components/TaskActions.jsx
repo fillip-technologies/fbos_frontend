@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import '@/features/delivery/task-flow.css'
 import { tasksApi } from '@/features/delivery/api.js'
-import { goesForReview } from '@/features/delivery/useTaskReviewers.js'
+import { goesForReview, useReviewRules } from '@/features/delivery/useTaskReviewers.js'
 import AssigneeOptions from '@/features/delivery/components/AssigneeOptions.jsx'
+import SlaBadge from '@/features/delivery/components/SlaBadge.jsx'
 import { ReasonForm, ReviewForm, SubmitForm } from '@/features/delivery/components/TaskForms.jsx'
 import useAssignablePeople from '@/features/delivery/useAssignablePeople.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
@@ -29,7 +30,10 @@ export default function TaskActions({ orgId, task, setTask, names, taskType, fie
   const worksOn = isAssignee || canManage
   // The named checker reviews; so may someone holding the review permission, but never the person
   // who did the work (they do not check their own task).
-  const mayReview = task.reviewer?.id === me?.id || (hasAccess(me, ACCESS.reviewTasks) && !isAssignee)
+  // With review rules on, not even a named reviewer who is also the assignee (delivery refuses it).
+  const reviewRules = useReviewRules(orgId)
+  const mayReview = (task.reviewer?.id === me?.id && !(reviewRules && isAssignee)) || (hasAccess(me, ACCESS.reviewTasks) && !isAssignee)
+  const forReview = goesForReview(task, taskType, reviewRules)
   const open = !FINISHED.includes(task.status)
   const hasSla = Boolean(task.sla)
   const governed = task.governing_workflow
@@ -64,7 +68,7 @@ export default function TaskActions({ orgId, task, setTask, names, taskType, fie
       <button key="submit" className="btn" onClick={() => openForm('submit')}>
         {task.status === 'rework'
           ? 'Resubmit'
-          : goesForReview(task, taskType) ? 'Submit for review' : taskType?.outcomes?.length ? 'Log outcome' : 'Complete'}
+          : forReview === true ? 'Submit for review' : forReview === null ? 'Hand in' : taskType?.outcomes?.length ? 'Log outcome' : 'Complete'}
       </button>
     ),
     !governed && mayReview && ['submitted', 'in_review'].includes(task.status) && (
@@ -97,6 +101,7 @@ export default function TaskActions({ orgId, task, setTask, names, taskType, fie
         <WorkflowSteps
           orgId={orgId}
           task={task}
+          names={names}
           busy={busy}
           // The steps are read per task version, so they reload once the step is taken.
           onStep={(code, note) => run(() => tasksApi.takeStep(orgId, task, code, note))}
@@ -168,7 +173,7 @@ export default function TaskActions({ orgId, task, setTask, names, taskType, fie
 // who may take a step is decided by the delivery service.
 const SENDS_BACK = /back|change|reject|fail|not |still|rework|revise|wants|missing|needs/i
 
-function WorkflowSteps({ orgId, task, busy, onStep }) {
+function WorkflowSteps({ orgId, task, names, busy, onStep }) {
   const { user: me } = useAuth()
   const governed = task.governing_workflow
   const [note, setNote] = useState('')
@@ -202,7 +207,9 @@ function WorkflowSteps({ orgId, task, busy, onStep }) {
           <div className="small" style={{ marginTop: 4 }}>
             Step: {governed.stage.name}
             {governed.waiting_approval && ' · waiting for a step’s approval'}
+            {governed.stage.sla && <> · <SlaBadge task={{ sla: governed.stage.sla }} /></>}
           </div>
+          {governed.stage.checker && <div className="small" style={{ marginTop: 4 }}>Checked by {checkerText(governed.stage.checker, names)}.</div>}
           {myTurn ? (
             <div className="small" style={{ marginTop: 4 }}>
               Look at the work. If it is right, press <strong>{forward[0]?.name ?? 'the green button'}</strong>. If something must be fixed,
@@ -211,6 +218,8 @@ function WorkflowSteps({ orgId, task, busy, onStep }) {
           ) : (
             <div className="small muted" style={{ marginTop: 4 }}>
               {isAssignee ? 'Nothing for you to do now. You will be told if something must be fixed.' : 'Only the person who checks this can answer.'}
+              {/* Delivery says why not, e.g. that you did work on it (review rules), or who the stage's checker is. */}
+              {!isAssignee && blocked[0]?.blocked_reasons?.[0] && <div>{blocked[0].blocked_reasons[0]}</div>}
             </div>
           )}
         </div>
@@ -246,7 +255,9 @@ function WorkflowSteps({ orgId, task, busy, onStep }) {
       <div className="small">
         Workflow step: <strong>{governed.stage.name}</strong>
         {governed.waiting_approval && <span className="muted"> · waiting for a step’s approval</span>}
+        {governed.stage.sla && <> · <SlaBadge task={{ sla: governed.stage.sla }} /></>}
       </div>
+      {governed.stage.checker && <div className="muted small">Checked by {checkerText(governed.stage.checker, names)}.</div>}
       <ErrorBanner error={error} />
       {allowed.length > 0 && (
         <div className="row-actions" style={{ flexWrap: 'wrap', marginTop: 8 }}>
@@ -266,6 +277,13 @@ function WorkflowSteps({ orgId, task, busy, onStep }) {
       )}
     </div>
   )
+}
+
+// Who checks a review stage, in words: its named checker, and/or the reviewers of a team.
+function checkerText(checker, names) {
+  const person = checker.user ? names.personName(checker.user) : null
+  const team = checker.unit ? `the reviewers of ${names.unitName(checker.unit)}` : null
+  return [person, team].filter(Boolean).join(' or ') || 'the stage’s checker'
 }
 
 function AssignForm({ orgId, task, names, busy, error, onCancel, onSubmit }) {

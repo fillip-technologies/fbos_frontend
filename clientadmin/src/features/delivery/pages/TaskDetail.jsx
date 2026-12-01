@@ -12,6 +12,10 @@ import TaskDependencies from '@/features/delivery/components/TaskDependencies.js
 import TaskHistory from '@/features/delivery/components/TaskHistory.jsx'
 import TaskTime from '@/features/delivery/components/TaskTime.jsx'
 import WorkflowPanel from '@/features/delivery/components/WorkflowPanel.jsx'
+import DocumentPanel from '@/features/documents/components/DocumentPanel.jsx'
+import { DOCUMENT_SUBJECTS } from '@/features/documents/api.js'
+import { ACCESS, hasAccess } from '@/features/auth/access.js'
+import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { disciplineLabel } from '@/features/delivery/taskFields.js'
 import useDeliveryNames from '@/features/delivery/useDeliveryNames.js'
 import useTaskTypes, { useEffectiveTaskFields } from '@/features/delivery/useTaskTypes.js'
@@ -44,6 +48,7 @@ export default function TaskDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
   const { orgId } = useActiveOrg()
+  const { user: me } = useAuth()
   const names = useDeliveryNames(orgId)
   const { data: task, error, loading, reload, setData } = useQuery(
     ['task', orgId, id],
@@ -86,6 +91,7 @@ export default function TaskDetail() {
           <p className="muted small" style={{ margin: '4px 0 0' }}>
             <span className={`discipline-dot ${task.task_type.discipline}`} /> <span className="mono">{task.code}</span> · {task.task_type.name}
             {' '}({disciplineLabel(task.task_type.discipline)})
+            {task.template && <> · from the <strong>{task.template.title}</strong> checklist</>}
             {task.work_unit_id && (
               <>
                 {' · '}
@@ -109,7 +115,7 @@ export default function TaskDetail() {
         <button className="btn secondary" onClick={() => navigate(-1)}>← Back</button>
       </div>
 
-      <TaskFlow task={task} taskType={taskType} names={names} />
+      <TaskFlow orgId={orgId} task={task} taskType={taskType} names={names} />
       <TaskActions {...props} />
 
       {/* The steps to tick come first, right under what to do next: whoever is given the task sees
@@ -121,6 +127,11 @@ export default function TaskDetail() {
           <Detail label="Given to">{task.assignee ? names.personName(task.assignee) : 'Nobody yet'}</Detail>
           <Detail label="Checked by">{task.reviewer && names.personName(task.reviewer)}</Detail>
           <Detail label="Team">{names.unitName(task.owning_unit)}</Detail>
+          {task.origin_unit && task.origin_unit.id !== task.owning_unit?.id && (
+            <Detail label="Came from">{names.unitName(task.origin_unit)}</Detail>
+          )}
+          {task.requested_by && <Detail label="Asked by">{names.personName(task.requested_by)}</Detail>}
+          {task.parent_task_id && <Detail label="Part of"><Link to={`/tasks/${task.parent_task_id}`}>Open the task it belongs to</Link></Detail>}
           <Detail label="Due">
             {task.due_at
               ? <span style={isOverdue(task) ? { color: 'var(--danger)', fontWeight: 600 } : undefined}>{formatDay(task.due_at)}{isOverdue(task) ? ' · late' : ''}</span>
@@ -150,11 +161,29 @@ export default function TaskDetail() {
       {/* The task's own boxes, time and talk. */}
       <TaskAttributes {...props} />
       <TaskTime {...props} />
+      {/* Files on the task; a workflow stage may need one of a category attached before it moves on. */}
+      {hasAccess(me, ACCESS.documents) && (
+        <DocumentPanel
+          orgId={orgId}
+          subjectType={DOCUMENT_SUBJECTS.task}
+          subjectId={task.id}
+          canAttach={hasAccess(me, ACCESS.uploadDocuments) && !['done', 'cancelled'].includes(task.status)}
+          title="Files"
+          emptyText="No files attached to this task yet."
+          onUploaded={() => invalidate(['task', orgId, task.id, 'steps'])}
+        />
+      )}
       <TaskComments {...props} />
 
       {/* Rarer things, folded away so they do not crowd the work. */}
       <details className="td-more">
         <summary>More: hand over to another team, what it waits for, history</summary>
+        {hasAccess(me, ACCESS.requestWork) && !['done', 'cancelled'].includes(task.status) && (
+          <p className="small" style={{ margin: '8px 0' }}>
+            <Link to={`/requests/new?parent=${task.id}`}>Ask another team for part of this</Link>
+            <span className="muted"> · their task is linked to this one.</span>
+          </p>
+        )}
         {/* A service checklist is its own list of steps: no workflow to start on top of it. */}
         {!task.labels.includes(PLAYBOOK_LABEL) && <WorkflowPanel orgId={orgId} subject={{ type: SUBJECT_TYPES.task, id: task.id }} />}
         <HandOver

@@ -1,6 +1,21 @@
 // The label every task started from a service checklist carries; the dashboard's "Checklists" card looks for it.
 export const PLAYBOOK_LABEL = 'playbook'
 
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+
+// A checklist's title with its placeholders filled in for `day`, as delivery fills them for the
+// tasks a monthly rule makes: {date} (2026-12-01), {month} (12), {month_name} (December), {year}.
+export function fillTitle(title, day = new Date()) {
+  const pad = (n) => String(n).padStart(2, '0')
+  const values = {
+    '{date}': `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`,
+    '{month_name}': MONTHS[day.getMonth()],
+    '{month}': pad(day.getMonth() + 1),
+    '{year}': String(day.getFullYear()),
+  }
+  return Object.entries(values).reduce((text, [key, value]) => text.split(key).join(value), title)
+}
+
 // Ready checklists an admin starts from and edits: the usual work for each service, in the order it
 // is done. Each item begins with its stage (Setup, Content, Publish, Report) so a flat list reads well.
 export const STARTER_CHECKLISTS = [

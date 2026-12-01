@@ -167,8 +167,13 @@ export const handoversApi = {
   // Filters: to_unit_id (incoming), from_unit_id (outgoing), status (one or many), subject_type, subject_id.
   list: (orgId, opts, { signal } = {}) => api.get(`${DELIVERY}/handovers?${pageQuery(opts)}`, { headers: inOrg(orgId), signal }),
   get: (orgId, id, { signal } = {}) => api.get(`${DELIVERY}/handovers/${id}`, { headers: inOrg(orgId), signal }),
-  // { subject: { type: 'task.task' | 'work.work_unit', id }, from_unit_id, to_unit_id, reason, notes? }
+  // { subject: { type: 'task.task' | 'work.work_unit', id }, from_unit_id, to_unit_id, reason, notes?,
+  //   mode?: 'move' (default: the work goes to them) | 'link' (a task: they get their own, linked), due_at? }
   request: (orgId, body) => api.post(`${DELIVERY}/handovers`, body, { headers: inOrg(orgId) }),
+  // A linked handover's sender decides on the finished result: { note? } completes it and their task
+  // goes on; reject-result { note } reopens the receiving team's task.
+  verify: (orgId, id, body = {}) => api.post(`${DELIVERY}/handovers/${id}/verify`, body, { headers: anyVersion(orgId) }),
+  rejectResult: (orgId, id, body) => api.post(`${DELIVERY}/handovers/${id}/reject-result`, body, { headers: anyVersion(orgId) }),
   accept: (orgId, id, body = {}) => api.post(`${DELIVERY}/handovers/${id}/accept`, body, { headers: anyVersion(orgId) }),
   reject: (orgId, id, body) => api.post(`${DELIVERY}/handovers/${id}/reject`, body, { headers: anyVersion(orgId) }),
   // The sending side withdraws one nobody has answered: { reason }.
@@ -179,9 +184,12 @@ export const handoversApi = {
 const instance = (id) => `${DELIVERY}/workflow/instances/${id}`
 
 export const workflowsApi = {
-  // Ready-made task workflows: [{ code, name, discipline, summary, stages: [{ code, name, status_category }], steps }].
+  // Ready-made task workflows: [{ code, name, discipline, summary, stages: [{ code, name, status_category, team_ref }],
+  // steps, required_refs }]. required_refs: the teams (e.g. DEV_TEAM) to map when installing.
   templates: (orgId, { signal } = {}) => api.get(`${DELIVERY}/workflow/templates`, { headers: inOrg(orgId), signal }),
-  // Makes one the company's own task workflow, published: { code?, name? } -> the definition.
+  // What the builder offers: { permissions, condition_context, sla }.
+  builderOptions: (orgId, { signal } = {}) => api.get(`${DELIVERY}/workflow/builder-options`, { headers: inOrg(orgId), signal }),
+  // Makes one the company's own task workflow, published: { code?, name?, team_map? } -> the definition.
   installTemplate: (orgId, code, body = {}) =>
     api.post(`${DELIVERY}/workflow/templates/${code}/install`, body, { headers: inOrg(orgId) }),
   // A workflow's versions, newest first: [{ version_no, status, published_at, current }].
@@ -252,14 +260,20 @@ export const setupApi = {
 
 // ---------- Routing: which team does which kind of work ----------
 // ---------- Repeating checklists: a task made from a checklist on a schedule (delivery.task.write) ----------
-// A rule makes one task per occurrence for a project and team, titled with the day. There is no
-// pause or delete call yet: a rule stops only at its end date.
+// A rule makes one task per occurrence for a project and team, titled from the checklist's title
+// ({date}, {month}, {month_name}, {year} filled in; else the day after it).
 export const recurringApi = {
-  // Rules of one project: { data: [{ id, template_code, subject, owning_unit, rrule, timezone, next_run_at, ends_at, status, last_run_at }] }.
+  // Rules of one project: { data: [{ id, template_code, subject, owning_unit, rrule, timezone, next_run_at, ends_at,
+  // status, last_run_at, assignee, reviewer, due_in_days, labels, version }] }.
   list: (orgId, projectId, { signal } = {}) =>
     api.get(`${DELIVERY}/recurring-task-rules?${pageQuery({ subject_id: projectId, limit: 100 })}`, { headers: inOrg(orgId), signal }),
-  // { template_code, subject: { type, id }, owning_unit_id, rrule, timezone, starts_at, ends_at? }
+  // { template_code, subject: { type, id }, owning_unit_id, rrule, timezone, starts_at, ends_at?,
+  //   assignee_user_id?, reviewer_user_id?, due_in_days?, labels? }
   create: (orgId, body) => api.post(`${DELIVERY}/recurring-task-rules`, body, { headers: inOrg(orgId) }),
+  // Only the fields sent change (null clears one). status: 'active' | 'paused' | 'ended' (for good).
+  // A new rrule or timezone starts the series again from now; resuming skips what was missed.
+  update: (orgId, rule, body) =>
+    api.patch(`${DELIVERY}/recurring-task-rules/${rule.id}`, body, { headers: ifMatch(orgId, rule.version ?? 1) }),
 }
 
 export const routingApi = {

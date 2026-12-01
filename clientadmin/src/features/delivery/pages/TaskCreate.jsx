@@ -7,7 +7,7 @@ import CustomFieldInputs from '@/shared/components/CustomFieldInputs.jsx'
 import { CustomizeFormLink } from '@/features/verticals/components/CustomFieldsSection.jsx'
 import { DISCIPLINE_ORDER, attributeErrors, disciplineLabel, formatTarget } from '@/features/delivery/taskFields.js'
 import { checkFields, isEmpty, toAttributes } from '@/shared/utils/customFields.js'
-import useTaskReviewers from '@/features/delivery/useTaskReviewers.js'
+import useTaskReviewers, { useReviewRules } from '@/features/delivery/useTaskReviewers.js'
 import useAssignablePeople from '@/features/delivery/useAssignablePeople.js'
 import useAssignmentPolicies from '@/features/delivery/useAssignmentPolicies.js'
 import useDeliveryNames from '@/features/delivery/useDeliveryNames.js'
@@ -103,6 +103,8 @@ export default function TaskCreate() {
   const assignable = useAssignablePeople(orgId, owningUnitId)
   // A personal task's reviewer: anyone else in the company.
   const reviewers = useTaskReviewers(orgId, form.personal)
+  // Whether a named reviewer on a team task is used (the company's review rules): null when unknown here.
+  const reviewRules = useReviewRules(orgId)
   const givenOut = useAssignmentPolicies(orgId).givenOut(owningUnitId)
   const estimateMinutes = parseDuration(form.estimate)
   const estimateInvalid = form.estimate.trim() !== '' && estimateMinutes === null
@@ -396,11 +398,21 @@ export default function TaskCreate() {
                   ))}
                 </select>
               )}
-              {!form.personal && form.reviewer_user_id && taskType && !taskType.requires_review && (
+              {!form.personal && form.reviewer_user_id && taskType && !taskType.requires_review && reviewRules === false && (
                 <div className="alert warn" style={{ marginTop: 6 }}>
                   “{taskType.name}” is not set to be checked, so this task will be marked done as soon as it is handed in, without waiting
-                  for this person. An admin can turn on “Someone checks it before it counts as done” for it under Task types.
+                  for this person. Turn on “Review rules” in the delivery settings to have a named checker always check it, or turn on
+                  “Someone checks it before it counts as done” for this kind of work under Task types.
                 </div>
+              )}
+              {!form.personal && form.reviewer_user_id && taskType && !taskType.requires_review && reviewRules === null && (
+                <div className="hint">
+                  “{taskType.name}” is not set to be checked: this person checks it only if your company has review rules on; otherwise it
+                  is marked done when handed in.
+                </div>
+              )}
+              {!form.personal && form.reviewer_user_id && form.reviewer_user_id === form.assignee_user_id && reviewRules !== false && (
+                <div className="field-error">Someone else must check it: the person doing it can’t check their own work.</div>
               )}
             </div>
           </div>

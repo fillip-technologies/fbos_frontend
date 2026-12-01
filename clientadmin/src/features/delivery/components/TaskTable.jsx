@@ -39,6 +39,7 @@ export default function TaskTable({ orgId, tasks, loading, refreshing, names, sh
                   <div className="muted small">
                     <span className={`discipline-dot ${t.task_type.discipline}`} /> <span className="mono">{t.code}</span> · {t.task_type.name}
                     {t.outcome && ` · ${t.outcome.replace(/_/g, ' ')}`}
+                    {t.template && ` · from the ${t.template.title} checklist`}
                   </div>
                   {t.checklist?.length > 0 && (() => {
                     const total = t.checklist.length
@@ -57,6 +58,7 @@ export default function TaskTable({ orgId, tasks, loading, refreshing, names, sh
                 <td>
                   <StatusBadge status={t.status} label={TASK_STATUS_LABELS[t.status]} />
                   {t.governing_workflow && <div className="muted small">{t.governing_workflow.stage.name}</div>}
+                  {t.governing_workflow?.stage.sla && <div style={{ marginTop: 4 }}><SlaBadge task={{ sla: t.governing_workflow.stage.sla }} compact /></div>}
                   {(t.sla || t.response_sla) && <div style={{ marginTop: 4 }}><SlaBadge task={t} compact /></div>}
                 </td>
                 <td className={isOverdue(t) ? 'small' : 'muted small'} style={isOverdue(t) ? { color: 'var(--danger)', fontWeight: 600 } : undefined}>

@@ -4,7 +4,7 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert'
 
-import { guessUnit, readiness, runSetup, setupProblems, typeCodeOf, versionContent } from '../src/features/delivery/departmentSetup.js'
+import { guessUnit, readiness, runSetup, setupProblems, teamMapFor, typeCodeOf, versionContent } from '../src/features/delivery/departmentSetup.js'
 import { DEPARTMENT_WORKFLOWS } from '../src/features/delivery/departmentWorkflows.js'
 
 const template = (code) => DEPARTMENT_WORKFLOWS.find((t) => t.code === code)
@@ -273,8 +273,8 @@ describe('readiness', () => {
     assert.equal(state(readiness(template('seo-audit'), empty), 'stageTeams'), 'not_applicable')
   })
 
-  it('is never plainly ready while a review stage has no checker we can name', () => {
-    const t = template('seo-audit')
+  it('asks for who checks each review stage, and is ready once each names one', () => {
+    const t = template('seo-audit') // one review stage, no approval
     const type = { code: typeCodeOf(t), name: 'SEO audit', archived: false, response_sla_minutes: { p3: 60 } }
     const done = {
       ...empty,
@@ -283,12 +283,26 @@ describe('readiness', () => {
       rules: [{ task_type_code: type.code, active: true, vertical: null, unit: { id: 'u-seo' } }],
       templates: [{ task_type: { code: type.code }, checklist: [{ text: 'Crawl the site' }] }],
     }
-    const r = readiness(t, done)
+    const unnamed = readiness(t, { ...done, version: versionContent(t, {}) })
+    assert.equal(state(unnamed, 'reviewer'), 'missing')
+    assert.equal(unnamed.status, 'not_ready')
+    const withChecker = versionContent(t, {})
+    withChecker.stages = withChecker.stages.map((s) => (s.status_category === 'in_review' ? { ...s, reviewer_selector: { unit_id: 'u-seo' } } : s))
+    const r = readiness(t, { ...done, version: withChecker })
+    assert.equal(state(r, 'reviewer'), 'configured')
     assert.equal(r.missing, 0)
-    assert.equal(state(r, 'reviewer'), 'unsupported')
-    assert.equal(r.status, 'ready_with_limits')
+    assert.equal(r.status, 'ready')
     assert.equal(state(r, 'checklist'), 'configured')
     assert.equal(state(r, 'sla'), 'configured')
+  })
+
+  it('counts a stage’s own time limit as a time limit', () => {
+    const t = template('sales-follow-up')
+    const version = versionContent(t, {})
+    version.stages[1] = { ...version.stages[1], sla_minutes: 240 }
+    const r = readiness(t, { ...empty, definitions: [{ code: t.code, current_version_no: 1 }], version })
+    assert.equal(state(r, 'sla'), 'configured')
+    assert.equal(state(readiness(t, { ...empty, definitions: [{ code: t.code, current_version_no: 1 }], version: versionContent(t, {}) }), 'sla'), 'missing')
   })
 
   it('is plainly ready when nothing is unsupported', () => {
@@ -410,5 +424,70 @@ describe('every one of the 30 operations', () => {
     const departments = [...new Set(DEPARTMENT_WORKFLOWS.map((t) => t.home))]
     assert.equal(departments.length, 14)
     for (const d of departments) assert.ok(DEPARTMENT_WORKFLOWS.some((t) => t.home === d), d)
+  })
+})
+
+
+// ---------- Installing from the server's copy (delivery lists the template, B3/B4) ----------
+
+// The server's copy of a template with its teams: every stage a team ref (the hinted ones their
+// team's, the rest the home team's), as delivery's workflow_templates.py holds them.
+function serverCopy(t, refOf) {
+  const stages = t.stages.map((s) => ({ ...s, team_ref: Object.keys(t.teams || {}).length ? refOf(s.code) : null }))
+  return { code: t.code, name: t.name, stages, required_refs: [...new Set(stages.map((s) => s.team_ref).filter(Boolean))].sort() }
+}
+
+function withServerTemplates(fake, templates) {
+  fake.installs = []
+  fake.api.templates = async () => templates
+  fake.api.installTemplate = async (code, body) => {
+    fake.calls.push('installTemplate')
+    fake.installs.push({ code, body })
+    const t = templates.find((x) => x.code === code)
+    fake.db.definitions.push({ code, name: t.name, current_version_no: 1 })
+  }
+  return fake
+}
+
+describe('installing from the server’s copy', () => {
+  const t = template('seo-technical')
+  const copy = serverCopy(t, (code) => (['dev_assist', 'dev_testing'].includes(code) ? 'DEV_TEAM' : 'SEO_TEAM'))
+
+  it('installs it in one call with each team mapped, then makes the type, link and rule', async () => {
+    const fake = withServerTemplates(fakeApi(), [copy])
+    const r = runner(fake, t)
+    const result = await r.run()
+    assert.equal(result.ok, true)
+    assert.deepEqual(fake.installs, [{ code: t.code, body: { team_map: { DEV_TEAM: 'u-dev', SEO_TEAM: 'u-seo' } } }])
+    assert.equal(fake.count('createDefinition'), 0)
+    assert.equal(fake.count('createVersion'), 0)
+    assert.equal(r.states().workflow, 'done')
+  })
+
+  it('gives a stage with no team of its own the team that does the work', () => {
+    const { map, conflicts, missing } = teamMapFor(copy, 'u-seo', {})
+    assert.deepEqual(map, { DEV_TEAM: 'u-seo', SEO_TEAM: 'u-seo' })
+    assert.deepEqual([conflicts, missing], [[], []])
+    // Without even that team, the refs are missing and nothing can be installed.
+    assert.deepEqual(teamMapFor(copy, '', {}).missing, ['DEV_TEAM', 'SEO_TEAM'])
+  })
+
+  it('says when two stages of one team were given different teams, and installs nothing', async () => {
+    const stageTeams = { dev_assist: 'u-dev', dev_testing: 'u-qa' }
+    const problems = setupProblems({ template: t, home: 'u-seo', stageTeams, typeCode: 'new', typeName: 'x', existingType: null, serverTemplate: copy })
+    assert.ok(problems.some((p) => p.includes('choose the same team')))
+    const fake = withServerTemplates(fakeApi(), [copy])
+    await assert.rejects(runner(fake, t, { stageTeams }).run())
+    assert.equal(fake.count('installTemplate'), 0)
+  })
+
+  it('leaves a published workflow alone, and saves one the server doesn’t list as before', async () => {
+    const kept = withServerTemplates(fakeApi({ definitions: [{ code: t.code, name: t.name, current_version_no: 2 }] }), [copy])
+    await runner(kept, t).run()
+    assert.equal(kept.count('installTemplate'), 0)
+    const elsewhere = withServerTemplates(fakeApi(), [])
+    await runner(elsewhere, t).run()
+    assert.equal(elsewhere.count('installTemplate'), 0)
+    assert.equal(elsewhere.count('createVersion'), 1)
   })
 })

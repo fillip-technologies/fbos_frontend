@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { recurringApi, routingApi, setupApi, tasksApi } from '@/features/delivery/api.js'
-import { PLAYBOOK_LABEL } from '@/features/delivery/playbooks.js'
 import AssigneeOptions from '@/features/delivery/components/AssigneeOptions.jsx'
+import { PLAYBOOK_LABEL, fillTitle } from '@/features/delivery/playbooks.js'
 import useAssignablePeople from '@/features/delivery/useAssignablePeople.js'
+import useTaskReviewers from '@/features/delivery/useTaskReviewers.js'
 import { SUBJECT_TYPES, dueAtFromDate, formatDay } from '@/features/delivery/utils.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
@@ -36,6 +37,14 @@ function describe(rule) {
   const monthly = /FREQ=MONTHLY/.test(rule) && rule.match(/BYMONTHDAY=(\d+)/)
   return monthly ? `Every month on the ${ordinal(Number(monthly[1]))}` : rule
 }
+
+// The day of the month a monthly rule runs on, or null for any other rule.
+function monthDay(rule) {
+  const monthly = /FREQ=MONTHLY/.test(rule) && rule.match(/BYMONTHDAY=(\d+)/)
+  return monthly ? Number(monthly[1]) : null
+}
+
+const labelList = (text) => text.split(',').map((t) => t.trim()).filter(Boolean)
 
 // The list answers a time without its zone ("2026-11-30T18:30:00", meaning UTC), which the browser
 // would read as local time and show a day early. A time with a zone is shown as it is.
@@ -78,9 +87,12 @@ export default function ProjectServices({ orgId, project, names }) {
     ({ signal }) => tasksApi.list(orgId, { limit: 100, subject_type: SUBJECT_TYPES.project, subject_id: project.id }, { signal }),
     { enabled: Boolean(orgId) && rules.length > 0 }
   )
+  // Delivery says which checklist a task came from; a task made before it did is matched by title.
   const latestFor = (rule) =>
     (made?.data ?? [])
-      .filter((t) => t.source === 'recurring' && t.title.startsWith(`${titleOf(rule.template_code)} · `))
+      .filter((t) => t.source === 'recurring' && (t.template
+        ? t.template.code === rule.template_code
+        : t.title.startsWith(`${titleOf(rule.template_code)} · `)))
       .sort((a, b) => b.code.localeCompare(a.code))[0] ?? null
 
   return (
@@ -128,20 +140,203 @@ export default function ProjectServices({ orgId, project, names }) {
       ) : (
         <ul style={{ margin: '8px 0 0', padding: 0, listStyle: 'none' }}>
           {rules.map((r) => (
-            <li key={r.id} style={{ padding: '8px 0', borderTop: '1px solid var(--line)' }}>
-              <strong>{titleOf(r.template_code)}</strong>
-              <div className="muted small">
-                {describe(r.rrule)} · {names.unitName(r.owning_unit)}
-                {r.next_run_at ? ` · next: ${day(r.next_run_at)}` : ''}
-                {r.ends_at ? ` · until ${day(r.ends_at)}` : ''}
-                {r.status === 'paused' ? ' · paused' : ''}
-              </div>
-              <LatestProgress task={latestFor(r)} />
-            </li>
+            <RuleRow
+              key={r.id}
+              orgId={orgId}
+              project={project}
+              rule={r}
+              title={titleOf(r.template_code)}
+              names={names}
+              canChange={canAdd}
+              latest={latestFor(r)}
+            />
           ))}
         </ul>
       )}
     </section>
+  )
+}
+
+// One monthly service: what it makes and for whom, and (for task managers) pause, resume, stop
+// for good, or change it. Every change sends the version it was made against.
+function RuleRow({ orgId, project, rule, title, names, canChange, latest }) {
+  const [editing, setEditing] = useState(false)
+  const [stopping, setStopping] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(null)
+  const paused = rule.status === 'paused'
+
+  async function change(body) {
+    setError(null)
+    setBusy(true)
+    try {
+      await recurringApi.update(orgId, rule, body)
+      invalidate(['recurring-rules', orgId, project.id])
+      setEditing(false)
+      setStopping(false)
+    } catch (err) {
+      setError(err)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <li style={{ padding: '8px 0', borderTop: '1px solid var(--line)' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+        <strong>
+          {title}
+          {paused && <span className="muted"> · paused</span>}
+        </strong>
+        {canChange && !editing && (
+          <div className="row-actions">
+            <button className="btn secondary small-btn" disabled={busy} onClick={() => change({ status: paused ? 'active' : 'paused' })}>
+              {paused ? 'Resume' : 'Pause'}
+            </button>
+            <button className="btn secondary small-btn" disabled={busy} onClick={() => setEditing(true)}>Change</button>
+            {stopping ? (
+              <>
+                <button className="btn danger small-btn" disabled={busy} onClick={() => change({ status: 'ended' })}>Stop for good</button>
+                <button className="btn secondary small-btn" disabled={busy} onClick={() => setStopping(false)}>Keep it</button>
+              </>
+            ) : (
+              <button className="btn secondary small-btn" disabled={busy} onClick={() => setStopping(true)}>Stop</button>
+            )}
+          </div>
+        )}
+      </div>
+      <div className="muted small">
+        {describe(rule.rrule)} · {names.unitName(rule.owning_unit)}
+        {rule.assignee ? ` · given to ${names.personName(rule.assignee)}` : ''}
+        {rule.reviewer ? ` · checked by ${names.personName(rule.reviewer)}` : ''}
+        {rule.due_in_days != null ? ` · due ${rule.due_in_days} day${rule.due_in_days === 1 ? '' : 's'} later` : ''}
+        {!paused && rule.next_run_at ? ` · next: ${day(rule.next_run_at)}` : ''}
+        {rule.ends_at ? ` · until ${day(rule.ends_at)}` : ''}
+        {rule.labels?.length > 0 ? ` · ${rule.labels.join(', ')}` : ''}
+      </div>
+      {stopping && (
+        <div className="hint">Stopping is final: no more tasks are made, and the ones already made stay. To stop for a while, pause it.</div>
+      )}
+      {paused && <div className="hint">Paused: nothing is made. Resuming makes the next one on its next day; the ones missed aren’t made.</div>}
+      <ErrorBanner error={error} />
+      {editing ? (
+        <EditRule orgId={orgId} rule={rule} names={names} busy={busy} onSave={change} onCancel={() => setEditing(false)} />
+      ) : (
+        <LatestProgress task={latest} />
+      )}
+    </li>
+  )
+}
+
+const sameDoerAndChecker = (value) => Boolean(value.assignee) && value.assignee === value.reviewer
+
+// Who does and checks each task a rule makes, when it is due and its tags: shared by adding and changing.
+function TaskPeopleFields({ orgId, teamId, names, value, onChange, idPrefix }) {
+  const { user: me } = useAuth()
+  const assignable = useAssignablePeople(orgId, teamId)
+  const reviewers = useTaskReviewers(orgId)
+  const checkers = names.people ?? reviewers.people
+  const set = (key, v) => onChange({ ...value, [key]: v })
+  return (
+    <>
+      <div className="grid-3">
+        <div className="field">
+          <label htmlFor={`${idPrefix}_assignee`}>Who does it?</label>
+          <select id={`${idPrefix}_assignee`} value={value.assignee} onChange={(e) => set('assignee', e.target.value)}>
+            <option value="">The team (its usual way of giving out work)</option>
+            <AssigneeOptions people={assignable.people} me={me} />
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor={`${idPrefix}_reviewer`}>Who checks it?</label>
+          <select id={`${idPrefix}_reviewer`} value={value.reviewer} onChange={(e) => set('reviewer', e.target.value)}>
+            <option value="">Anyone allowed to review</option>
+            {checkers.map((u) => (
+              <option key={u.id} value={u.id}>{u.id === me?.id ? `${u.name} (you)` : u.name}</option>
+            ))}
+          </select>
+          {sameDoerAndChecker(value) && <div className="field-error">Someone else must check it.</div>}
+        </div>
+        <div className="field">
+          <label htmlFor={`${idPrefix}_due`}>Due how many days after it’s made?</label>
+          <input
+            id={`${idPrefix}_due`} type="number" min="0" max="366" placeholder="No due date"
+            value={value.dueInDays} onChange={(e) => set('dueInDays', e.target.value)}
+          />
+        </div>
+      </div>
+      <div className="field" style={{ maxWidth: 420 }}>
+        <label htmlFor={`${idPrefix}_labels`}>Tags <span className="muted">(optional, comma-separated)</span></label>
+        <input id={`${idPrefix}_labels`} value={value.labels} onChange={(e) => set('labels', e.target.value)} placeholder="e.g. smm, monthly" />
+      </div>
+    </>
+  )
+}
+
+const peopleFrom = (rule) => ({
+  assignee: rule?.assignee?.id ?? '',
+  reviewer: rule?.reviewer?.id ?? '',
+  dueInDays: rule?.due_in_days ?? '',
+  labels: (rule?.labels ?? []).join(', '),
+})
+
+// The API's fields for TaskPeopleFields' values, for a change: null clears one.
+const peopleBody = (value) => ({
+  assignee_user_id: value.assignee || null,
+  reviewer_user_id: value.reviewer || null,
+  due_in_days: value.dueInDays === '' ? null : Number(value.dueInDays),
+  labels: labelList(value.labels),
+})
+
+// The same for a new rule: only what was filled in.
+const newRuleFields = (value) =>
+  Object.fromEntries(Object.entries(peopleBody(value)).filter(([, v]) => v !== null && !(Array.isArray(v) && v.length === 0)))
+
+function EditRule({ orgId, rule, names, busy, onSave, onCancel }) {
+  const [teamId, setTeamId] = useState(rule.owning_unit?.id ?? '')
+  const [dayOfMonth, setDayOfMonth] = useState(monthDay(rule.rrule))
+  const [endsOn, setEndsOn] = useState(rule.ends_at ? rule.ends_at.slice(0, 10) : '')
+  const [people, setPeople] = useState(peopleFrom(rule))
+  const units = (names.units ?? []).filter((u) => u.status !== 'inactive')
+
+  function save(e) {
+    e.preventDefault()
+    const body = { ...peopleBody(people), ends_at: endsOn ? new Date(`${endsOn}T23:59:59`).toISOString() : null }
+    if (teamId && teamId !== rule.owning_unit?.id) body.owning_unit_id = teamId
+    if (dayOfMonth && dayOfMonth !== monthDay(rule.rrule)) body.rrule = `FREQ=MONTHLY;BYMONTHDAY=${dayOfMonth}`
+    onSave(body)
+  }
+
+  return (
+    <form onSubmit={save} style={{ margin: '8px 0' }}>
+      <div className="grid-3">
+        <div className="field">
+          <label htmlFor={`rule_${rule.id}_team`}>Which team does it?</label>
+          <select id={`rule_${rule.id}_team`} value={teamId} onChange={(e) => setTeamId(e.target.value)}>
+            {!units.some((u) => u.id === teamId) && teamId && <option value={teamId}>{names.unitName({ id: teamId })}</option>}
+            {units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+          </select>
+        </div>
+        {dayOfMonth !== null && (
+          <div className="field">
+            <label htmlFor={`rule_${rule.id}_day`}>Make it on day</label>
+            <select id={`rule_${rule.id}_day`} value={dayOfMonth} onChange={(e) => setDayOfMonth(Number(e.target.value))}>
+              {DAYS.map((d) => <option key={d} value={d}>{ordinal(d)} of every month</option>)}
+            </select>
+            {dayOfMonth !== monthDay(rule.rrule) && <div className="hint">The next one is then made on the next {ordinal(dayOfMonth)}.</div>}
+          </div>
+        )}
+        <div className="field">
+          <label htmlFor={`rule_${rule.id}_end`}>Stop after <span className="muted">(optional)</span></label>
+          <input id={`rule_${rule.id}_end`} type="date" value={endsOn} onChange={(e) => setEndsOn(e.target.value)} />
+        </div>
+      </div>
+      <TaskPeopleFields orgId={orgId} teamId={teamId} names={names} value={people} onChange={setPeople} idPrefix={`rule_${rule.id}`} />
+      <div className="row-actions">
+        <button className="btn" type="submit" disabled={busy || sameDoerAndChecker(people)} aria-busy={busy}>Save</button>
+        <button className="btn secondary" type="button" onClick={onCancel}>Cancel</button>
+      </div>
+    </form>
   )
 }
 
@@ -171,12 +366,12 @@ function AddService({ orgId, project, names, templates, onClose, onDone }) {
   const [dayOfMonth, setDayOfMonth] = useState(1)
   const [weekday, setWeekday] = useState('MO')
   const repeats = how !== 'once'
-  // A repeating service can't be stopped from here yet, so a daily or weekly one must say when it ends.
-  const needsEnd = how === 'daily' || how === 'weekly'
   const [unitId, setUnitId] = useState('')
   const [endsOn, setEndsOn] = useState('')
   const [assigneeId, setAssigneeId] = useState('') // "Once, now" only: the person who does it
   const [dueDate, setDueDate] = useState('') // "Once, now" only: it shows as late after this day
+  // A repeating service: who does and checks each task it makes, its due days and tags.
+  const [ruleFields, setRuleFields] = useState(peopleFrom(null))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const { user: me } = useAuth()
@@ -196,13 +391,13 @@ function AddService({ orgId, project, names, templates, onClose, onDone }) {
 
   async function save(e) {
     e.preventDefault()
-    if (!template || !team || (needsEnd && !endsOn)) return
+    if (!template || !team || sameDoerAndChecker(ruleFields)) return
     setError(null)
     setBusy(true)
     try {
       if (how === 'once') {
         const task = await tasksApi.create(orgId, {
-          title: `${template.title_template} · ${client}`,
+          title: `${fillTitle(template.title_template)} · ${client}`,
           task_type_code: template.task_type.code,
           priority: template.default_priority,
           checklist: template.checklist.map((i) => ({ text: i.text, mandatory: i.mandatory !== false })),
@@ -229,6 +424,7 @@ function AddService({ orgId, project, names, templates, onClose, onDone }) {
           timezone: browserZone(),
           starts_at: start.toISOString(),
           ...(endsOn ? { ends_at: new Date(`${endsOn}T23:59:59`).toISOString() } : {}),
+          ...newRuleFields(ruleFields),
         })
         invalidate(['recurring-rules', orgId, project.id])
         const often = { daily: 'every day', weekly: 'every week', monthly: 'every month' }[how]
@@ -324,23 +520,22 @@ function AddService({ orgId, project, names, templates, onClose, onDone }) {
 
       {repeats && (
         <div className="field" style={{ maxWidth: 260 }}>
-          <label htmlFor="sv_end">Stop after {needsEnd ? '*' : <span className="muted">(optional)</span>}</label>
-          <input id="sv_end" type="date" required={needsEnd} value={endsOn} onChange={(e) => setEndsOn(e.target.value)} />
-          <div className="hint">
-            {needsEnd
-              ? 'Required: a repeating service can’t be stopped from here yet, so say when it ends (you can make a new one then).'
-              : 'Set this if the contract ends. A monthly service can’t be stopped from here yet.'}
-          </div>
+          <label htmlFor="sv_end">Stop after <span className="muted">(optional)</span></label>
+          <input id="sv_end" type="date" value={endsOn} onChange={(e) => setEndsOn(e.target.value)} />
+          <div className="hint">Set this if the contract ends. You can also pause or stop it later from this list.</div>
         </div>
+      )}
+      {repeats && (
+        <TaskPeopleFields orgId={orgId} teamId={team} names={names} value={ruleFields} onChange={setRuleFields} idPrefix="sv" />
       )}
 
       <p className="muted small">
         {repeats
-          ? `Each one comes with every step of the saved checklist, so nobody has to remember them. It is made ${how === 'monthly' ? `on the ${ordinal(dayOfMonth)} of every month` : how === 'weekly' ? `every ${WEEKDAYS.find(([c]) => c === weekday)[1]}` : 'every day'} and starts in the team’s queue with no person and no due day (the system can’t give a repeating task either yet). For a task with a person and a due day, add it “Once, now”.`
+          ? `Each one comes with every step of the saved checklist, so nobody has to remember them. It is made ${how === 'monthly' ? `on the ${ordinal(dayOfMonth)} of every month` : how === 'weekly' ? `every ${WEEKDAYS.find(([c]) => c === weekday)[1]}` : 'every day'} ; the person, checker, due days and tags above apply to each one (left empty, it starts in the team’s queue).`
           : assigneeId ? 'One task with every item to tick, given to that person.' : 'The team gets one task with every item to tick, in its queue.'}
       </p>
       <div className="row-actions">
-        <button className="btn" type="submit" disabled={busy || !template || !team || (needsEnd && !endsOn)} aria-busy={busy}>
+        <button className="btn" type="submit" disabled={busy || !template || !team || sameDoerAndChecker(ruleFields)} aria-busy={busy}>
           {repeats ? `Repeat ${how === 'daily' ? 'every day' : how === 'weekly' ? 'every week' : 'every month'}` : 'Start it now'}
         </button>
         <button className="btn secondary" type="button" onClick={onClose}>Cancel</button>

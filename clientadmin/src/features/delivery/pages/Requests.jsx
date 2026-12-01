@@ -18,7 +18,8 @@ export default function Requests() {
   const { orgId, activeOrg } = useActiveOrg()
   const names = useDeliveryNames(orgId)
   const [params, setParams] = useSearchParams()
-  const incoming = params.get('show') === 'incoming'
+  const show = ['incoming', 'waiting'].includes(params.get('show')) ? params.get('show') : 'sent'
+  const incoming = show === 'incoming'
   const enabled = Boolean(orgId)
   const myUnits = [...new Set([me?.home_unit?.id, ...(me?.teams ?? []).map((t) => t.id)].filter(Boolean))]
   const canSeeTasks = hasAccess(me, ACCESS.tasks)
@@ -45,12 +46,17 @@ export default function Requests() {
       </div>
 
       <div className="segmented" role="group" aria-label="Which requests" style={{ marginBottom: 14 }}>
-        <button type="button" className={incoming ? '' : 'active'} aria-pressed={!incoming} onClick={() => setParams({}, { replace: true })}>
+        <button type="button" className={show === 'sent' ? 'active' : ''} aria-pressed={show === 'sent'} onClick={() => setParams({}, { replace: true })}>
           I asked
         </button>
         <button type="button" className={incoming ? 'active' : ''} aria-pressed={incoming} onClick={() => setParams({ show: 'incoming' }, { replace: true })}>
           Asked of my team{waiting.tasks.length > 0 ? ` (${waiting.tasks.length})` : ''}
         </button>
+        {canSeeTasks && myUnits.length > 0 && (
+          <button type="button" className={show === 'waiting' ? 'active' : ''} aria-pressed={show === 'waiting'} onClick={() => setParams({ show: 'waiting' }, { replace: true })}>
+            My team waits on others
+          </button>
+        )}
       </div>
 
       {nothingRequestable && (
@@ -61,6 +67,8 @@ export default function Requests() {
 
       {incoming ? (
         <Incoming orgId={orgId} names={names} state={waiting} hasTeam={myUnits.length > 0} canSeeTasks={canSeeTasks} />
+      ) : show === 'waiting' && canSeeTasks && myUnits.length > 0 ? (
+        <WaitingOnOthers orgId={orgId} names={names} unitIds={myUnits} />
       ) : (
         <Sent orgId={orgId} names={names} />
       )}
@@ -117,14 +125,14 @@ function Sent({ orgId, names }) {
   )
 }
 
-// What other teams asked of mine: the still-open tasks of my teams that came from a request. Delivery
-// has no filter for this yet, so they are picked out of the teams' open tasks here.
+// What other teams asked of mine: the still-open tasks of my teams that came from a request
+// (source=request; picked out again here for a delivery without that filter).
 function useIncoming(orgId, unitIds, enabled) {
   const { data, error, loading, refreshing, reload } = useQuery(
     ['requests', orgId, 'incoming', unitIds],
     async ({ signal }) => {
       const pages = await Promise.all(
-        unitIds.map((unit) => tasksApi.list(orgId, { limit: 100, owning_unit_id: unit, status: OPEN_TASK_STATUSES }, { signal }))
+        unitIds.map((unit) => tasksApi.list(orgId, { limit: 100, owning_unit_id: unit, status: OPEN_TASK_STATUSES, source: 'request' }, { signal }))
       )
       const seen = new Set()
       return pages
@@ -155,6 +163,45 @@ function Incoming({ orgId, names, state, hasTeam, canSeeTasks }) {
         showAsker
         empty="No other team is waiting on yours."
       />
+    </>
+  )
+}
+
+// Work that started in my team and is with another team now (a workflow stage, a request, a linked
+// handover): delivery's origin_unit_id with owning_unit_not. It counts for the team holding it;
+// here my team only follows it (and may read it, not change it).
+function WaitingOnOthers({ orgId, names, unitIds }) {
+  const [unitId, setUnitId] = useState(unitIds[0])
+  const { data, error, loading, refreshing, reload } = useQuery(
+    ['tasks', orgId, { origin: unitId, waiting: true }],
+    ({ signal }) =>
+      tasksApi.list(orgId, { limit: 100, origin_unit_id: unitId, owning_unit_not: unitId, status: OPEN_TASK_STATUSES }, { signal }),
+    { enabled: Boolean(orgId && unitId), keepPrevious: true }
+  )
+  const tasks = data?.data ?? []
+  return (
+    <>
+      <p className="muted small" style={{ marginTop: 0 }}>
+        Work that started in your team and is with another team now. It counts for the team that has it; open one to see where it is.
+      </p>
+      {unitIds.length > 1 && (
+        <div className="field" style={{ maxWidth: 320 }}>
+          <label htmlFor="waiting_unit">Your team</label>
+          <select id="waiting_unit" value={unitId} onChange={(e) => setUnitId(e.target.value)}>
+            {unitIds.map((id) => <option key={id} value={id}>{names.unitName({ id })}</option>)}
+          </select>
+        </div>
+      )}
+      <ErrorBanner error={error} onRetry={reload} />
+      <TaskTable
+        orgId={orgId}
+        tasks={tasks}
+        loading={loading}
+        refreshing={refreshing}
+        names={names}
+        empty="Nothing from your team is waiting on another team."
+      />
+      {data?.page?.has_more && <p className="muted small">Showing the first 100.</p>}
     </>
   )
 }

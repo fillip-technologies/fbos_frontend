@@ -6,13 +6,16 @@ import { invalidate } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 
 // Sets up one department operation from start to finish with the calls the existing screens make:
-// the workflow (saved and published, each stage's team written into it), the task type that follows
+// the workflow (installed from the server's copy with its teams mapped, else saved and published
+// with each stage's team written into it), the task type that follows
 // it, the link between them, the routing rule to the department's team, and a check that reads it
 // all back. The steps live in features/delivery/departmentSetup.js (tested against a stand-in API).
 // Every step looks first and never overwrites; "Try again" after a failure carries on from there.
 
 // The real calls, for one company.
 const apiFor = (orgId) => ({
+  templates: () => workflowsApi.templates(orgId),
+  installTemplate: (code, body) => workflowsApi.installTemplate(orgId, code, body),
   definitions: () => workflowsApi.definitions(orgId, { subject_type: 'task.task' }),
   createDefinition: (body) => workflowsApi.createDefinition(orgId, body),
   versions: (code) => workflowsApi.versions(orgId, code),
@@ -26,7 +29,8 @@ const apiFor = (orgId) => ({
   route: (code) => routingApi.route(orgId, code, null),
 })
 
-export default function DepartmentSetup({ orgId, template, units, types, onClose, onDone }) {
+// `serverTemplate`: the server's copy of the template, when it lists one (it says which stages share a team).
+export default function DepartmentSetup({ orgId, template, serverTemplate, units, types, onClose, onDone }) {
   const hintedStages = Object.keys(template.teams || {})
   const defaultTypeCode = typeCodeOf(template)
   const existingDefault = types.find((t) => t.code === defaultTypeCode && !t.archived)
@@ -46,7 +50,7 @@ export default function DepartmentSetup({ orgId, template, units, types, onClose
   const stageName = (code) => template.stages.find((s) => s.code === code)?.name || code
   const unitName = (id) => units.find((u) => u.id === id)?.name || 'a team'
   const existingType = typeCode === 'new' ? null : types.find((t) => t.code === typeCode)
-  const problems = setupProblems({ template, home, stageTeams, typeCode, typeName, existingType })
+  const problems = setupProblems({ template, home, stageTeams, typeCode, typeName, existingType, serverTemplate })
 
   const note = (key, state, text) =>
     setProgress((rows) => (rows.some((r) => r.key === key) ? rows.map((r) => (r.key === key ? { key, state, text } : r)) : [...rows, { key, state, text }]))
@@ -151,7 +155,7 @@ export default function DepartmentSetup({ orgId, template, units, types, onClose
           {' · '}<Link to="/playbooks">Add checklists</Link>
           {' · '}<Link to="/task-types">Set a time limit</Link>
           {' · '}<Link to={`/tasks/new?type=${finalType}`}>Start a task of this type</Link>
-          <div className="muted">A reviewer is named on the task itself. Who checks each stage is not supported yet.</div>
+          <div className="muted">Name who checks each review stage, and any stage’s own checklist, documents and time limit, under “Look at the stages”.</div>
         </div>
       )}
     </div>

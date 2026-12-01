@@ -27,14 +27,38 @@ export function versionContent(template, stageTeams) {
   }
 }
 
-// What must be fixed before anything is written.
-export function setupProblems({ template, home, stageTeams, typeCode, typeName, existingType }) {
+// The server's copy of a template names a logical team per stage (`team_ref`, e.g. DEV_TEAM); the
+// install maps each to one of the company's units (`team_map`). Each stage takes the team chosen for
+// it here, else the team that does the work. Two stages sharing a ref but given different teams
+// can't both be honoured: they are returned as `conflicts` (the refs).
+export function teamMapFor(serverTemplate, home, stageTeams) {
+  const map = {}
+  const conflicts = new Set()
+  for (const stage of serverTemplate?.stages ?? []) {
+    if (!stage.team_ref) continue
+    const unit = stageTeams[stage.code] || home
+    if (!unit) continue
+    if (map[stage.team_ref] && map[stage.team_ref] !== unit) conflicts.add(stage.team_ref)
+    else map[stage.team_ref] = unit
+  }
+  const missing = (serverTemplate?.required_refs ?? []).filter((ref) => !map[ref])
+  return { map, conflicts: [...conflicts], missing }
+}
+
+// What must be fixed before anything is written. `serverTemplate`: the server's copy, when it lists one.
+export function setupProblems({ template, home, stageTeams, typeCode, typeName, existingType, serverTemplate }) {
   const stageName = (code) => template.stages.find((s) => s.code === code)?.name || code
   const problems = []
   if (!home) problems.push('Choose the team that does this work.')
   Object.keys(template.teams || {}).forEach((code) => {
     if (!stageTeams[code]) problems.push(`Choose the team for “${stageName(code)}”.`)
   })
+  if (home && serverTemplate) {
+    for (const ref of teamMapFor(serverTemplate, home, stageTeams).conflicts) {
+      const sharing = serverTemplate.stages.filter((s) => s.team_ref === ref).map((s) => `“${s.name}”`)
+      problems.push(`${sharing.join(', ')} are done by one team in this workflow: choose the same team for them.`)
+    }
+  }
   if (typeCode === 'new' && !typeName.trim()) problems.push('Give the new task type a name.')
   if (existingType?.workflow && existingType.workflow.code !== template.code) {
     problems.push(`“${existingType.name}” already follows “${existingType.workflow.name}”. Choose another type, or a new one.`)
@@ -50,13 +74,24 @@ const handled = (message) => Object.assign(new Error(message), { handled: true }
 // The steps, in order. `note(key, state, text)` reports each one (state: running, done, kept, failed).
 // Returns { ok, typeCode }; throws the API's error when a call fails (`err.handled` = already reported).
 // Safe to run again after any failure: it carries on from what is there.
+// When the server lists the template (`api.templates`), the workflow is installed from it in one
+// go, with its teams (`team_map`); otherwise it is saved and published from this copy.
 export async function runSetup({ api, template, home, stageTeams, typeCode, typeName, route, unitName, note }) {
   // 1. the workflow
   note('workflow', 'running', 'Saving the workflow…')
   const defs = await api.definitions()
   const def = defs.find((d) => d.code === template.code)
+  const serverTemplate = !def && api.templates ? (await api.templates()).find((t) => t.code === template.code) : null
   if (def?.current_version_no) {
     note('workflow', 'kept', `The workflow “${def.name}” is already published, so it was left as it is. Stage teams were not changed: use “Change it” to set them.`)
+  } else if (serverTemplate) {
+    const { map, conflicts, missing } = teamMapFor(serverTemplate, home, stageTeams)
+    if (conflicts.length || missing.length) {
+      note('workflow', 'failed', 'The workflow’s teams aren’t all chosen. Nothing was saved.')
+      throw handled('teams')
+    }
+    await api.installTemplate(template.code, { team_map: map })
+    note('workflow', 'done', 'The workflow is installed and published, with its stage teams.')
   } else {
     if (!def) await api.createDefinition({ code: template.code, name: template.name, subject_type: 'task.task' })
     // A half-made workflow (made, never published): publish its draft instead of making a second one.
@@ -187,16 +222,33 @@ export function readiness(template, ctx) {
   const checklist = type ? ctx.templates.find((t) => (t.task_type?.code ?? t.task_type_code) === type.code && (t.checklist?.length ?? 0) > 0) : null
   add('checklist', 'Checklist', checklist ? 'configured' : 'missing', checklist ? `${checklist.checklist.length} items.` : 'No checklist for this kind of work.', checklist ? null : { to: `/playbooks?type=${code}`, label: 'Write the checklist' })
 
+  // Who checks each review stage (the published stage's reviewer_selector). A stage without one is
+  // passed by anyone holding the review permission.
   const reviewStages = template.stages.filter((s) => s.status_category === 'in_review')
   if (reviewStages.length === 0) add('reviewer', 'Reviewer', 'not_applicable', 'No stage is a review.')
-  else add('reviewer', 'Reviewer', 'unsupported', `Anyone holding the review permission can pass “${reviewStages[0].name}”. Naming who checks each stage is not supported yet.`)
+  else if (!def?.current_version_no || !ctx.version) add('reviewer', 'Reviewer', 'missing', 'Needs the workflow first.')
+  else {
+    const unnamed = reviewStages.filter((s) => {
+      const selector = ctx.version.stages?.find((x) => x.code === s.code)?.reviewer_selector
+      return !(selector && (selector.user_id || selector.unit_id || selector.permission))
+    })
+    if (unnamed.length) {
+      add('reviewer', 'Reviewer', 'missing', `Anyone allowed to review can pass: ${unnamed.map((s) => `“${s.name}”`).join(', ')}. Name who checks it.`, { to: `/task-workflows/${template.code}`, label: 'Change it' })
+    } else add('reviewer', 'Reviewer', 'configured', 'Each review stage names who checks it.')
+  }
 
   const approvalStages = template.stages.filter((s) => /approv/i.test(s.name) && s.stage_type !== 'end')
   if (approvalStages.length === 0) add('approval', 'Approval', 'not_applicable', 'No stage asks for approval.')
   else add('approval', 'Approval', 'unsupported', `“${approvalStages[0].name}” is a review stage. A formal approval policy per stage is not supported yet.`)
 
   const sla = type && (type.response_sla_minutes || type.resolution_sla_minutes)
-  add('sla', 'Time limit (SLA)', sla ? 'configured' : 'missing', sla ? 'Set on the task type. Per-stage limits are not supported yet.' : 'No time limit on the task type.', sla ? null : { to: '/task-types', label: 'Task types' })
+  const stageLimits = (ctx.version?.stages ?? []).filter((s) => s.sla_minutes).length
+  if (sla || stageLimits) {
+    const parts = [sla && 'set on the task type', stageLimits && `${stageLimits} stage${stageLimits === 1 ? ' has its' : 's have their'} own`].filter(Boolean)
+    add('sla', 'Time limit (SLA)', 'configured', `${parts.join('; ')}.`.replace(/^./, (c) => c.toUpperCase()))
+  } else {
+    add('sla', 'Time limit (SLA)', 'missing', 'No time limit on the task type or its stages.', { to: '/task-types', label: 'Task types' })
+  }
 
   const missing = rows.filter((r) => r.state === 'missing')
   const unsupported = rows.filter((r) => r.state === 'unsupported')
