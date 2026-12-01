@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { requestsApi } from '@/features/delivery/api.js'
 import CustomFieldInputs from '@/shared/components/CustomFieldInputs.jsx'
 import { DISCIPLINE_ORDER, attributeErrors, disciplineLabel } from '@/features/delivery/taskFields.js'
@@ -34,6 +34,12 @@ export default function RequestCreate() {
   )
 
   const [form, setForm] = useState({ task_type_code: '', vertical: ANY_VERTICAL, title: '', description: '', priority: 'p3', due_date: '' })
+  // The asking team (one of mine), which delivery keeps as where the work came from; and the task
+  // of mine it is part of, when asked from a task's page (?parent=).
+  const [params] = useSearchParams()
+  const parentTaskId = params.get('parent') || null
+  const myTeams = [me?.home_unit, ...(me?.teams ?? [])].filter((u, i, all) => u?.id && all.findIndex((x) => x?.id === u.id) === i)
+  const [fromUnitId, setFromUnitId] = useState(myTeams[0]?.id ?? '')
   const [values, setValues] = useState({})
   const [problems, setProblems] = useState({})
   const [submitting, setSubmitting] = useState(false)
@@ -78,6 +84,8 @@ export default function RequestCreate() {
       if (offer.vertical) body.vertical_id = offer.vertical.id
       if (form.description.trim()) body.description = form.description.trim()
       if (form.due_date) body.due_at = dueAtFromDate(form.due_date)
+      if (fromUnitId) body.from_unit_id = fromUnitId
+      if (parentTaskId) body.parent_task_id = parentTaskId
       const attributes = toAttributes(createFields, values)
       if (Object.keys(attributes).length) body.attributes = attributes
       const created = await requestsApi.create(orgId, body)
@@ -183,7 +191,19 @@ export default function RequestCreate() {
               <label htmlFor="due_date">Needed by</label>
               <input id="due_date" type="date" value={form.due_date} onChange={(e) => set('due_date', e.target.value)} />
             </div>
+            {myTeams.length > 1 && (
+              <div className="field">
+                <label htmlFor="from_unit">Asking for</label>
+                <select id="from_unit" value={fromUnitId} onChange={(e) => setFromUnitId(e.target.value)}>
+                  {myTeams.map((u) => <option key={u.id} value={u.id}>{u.name || names.unitName(u)}</option>)}
+                </select>
+                <div className="hint">Your team the work is for; it can follow it under “My team waits on others”.</div>
+              </div>
+            )}
           </div>
+          {parentTaskId && (
+            <p className="muted small">It will be part of <Link to={`/tasks/${parentTaskId}`}>your task</Link>.</p>
+          )}
 
           <button className="btn" type="submit" disabled={submitting || !offer} aria-busy={submitting}>Send request</button>
         </form>

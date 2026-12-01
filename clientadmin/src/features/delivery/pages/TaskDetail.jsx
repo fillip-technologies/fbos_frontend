@@ -123,6 +123,11 @@ export default function TaskDetail() {
           <Detail label="Given to">{task.assignee ? names.personName(task.assignee) : 'Nobody yet'}</Detail>
           <Detail label="Checked by">{task.reviewer && names.personName(task.reviewer)}</Detail>
           <Detail label="Team">{names.unitName(task.owning_unit)}</Detail>
+          {task.origin_unit && task.origin_unit.id !== task.owning_unit?.id && (
+            <Detail label="Came from">{names.unitName(task.origin_unit)}</Detail>
+          )}
+          {task.requested_by && <Detail label="Asked by">{names.personName(task.requested_by)}</Detail>}
+          {task.parent_task_id && <Detail label="Part of"><Link to={`/tasks/${task.parent_task_id}`}>Open the task it belongs to</Link></Detail>}
           <Detail label="Due">
             {task.due_at && <span style={isOverdue(task) ? { color: 'var(--danger)', fontWeight: 600 } : undefined}>{formatDay(task.due_at)}</span>}
           </Detail>
@@ -168,6 +173,12 @@ export default function TaskDetail() {
       {/* Rarer things, folded away so they do not crowd the work. */}
       <details className="td-more">
         <summary>More: hand over to another team, what it waits for, history</summary>
+        {hasAccess(me, ACCESS.requestWork) && !['done', 'cancelled'].includes(task.status) && (
+          <p className="small" style={{ margin: '8px 0' }}>
+            <Link to={`/requests/new?parent=${task.id}`}>Ask another team for part of this</Link>
+            <span className="muted"> · their task is linked to this one.</span>
+          </p>
+        )}
         {/* A service checklist is its own list of steps: no workflow to start on top of it. */}
         {!task.labels.includes(PLAYBOOK_LABEL) && <WorkflowPanel orgId={orgId} subject={{ type: SUBJECT_TYPES.task, id: task.id }} />}
         <HandOver
