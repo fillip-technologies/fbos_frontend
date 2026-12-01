@@ -3,7 +3,7 @@ import '@/features/delivery/task-types.css'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { projectsApi, routingApi, setupApi, tasksApi } from '@/features/delivery/api.js'
-import { PLAYBOOK_LABEL, STARTER_CHECKLISTS } from '@/features/delivery/playbooks.js'
+import { PLAYBOOK_LABEL, STARTER_CHECKLISTS, fillTitle } from '@/features/delivery/playbooks.js'
 import { disciplineLabel } from '@/features/delivery/taskFields.js'
 import useDeliveryNames from '@/features/delivery/useDeliveryNames.js'
 import useTaskTypes from '@/features/delivery/useTaskTypes.js'
@@ -219,6 +219,9 @@ function PlaybookEditor({ orgId, existing, initial, types, onClose, onSaved }) {
         <div className="field">
           <label htmlFor="pb_name">Which service is this? *</label>
           <input id="pb_name" autoFocus required value={draft.name} onChange={(e) => set('name', e.target.value)} placeholder="e.g. SMM, Local SEO, Technical SEO, Ads" />
+          <div className="hint">
+            Each task made from it is titled with this name. Write {'{month_name} {year}'} to have the month in it, e.g. “SMM · {'{month_name} {year}'}” makes “{fillTitle('SMM · {month_name} {year}')}”.
+          </div>
           {fieldErrors.code && <div className="field-error">{fieldErrors.code}</div>}
         </div>
         <div className="field">
@@ -308,7 +311,7 @@ function StartForm({ orgId, template, names, typeName, initialProject, onClose, 
     setBusy(true)
     try {
       const body = {
-        title: `${template.title_template} · ${client}`,
+        title: `${fillTitle(template.title_template)} · ${client}`,
         task_type_code: template.task_type.code,
         priority: template.default_priority,
         checklist: template.checklist.map((i) => ({ text: i.text, mandatory: i.mandatory !== false })),
