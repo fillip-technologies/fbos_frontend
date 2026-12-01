@@ -5,7 +5,7 @@ import AssigneeOptions from '@/features/delivery/components/AssigneeOptions.jsx'
 import { PLAYBOOK_LABEL, fillTitle } from '@/features/delivery/playbooks.js'
 import useAssignablePeople from '@/features/delivery/useAssignablePeople.js'
 import useTaskReviewers from '@/features/delivery/useTaskReviewers.js'
-import { SUBJECT_TYPES, formatDay } from '@/features/delivery/utils.js'
+import { SUBJECT_TYPES, dueAtFromDate, formatDay } from '@/features/delivery/utils.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { invalidate, useLookup, useQuery } from '@/shared/api/useQuery.js'
@@ -20,8 +20,20 @@ function ordinal(n) {
   return `${n}${endings[(rest - 20) % 10] || endings[rest] || endings[0]}`
 }
 
+const WEEKDAYS = [['MO', 'Monday'], ['TU', 'Tuesday'], ['WE', 'Wednesday'], ['TH', 'Thursday'], ['FR', 'Friday'], ['SA', 'Saturday'], ['SU', 'Sunday']]
+
+// The rule text the service form makes, for how often and the day chosen.
+export function ruleFor(how, dayOfMonth, weekday) {
+  if (how === 'daily') return 'FREQ=DAILY'
+  if (how === 'weekly') return `FREQ=WEEKLY;BYDAY=${weekday}`
+  return `FREQ=MONTHLY;BYMONTHDAY=${dayOfMonth}`
+}
+
 // "FREQ=MONTHLY;BYMONTHDAY=5" read back as words; anything else is shown as it is.
 function describe(rule) {
+  if (/^FREQ=DAILY$/.test(rule)) return 'Every day'
+  const weekly = /FREQ=WEEKLY/.test(rule) && rule.match(/BYDAY=([A-Z]{2})/)
+  if (weekly) return `Every ${WEEKDAYS.find(([code]) => code === weekly[1])?.[1] ?? 'week'}`
   const monthly = /FREQ=MONTHLY/.test(rule) && rule.match(/BYMONTHDAY=(\d+)/)
   return monthly ? `Every month on the ${ordinal(Number(monthly[1]))}` : rule
 }
@@ -89,7 +101,7 @@ export default function ProjectServices({ orgId, project, names }) {
         <div>
           <h2 style={{ margin: 0, fontSize: 17 }}>Services for this client</h2>
           <p className="muted small" style={{ margin: '4px 0 0' }}>
-            Work that follows a checklist, such as social media. Add it once, or have it made again every month.
+            Work that follows a checklist, such as social media. Add it once, or have it made again every day, week or month, with the same steps each time.
           </p>
         </div>
         <div className="row-actions">
@@ -122,7 +134,7 @@ export default function ProjectServices({ orgId, project, names }) {
       {loading ? null : rules.length === 0 ? (
         !adding && (
           <p className="muted small" style={{ margin: '8px 0 0' }}>
-            Nothing repeats every month for this client yet. Checklists you add once show in the task list below.
+            Nothing repeats for this client yet. Checklists you add once show in the task list below.
           </p>
         )
       ) : (
@@ -205,7 +217,7 @@ function RuleRow({ orgId, project, rule, title, names, canChange, latest }) {
       {stopping && (
         <div className="hint">Stopping is final: no more tasks are made, and the ones already made stay. To stop for a while, pause it.</div>
       )}
-      {paused && <div className="hint">Paused: nothing is made. Resuming makes the next one on its next day; the months missed aren’t made.</div>}
+      {paused && <div className="hint">Paused: nothing is made. Resuming makes the next one on its next day; the ones missed aren’t made.</div>}
       <ErrorBanner error={error} />
       {editing ? (
         <EditRule orgId={orgId} rule={rule} names={names} busy={busy} onSave={change} onCancel={() => setEditing(false)} />
@@ -349,14 +361,20 @@ function LatestProgress({ task }) {
 }
 
 function AddService({ orgId, project, names, templates, onClose, onDone }) {
-  const [how, setHow] = useState('monthly') // 'once' | 'monthly'
+  const [how, setHow] = useState('monthly') // 'once' | 'daily' | 'weekly' | 'monthly'
   const [templateCode, setTemplateCode] = useState('')
   const [dayOfMonth, setDayOfMonth] = useState(1)
+  const [weekday, setWeekday] = useState('MO')
+  const repeats = how !== 'once'
   const [unitId, setUnitId] = useState('')
   const [endsOn, setEndsOn] = useState('')
-  const [people, setPeople] = useState(peopleFrom(null))
+  const [assigneeId, setAssigneeId] = useState('') // "Once, now" only: the person who does it
+  const [dueDate, setDueDate] = useState('') // "Once, now" only: it shows as late after this day
+  // A repeating service: who does and checks each task it makes, its due days and tags.
+  const [ruleFields, setRuleFields] = useState(peopleFrom(null))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
+  const { user: me } = useAuth()
 
   const template = templates.find((t) => t.code === templateCode)
   // The team the company's routing rules give this kind of work, else the project's own team.
@@ -366,13 +384,14 @@ function AddService({ orgId, project, names, templates, onClose, onDone }) {
     { enabled: Boolean(template) }
   )
   const team = unitId || routed?.unit?.id || project.owning_unit?.id || ''
+  const { people } = useAssignablePeople(orgId, team)
   const units = (names.units ?? []).filter((u) => u.status !== 'inactive')
   const clientName = (project.client && names.customerName(project.client)) || ''
   const client = clientName && clientName !== '—' ? clientName : project.name
 
   async function save(e) {
     e.preventDefault()
-    if (!template || !team) return
+    if (!template || !team || sameDoerAndChecker(ruleFields)) return
     setError(null)
     setBusy(true)
     try {
@@ -384,6 +403,10 @@ function AddService({ orgId, project, names, templates, onClose, onDone }) {
           checklist: template.checklist.map((i) => ({ text: i.text, mandatory: i.mandatory !== false })),
           labels: [PLAYBOOK_LABEL],
           owning_unit_id: team,
+          // Given to one person, with a day it must be done by: it is then in their My tasks and shows
+          // as late if the steps are not ticked by then. Left out, it waits in the team's queue.
+          ...(assigneeId ? { assignee_user_id: assigneeId } : {}),
+          ...(dueDate ? { due_at: dueAtFromDate(dueDate) } : {}),
           subject: { type: SUBJECT_TYPES.project, id: project.id },
           ...(template.description ? { description: template.description } : {}),
         })
@@ -397,14 +420,15 @@ function AddService({ orgId, project, names, templates, onClose, onDone }) {
           template_code: template.code,
           subject: { type: SUBJECT_TYPES.project, id: project.id },
           owning_unit_id: team,
-          rrule: `FREQ=MONTHLY;BYMONTHDAY=${dayOfMonth}`,
+          rrule: ruleFor(how, dayOfMonth, weekday),
           timezone: browserZone(),
           starts_at: start.toISOString(),
           ...(endsOn ? { ends_at: new Date(`${endsOn}T23:59:59`).toISOString() } : {}),
-          ...newRuleFields(people),
+          ...newRuleFields(ruleFields),
         })
         invalidate(['recurring-rules', orgId, project.id])
-        onDone({ text: `“${template.title_template}” will be made every month. The first one is on ${day(rule.next_run_at)}.` })
+        const often = { daily: 'every day', weekly: 'every week', monthly: 'every month' }[how]
+        onDone({ text: `“${template.title_template}” will be made ${often}, with the same steps each time. The first one is on ${day(rule.next_run_at)}.` })
       }
     } catch (err) {
       setError(err)
@@ -419,6 +443,14 @@ function AddService({ orgId, project, names, templates, onClose, onDone }) {
       <div className="field">
         <label>How often?</label>
         <div className="rv-choice" role="radiogroup" aria-label="How often">
+          <button type="button" role="radio" aria-checked={how === 'daily'} className={`rv-opt pass${how === 'daily' ? ' chosen' : ''}`} onClick={() => setHow('daily')}>
+            <strong>Every day</strong>
+            <small>The same checklist task is made each day.</small>
+          </button>
+          <button type="button" role="radio" aria-checked={how === 'weekly'} className={`rv-opt pass${how === 'weekly' ? ' chosen' : ''}`} onClick={() => setHow('weekly')}>
+            <strong>Every week</strong>
+            <small>Made on the weekday you choose.</small>
+          </button>
           <button type="button" role="radio" aria-checked={how === 'monthly'} className={`rv-opt pass${how === 'monthly' ? ' chosen' : ''}`} onClick={() => setHow('monthly')}>
             <strong>Every month</strong>
             <small>A new checklist task is made by itself on the day you choose.</small>
@@ -450,6 +482,14 @@ function AddService({ orgId, project, names, templates, onClose, onDone }) {
             <input id="sv_team" readOnly value={team ? names.unitName({ id: team }) : '—'} />
           )}
         </div>
+        {how === 'weekly' && (
+          <div className="field">
+            <label htmlFor="sv_weekday">Make it every *</label>
+            <select id="sv_weekday" value={weekday} onChange={(e) => setWeekday(e.target.value)}>
+              {WEEKDAYS.map(([code, label]) => <option key={code} value={code}>{label}</option>)}
+            </select>
+          </div>
+        )}
         {how === 'monthly' && (
           <div className="field">
             <label htmlFor="sv_day">Make it on day *</label>
@@ -460,25 +500,43 @@ function AddService({ orgId, project, names, templates, onClose, onDone }) {
         )}
       </div>
 
-      {how === 'monthly' && (
+      {how === 'once' && (
+        <div className="grid-3" style={{ marginTop: 4 }}>
+          <div className="field">
+            <label htmlFor="sv_who">Who does it? <span className="muted">(optional)</span></label>
+            <select id="sv_who" value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)}>
+              <option value="">Leave it for the team to pick up</option>
+              <AssigneeOptions people={people} me={me} />
+            </select>
+            <div className="hint">They get it in My tasks with every step to tick.</div>
+          </div>
+          <div className="field">
+            <label htmlFor="sv_due">Must be done by <span className="muted">(optional)</span></label>
+            <input id="sv_due" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+            <div className="hint">After this day it shows as late for them and for you.</div>
+          </div>
+        </div>
+      )}
+
+      {repeats && (
         <div className="field" style={{ maxWidth: 260 }}>
           <label htmlFor="sv_end">Stop after <span className="muted">(optional)</span></label>
           <input id="sv_end" type="date" value={endsOn} onChange={(e) => setEndsOn(e.target.value)} />
           <div className="hint">Set this if the contract ends. You can also pause or stop it later from this list.</div>
         </div>
       )}
-      {how === 'monthly' && (
-        <TaskPeopleFields orgId={orgId} teamId={team} names={names} value={people} onChange={setPeople} idPrefix="sv" />
+      {repeats && (
+        <TaskPeopleFields orgId={orgId} teamId={team} names={names} value={ruleFields} onChange={setRuleFields} idPrefix="sv" />
       )}
 
       <p className="muted small">
-        {how === 'monthly'
-          ? `The first one is made on the next ${ordinal(dayOfMonth)}, and starts in the team’s queue. For this month, add it “Once, now”.`
-          : 'The team gets one task with every item to tick, in its queue.'}
+        {repeats
+          ? `Each one comes with every step of the saved checklist, so nobody has to remember them. It is made ${how === 'monthly' ? `on the ${ordinal(dayOfMonth)} of every month` : how === 'weekly' ? `every ${WEEKDAYS.find(([c]) => c === weekday)[1]}` : 'every day'} ; the person, checker, due days and tags above apply to each one (left empty, it starts in the team’s queue).`
+          : assigneeId ? 'One task with every item to tick, given to that person.' : 'The team gets one task with every item to tick, in its queue.'}
       </p>
       <div className="row-actions">
-        <button className="btn" type="submit" disabled={busy || !template || !team || sameDoerAndChecker(people)} aria-busy={busy}>
-          {how === 'monthly' ? 'Repeat every month' : 'Start it now'}
+        <button className="btn" type="submit" disabled={busy || !template || !team || sameDoerAndChecker(ruleFields)} aria-busy={busy}>
+          {repeats ? `Repeat ${how === 'daily' ? 'every day' : how === 'weekly' ? 'every week' : 'every month'}` : 'Start it now'}
         </button>
         <button className="btn secondary" type="button" onClick={onClose}>Cancel</button>
       </div>

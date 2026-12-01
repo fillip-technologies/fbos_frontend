@@ -169,7 +169,12 @@ export default function TaskActions({ orgId, task, setTask, names, taskType, fie
 
 // Where the task is in its workflow, and the steps on from there: the ones you may take as
 // buttons, the others with why not (the backend checks again when one is taken).
+// Steps that send the work back. Only for how a button looks and what it asks for (a note);
+// who may take a step is decided by the delivery service.
+const SENDS_BACK = /back|change|reject|fail|not |still|rework|revise|wants|missing|needs/i
+
 function WorkflowSteps({ orgId, task, names, busy, onStep }) {
+  const { user: me } = useAuth()
   const governed = task.governing_workflow
   const [note, setNote] = useState('')
   const inReview = governed.stage.status_category === 'in_review'
@@ -180,6 +185,71 @@ function WorkflowSteps({ orgId, task, names, busy, onStep }) {
   )
   const allowed = (steps ?? []).filter((s) => s.allowed)
   const blocked = (steps ?? []).filter((s) => !s.allowed)
+  const isAssignee = task.assignee?.id === me?.id
+
+  // A review stage: say plainly whose turn it is and what the two answers mean.
+  if (inReview) {
+    const forward = allowed.filter((s) => !SENDS_BACK.test(s.name))
+    const back = allowed.filter((s) => SENDS_BACK.test(s.name))
+    const myTurn = allowed.length > 0
+    const noteReady = note.trim().length > 0
+    return (
+      <div style={{ marginBottom: 12 }}>
+        <ErrorBanner error={error} />
+        <div className={`alert ${myTurn ? 'info' : ''}`} style={{ margin: 0 }}>
+          <strong>
+            {myTurn
+              ? 'This is waiting for your check'
+              : isAssignee
+                ? 'You handed this in. It is waiting for a check'
+                : 'Waiting for someone to check it'}
+          </strong>
+          <div className="small" style={{ marginTop: 4 }}>
+            Step: {governed.stage.name}
+            {governed.waiting_approval && ' · waiting for a step’s approval'}
+            {governed.stage.sla && <> · <SlaBadge task={{ sla: governed.stage.sla }} /></>}
+          </div>
+          {governed.stage.checker && <div className="small" style={{ marginTop: 4 }}>Checked by {checkerText(governed.stage.checker, names)}.</div>}
+          {myTurn ? (
+            <div className="small" style={{ marginTop: 4 }}>
+              Look at the work. If it is right, press <strong>{forward[0]?.name ?? 'the green button'}</strong>. If something must be fixed,
+              write what to fix and press <strong>{back[0]?.name ?? 'the red button'}</strong>; it goes back to {task.assignee?.name ?? 'the person who did it'}.
+            </div>
+          ) : (
+            <div className="small muted" style={{ marginTop: 4 }}>
+              {isAssignee ? 'Nothing for you to do now. You will be told if something must be fixed.' : 'Only the person who checks this can answer.'}
+              {/* Delivery says why not, e.g. that you did work on it (review rules), or who the stage's checker is. */}
+              {!isAssignee && blocked[0]?.blocked_reasons?.[0] && <div>{blocked[0].blocked_reasons[0]}</div>}
+            </div>
+          )}
+        </div>
+        {myTurn && (
+          <>
+            {back.length > 0 && (
+              <div className="field" style={{ margin: '10px 0 0' }}>
+                <label htmlFor="step_note">What needs fixing <span className="muted">(needed to send it back)</span></label>
+                <input id="step_note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="For example: add the canonical tag findings" />
+              </div>
+            )}
+            <div className="row-actions" style={{ flexWrap: 'wrap', marginTop: 10 }}>
+              {forward.map((s) => (
+                <button key={s.code} className="btn" style={{ background: 'var(--green-fg)', borderColor: 'var(--green-fg)' }} disabled={busy} aria-busy={busy} onClick={() => onStep(s.code, '')}>
+                  ✓ {s.name}{s.requires_approval ? ' (needs approval)' : ''}
+                </button>
+              ))}
+              {back.map((s) => (
+                <button key={s.code} className="btn danger" disabled={busy || !noteReady} aria-busy={busy} title={noteReady ? undefined : 'Write what needs fixing first'} onClick={() => onStep(s.code, note.trim())}>
+                  ↩ {s.name}
+                </button>
+              ))}
+            </div>
+            {back.length > 0 && !noteReady && <div className="hint">To send it back, first write what needs fixing.</div>}
+          </>
+        )}
+      </div>
+    )
+  }
+
   return (
     <div style={{ marginBottom: 12 }}>
       <div className="small">
@@ -189,21 +259,10 @@ function WorkflowSteps({ orgId, task, names, busy, onStep }) {
       </div>
       {governed.stage.checker && <div className="muted small">Checked by {checkerText(governed.stage.checker, names)}.</div>}
       <ErrorBanner error={error} />
-      {inReview && allowed.length > 0 && (
-        <div className="field" style={{ margin: '8px 0 0' }}>
-          <label htmlFor="step_note">Note</label>
-          <input
-            id="step_note"
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            placeholder="What needs changing, when you send it back (the assignee gets it)"
-          />
-        </div>
-      )}
       {allowed.length > 0 && (
         <div className="row-actions" style={{ flexWrap: 'wrap', marginTop: 8 }}>
           {allowed.map((s) => (
-            <button key={s.code} className="btn" disabled={busy} aria-busy={busy} onClick={() => onStep(s.code, note.trim())}>
+            <button key={s.code} className="btn" disabled={busy} aria-busy={busy} onClick={() => onStep(s.code, '')}>
               {s.name}{s.requires_approval ? ' (needs approval)' : ''}
             </button>
           ))}

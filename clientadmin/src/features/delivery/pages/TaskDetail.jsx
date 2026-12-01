@@ -118,6 +118,10 @@ export default function TaskDetail() {
       <TaskFlow orgId={orgId} task={task} taskType={taskType} names={names} />
       <TaskActions {...props} />
 
+      {/* The steps to tick come first, right under what to do next: whoever is given the task sees
+          what is expected without being told where to look. */}
+      <TaskChecklist {...props} />
+
       <div className="panel">
         <div className="details-grid">
           <Detail label="Given to">{task.assignee ? names.personName(task.assignee) : 'Nobody yet'}</Detail>
@@ -129,7 +133,9 @@ export default function TaskDetail() {
           {task.requested_by && <Detail label="Asked by">{names.personName(task.requested_by)}</Detail>}
           {task.parent_task_id && <Detail label="Part of"><Link to={`/tasks/${task.parent_task_id}`}>Open the task it belongs to</Link></Detail>}
           <Detail label="Due">
-            {task.due_at && <span style={isOverdue(task) ? { color: 'var(--danger)', fontWeight: 600 } : undefined}>{formatDay(task.due_at)}</span>}
+            {task.due_at
+              ? <span style={isOverdue(task) ? { color: 'var(--danger)', fontWeight: 600 } : undefined}>{formatDay(task.due_at)}{isOverdue(task) ? ' · late' : ''}</span>
+              : <span className="muted">No due day set</span>}
           </Detail>
           <Detail label="Time">
             {`${formatMinutes(task.logged_minutes)} logged${task.estimate_minutes ? ` of ${formatMinutes(task.estimate_minutes)}` : ''}`}
@@ -152,8 +158,7 @@ export default function TaskDetail() {
         )}
       </div>
 
-      {/* The work itself first: the steps to tick, the task's own boxes, time and talk. */}
-      <TaskChecklist {...props} />
+      {/* The task's own boxes, time and talk. */}
       <TaskAttributes {...props} />
       <TaskTime {...props} />
       {/* Files on the task; a workflow stage may need one of a category attached before it moves on. */}

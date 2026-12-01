@@ -297,3 +297,60 @@ export function withExtraAccessEnd(body, grants, assignments, endsOn) {
       : {}),
   }
 }
+
+// ---------- Everyday abilities ----------
+// A role in plain words: the things people ask "can they …?" about, each standing for a few permission
+// codes. Used to show what a role can do and to tick the usual set in one click. Codes the catalog does
+// not have are ignored, so a missing one never breaks a row; the full permission list stays the truth.
+export const ABILITIES = [
+  { key: 'tasks', label: 'Create and assign tasks', codes: ['delivery.task.write'] },
+  { key: 'review', label: 'Check work: approve or send it back', codes: ['delivery.task.review'] },
+  { key: 'request', label: 'Ask other teams for work', codes: ['delivery.task.request'] },
+  { key: 'projects', label: 'Run projects', codes: ['delivery.work_unit.write'] },
+  { key: 'handover', label: 'Hand work over to another team', codes: ['delivery.handover.write'] },
+  { key: 'setup', label: 'Set up departments, task types and workflows', codes: ['delivery.template.manage', 'delivery.workflow.manage', 'delivery.workflow.operate'] },
+  { key: 'sales', label: 'Work enquiries, deals and customers', codes: ['revenue.lead.write', 'revenue.opportunity.write', 'revenue.client.write', 'revenue.contract.write'] },
+  { key: 'quotes', label: 'Approve quotations', codes: ['revenue.quotation.approve'] },
+  { key: 'billing', label: 'Send invoices and record payments', codes: ['revenue.invoice.write', 'revenue.payment.write', 'revenue.collection.write'] },
+  { key: 'people', label: 'Hire and manage employees', codes: ['people.employee.manage', 'people.recruitment.manage', 'people.attendance.manage'] },
+  { key: 'leave', label: 'Approve leave', codes: ['people.leave.approve'] },
+  { key: 'expenses', label: 'Record expenses', codes: ['finance.expense.write'] },
+  { key: 'expenseApproval', label: 'Approve expenses', codes: ['finance.expense.approve'] },
+  { key: 'assets', label: 'Manage assets and stock', codes: ['assets.asset.write', 'inventory.device.write', 'inventory.purchase_order.write'] },
+  { key: 'documents', label: 'Upload and share documents', codes: ['document.upload', 'document.share'] },
+  { key: 'users', label: 'Invite people and manage roles', codes: ['identity.user.create', 'identity.user.update', 'identity.role.create', 'identity.role.update'] },
+  { key: 'ceo', label: 'See the CEO dashboard', codes: ['insight.ceo_dashboard.read'] },
+  { key: 'ceoMoney', label: 'See money figures on the CEO dashboard', codes: ['insight.ceo_dashboard.financials'] },
+]
+
+// One row per person for "who has what": the roles their access comes from, whether they also hold
+// access given to them directly, and the everyday abilities it adds up to. `permissionsByUser` maps a
+// user id to their effective permissions (GET /users/{id}/permissions); a person whose access could
+// not be read has `loaded: false` and is never shown as having nothing.
+export function peopleAccess(users, permissionsByUser, catalogCodes, roleNames = {}) {
+  return users.map((user) => {
+    const perms = permissionsByUser[user.id]
+    if (!perms) return { user, loaded: false, roles: [], extra: false, abilities: [] }
+    const codes = new Set(perms.map((p) => p.code))
+    const roles = [...new Set(perms.filter((p) => p.source_role).map((p) => p.source_role))].map((code) => roleNames[code] || code)
+    return {
+      user,
+      loaded: true,
+      roles,
+      extra: perms.some((p) => !p.source_role),
+      abilities: abilitiesFor(codes, catalogCodes).filter((a) => a.state !== 'none'),
+    }
+  })
+}
+
+// Each ability as 'all' (every code of it is held), 'some' or 'none', for a set of held codes.
+// Abilities none of whose codes exist in the catalog are left out.
+export function abilitiesFor(held, catalogCodes) {
+  const have = held instanceof Set ? held : new Set(held)
+  const known = catalogCodes instanceof Set ? catalogCodes : new Set(catalogCodes)
+  return ABILITIES.map((ability) => {
+    const codes = ability.codes.filter((c) => known.has(c))
+    const n = codes.filter((c) => have.has(c)).length
+    return { ...ability, codes, state: codes.length === 0 ? 'unavailable' : n === codes.length ? 'all' : n > 0 ? 'some' : 'none' }
+  }).filter((a) => a.state !== 'unavailable')
+}

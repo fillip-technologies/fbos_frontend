@@ -1,6 +1,6 @@
 import '@/features/delivery/playbooks.css'
 import '@/features/delivery/task-types.css'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { projectsApi, routingApi, setupApi, tasksApi } from '@/features/delivery/api.js'
 import { PLAYBOOK_LABEL, STARTER_CHECKLISTS, fillTitle } from '@/features/delivery/playbooks.js'
@@ -40,6 +40,16 @@ export default function Playbooks() {
   // (a bug fix asks for severity and a pull request), so only kinds of work with no boxes at all
   // can carry one: the general “Task”, or one made for this, such as “Service checklist”.
   const usableTypes = types.filter((t) => t.fields.length === 0)
+
+  // Coming from Department setup ("Checklist: missing"): open the new-checklist form already set to that
+  // operation's kind of work, so the admin only has to write the steps.
+  const wantedType = params.get('type')
+  const autoOpened = useRef(false)
+  useEffect(() => {
+    if (autoOpened.current || !wantedType || !usableTypes.some((t) => t.code === wantedType)) return
+    autoOpened.current = true
+    setEditing({ draft: { ...blankDraft(usableTypes), task_type_code: wantedType, name: byCode.get(wantedType)?.name ?? '' } })
+  }, [wantedType, usableTypes, byCode])
 
   return (
     <div>
