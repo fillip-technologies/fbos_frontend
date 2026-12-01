@@ -92,7 +92,6 @@ export default function ProjectCreate() {
       ...f,
       template_code: code,
       start_workflow: Boolean(t?.published_workflow_definition_code),
-      ...(t?.vertical_id && !f.vertical_id ? { vertical_id: t.vertical_id } : {}),
     }))
   }
 

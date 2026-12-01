@@ -62,7 +62,6 @@ export default function ProjectTemplateBuilder() {
           </h1>
           <p className="muted small" style={{ margin: '4px 0 0' }}>
             Project template <span className="mono">{template.code}</span> · for {typeName.toLowerCase()} projects
-            {template.vertical && ` · ${names.verticalName(template.vertical)}`}
             {template.published_version_no ? ` · version ${template.published_version_no} is in use` : ' · not published yet'}
           </p>
         </div>
@@ -71,7 +70,7 @@ export default function ProjectTemplateBuilder() {
       {notice && <div className="alert success">{notice}</div>}
       <ErrorBanner error={versions.error} onRetry={versions.reload} />
 
-      <TemplateSettings key={`${template.name}|${template.vertical?.id ?? ''}`} orgId={orgId} template={template} names={names} />
+      <TemplateSettings key={template.name} orgId={orgId} template={template} />
       <Editor
         key={`${code}-${start?.version_no || 0}`}
         orgId={orgId}
@@ -586,14 +585,14 @@ function Editor({ orgId, template, start, names, workflows, onEdit, onPublished 
   )
 }
 
-// The template itself: its name, its vertical, and whether new projects may start from it.
-function TemplateSettings({ orgId, template, names }) {
-  const [form, setForm] = useState({ name: template.name, vertical_id: template.vertical?.id ?? '' })
+// The template itself: its name, and whether new projects may start from it.
+function TemplateSettings({ orgId, template }) {
+  const [form, setForm] = useState({ name: template.name })
   const [busy, setBusy] = useState('')
   const [error, setError] = useState(null)
   const fieldErrors = getFieldErrors(error)
   const retired = template.status === 'retired'
-  const changed = form.name.trim() !== template.name || form.vertical_id !== (template.vertical?.id ?? '')
+  const changed = form.name.trim() !== template.name
 
   async function update(body, which) {
     setBusy(which)
@@ -610,7 +609,7 @@ function TemplateSettings({ orgId, template, names }) {
 
   function save(e) {
     e.preventDefault()
-    update({ name: form.name.trim(), vertical_id: form.vertical_id || null }, 'save')
+    update({ name: form.name.trim() }, 'save')
   }
 
   return (
@@ -626,16 +625,6 @@ function TemplateSettings({ orgId, template, names }) {
           <label htmlFor="tpl_name">Name *</label>
           <input id="tpl_name" required maxLength={255} value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} />
           {fieldErrors.name && <div className="field-error">{fieldErrors.name}</div>}
-        </div>
-        <div className="field">
-          <label htmlFor="tpl_vertical">Vertical</label>
-          <select id="tpl_vertical" value={form.vertical_id} onChange={(e) => setForm((f) => ({ ...f, vertical_id: e.target.value }))}>
-            <option value="">— Any —</option>
-            {template.vertical && !(names.verticals || []).some((v) => v.id === template.vertical.id) && (
-              <option value={template.vertical.id}>{names.verticalName(template.vertical)}</option>
-            )}
-            {(names.verticals || []).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
-          </select>
         </div>
       </div>
       <div className="row-actions">

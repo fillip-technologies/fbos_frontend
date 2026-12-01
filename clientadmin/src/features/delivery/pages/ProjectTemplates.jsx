@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { setupApi } from '@/features/delivery/api.js'
 import ProjectWorkflows from '@/features/delivery/components/ProjectWorkflows.jsx'
-import useDeliveryNames from '@/features/delivery/useDeliveryNames.js'
 import { toUpperCode } from '@/features/delivery/utils.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
@@ -20,7 +19,6 @@ export default function ProjectTemplates() {
   const navigate = useNavigate()
   const { orgId, activeOrg } = useActiveOrg()
   const enabled = Boolean(orgId)
-  const names = useDeliveryNames(orgId)
   const { data: templates = [], error, loading, reload } = useQuery(
     ['project-templates', orgId],
     ({ signal }) => setupApi.templates(orgId, { signal }),
@@ -45,7 +43,7 @@ export default function ProjectTemplates() {
         </div>
       </div>
 
-      {creating && <NewTemplate orgId={orgId} types={types} names={names} onClose={() => setCreating(false)} />}
+      {creating && <NewTemplate orgId={orgId} types={types} onClose={() => setCreating(false)} />}
 
       <ErrorBanner error={error} onRetry={reload} />
       <div className="panel" style={{ padding: 0, overflowX: 'auto' }}>
@@ -54,17 +52,16 @@ export default function ProjectTemplates() {
             <tr>
               <th>Template</th>
               <th>Kind of project</th>
-              <th>Vertical</th>
               <th>In use</th>
               <th>Status</th>
             </tr>
           </thead>
           <tbody>
             {loading ? (
-              <TableSkeleton cols={5} rows={3} />
+              <TableSkeleton cols={4} rows={3} />
             ) : templates.length === 0 ? (
               <tr>
-                <td colSpan={5} className="center-note">
+                <td colSpan={4} className="center-note">
                   No templates yet. Make one for work you deliver again and again, so its projects start with their phases and milestones.
                 </td>
               </tr>
@@ -76,7 +73,6 @@ export default function ProjectTemplates() {
                     <div className="muted small mono">{t.code}</div>
                   </td>
                   <td>{typeName(t.work_unit_type_code)}</td>
-                  <td>{t.vertical ? names.verticalName(t.vertical) : <span className="muted">Any</span>}</td>
                   <td>
                     {t.published_version_no ? (
                       `Version ${t.published_version_no}`
@@ -96,9 +92,9 @@ export default function ProjectTemplates() {
   )
 }
 
-function NewTemplate({ orgId, types, names, onClose }) {
+function NewTemplate({ orgId, types, onClose }) {
   const navigate = useNavigate()
-  const [form, setForm] = useState({ name: '', code: '', codeEdited: false, work_unit_type_code: 'project', vertical_id: '' })
+  const [form, setForm] = useState({ name: '', code: '', codeEdited: false, work_unit_type_code: 'project' })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const fieldErrors = getFieldErrors(error)
@@ -115,7 +111,6 @@ function NewTemplate({ orgId, types, names, onClose }) {
         code: form.code,
         name: form.name.trim(),
         work_unit_type_code: form.work_unit_type_code,
-        ...(form.vertical_id ? { vertical_id: form.vertical_id } : {}),
       })
       invalidate(['project-templates', orgId])
       navigate(`/project-templates/${encodeURIComponent(created.code)}`)
@@ -163,14 +158,6 @@ function NewTemplate({ orgId, types, names, onClose }) {
             {types.map((t) => <option key={t.code} value={t.code}>{t.name}</option>)}
           </select>
           <div className="hint">The template is offered for this kind only.</div>
-        </div>
-        <div className="field">
-          <label htmlFor="tpl_vertical">Vertical</label>
-          <select id="tpl_vertical" value={form.vertical_id} onChange={(e) => set('vertical_id', e.target.value)}>
-            <option value="">— Any —</option>
-            {(names.verticals || []).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
-          </select>
-          <div className="hint">Filled in on projects made from it when they have none.</div>
         </div>
       </div>
       <div className="row-actions">
