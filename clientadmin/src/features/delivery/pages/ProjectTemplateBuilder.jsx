@@ -52,6 +52,7 @@ export default function ProjectTemplateBuilder() {
           </h1>
           <p className="muted small" style={{ margin: '4px 0 0' }}>
             Project template <span className="mono">{template.code}</span> · for {typeName.toLowerCase()} projects
+            {` · kept by ${template.owning_unit ? names.unitName(template.owning_unit) : 'the whole company'}`}
             {template.published_version_no ? ` · version ${template.published_version_no} is in use` : ' · not published yet'}
           </p>
         </div>
@@ -60,7 +61,7 @@ export default function ProjectTemplateBuilder() {
       {notice && <div className="alert success">{notice}</div>}
       <ErrorBanner error={versions.error} onRetry={versions.reload} />
 
-      <TemplateSettings key={template.name} orgId={orgId} template={template} />
+      <TemplateSettings key={`${template.name}|${template.owning_unit?.id ?? ''}`} orgId={orgId} template={template} names={names} />
       <Editor
         key={`${code}-${start?.version_no || 0}`}
         orgId={orgId}
@@ -526,13 +527,14 @@ function Editor({ orgId, template, start, names, onEdit, onPublished }) {
 }
 
 // The template itself: its name, and whether new projects may start from it.
-function TemplateSettings({ orgId, template }) {
-  const [form, setForm] = useState({ name: template.name })
+function TemplateSettings({ orgId, template, names }) {
+  const team = template.owning_unit?.id ?? ''
+  const [form, setForm] = useState({ name: template.name, owning_unit_id: team })
   const [busy, setBusy] = useState('')
   const [error, setError] = useState(null)
   const fieldErrors = getFieldErrors(error)
   const retired = template.status === 'retired'
-  const changed = form.name.trim() !== template.name
+  const changed = form.name.trim() !== template.name || form.owning_unit_id !== team
 
   async function update(body, which) {
     setBusy(which)
@@ -549,7 +551,7 @@ function TemplateSettings({ orgId, template }) {
 
   function save(e) {
     e.preventDefault()
-    update({ name: form.name.trim() }, 'save')
+    update({ name: form.name.trim(), ...(form.owning_unit_id && form.owning_unit_id !== team ? { owning_unit_id: form.owning_unit_id } : {}) }, 'save')
   }
 
   return (
@@ -565,6 +567,15 @@ function TemplateSettings({ orgId, template }) {
           <label htmlFor="tpl_name">Name *</label>
           <input id="tpl_name" required maxLength={255} value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} />
           {fieldErrors.name && <div className="field-error">{fieldErrors.name}</div>}
+        </div>
+        <div className="field">
+          <label htmlFor="tpl_team">Team</label>
+          <select id="tpl_team" value={form.owning_unit_id} onChange={(e) => setForm((f) => ({ ...f, owning_unit_id: e.target.value }))}>
+            {!team && <option value="">The whole company (choose a team)</option>}
+            {team && !(names.units || []).some((u) => u.id === team) && <option value={team}>{names.unitName(template.owning_unit)}</option>}
+            {(names.units || []).filter((u) => u.status !== 'inactive').map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+          </select>
+          {fieldErrors.owning_unit_id && <div className="field-error">{fieldErrors.owning_unit_id}</div>}
         </div>
       </div>
       <div className="row-actions">

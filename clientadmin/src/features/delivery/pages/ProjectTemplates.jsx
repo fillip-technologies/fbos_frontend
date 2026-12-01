@@ -4,6 +4,7 @@ import { setupApi } from '@/features/delivery/api.js'
 import { toUpperCode } from '@/features/delivery/utils.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
+import useDeliveryNames from '@/features/delivery/useDeliveryNames.js'
 import { getFieldErrors } from '@/shared/api/errors.js'
 import { invalidate, useLookup, useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
@@ -12,12 +13,13 @@ import StatusBadge from '@/shared/components/StatusBadge.jsx'
 
 const CODE_PATTERN = /^[A-Za-z0-9_-]+$/
 
-// The company's project templates: what a new project can start with (its phases and
-// milestones). A template shows on the New project form once a version of it is published.
+// The company's project templates, each kept by a team: what a project handed to that team can
+// start with. A template is offered once a version of it is published.
 export default function ProjectTemplates() {
   const navigate = useNavigate()
   const { orgId, activeOrg } = useActiveOrg()
   const enabled = Boolean(orgId)
+  const names = useDeliveryNames(orgId)
   const { data: templates = [], error, loading, reload } = useQuery(
     ['project-templates', orgId],
     ({ signal }) => setupApi.templates(orgId, { signal }),
@@ -42,7 +44,7 @@ export default function ProjectTemplates() {
         </div>
       </div>
 
-      {creating && <NewTemplate orgId={orgId} types={types} onClose={() => setCreating(false)} />}
+      {creating && <NewTemplate orgId={orgId} types={types} units={names.units} onClose={() => setCreating(false)} />}
 
       <ErrorBanner error={error} onRetry={reload} />
       <div className="panel" style={{ padding: 0, overflowX: 'auto' }}>
@@ -51,16 +53,17 @@ export default function ProjectTemplates() {
             <tr>
               <th>Template</th>
               <th>Kind of project</th>
+              <th>Team</th>
               <th>In use</th>
               <th>Status</th>
             </tr>
           </thead>
           <tbody>
             {loading ? (
-              <TableSkeleton cols={4} rows={3} />
+              <TableSkeleton cols={5} rows={3} />
             ) : templates.length === 0 ? (
               <tr>
-                <td colSpan={4} className="center-note">
+                <td colSpan={5} className="center-note">
                   No templates yet. Make one for work you deliver again and again, so its projects start with their phases and milestones.
                 </td>
               </tr>
@@ -72,6 +75,7 @@ export default function ProjectTemplates() {
                     <div className="muted small mono">{t.code}</div>
                   </td>
                   <td>{typeName(t.work_unit_type_code)}</td>
+                  <td>{t.owning_unit ? names.unitName(t.owning_unit) : <span className="muted">Whole company</span>}</td>
                   <td>
                     {t.published_version_no ? (
                       `Version ${t.published_version_no}`
@@ -90,9 +94,9 @@ export default function ProjectTemplates() {
   )
 }
 
-function NewTemplate({ orgId, types, onClose }) {
+function NewTemplate({ orgId, types, units, onClose }) {
   const navigate = useNavigate()
-  const [form, setForm] = useState({ name: '', code: '', codeEdited: false, work_unit_type_code: 'project' })
+  const [form, setForm] = useState({ name: '', code: '', codeEdited: false, work_unit_type_code: 'project', owning_unit_id: '' })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const fieldErrors = getFieldErrors(error)
@@ -109,6 +113,7 @@ function NewTemplate({ orgId, types, onClose }) {
         code: form.code,
         name: form.name.trim(),
         work_unit_type_code: form.work_unit_type_code,
+        owning_unit_id: form.owning_unit_id,
       })
       invalidate(['project-templates', orgId])
       navigate(`/project-templates/${encodeURIComponent(created.code)}`)
@@ -156,6 +161,15 @@ function NewTemplate({ orgId, types, onClose }) {
             {types.map((t) => <option key={t.code} value={t.code}>{t.name}</option>)}
           </select>
           <div className="hint">The template is offered for this kind only.</div>
+        </div>
+        <div className="field">
+          <label htmlFor="tpl_team">Team *</label>
+          <select id="tpl_team" required value={form.owning_unit_id} onChange={(e) => set('owning_unit_id', e.target.value)}>
+            <option value="">— Choose a team —</option>
+            {(units || []).filter((u) => u.status !== 'inactive').map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+          </select>
+          {fieldErrors.owning_unit_id && <div className="field-error">{fieldErrors.owning_unit_id}</div>}
+          <div className="hint">Its heads install it on projects handed to them.</div>
         </div>
       </div>
       <div className="row-actions">
