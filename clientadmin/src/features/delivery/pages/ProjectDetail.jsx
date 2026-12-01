@@ -5,6 +5,7 @@ import BoardView from '@/features/delivery/components/BoardView.jsx'
 import ProjectChangeRequests from '@/features/delivery/components/ProjectChangeRequests.jsx'
 import ProjectMilestones from '@/features/delivery/components/ProjectMilestones.jsx'
 import ProjectOverview from '@/features/delivery/components/ProjectOverview.jsx'
+import ProjectPlan from '@/features/delivery/components/ProjectPlan.jsx'
 import ProjectRisks from '@/features/delivery/components/ProjectRisks.jsx'
 import ProjectTasks from '@/features/delivery/components/ProjectTasks.jsx'
 import ProjectTeam from '@/features/delivery/components/ProjectTeam.jsx'
@@ -26,6 +27,8 @@ import StatusBadge from '@/shared/components/StatusBadge.jsx'
 
 const TABS = [
   ['overview', 'Overview'],
+  // Milestones → stages → tasks from the team's template (ProjectPlan).
+  ['plan', 'Plan'],
   // A project's departments and teams; a workstream has none of its own.
   ['workstreams', 'Workstreams'],
   ['insights', 'Insights'],
@@ -38,7 +41,7 @@ const TABS = [
   ['documents', 'Documents'],
 ]
 
-const MAIN_TABS = ['overview', 'tasks', 'board', 'documents']
+const MAIN_TABS = ['overview', 'plan', 'tasks', 'board', 'documents']
 
 export default function ProjectDetail() {
   const [moreOpen, setMoreOpen] = useState(false)
@@ -103,6 +106,17 @@ export default function ProjectDetail() {
         <button className="btn secondary" onClick={() => navigate('/projects')}>← Back</button>
       </div>
 
+      {project.needs_setup && (
+        <div className="alert warn">
+          This project is waiting for the head of {names.unitName(project.owning_unit)} to set it up from a template.
+          {hasAccess(me, ACCESS.setUpProjects) && (
+            <>
+              {' '}
+              <Link to={`/projects/${project.id}/setup`}>Set it up now →</Link>
+            </>
+          )}
+        </div>
+      )}
       {project.contract?.id && <JourneyPath subject="project" id={project.id} contractId={project.contract.id} />}
 
       {/* The four tabs used every day stay in front; the rest sit behind "More". */}
@@ -152,6 +166,7 @@ export default function ProjectDetail() {
           <ProjectOverview {...tabProps} />
         </>
       )}
+      {tab === 'plan' && <ProjectPlan {...tabProps} />}
       {tab === 'workstreams' && <ProjectWorkstreams {...tabProps} />}
       {tab === 'insights' && <ProjectInsights project={project} />}
       {tab === 'tasks' && <ProjectTasks {...tabProps} />}

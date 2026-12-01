@@ -32,6 +32,8 @@ export const attentionApi = {
   // The caller's own counts, exact (not limited to a page): { assigned_open, due_today, overdue,
   // waiting_for_my_review, given_by_me_in_progress }.
   myTasks: (orgId, opts) => get(orgId, `${DELIVERY}/tasks/summary`, opts),
+  // Projects waiting for their team head to set them up from a template (the first ones).
+  projectsToSetUp: (orgId, opts) => get(orgId, `${DELIVERY}/work-units?needs_setup=true&limit=25`, opts),
   // Tasks handed in for the caller to check (the first ones, for the link and its hint).
   tasksToReview: (orgId, opts) => get(orgId, `${DELIVERY}/tasks?reviewer=me&limit=25&status=submitted&status=in_review`, opts),
   // Tasks the caller gave out that are still being worked on (to see which are stuck).
