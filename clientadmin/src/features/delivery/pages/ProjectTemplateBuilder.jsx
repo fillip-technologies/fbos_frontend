@@ -1,22 +1,20 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { setupApi } from '@/features/delivery/api.js'
+import TemplatePlanEditor from '@/features/delivery/components/TemplatePlanEditor.jsx'
+import { planCounts } from '@/features/delivery/templatePlan.js'
 import useDeliveryNames from '@/features/delivery/useDeliveryNames.js'
-import { formatDateTime, toUpperCode } from '@/features/delivery/utils.js'
+import { formatDateTime } from '@/features/delivery/utils.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import { getFieldErrors } from '@/shared/api/errors.js'
 import { invalidate, useLookup, useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { PanelSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
-import { formatDate } from '@/shared/utils/format.js'
 
-let rowSeq = 0
-const rowId = () => `row-${(rowSeq += 1)}`
-
-// A project template's phases, milestones and work packages, changed and published as
-// its next version. New projects copy the latest published version; projects already made keep
-// what they copied. What this page doesn't show (phase dates, milestone weights) is kept.
+// A project template: its settings (name, team, retire) and its plan of milestones → stages →
+// tasks (TemplatePlanEditor), published as versions. Projects take the version in use when their
+// team head sets them up; projects already set up keep theirs.
 export default function ProjectTemplateBuilder() {
   const { code } = useParams()
   const { orgId } = useActiveOrg()
@@ -62,467 +60,25 @@ export default function ProjectTemplateBuilder() {
       <ErrorBanner error={versions.error} onRetry={versions.reload} />
 
       <TemplateSettings key={`${template.name}|${template.owning_unit?.id ?? ''}`} orgId={orgId} template={template} names={names} />
-      <Editor
+      <TemplatePlanEditor
         key={`${code}-${start?.version_no || 0}`}
         orgId={orgId}
         template={template}
         start={start}
         names={names}
         onEdit={() => setNotice('')}
-        onPublished={(versionNo) =>
+        onPublished={(versionNo, published) =>
           setNotice(
-            template.status === 'retired'
-              ? `Version ${versionNo} published. The template is retired: no new project uses it until it’s made active again.`
-              : `Version ${versionNo} published. New projects made from “${template.name}” start with it; projects already made keep theirs.`
+            !published
+              ? `Version ${versionNo} saved as a draft.`
+              : template.status === 'retired'
+                ? `Version ${versionNo} published. The template is retired: no project takes it until it’s made active again.`
+                : `Version ${versionNo} published. Projects set up from “${template.name}” from now on take it; projects already set up keep theirs.`
           )
         }
       />
       <VersionHistory versions={all} inUse={template.published_version_no} />
     </div>
-  )
-}
-
-const asList = (value) => (Array.isArray(value) ? value : [])
-const bySeq = (a, b) => (a.seq ?? 0) - (b.seq ?? 0)
-
-// The version's structure as editor rows. Milestones and packages point at a phase row, not a
-// number, so phases can be moved and removed; `item` keeps every field the page doesn't show.
-function fromStructure(structure) {
-  const phaseRowBySeq = new Map()
-  const phases = [...asList(structure.phases)].sort(bySeq).map((item) => {
-    const row = { id: rowId(), name: item.name ?? '', item }
-    // As the backend copies them: a phase without a seq is phase 0.
-    phaseRowBySeq.set(item.seq ?? 0, row.id)
-    return row
-  })
-  const phaseRow = (phaseSeq) => (phaseSeq == null ? '' : phaseRowBySeq.get(phaseSeq) ?? '')
-  const milestones = [...asList(structure.milestones)].sort(bySeq).map((item) => ({
-    id: rowId(),
-    name: item.name ?? '',
-    code: item.code ?? '',
-    codeEdited: true,
-    phase: phaseRow(item.phase_seq),
-    offset: Number.isInteger(item.offset_days) && item.offset_days >= 0 ? String(item.offset_days) : '',
-    // A fixed date (only the API sets one) wins over the days; typing days replaces it.
-    fixed: typeof item.planned_date === 'string' ? item.planned_date : null,
-    is_billing_milestone: Boolean(item.is_billing_milestone),
-    requires_client_acceptance: Boolean(item.requires_client_acceptance),
-    item,
-  }))
-  const packages = asList(structure.packages).map((item) => ({
-    id: rowId(),
-    name: typeof item.name === 'string' ? item.name : '',
-    phase: phaseRow(item.phase_seq),
-    hours: typeof item.estimated_hours === 'number' && item.estimated_hours > 0 ? String(item.estimated_hours) : '',
-    unit: typeof item.owner_unit_id === 'string' ? item.owner_unit_id : '',
-    item,
-  }))
-  return { phases, milestones, packages }
-}
-
-// Editor rows back to a structure: phases numbered 1..n in their order, and everything that
-// points at a phase (milestones, work packages) pointed at its new number.
-function toStructure(original, phases, milestones, packages) {
-  const seqByRow = new Map(phases.map((p, i) => [p.id, i + 1]))
-  const inPhase = (item, row) => {
-    const out = { ...item }
-    delete out.phase_seq
-    if (seqByRow.has(row)) out.phase_seq = seqByRow.get(row)
-    return out
-  }
-  const structure = {
-    ...original,
-    phases: phases.map((p, i) => ({ ...p.item, seq: i + 1, name: p.name.trim() })),
-    milestones: milestones.map((m, i) =>
-      inPhase(
-        {
-          ...withoutDates(m.item),
-          ...(m.fixed ? { planned_date: m.fixed } : {}),
-          ...(m.offset !== '' ? { offset_days: Number(m.offset) } : {}),
-          seq: i + 1,
-          code: m.code.trim(),
-          name: m.name.trim(),
-          is_billing_milestone: m.is_billing_milestone,
-          requires_client_acceptance: m.requires_client_acceptance,
-        },
-        m.phase
-      )
-    ),
-  }
-  if (packages.length > 0 || Array.isArray(original.packages)) {
-    structure.packages = packages.map((p) => {
-      const out = inPhase({ ...p.item, name: p.name.trim() }, p.phase)
-      delete out.estimated_hours
-      delete out.owner_unit_id
-      if (p.hours !== '') out.estimated_hours = Number(p.hours)
-      if (p.unit) out.owner_unit_id = p.unit
-      return out
-    })
-  }
-  return structure
-}
-
-function withoutDates(item) {
-  const out = { ...item }
-  delete out.planned_date
-  delete out.offset_days
-  return out
-}
-
-// What would make a template that projects can't use, said before publishing.
-function problems(phases, milestones, packages) {
-  const found = []
-  if (phases.length === 0 && milestones.length === 0 && packages.length === 0) {
-    found.push('Add at least one phase, milestone or work package.')
-  }
-  if (phases.some((p) => !p.name.trim())) found.push('Every phase needs a name.')
-  if (milestones.some((m) => !m.name.trim())) found.push('Every milestone needs a name.')
-  const codes = milestones.map((m) => m.code.trim())
-  if (codes.some((c) => !c)) found.push('Every milestone needs a code.')
-  if (new Set(codes).size !== codes.length) found.push('Two milestones have the same code.')
-  if (milestones.some((m) => m.offset !== '' && !/^\d{1,4}$/.test(m.offset))) {
-    found.push('Days after the start are whole numbers: 0 for the day it starts, up to 9999.')
-  }
-  if (packages.some((p) => !p.name.trim())) found.push('Every work package needs a name.')
-  if (packages.some((p) => p.hours !== '' && !/^\d{1,6}(\.\d{1,2})?$/.test(p.hours))) {
-    found.push('Hours are a number from 0 to 999999, with at most two decimals.')
-  }
-  return found
-}
-
-function uniqueCode(base, taken) {
-  if (!base) return ''
-  let candidate = base
-  for (let n = 2; taken.has(candidate); n += 1) candidate = `${base}-${n}`
-  return candidate
-}
-
-function moveRow(rows, id, delta) {
-  const from = rows.findIndex((r) => r.id === id)
-  const to = from + delta
-  if (to < 0 || to >= rows.length) return rows
-  const next = [...rows]
-  ;[next[from], next[to]] = [next[to], next[from]]
-  return next
-}
-
-function Editor({ orgId, template, start, names, onEdit, onPublished }) {
-  const original = start?.structure ?? {}
-  const [initial] = useState(() => fromStructure(original))
-  const [phases, setPhases] = useState(initial.phases)
-  const [milestones, setMilestones] = useState(initial.milestones)
-  const [packages, setPackages] = useState(initial.packages)
-  const [dirty, setDirty] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState(null)
-  const units = (names.units || []).filter((u) => u.status !== 'inactive')
-  const found = problems(phases, milestones, packages)
-  // An unchanged draft is published as it is; anything else becomes the next version first.
-  const reuseDraft = !dirty && start?.status === 'draft'
-  const canPublish = found.length === 0 && (dirty || reuseDraft)
-  const nextVersionNo = reuseDraft ? start.version_no : (start?.version_no ?? 0) + 1
-
-  function touch() {
-    setDirty(true)
-    onEdit()
-  }
-  const setPhase = (id, changes) => {
-    touch()
-    setPhases((all) => all.map((p) => (p.id === id ? { ...p, ...changes } : p)))
-  }
-  const setMilestone = (id, changes) => {
-    touch()
-    setMilestones((all) => all.map((m) => (m.id === id ? { ...m, ...changes } : m)))
-  }
-  const setPackage = (id, changes) => {
-    touch()
-    setPackages((all) => all.map((p) => (p.id === id ? { ...p, ...changes } : p)))
-  }
-
-  function addPhase() {
-    touch()
-    setPhases((all) => [...all, { id: rowId(), name: '', item: {} }])
-  }
-
-  function removePhase(id) {
-    touch()
-    setPhases((all) => all.filter((p) => p.id !== id))
-    setMilestones((all) => all.map((m) => (m.phase === id ? { ...m, phase: '' } : m)))
-    setPackages((all) => all.map((p) => (p.phase === id ? { ...p, phase: '' } : p)))
-  }
-
-  function addMilestone() {
-    touch()
-    setMilestones((all) => [
-      ...all,
-      { id: rowId(), name: '', code: '', codeEdited: false, phase: '', offset: '', fixed: null, is_billing_milestone: false, requires_client_acceptance: false, item: {} },
-    ])
-  }
-
-  function addPackage() {
-    touch()
-    setPackages((all) => [...all, { id: rowId(), name: '', phase: '', hours: '', unit: '', item: {} }])
-  }
-
-  function renameMilestone(milestone, name) {
-    const taken = new Set(milestones.filter((m) => m.id !== milestone.id).map((m) => m.code))
-    setMilestone(milestone.id, { name, ...(milestone.codeEdited ? {} : { code: uniqueCode(toUpperCode(name), taken) }) })
-  }
-
-  function move(setter, id, delta) {
-    touch()
-    setter((rows) => moveRow(rows, id, delta))
-  }
-
-  async function publish() {
-    setBusy(true)
-    setError(null)
-    try {
-      let versionNo = start?.version_no
-      if (!reuseDraft) {
-        const draft = await setupApi.createTemplateVersion(orgId, template.code, {
-          structure: toStructure(original, phases, milestones, packages),
-        })
-        versionNo = draft.version_no
-      }
-      await setupApi.publishTemplateVersion(orgId, template.code, versionNo)
-      invalidate(['project-templates', orgId])
-      invalidate(['project-template-versions', orgId, template.code])
-      onPublished(versionNo)
-    } catch (err) {
-      setError(err)
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <>
-      {start?.status === 'draft' && (
-        <div className="alert info">Version {start.version_no} is a draft that was never published. Publish it as it is, or change it first.</div>
-      )}
-      <ErrorBanner error={error} />
-
-      <div className="panel">
-        <h2 style={{ marginTop: 0, fontSize: 17 }}>Phases</h2>
-        <p className="muted small" style={{ marginTop: 0 }}>
-          The stages of the work, in order. Optional: a template can be milestones only.
-        </p>
-        {phases.length > 0 && (
-          <div style={{ overflowX: 'auto' }}>
-            <table>
-              <thead>
-                <tr>
-                  <th style={{ width: 40 }}>#</th>
-                  <th>Phase</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {phases.map((p, i) => (
-                  <tr key={p.id} style={{ cursor: 'default' }}>
-                    <td>{i + 1}</td>
-                    <td>
-                      <input aria-label="Phase name" placeholder="e.g. Design" maxLength={255} value={p.name} onChange={(e) => setPhase(p.id, { name: e.target.value })} />
-                    </td>
-                    <td>
-                      <div className="row-actions" style={{ justifyContent: 'flex-end' }}>
-                        <button type="button" className="btn secondary small-btn" disabled={i === 0} onClick={() => move(setPhases, p.id, -1)} aria-label="Move up">↑</button>
-                        <button type="button" className="btn secondary small-btn" disabled={i === phases.length - 1} onClick={() => move(setPhases, p.id, 1)} aria-label="Move down">↓</button>
-                        <button type="button" className="btn danger-outline small-btn" onClick={() => removePhase(p.id)}>Remove</button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-        <button type="button" className="btn secondary" style={{ marginTop: 10 }} onClick={addPhase}>+ Add a phase</button>
-      </div>
-
-      <div className="panel">
-        <h2 style={{ marginTop: 0, fontSize: 17 }}>Milestones</h2>
-        <p className="muted small" style={{ marginTop: 0 }}>
-          What each project made from this template must deliver, in order. Each is planned that many days after the project
-          starts (never after it is due), or for its due date when left empty.
-        </p>
-        {milestones.length > 0 && (
-          <div style={{ overflowX: 'auto' }}>
-            <table>
-              <thead>
-                <tr>
-                  <th style={{ width: 40 }}>#</th>
-                  <th>Milestone</th>
-                  <th>Code</th>
-                  <th>Phase</th>
-                  <th>Days after start</th>
-                  <th>Invoiced on completion</th>
-                  <th>Customer signs off</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {milestones.map((m, i) => (
-                  <tr key={m.id} style={{ cursor: 'default' }}>
-                    <td>{i + 1}</td>
-                    <td>
-                      <input aria-label="Milestone name" placeholder="e.g. Designs approved" maxLength={255} value={m.name} onChange={(e) => renameMilestone(m, e.target.value)} />
-                    </td>
-                    <td>
-                      <input
-                        aria-label="Milestone code"
-                        className="mono-input"
-                        maxLength={100}
-                        value={m.code}
-                        onChange={(e) => setMilestone(m.id, { code: e.target.value, codeEdited: true })}
-                      />
-                    </td>
-                    <td>
-                      <select aria-label="Phase" value={m.phase} onChange={(e) => setMilestone(m.id, { phase: e.target.value })}>
-                        <option value="">— None —</option>
-                        {phases.map((p, n) => <option key={p.id} value={p.id}>{p.name.trim() || `Phase ${n + 1}`}</option>)}
-                      </select>
-                    </td>
-                    <td>
-                      <input
-                        aria-label="Days after the project starts"
-                        type="number"
-                        min={0}
-                        max={9999}
-                        step={1}
-                        placeholder="Due date"
-                        style={{ width: 100 }}
-                        value={m.offset}
-                        onChange={(e) => setMilestone(m.id, { offset: e.target.value, ...(e.target.value !== '' ? { fixed: null } : {}) })}
-                      />
-                      {m.fixed && <div className="hint">Fixed to {formatDate(m.fixed)}; typing days replaces it.</div>}
-                    </td>
-                    <td>
-                      <input
-                        type="checkbox"
-                        aria-label="Invoiced on completion"
-                        checked={m.is_billing_milestone}
-                        onChange={(e) => setMilestone(m.id, { is_billing_milestone: e.target.checked })}
-                      />
-                    </td>
-                    <td>
-                      <input
-                        type="checkbox"
-                        aria-label="Customer signs off"
-                        checked={m.requires_client_acceptance}
-                        onChange={(e) => setMilestone(m.id, { requires_client_acceptance: e.target.checked })}
-                      />
-                    </td>
-                    <td>
-                      <div className="row-actions" style={{ justifyContent: 'flex-end' }}>
-                        <button type="button" className="btn secondary small-btn" disabled={i === 0} onClick={() => move(setMilestones, m.id, -1)} aria-label="Move up">↑</button>
-                        <button type="button" className="btn secondary small-btn" disabled={i === milestones.length - 1} onClick={() => move(setMilestones, m.id, 1)} aria-label="Move down">↓</button>
-                        <button
-                          type="button"
-                          className="btn danger-outline small-btn"
-                          onClick={() => {
-                            touch()
-                            setMilestones((all) => all.filter((x) => x.id !== m.id))
-                          }}
-                        >
-                          Remove
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-        <button type="button" className="btn secondary" style={{ marginTop: 10 }} onClick={addMilestone}>+ Add a milestone</button>
-      </div>
-
-      <div className="panel">
-        <h2 style={{ marginTop: 0, fontSize: 17 }}>Work packages</h2>
-        <p className="muted small" style={{ marginTop: 0 }}>
-          Chunks of the work, each with the hours it should take and, if another team does it, that team. Optional.
-        </p>
-        {packages.length > 0 && (
-          <div style={{ overflowX: 'auto' }}>
-            <table>
-              <thead>
-                <tr>
-                  <th>Package</th>
-                  <th>Phase</th>
-                  <th>Hours</th>
-                  <th>Team</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {packages.map((p) => (
-                  <tr key={p.id} style={{ cursor: 'default' }}>
-                    <td>
-                      <input aria-label="Package name" placeholder="e.g. Home page" maxLength={255} value={p.name} onChange={(e) => setPackage(p.id, { name: e.target.value })} />
-                    </td>
-                    <td>
-                      <select aria-label="Phase" value={p.phase} onChange={(e) => setPackage(p.id, { phase: e.target.value })}>
-                        <option value="">— None —</option>
-                        {phases.map((ph, n) => <option key={ph.id} value={ph.id}>{ph.name.trim() || `Phase ${n + 1}`}</option>)}
-                      </select>
-                    </td>
-                    <td>
-                      <input
-                        aria-label="Hours"
-                        type="number"
-                        min={0}
-                        step="0.25"
-                        placeholder="—"
-                        style={{ width: 100 }}
-                        value={p.hours}
-                        onChange={(e) => setPackage(p.id, { hours: e.target.value })}
-                      />
-                    </td>
-                    <td>
-                      <select aria-label="Team" value={p.unit} onChange={(e) => setPackage(p.id, { unit: e.target.value })}>
-                        <option value="">— The project’s team —</option>
-                        {p.unit && !units.some((u) => u.id === p.unit) && <option value={p.unit}>{names.unitName(p.unit)}</option>}
-                        {units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
-                      </select>
-                    </td>
-                    <td>
-                      <div className="row-actions" style={{ justifyContent: 'flex-end' }}>
-                        <button
-                          type="button"
-                          className="btn danger-outline small-btn"
-                          onClick={() => {
-                            touch()
-                            setPackages((all) => all.filter((x) => x.id !== p.id))
-                          }}
-                        >
-                          Remove
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-        <button type="button" className="btn secondary" style={{ marginTop: 10 }} onClick={addPackage}>+ Add a work package</button>
-      </div>
-
-      {(dirty || reuseDraft) && found.length > 0 && (
-        <div className="alert warn">
-          {found.map((p) => <div key={p}>{p}</div>)}
-        </div>
-      )}
-      <div className="row-actions" style={{ marginBottom: 16 }}>
-        <button className="btn" disabled={busy || !canPublish} aria-busy={busy} onClick={publish}>
-          Publish as version {nextVersionNo}
-        </button>
-        {!dirty && !start && <span className="muted small">Add its phases, milestones and work packages, then publish.</span>}
-        {!dirty && start && !reuseDraft && <span className="muted small">Change something to publish a new version.</span>}
-      </div>
-    </>
   )
 }
 
@@ -558,7 +114,7 @@ function TemplateSettings({ orgId, template, names }) {
     <form className="panel" onSubmit={save}>
       {retired && (
         <div className="alert warn">
-          Retired: the New project form doesn’t offer it. Projects already made from it keep their phases and milestones.
+          Retired: no project is set up from it. Projects already set up from it keep their milestones and tasks.
         </div>
       )}
       {error && Object.keys(fieldErrors).length === 0 && <ErrorBanner error={error} />}
@@ -601,7 +157,7 @@ function VersionHistory({ versions, inUse }) {
     <div className="panel">
       <h2 style={{ marginTop: 0, fontSize: 17 }}>Versions</h2>
       <p className="muted small" style={{ marginTop: 0 }}>
-        New projects copy the version in use. A project keeps what it copied, whatever happens to the template later.
+        Projects take the version in use when they are set up, and keep it whatever happens to the template later.
       </p>
       <div style={{ overflowX: 'auto' }}>
         <table>
@@ -610,9 +166,9 @@ function VersionHistory({ versions, inUse }) {
               <th>Version</th>
               <th>Status</th>
               <th>Published</th>
-              <th>Phases</th>
               <th>Milestones</th>
-              <th>Work packages</th>
+              <th>Stages</th>
+              <th>Tasks</th>
             </tr>
           </thead>
           <tbody>
@@ -624,14 +180,24 @@ function VersionHistory({ versions, inUse }) {
                 </td>
                 <td><StatusBadge status={v.status} label={v.status === 'published' ? 'Published' : v.status === 'draft' ? 'Draft' : 'Retired'} /></td>
                 <td>{formatDateTime(v.published_at)}</td>
-                <td>{asList(v.structure?.phases).length}</td>
-                <td>{asList(v.structure?.milestones).length}</td>
-                <td>{asList(v.structure?.packages).length}</td>
+                <VersionCounts structure={v.structure} />
               </tr>
             ))}
           </tbody>
         </table>
       </div>
     </div>
+  )
+}
+
+function VersionCounts({ structure }) {
+  const counts = planCounts(structure)
+  if (!counts) return <td colSpan={3} className="muted small">Older kind: phases and work packages</td>
+  return (
+    <>
+      <td>{counts.milestones}</td>
+      <td>{counts.stages}</td>
+      <td>{counts.tasks}</td>
+    </>
   )
 }

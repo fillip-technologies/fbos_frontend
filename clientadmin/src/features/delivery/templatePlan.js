@@ -1,0 +1,236 @@
+// Project template plans (version 2): milestones → stages (board columns) → tasks. Rules without
+// React, shared by the template builder, the install screen and the project's Plan tab, and
+// tested in tests/templatePlan.test.mjs. The backend checks the same (schemas/template_structure.py).
+
+export const PLAN_VERSION = 2
+export const ASSIGNEE_RULES = { none: 'Team head picks', team_head: 'Team head', person: 'A person' }
+const KEY_PATTERN = /^[a-z0-9][a-z0-9_-]{0,49}$/
+const MAX_DAYS = 3650
+
+let seq = 0
+const rowId = () => `plan-row-${(seq += 1)}`
+
+export const isPlanV2 = (structure) => Boolean(structure) && structure.schema_version === PLAN_VERSION
+
+// A key from a name: lower case, letters/digits/dashes, unique among `taken`.
+export function keyFrom(name, taken) {
+  const base = String(name || '')
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40) || 'item'
+  const start = /^[a-z0-9]/.test(base) ? base : `x${base}`
+  let key = start
+  for (let n = 2; taken.has(key); n += 1) key = `${start}-${n}`
+  return key
+}
+
+const text = (value) => (value == null ? '' : String(value))
+const minutesToHours = (minutes) => (minutes ? String(Math.round((minutes / 60) * 100) / 100) : '')
+
+// A saved structure as editor rows (numbers as strings, as inputs hold them). Old-shape versions
+// (phases, packages) have nothing to edit here: the builder starts empty.
+export function planRows(structure) {
+  const milestones = isPlanV2(structure) ? structure.milestones || [] : []
+  return milestones.map((m) => ({
+    id: rowId(),
+    key: m.key,
+    name: text(m.name),
+    start: String(m.start_offset_days ?? 0),
+    days: String(m.duration_days ?? 1),
+    weight: m.weight ? String(m.weight) : '',
+    is_billing: Boolean(m.is_billing),
+    requires_client_acceptance: Boolean(m.requires_client_acceptance),
+    stages: (m.stages || []).map((s) => ({
+      id: rowId(),
+      key: s.key,
+      name: text(s.name),
+      description: text(s.description),
+      wip: s.wip_limit ? String(s.wip_limit) : '',
+      tasks: (s.tasks || []).map((t) => taskRow(t)),
+    })),
+  }))
+}
+
+function taskRow(t = {}) {
+  const rule = t.default_assignee || { kind: 'none' }
+  return {
+    id: rowId(),
+    key: t.key || '',
+    title: text(t.title),
+    type: t.task_type_code || 'task',
+    description: text(t.description),
+    checklist: (t.checklist || []).map((c) => c.text).join('\n'),
+    priority: t.priority || 'p3',
+    start: String(t.start_offset_days ?? 0),
+    days: String(t.duration_days ?? 1),
+    hours: minutesToHours(t.estimate_minutes),
+    rule: rule.kind,
+    person: rule.kind === 'person' ? rule.user_id : '',
+    reviewer: t.reviewer_user_id || '',
+    dependsOn: [...(t.depends_on || [])],
+  }
+}
+
+export const newMilestone = () => ({
+  id: rowId(), key: '', name: '', start: '0', days: '7', weight: '', is_billing: false, requires_client_acceptance: false,
+  stages: [newStage('To do'), newStage('Doing'), newStage('Done')],
+})
+export function newStage(name = '') {
+  return { id: rowId(), key: '', name, description: '', wip: '', tasks: [] }
+}
+export const newTask = () => taskRow({})
+
+// Every key in the plan, so new ones stay unique (milestones, stages and tasks share one space).
+function allKeys(milestones) {
+  const keys = new Set()
+  for (const m of milestones) {
+    if (m.key) keys.add(m.key)
+    for (const s of m.stages) {
+      if (s.key) keys.add(s.key)
+      for (const t of s.tasks) if (t.key) keys.add(t.key)
+    }
+  }
+  return keys
+}
+
+// Gives every row without a key one from its name. Returns new rows (keys never change once set,
+// so tasks that wait for a task keep pointing at it).
+export function withKeys(milestones) {
+  const taken = allKeys(milestones)
+  const give = (row, name) => {
+    if (row.key) return row
+    const key = keyFrom(name, taken)
+    taken.add(key)
+    return { ...row, key }
+  }
+  return milestones.map((m) => ({
+    ...give(m, m.name),
+    stages: m.stages.map((s) => ({
+      ...give(s, s.name),
+      tasks: s.tasks.map((t) => give(t, t.title)),
+    })),
+  }))
+}
+
+const int = (value, fallback) => {
+  const n = Number.parseInt(value, 10)
+  return Number.isFinite(n) ? n : fallback
+}
+
+// Editor rows back to the structure the API takes. Run `withKeys` first.
+export function planStructure(milestones) {
+  return {
+    schema_version: PLAN_VERSION,
+    milestones: milestones.map((m) => ({
+      key: m.key,
+      name: m.name.trim(),
+      start_offset_days: int(m.start, 0),
+      duration_days: int(m.days, 1),
+      weight: m.weight === '' ? 0 : Number(m.weight),
+      is_billing: m.is_billing,
+      requires_client_acceptance: m.requires_client_acceptance,
+      stages: m.stages.map((s) => ({
+        key: s.key,
+        name: s.name.trim(),
+        ...(s.description.trim() ? { description: s.description.trim() } : {}),
+        ...(s.wip ? { wip_limit: int(s.wip, null) } : {}),
+        tasks: s.tasks.map((t) => ({
+          key: t.key,
+          title: t.title.trim(),
+          task_type_code: t.type || 'task',
+          ...(t.description.trim() ? { description: t.description.trim() } : {}),
+          checklist: t.checklist.split('\n').map((line) => line.trim()).filter(Boolean).map((line) => ({ text: line })),
+          priority: t.priority,
+          start_offset_days: int(t.start, 0),
+          duration_days: int(t.days, 1),
+          ...(t.hours ? { estimate_minutes: Math.round(Number(t.hours) * 60) } : {}),
+          default_assignee: t.rule === 'person' && t.person ? { kind: 'person', user_id: t.person } : { kind: t.rule === 'team_head' ? 'team_head' : 'none' },
+          ...(t.reviewer ? { reviewer_user_id: t.reviewer } : {}),
+          depends_on: t.dependsOn,
+        })),
+      })),
+    })),
+  }
+}
+
+const isDays = (value, min) => /^\d{1,4}$/.test(value) && Number(value) >= min && Number(value) <= MAX_DAYS
+
+// What would stop the plan being saved or published, in words; empty when it's fine.
+export function planProblems(milestones) {
+  const found = new Set()
+  if (milestones.length === 0) found.add('Add at least one milestone.')
+  for (const m of milestones) {
+    if (!m.name.trim()) found.add('Every milestone needs a name.')
+    if (!isDays(m.start, 0)) found.add('A milestone starts a whole number of days (0 or more) after the project starts.')
+    if (!isDays(m.days, 1)) found.add('A milestone lasts at least one day.')
+    if (m.weight !== '' && !(Number(m.weight) >= 0 && Number(m.weight) <= 100)) found.add('A milestone’s weight is a percentage from 0 to 100.')
+    if (m.stages.length === 0) found.add(`“${m.name || 'A milestone'}” needs at least one stage.`)
+    for (const s of m.stages) {
+      if (!s.name.trim()) found.add('Every stage needs a name.')
+      if (s.wip !== '' && !/^\d{1,4}$/.test(s.wip)) found.add('A stage’s item limit is a whole number.')
+      for (const t of s.tasks) {
+        if (!t.title.trim()) found.add('Every task needs a title.')
+        if (!isDays(t.start, 0) || !isDays(t.days, 0)) found.add('A task’s start and length are whole days (0 or more).')
+        if (t.hours !== '' && !(Number(t.hours) > 0)) found.add('An estimate is a number of hours above 0.')
+        if (t.rule === 'person' && !t.person) found.add('Choose the person for every task given to a person.')
+      }
+    }
+  }
+  const keys = [...allKeys(milestones)]
+  if (keys.some((k) => !KEY_PATTERN.test(k))) found.add('Some keys are not usable; remove and add the item again.')
+  return [...found]
+}
+
+// Tasks of the plan as options for "waits for": every task but this one.
+export function taskOptions(milestones, exceptId) {
+  return milestones.flatMap((m) => m.stages.flatMap((s) => s.tasks.filter((t) => t.id !== exceptId && t.key).map((t) => ({
+    key: t.key, label: `${t.title || 'Untitled task'} · ${m.name || 'Milestone'}`,
+  }))))
+}
+
+// Removing a task also removes it from every task that waited for it.
+export function withoutTask(milestones, taskId) {
+  const gone = milestones.flatMap((m) => m.stages.flatMap((s) => s.tasks)).find((t) => t.id === taskId)
+  return milestones.map((m) => ({
+    ...m,
+    stages: m.stages.map((s) => ({
+      ...s,
+      tasks: s.tasks.filter((t) => t.id !== taskId).map((t) => (gone?.key ? { ...t, dependsOn: t.dependsOn.filter((k) => k !== gone.key) } : t)),
+    })),
+  }))
+}
+
+export function moveItem(rows, id, delta) {
+  const from = rows.findIndex((r) => r.id === id)
+  const to = from + delta
+  if (from < 0 || to < 0 || to >= rows.length) return rows
+  const next = [...rows]
+  ;[next[from], next[to]] = [next[to], next[from]]
+  return next
+}
+
+// Counts for the version list.
+export function planCounts(structure) {
+  if (!isPlanV2(structure)) return null
+  const milestones = structure.milestones || []
+  return {
+    milestones: milestones.length,
+    stages: milestones.reduce((n, m) => n + (m.stages || []).length, 0),
+    tasks: milestones.reduce((n, m) => n + (m.stages || []).reduce((k, s) => k + (s.tasks || []).length, 0), 0),
+  }
+}
+
+// --- Dates (the install screen) --------------------------------------------------------------
+
+// `YYYY-MM-DD` plus days, in UTC so time zones never move a day.
+export function addDays(isoDate, days) {
+  const d = new Date(`${isoDate}T00:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + days)
+  return d.toISOString().slice(0, 10)
+}
+
+export const dayOf = (isoDateTime) => (isoDateTime ? String(isoDateTime).slice(0, 10) : '')
+// A day chosen on the install screen as the start of that day in UTC, as the preview plans them.
+export const startOfDay = (isoDate) => (isoDate ? `${isoDate}T00:00:00Z` : null)

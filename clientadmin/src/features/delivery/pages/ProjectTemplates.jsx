@@ -35,7 +35,7 @@ export default function ProjectTemplates() {
         <div>
           <h1>Project templates</h1>
           <p className="muted small" style={{ margin: '4px 0 0' }}>
-            The phases and milestones a new project in {activeOrg ? `“${activeOrg.name}”` : 'this company'} can start with.
+            Ready-made plans (milestones, stages and tasks) a team head sets up a project in {activeOrg ? `“${activeOrg.name}”` : 'this company'} with.
           </p>
         </div>
         <div className="row-actions">
@@ -64,7 +64,7 @@ export default function ProjectTemplates() {
             ) : templates.length === 0 ? (
               <tr>
                 <td colSpan={5} className="center-note">
-                  No templates yet. Make one for work you deliver again and again, so its projects start with their phases and milestones.
+                  No templates yet. Make one for work a team delivers again and again, so its projects start with their milestones, stages and tasks.
                 </td>
               </tr>
             ) : (
@@ -80,7 +80,7 @@ export default function ProjectTemplates() {
                     {t.published_version_no ? (
                       `Version ${t.published_version_no}`
                     ) : (
-                      <span className="muted">Not published: hidden from New project</span>
+                      <span className="muted">Not published: not offered yet</span>
                     )}
                   </td>
                   <td><StatusBadge status={t.status} label={t.status === 'retired' ? 'Retired' : 'Active'} /></td>
@@ -173,7 +173,7 @@ function NewTemplate({ orgId, types, units, onClose }) {
         </div>
       </div>
       <div className="row-actions">
-        <button className="btn" type="submit" disabled={busy} aria-busy={busy}>Create and add phases</button>
+        <button className="btn" type="submit" disabled={busy} aria-busy={busy}>Create and plan it</button>
         <button className="btn secondary" type="button" onClick={onClose}>Cancel</button>
       </div>
     </form>
