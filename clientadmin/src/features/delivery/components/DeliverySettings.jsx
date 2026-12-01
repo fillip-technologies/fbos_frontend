@@ -117,6 +117,25 @@ export default function DeliverySettings({ orgId }) {
           </p>
         </>
       )}
+      {settings.rework_to_previous !== undefined && (
+        <>
+          <label className="inline-check" style={{ marginTop: 14 }}>
+            <input
+              type="checkbox"
+              checked={settings.rework_to_previous}
+              disabled={busy}
+              aria-busy={busy}
+              onChange={(e) => change({ rework_to_previous: e.target.checked })}
+            />
+            Send rework back to whoever did that stage
+          </label>
+          <p className="muted small" style={{ margin: '6px 0 0' }}>
+            When on, work a workflow sends back to a stage someone already did goes back to that person, if they are still
+            active and may be given that team’s work; otherwise the team hands it out as usual. When off, it goes to the
+            team’s queue or its usual way of handing out work, as before.
+          </p>
+        </>
+      )}
       <label className="inline-check" style={{ marginTop: 14 }}>
         <input
           type="checkbox"
