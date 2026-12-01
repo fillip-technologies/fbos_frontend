@@ -307,6 +307,7 @@ export const ABILITIES = [
   { key: 'review', label: 'Check work: approve or send it back', codes: ['delivery.task.review'] },
   { key: 'request', label: 'Ask other teams for work', codes: ['delivery.task.request'] },
   { key: 'projects', label: 'Run projects', codes: ['delivery.work_unit.write'] },
+  { key: 'project_setup', label: 'Set projects up from their team’s template (team heads)', codes: ['delivery.work_unit.install_template'] },
   { key: 'handover', label: 'Hand work over to another team', codes: ['delivery.handover.write'] },
   { key: 'setup', label: 'Set up departments, task types and workflows', codes: ['delivery.template.manage', 'delivery.workflow.manage', 'delivery.workflow.operate'] },
   { key: 'sales', label: 'Work enquiries, deals and customers', codes: ['revenue.lead.write', 'revenue.opportunity.write', 'revenue.client.write', 'revenue.contract.write'] },

@@ -75,6 +75,7 @@ const InventoryReports = lazy(pages.InventoryReports)
 const Projects = lazy(pages.Projects)
 const ProjectCreate = lazy(pages.ProjectCreate)
 const ProjectDetail = lazy(pages.ProjectDetail)
+const ProjectSetup = lazy(pages.ProjectSetup)
 const CustomerBoard = lazy(pages.CustomerBoard)
 const Playbooks = lazy(pages.Playbooks)
 const ProjectTemplates = lazy(pages.ProjectTemplates)
@@ -236,6 +237,7 @@ export default function App() {
           <Route path="/projects" element={<RequireAccess rule={ACCESS.projects}><Projects /></RequireAccess>} />
           <Route path="/projects/new" element={<RequireAccess rule={ACCESS.manageProjects}><ProjectCreate /></RequireAccess>} />
           <Route path="/projects/:id" element={<RequireAccess rule={ACCESS.projects}><ProjectDetail /></RequireAccess>} />
+          <Route path="/projects/:id/setup" element={<RequireAccess rule={ACCESS.setUpProjects}><ProjectSetup /></RequireAccess>} />
           <Route path="/customer-boards/:clientId" element={<RequireAccess rule={ACCESS.projects}><CustomerBoard /></RequireAccess>} />
           <Route path="/playbooks" element={<RequireAccess rule={ACCESS.deliverySetup}><Playbooks /></RequireAccess>} />
           <Route path="/project-templates" element={<RequireAccess rule={ACCESS.projectTemplates}><ProjectTemplates /></RequireAccess>} />

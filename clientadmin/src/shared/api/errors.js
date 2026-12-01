@@ -311,6 +311,8 @@ const FRIENDLY = {
   // Delivery says what is missing (open required items, a document to attach, ...): show that.
   TRANSITION_CONDITION_FAILED: (err) => err.message || 'The conditions for that step aren\'t met yet.',
   SUBJECT_TYPE_MISMATCH: 'That workflow is for a different kind of record.',
+  TEMPLATE_ALREADY_INSTALLED: 'This project is already set up from a template. Change its plan on the project instead.',
+  NOT_TEAM_HEAD: 'Only the head of the project’s team, or the project’s manager, sets up its plan.',
   PROJECT_WORKFLOWS_REMOVED: 'Projects don’t run workflows any more: a project’s milestones, stages and tasks come from its template.',
   RRULE_INVALID: 'That repeat pattern isn\'t valid.',
 

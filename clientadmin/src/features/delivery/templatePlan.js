@@ -234,3 +234,81 @@ export function addDays(isoDate, days) {
 export const dayOf = (isoDateTime) => (isoDateTime ? String(isoDateTime).slice(0, 10) : '')
 // A day chosen on the install screen as the start of that day in UTC, as the preview plans them.
 export const startOfDay = (isoDate) => (isoDate ? `${isoDate}T00:00:00Z` : null)
+
+// Whole days from one `YYYY-MM-DD` to another (negative when earlier).
+export function daysBetween(fromIso, toIso) {
+  if (!fromIso || !toIso) return 0
+  return Math.round((Date.parse(`${toIso}T00:00:00Z`) - Date.parse(`${fromIso}T00:00:00Z`)) / 86400000)
+}
+
+// The install screen's rows from a preview: each milestone's dates, each task's people and dates.
+export function installRows(preview) {
+  return (preview?.milestones || []).map((m) => ({
+    key: m.key,
+    name: m.name,
+    start: m.planned_start,
+    due: m.planned_date,
+    stages: m.stages,
+    tasks: m.tasks.map((t) => ({
+      key: t.key,
+      title: t.title,
+      stage: m.stages.find((s) => s.key === t.stage_key)?.name || t.stage_key,
+      include: true,
+      assignee: t.assignee?.id || '',
+      rule: t.assignee_rule,
+      reviewer: t.reviewer?.id || '',
+      start: dayOf(t.start_at),
+      due: dayOf(t.due_at),
+      hours: t.estimate_minutes ? String(Math.round((t.estimate_minutes / 60) * 100) / 100) : '',
+      priority: t.priority,
+      dependsOn: t.depends_on,
+    })),
+  }))
+}
+
+// Moving a milestone's start moves its due date and its tasks by as many days.
+export function shiftMilestone(row, newStart) {
+  const delta = daysBetween(row.start, newStart)
+  if (!newStart || delta === 0) return { ...row, start: newStart || row.start }
+  return {
+    ...row,
+    start: newStart,
+    due: addDays(row.due, delta),
+    tasks: row.tasks.map((t) => ({ ...t, start: t.start && addDays(t.start, delta), due: t.due && addDays(t.due, delta) })),
+  }
+}
+
+// What the install screen sends: every milestone's dates and every task as the head set it.
+export function installBody(templateCode, versionNo, rows) {
+  return {
+    template_code: templateCode,
+    ...(versionNo ? { template_version_no: versionNo } : {}),
+    milestones: rows.map((m) => ({ key: m.key, planned_start: m.start, planned_date: m.due })),
+    tasks: rows.flatMap((m) => m.tasks.map((t) => (t.include
+      ? {
+          key: t.key,
+          assignee_user_id: t.assignee || null,
+          reviewer_user_id: t.reviewer || null,
+          start_at: startOfDay(t.start),
+          due_at: startOfDay(t.due),
+          ...(t.hours ? { estimate_minutes: Math.round(Number(t.hours) * 60) } : {}),
+          priority: t.priority,
+        }
+      : { key: t.key, skip: true }))),
+  }
+}
+
+// What stops the install, in words.
+export function installProblems(rows) {
+  const found = new Set()
+  for (const m of rows) {
+    if (!m.start || !m.due) found.add('Every milestone needs its start and due dates.')
+    else if (m.due < m.start) found.add(`“${m.name}” is due before it starts.`)
+    for (const t of m.tasks) {
+      if (!t.include) continue
+      if (t.start && t.due && t.due < t.start) found.add(`“${t.title}” is due before it starts.`)
+      if (t.hours !== '' && !(Number(t.hours) > 0)) found.add('An estimate is a number of hours above 0.')
+    }
+  }
+  return [...found]
+}

@@ -7,6 +7,7 @@ import { PROJECT_PRIORITY_LABELS } from '@/features/delivery/utils.js'
 import { orgUnitsApi } from '@/features/org-units/api.js'
 import CustomFieldsSection from '@/features/verticals/components/CustomFieldsSection.jsx'
 import useFormFields from '@/features/verticals/useFormFields.js'
+import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import { getFieldErrors } from '@/shared/api/errors.js'
@@ -145,7 +146,9 @@ export default function ProjectCreate() {
       const target = { type: DOCUMENT_SUBJECTS.project, id: created.id }
       const attached = await Promise.allSettled(fromSale.map((source) => documentsApi.copyLinks(orgId, source, target)))
       const missed = attached.some((r) => r.status === 'rejected')
-      navigate(`/projects/${created.id}${missed ? '?tab=documents&attach=failed' : ''}`, { replace: true })
+      // Made from a template to install: whoever may set it up goes on to choose people and dates.
+      const setUpNow = created.needs_setup && !missed && hasAccess(me, ACCESS.setUpProjects)
+      navigate(setUpNow ? `/projects/${created.id}/setup` : `/projects/${created.id}${missed ? '?tab=documents&attach=failed' : ''}`, { replace: true })
     } catch (err) {
       setError(err)
     } finally {
@@ -189,7 +192,7 @@ export default function ProjectCreate() {
                 <option key={t.code} value={t.code}>{t.name}</option>
               ))}
             </select>
-            <div className="hint">A template adds its phases, milestones and work packages, each milestone planned from the project’s start and due dates.</div>
+            <div className="hint">A template plans the project’s milestones, stages and tasks. The head of the project’s team sets it up: who does each task, and when.</div>
           </div>
         </div>
 

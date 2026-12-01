@@ -4,6 +4,11 @@ import assert from 'node:assert'
 
 import {
   addDays,
+  daysBetween,
+  installBody,
+  installProblems,
+  installRows,
+  shiftMilestone,
   keyFrom,
   newMilestone,
   newTask,
@@ -97,5 +102,53 @@ describe('dates', () => {
   it('adds days in UTC', () => {
     assert.strictEqual(addDays('2026-02-27', 3), '2026-03-02')
     assert.strictEqual(addDays('2026-12-31', 1), '2027-01-01')
+  })
+})
+
+const PREVIEW = {
+  template_code: 'SITE', template_version_no: 1,
+  milestones: [{
+    key: 'discovery', name: 'Discovery', planned_start: '2026-03-02', planned_date: '2026-03-12',
+    stages: [{ key: 'todo', name: 'To do' }],
+    tasks: [
+      { key: 'brief', title: 'Brief', stage_key: 'todo', priority: 'p2', start_at: '2026-03-02T00:00:00Z', due_at: '2026-03-05T00:00:00Z',
+        estimate_minutes: 90, assignee: { id: PERSON }, assignee_rule: 'team_head', reviewer: null, depends_on: [] },
+      { key: 'extra', title: 'Extra', stage_key: 'todo', priority: 'p3', start_at: '2026-03-03T00:00:00Z', due_at: '2026-03-04T00:00:00Z',
+        assignee: null, assignee_rule: 'none', reviewer: null, depends_on: ['brief'] },
+    ],
+  }],
+}
+
+describe('install screen', () => {
+  it('reads a preview and sends what the head set', () => {
+    const rows = installRows(PREVIEW)
+    assert.deepStrictEqual(rows[0].tasks[0], {
+      key: 'brief', title: 'Brief', stage: 'To do', include: true, assignee: PERSON, rule: 'team_head', reviewer: '',
+      start: '2026-03-02', due: '2026-03-05', hours: '1.5', priority: 'p2', dependsOn: [],
+    })
+    rows[0].tasks[1].include = false
+    const body = installBody('SITE', 1, rows)
+    assert.deepStrictEqual(body.milestones, [{ key: 'discovery', planned_start: '2026-03-02', planned_date: '2026-03-12' }])
+    assert.deepStrictEqual(body.tasks, [
+      { key: 'brief', assignee_user_id: PERSON, reviewer_user_id: null, start_at: '2026-03-02T00:00:00Z', due_at: '2026-03-05T00:00:00Z',
+        estimate_minutes: 90, priority: 'p2' },
+      { key: 'extra', skip: true },
+    ])
+  })
+
+  it('moves a milestone with its tasks', () => {
+    const [moved] = installRows(PREVIEW).map((m) => shiftMilestone(m, '2026-03-09'))
+    assert.deepStrictEqual([moved.start, moved.due], ['2026-03-09', '2026-03-19'])
+    assert.deepStrictEqual([moved.tasks[0].start, moved.tasks[0].due], ['2026-03-09', '2026-03-12'])
+    assert.strictEqual(daysBetween('2026-03-02', '2026-03-09'), 7)
+  })
+
+  it('says what stops the install', () => {
+    const rows = installRows(PREVIEW)
+    rows[0].due = '2026-03-01'
+    rows[0].tasks[0].due = '2026-03-01'
+    assert.deepStrictEqual(installProblems(rows), ['“Discovery” is due before it starts.', '“Brief” is due before it starts.'])
+    rows[0].tasks[0].include = false
+    assert.deepStrictEqual(installProblems(rows), ['“Discovery” is due before it starts.'])
   })
 })

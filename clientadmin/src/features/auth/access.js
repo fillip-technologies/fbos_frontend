@@ -126,6 +126,8 @@ export const ACCESS = {
   // only `tasks`; the backend checks you are the assignee.
   projects: { permissions: ['delivery.work_unit.read'] },
   manageProjects: { permissions: ['delivery.work_unit.write'] },
+  // Set a project up from its team's template (the backend also wants the team's head or the project's manager).
+  setUpProjects: { permissions: ['delivery.work_unit.install_template', 'delivery.work_unit.read'] },
   decideChangeRequests: { permissions: ['delivery.change_request.approve'] },
   tasks: { permissions: ['delivery.task.read'] },
   manageTasks: { permissions: ['delivery.task.write'] },
@@ -140,7 +142,7 @@ export const ACCESS = {
   handovers: { permissions: ['delivery.handover.read'] },
   manageHandovers: { permissions: ['delivery.handover.write'] },
   deliverySetup: { permissions: ['delivery.template.manage'] },
-  // Project templates: the phases and milestones a new project starts with (reading them is a project read).
+  // Project templates: milestones → stages → tasks a team head sets a project up with (reading them is a project read).
   projectTemplates: { permissions: ['delivery.template.manage', 'delivery.work_unit.read'] },
   workflows: { permissions: ['delivery.workflow.read'] },
   // Department setup: see what each operation still needs (setting it up also needs designWorkflows).
