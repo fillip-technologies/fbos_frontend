@@ -128,7 +128,7 @@ const NAV_PAGES = {
   '/task-types': [pages.TaskTypes, pages.WorkflowBuilder],
   '/department-setup': [pages.DepartmentSetup],
   '/playbooks': [pages.Playbooks],
-  '/project-templates': [pages.ProjectTemplates, pages.ProjectTemplateBuilder, pages.WorkflowBuilder],
+  '/project-templates': [pages.ProjectTemplates, pages.ProjectTemplateBuilder],
   '/invoices': [pages.Invoices, pages.InvoiceDetail, pages.InvoiceCreate],
   '/payments': [pages.Payments, pages.PaymentDetail, pages.PaymentCreate],
   '/collections': [pages.Collections],

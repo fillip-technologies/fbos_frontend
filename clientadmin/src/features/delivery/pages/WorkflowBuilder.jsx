@@ -12,8 +12,7 @@ import { PanelSkeleton } from '@/shared/components/Skeleton.jsx'
 const CATEGORIES = ['open', 'in_progress', 'in_review', 'done', 'cancelled']
 const KINDS = { start: 'First stage', normal: 'Stage', end: 'Last stage' }
 
-// What differs between a workflow tasks follow and one a project runs through. A task's stages
-// set its status; a project's don't (its status changes on its own), so they have no category.
+// What the editor says about the records a workflow moves: tasks (projects don't run workflows).
 const SUBJECTS = {
   task: {
     type: SUBJECT_TYPES.task,
@@ -37,31 +36,10 @@ const SUBJECTS = {
     stepsHelp: 'The buttons on a task: each moves it from one stage to another. A step that needs approval waits for someone allowed to approve workflow steps.',
     published: 'Tasks already following the workflow keep their version; new tasks follow this one.',
   },
-  project: {
-    type: SUBJECT_TYPES.project,
-    label: 'Project workflow',
-    record: 'project',
-    back: { to: '/project-templates', label: 'Back to project templates' },
-    skeleton: {
-      stages: [
-        { code: 'planning', name: 'Planning', seq: 1, stage_type: 'start' },
-        { code: 'delivery', name: 'Delivery', seq: 2, stage_type: 'normal' },
-        { code: 'closed', name: 'Closed', seq: 3, stage_type: 'end' },
-      ],
-      transitions: [
-        { code: 'start_delivery', name: 'Start delivery', from: 'planning', to: 'delivery', trigger_type: 'manual' },
-        { code: 'close', name: 'Close', from: 'delivery', to: 'closed', trigger_type: 'manual' },
-      ],
-    },
-    stagesHelp: 'The stages a project goes through, from the first to a last one. Tasks a stage creates go to its team, else to the project’s team.',
-    ownTeam: '— The project’s team —',
-    stepsHelp: 'The buttons on the project’s Workflow panel: each moves it from one stage to another. A step that needs approval waits for someone allowed to approve workflow steps.',
-    published: 'Projects already running the workflow keep their version; projects that start it from now on run this one.',
-  },
 }
 
-// A workflow's stages and steps, changed and published as its next version: a task workflow
-// (/task-workflows/:code) or a project workflow (/project-workflows/:code). What is already
+// A task workflow's stages and steps (/task-workflows/:code), changed and published as its next
+// version. Projects don't run workflows. What is already
 // running keeps the version it started on. What this page doesn't show (a step's conditions,
 // a stage's tasks) is kept as it was.
 export default function WorkflowBuilder({ subject = 'task' }) {

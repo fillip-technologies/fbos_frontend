@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { setupApi } from '@/features/delivery/api.js'
-import ProjectWorkflows from '@/features/delivery/components/ProjectWorkflows.jsx'
 import { toUpperCode } from '@/features/delivery/utils.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
@@ -87,7 +86,6 @@ export default function ProjectTemplates() {
           </tbody>
         </table>
       </div>
-      <ProjectWorkflows orgId={orgId} templates={templates} />
     </div>
   )
 }

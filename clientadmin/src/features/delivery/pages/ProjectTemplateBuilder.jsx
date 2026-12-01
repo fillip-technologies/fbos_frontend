@@ -1,10 +1,8 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { setupApi, workflowsApi } from '@/features/delivery/api.js'
+import { setupApi } from '@/features/delivery/api.js'
 import useDeliveryNames from '@/features/delivery/useDeliveryNames.js'
-import { SUBJECT_TYPES, formatDateTime, toUpperCode } from '@/features/delivery/utils.js'
-import { ACCESS, hasAccess } from '@/features/auth/access.js'
-import { useAuth } from '@/features/auth/AuthContext.jsx'
+import { formatDateTime, toUpperCode } from '@/features/delivery/utils.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import { getFieldErrors } from '@/shared/api/errors.js'
 import { invalidate, useLookup, useQuery } from '@/shared/api/useQuery.js'
@@ -16,22 +14,14 @@ import { formatDate } from '@/shared/utils/format.js'
 let rowSeq = 0
 const rowId = () => `row-${(rowSeq += 1)}`
 
-// A project template's phases, milestones, work packages and workflow, changed and published as
+// A project template's phases, milestones and work packages, changed and published as
 // its next version. New projects copy the latest published version; projects already made keep
 // what they copied. What this page doesn't show (phase dates, milestone weights) is kept.
 export default function ProjectTemplateBuilder() {
   const { code } = useParams()
   const { orgId } = useActiveOrg()
-  const { user: me } = useAuth()
   const enabled = Boolean(orgId)
   const names = useDeliveryNames(orgId)
-  // Listing workflows is its own permission: without it the template's workflow stays as it is.
-  const canReadWorkflows = hasAccess(me, ACCESS.workflows)
-  const workflows = useQuery(
-    ['workflow-definitions', orgId, SUBJECT_TYPES.project],
-    ({ signal }) => workflowsApi.definitions(orgId, { subject_type: SUBJECT_TYPES.project }, { signal }),
-    { enabled: enabled && canReadWorkflows }
-  )
   const templates = useQuery(['project-templates', orgId], ({ signal }) => setupApi.templates(orgId, { signal }), { enabled })
   const versions = useQuery(
     ['project-template-versions', orgId, code],
@@ -77,7 +67,6 @@ export default function ProjectTemplateBuilder() {
         template={template}
         start={start}
         names={names}
-        workflows={{ canRead: canReadWorkflows, data: workflows.data ?? null, error: workflows.error, reload: workflows.reload }}
         onEdit={() => setNotice('')}
         onPublished={(versionNo) =>
           setNotice(
@@ -180,7 +169,7 @@ function withoutDates(item) {
 }
 
 // What would make a template that projects can't use, said before publishing.
-function problems(phases, milestones, packages, workflowGone) {
+function problems(phases, milestones, packages) {
   const found = []
   if (phases.length === 0 && milestones.length === 0 && packages.length === 0) {
     found.push('Add at least one phase, milestone or work package.')
@@ -197,7 +186,6 @@ function problems(phases, milestones, packages, workflowGone) {
   if (packages.some((p) => p.hours !== '' && !/^\d{1,6}(\.\d{1,2})?$/.test(p.hours))) {
     found.push('Hours are a number from 0 to 999999, with at most two decimals.')
   }
-  if (workflowGone) found.push('The workflow chosen can’t be started any more: choose another, or none.')
   return found
 }
 
@@ -217,24 +205,17 @@ function moveRow(rows, id, delta) {
   return next
 }
 
-function Editor({ orgId, template, start, names, workflows, onEdit, onPublished }) {
+function Editor({ orgId, template, start, names, onEdit, onPublished }) {
   const original = start?.structure ?? {}
   const [initial] = useState(() => fromStructure(original))
   const [phases, setPhases] = useState(initial.phases)
   const [milestones, setMilestones] = useState(initial.milestones)
   const [packages, setPackages] = useState(initial.packages)
-  const [workflow, setWorkflow] = useState(start?.workflow_definition_code ?? '')
   const [dirty, setDirty] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
-  // Only an active project workflow with a published version can start with a project. A
-  // choice that no longer is one (retired, or set through the API) is known once the list is in.
-  const workflowList = workflows.canRead ? workflows.data : null
-  const usable = (workflowList ?? []).filter((d) => d.status === 'active' && d.current_version_no)
-  const workflowGone = Boolean(workflow && workflowList && !usable.some((d) => d.code === workflow))
-  const workflowIssue = (error?.details?.detail?.details ?? []).find((d) => d.field === 'workflow_definition_code')?.issue
   const units = (names.units || []).filter((u) => u.status !== 'inactive')
-  const found = problems(phases, milestones, packages, workflowGone)
+  const found = problems(phases, milestones, packages)
   // An unchanged draft is published as it is; anything else becomes the next version first.
   const reuseDraft = !dirty && start?.status === 'draft'
   const canPublish = found.length === 0 && (dirty || reuseDraft)
@@ -300,7 +281,6 @@ function Editor({ orgId, template, start, names, workflows, onEdit, onPublished 
       if (!reuseDraft) {
         const draft = await setupApi.createTemplateVersion(orgId, template.code, {
           structure: toStructure(original, phases, milestones, packages),
-          ...(workflow ? { workflow_definition_code: workflow } : {}),
         })
         versionNo = draft.version_no
       }
@@ -529,46 +509,6 @@ function Editor({ orgId, template, start, names, workflows, onEdit, onPublished 
         <button type="button" className="btn secondary" style={{ marginTop: 10 }} onClick={addPackage}>+ Add a work package</button>
       </div>
 
-      <div className="panel">
-        <h2 style={{ marginTop: 0, fontSize: 17 }}>Workflow</h2>
-        <p className="muted small" style={{ marginTop: 0 }}>
-          The stages each project made from this template goes through. The New project form offers to start it with the
-          project. Project workflows are made under Project workflows on the <Link to="/project-templates">templates page</Link>.
-        </p>
-        {!workflows.canRead ? (
-          workflow ? (
-            <p className="small" style={{ marginBottom: 0 }}>
-              Starts <span className="mono">{workflow}</span>. It stays as it is: seeing workflows needs workflow access.
-            </p>
-          ) : (
-            <p className="muted small" style={{ marginBottom: 0 }}>None. Choosing one needs access to workflows.</p>
-          )
-        ) : workflows.error ? (
-          <ErrorBanner error={workflows.error} onRetry={workflows.reload} />
-        ) : workflowList ? (
-          <div className="field" style={{ maxWidth: 420, marginBottom: 0 }}>
-            <label htmlFor="tpl_workflow">Starts with each new project</label>
-            <select
-              id="tpl_workflow"
-              value={workflow}
-              onChange={(e) => {
-                touch()
-                setWorkflow(e.target.value)
-              }}
-            >
-              <option value="">— No workflow —</option>
-              {workflowGone && <option value={workflow}>{workflow} (can’t be started any more)</option>}
-              {usable.map((d) => <option key={d.code} value={d.code}>{d.name}</option>)}
-            </select>
-            {(workflowIssue || workflowGone) && (
-              <div className="field-error">{workflowIssue || 'It is retired or has no published version.'}</div>
-            )}
-            {usable.length === 0 && !workflow && <div className="hint">No project workflow is published yet.</div>}
-          </div>
-        ) : null}
-        {workflowIssue && !workflowList && <div className="field-error">{workflowIssue}</div>}
-      </div>
-
       {(dirty || reuseDraft) && found.length > 0 && (
         <div className="alert warn">
           {found.map((p) => <div key={p}>{p}</div>)}
@@ -662,7 +602,6 @@ function VersionHistory({ versions, inUse }) {
               <th>Phases</th>
               <th>Milestones</th>
               <th>Work packages</th>
-              <th>Workflow</th>
             </tr>
           </thead>
           <tbody>
@@ -677,7 +616,6 @@ function VersionHistory({ versions, inUse }) {
                 <td>{asList(v.structure?.phases).length}</td>
                 <td>{asList(v.structure?.milestones).length}</td>
                 <td>{asList(v.structure?.packages).length}</td>
-                <td>{v.workflow_definition_code ? <span className="mono">{v.workflow_definition_code}</span> : <span className="muted">—</span>}</td>
               </tr>
             ))}
           </tbody>

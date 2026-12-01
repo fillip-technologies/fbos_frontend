@@ -10,9 +10,8 @@ import ProjectTasks from '@/features/delivery/components/ProjectTasks.jsx'
 import ProjectTeam from '@/features/delivery/components/ProjectTeam.jsx'
 import ProjectWorkPackages from '@/features/delivery/components/ProjectWorkPackages.jsx'
 import ProjectWorkstreams from '@/features/delivery/components/ProjectWorkstreams.jsx'
-import WorkflowPanel from '@/features/delivery/components/WorkflowPanel.jsx'
 import useDeliveryNames from '@/features/delivery/useDeliveryNames.js'
-import { HEALTH_LABELS, PROJECT_STATUS_LABELS, SUBJECT_TYPES } from '@/features/delivery/utils.js'
+import { HEALTH_LABELS, PROJECT_STATUS_LABELS } from '@/features/delivery/utils.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import DocumentPanel from '@/features/documents/components/DocumentPanel.jsx'
@@ -151,7 +150,6 @@ export default function ProjectDetail() {
       {tab === 'overview' && (
         <>
           <ProjectOverview {...tabProps} />
-          <WorkflowPanel orgId={orgId} subject={{ type: SUBJECT_TYPES.project, id: project.id }} />
         </>
       )}
       {tab === 'workstreams' && <ProjectWorkstreams {...tabProps} />}
