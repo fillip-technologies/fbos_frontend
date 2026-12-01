@@ -9,6 +9,7 @@ import {
   installProblems,
   installRows,
   shiftMilestone,
+  tasksByStage,
   keyFrom,
   newMilestone,
   newTask,
@@ -91,6 +92,15 @@ describe('plan problems', () => {
     assert.deepStrictEqual(planProblems(withKeys(planRows(SAVED))), [])
   })
 
+  it('starts a new milestone with one stage to name', () => {
+    const [m] = withKeys([{ ...newMilestone(), name: 'Design' }])
+    assert.strictEqual(m.stages.length, 1)
+    assert.deepStrictEqual(m.stages[0].tasks, [])
+    assert.ok(planProblems([m]).includes('Every stage needs a name.'))
+    m.stages[0].name = 'Wireframe'
+    assert.deepStrictEqual(planProblems([m]), [])
+  })
+
   it('wants the person for a task given to a person', () => {
     const rows = withKeys(planRows(SAVED))
     rows[0].stages[0].tasks[1].person = ''
@@ -120,10 +130,23 @@ const PREVIEW = {
 }
 
 describe('install screen', () => {
+  it('groups a milestone\'s tasks under its stages, in order', () => {
+    const stages = [{ key: 'wire', name: 'Wireframe' }, { key: 'ui', name: 'UI design' }, { key: 'empty', name: 'Empty' }]
+    const tasks = [
+      { key: 'home-ui', stageKey: 'ui', stage: 'UI design' },
+      { key: 'sketch', stageKey: 'wire', stage: 'Wireframe' },
+      { key: 'stray', stageKey: 'gone', stage: 'gone' },
+    ]
+    assert.deepStrictEqual(
+      tasksByStage(stages, tasks).map((g) => [g.name, g.tasks.map((t) => t.key)]),
+      [['Wireframe', ['sketch']], ['UI design', ['home-ui']], ['Empty', []], ['gone', ['stray']]]
+    )
+  })
+
   it('reads a preview and sends what the head set', () => {
     const rows = installRows(PREVIEW)
     assert.deepStrictEqual(rows[0].tasks[0], {
-      key: 'brief', title: 'Brief', stage: 'To do', include: true, assignee: PERSON, rule: 'team_head', reviewer: '',
+      key: 'brief', title: 'Brief', stage: 'To do', stageKey: 'todo', include: true, assignee: PERSON, rule: 'team_head', reviewer: '',
       start: '2026-03-02', due: '2026-03-05', hours: '1.5', priority: 'p2', dependsOn: [],
     })
     rows[0].tasks[1].include = false
