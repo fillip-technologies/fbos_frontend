@@ -11,15 +11,14 @@ import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import { formatDate } from '@/shared/utils/format.js'
 
 // The project's plan in one place: its milestones with their progress, and the chosen
-// milestone's board (its stages as columns, its tasks as cards). Moving a card changes its
-// stage only; the task's status moves as people work it.
+// milestone's stages in order, each with its tasks and how many are done. A task's progress is
+// its own status; "Move to stage" only puts a task that sits in the wrong stage where it belongs.
 export default function ProjectPlan({ orgId, project, names }) {
   const { user: me } = useAuth()
   const plan = useQuery(['project-plan', orgId, project.id], ({ signal }) => projectsApi.plan(orgId, project.id, { signal }), {
     enabled: Boolean(orgId),
   })
   const [openId, setOpenId] = useState(null)
-  const [dragging, setDragging] = useState(null)
   const [moveError, setMoveError] = useState(null)
 
   if (plan.loading) return <PanelSkeleton />
@@ -59,7 +58,7 @@ export default function ProjectPlan({ orgId, project, names }) {
         {installed
           ? `Set up from “${installed.name}” (version ${installed.version_no})${installed.installed_by ? ` by ${names.personName(installed.installed_by)}` : ''}${installed.installed_at ? ` on ${formatDate(installed.installed_at)}` : ''}. `
           : ''}
-        {done} of {total} tasks done.{canEdit && ' Drag a card to another stage, or use its menu.'}
+        {done} of {total} tasks done.
       </p>
 
       <div className="plan-milestones" role="tablist" aria-label="Milestones">
@@ -86,35 +85,26 @@ export default function ProjectPlan({ orgId, project, names }) {
       </div>
 
       <ErrorBanner error={moveError} />
-      <div className="board plan-board" style={{ marginTop: 14 }}>
-        {open.columns.map((column) => {
-          const over = column.wip_limit && column.tasks.length > column.wip_limit
+      <div className="plan-stages" style={{ marginTop: 14 }}>
+        {open.columns.map((column, stageIndex) => {
+          const stageDone = column.tasks.filter((t) => t.status === 'done').length
+          const stageTotal = column.tasks.length
           return (
-            <div
-              key={column.id}
-              className={`board-column${dragging && canEdit ? ' can-drop' : ''}`}
-              onDragOver={(e) => canEdit && dragging && e.preventDefault()}
-              onDrop={(e) => {
-                e.preventDefault()
-                if (dragging && dragging.board_column_id !== column.id) place(dragging, column.id)
-                setDragging(null)
-              }}
-            >
-              <div className="board-column-head">
-                <span>{column.name}</span>
-                <span className={`count${over ? ' over' : ''}`}>
-                  {column.tasks.length}{column.wip_limit ? `/${column.wip_limit}` : ''}
+            <section key={column.id} className="plan-stage" aria-label={`Stage ${stageIndex + 1}: ${column.name}`}>
+              <div className="plan-stage-head">
+                <span className="plan-stage-no">Stage {stageIndex + 1}</span>
+                <strong>{column.name}</strong>
+                <span className="plan-stage-progress">
+                  <span className="progress" aria-label={`${stageDone} of ${stageTotal} tasks done`}>
+                    <span style={{ width: `${stageTotal ? Math.round((stageDone / stageTotal) * 100) : 0}%` }} />
+                  </span>
+                  <span className="muted small">{stageDone}/{stageTotal} done</span>
                 </span>
               </div>
-              <div className="board-cards">
+              {column.description && <div className="muted small">{column.description}</div>}
+              <div className="plan-stage-tasks">
                 {column.tasks.map((card) => (
-                  <div
-                    key={card.id}
-                    className={`task-card${canEdit ? ' draggable' : ''}`}
-                    draggable={canEdit}
-                    onDragStart={() => setDragging({ ...card, board_column_id: column.id })}
-                    onDragEnd={() => setDragging(null)}
-                  >
+                  <div key={card.id} className="task-card">
                     <div className="row-actions" style={{ justifyContent: 'space-between', gap: 6 }}>
                       <Link to={`/tasks/${card.id}`} className="task-card-title">{card.title}</Link>
                       <StatusBadge status={card.status} label={TASK_STATUS_LABELS[card.status] || card.status} />
@@ -131,20 +121,20 @@ export default function ProjectPlan({ orgId, project, names }) {
                     </div>
                     {canEdit && open.columns.length > 1 && (
                       <select
-                        aria-label={`Move ${card.title} to`}
+                        aria-label={`Move ${card.title} to another stage`}
                         className="plan-move"
                         value=""
                         onChange={(e) => e.target.value && place(card, e.target.value)}
                       >
-                        <option value="">Move to…</option>
+                        <option value="">Move to stage…</option>
                         {open.columns.filter((c) => c.id !== column.id).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                       </select>
                     )}
                   </div>
                 ))}
-                {column.tasks.length === 0 && <div className="board-empty muted small">Nothing here</div>}
+                {stageTotal === 0 && <div className="muted small">No tasks in this stage.</div>}
               </div>
-            </div>
+            </section>
           )
         })}
       </div>

@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { projectsApi, setupApi } from '@/features/delivery/api.js'
 import AssigneeOptions from '@/features/delivery/components/AssigneeOptions.jsx'
-import { installBody, installProblems, installRows, shiftMilestone } from '@/features/delivery/templatePlan.js'
+import { installBody, installProblems, installRows, shiftMilestone, tasksByStage } from '@/features/delivery/templatePlan.js'
 import useAssignablePeople from '@/features/delivery/useAssignablePeople.js'
 import useDeliveryNames from '@/features/delivery/useDeliveryNames.js'
 import { TASK_PRIORITY_LABELS } from '@/features/delivery/utils.js'
@@ -88,8 +88,8 @@ export default function ProjectSetup() {
         <div>
           <h1>Set up {p.name}</h1>
           <p className="muted small" style={{ margin: '4px 0 0' }}>
-            Choose one of the team’s templates, check who does each task and when, then install it. The project gets a board
-            for each milestone, with the stages as columns and the tasks as cards.
+            Choose one of the team’s templates, check who does each task and when, then install it. The project gets its
+            milestones, each split into its stages, each stage with its tasks.
           </p>
         </div>
         <Link className="btn secondary" to={`/projects/${id}`}>Back to the project</Link>
@@ -157,38 +157,45 @@ export default function ProjectSetup() {
                     </tr>
                   </thead>
                   <tbody>
-                    {m.tasks.map((t) => (
-                      <tr key={t.key} style={{ cursor: 'default', opacity: t.include ? 1 : 0.5 }}>
-                        <td>
-                          <input type="checkbox" aria-label={`Include ${t.title}`} checked={t.include} onChange={(e) => setTask(m.key, t.key, { include: e.target.checked })} />
-                        </td>
-                        <td>
-                          <div style={{ fontWeight: 600 }}>{t.title}</div>
-                          <div className="muted small">{t.stage}{t.dependsOn.length > 0 && ` · waits for ${t.dependsOn.length}`}</div>
-                        </td>
-                        <td>
-                          <select aria-label={`Who does ${t.title}`} value={t.assignee} disabled={!t.include} onChange={(e) => setTask(m.key, t.key, { assignee: e.target.value })}>
-                            <option value="">— Team’s queue —</option>
-                            {t.assignee && !people.some((x) => x.id === t.assignee) && <option value={t.assignee}>{names.personName(t.assignee)}</option>}
-                            <AssigneeOptions people={people} me={me} />
-                          </select>
-                        </td>
-                        <td>
-                          <select aria-label={`Reviewer of ${t.title}`} value={t.reviewer} disabled={!t.include} onChange={(e) => setTask(m.key, t.key, { reviewer: e.target.value })}>
-                            <option value="">— None —</option>
-                            {t.reviewer && !people.some((x) => x.id === t.reviewer) && <option value={t.reviewer}>{names.personName(t.reviewer)}</option>}
-                            <AssigneeOptions people={people} me={me} />
-                          </select>
-                        </td>
-                        <td><input type="date" aria-label={`${t.title} starts`} value={t.start} disabled={!t.include} onChange={(e) => setTask(m.key, t.key, { start: e.target.value })} /></td>
-                        <td><input type="date" aria-label={`${t.title} due`} value={t.due} disabled={!t.include} onChange={(e) => setTask(m.key, t.key, { due: e.target.value })} /></td>
-                        <td><input style={{ width: 70 }} inputMode="decimal" aria-label={`${t.title} hours`} value={t.hours} disabled={!t.include} onChange={(e) => setTask(m.key, t.key, { hours: e.target.value })} /></td>
-                        <td>
-                          <select aria-label={`${t.title} priority`} value={t.priority} disabled={!t.include} onChange={(e) => setTask(m.key, t.key, { priority: e.target.value })}>
-                            {Object.entries(TASK_PRIORITY_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                          </select>
-                        </td>
-                      </tr>
+                    {tasksByStage(m.stages, m.tasks).map((stage, stageIndex) => (
+                      <Fragment key={stage.key || stage.name}>
+                        <tr className="plan-stage-row" style={{ cursor: 'default' }}>
+                          <td colSpan={8}>Stage {stageIndex + 1}: {stage.name} · {stage.tasks.length} {stage.tasks.length === 1 ? 'task' : 'tasks'}</td>
+                        </tr>
+                        {stage.tasks.map((t) => (
+                          <tr key={t.key} style={{ cursor: 'default', opacity: t.include ? 1 : 0.5 }}>
+                            <td>
+                              <input type="checkbox" aria-label={`Include ${t.title}`} checked={t.include} onChange={(e) => setTask(m.key, t.key, { include: e.target.checked })} />
+                            </td>
+                            <td>
+                              <div style={{ fontWeight: 600 }}>{t.title}</div>
+                              {t.dependsOn.length > 0 && <div className="muted small">Waits for {t.dependsOn.length}</div>}
+                            </td>
+                            <td>
+                              <select aria-label={`Who does ${t.title}`} value={t.assignee} disabled={!t.include} onChange={(e) => setTask(m.key, t.key, { assignee: e.target.value })}>
+                                <option value="">— Team’s queue —</option>
+                                {t.assignee && !people.some((x) => x.id === t.assignee) && <option value={t.assignee}>{names.personName(t.assignee)}</option>}
+                                <AssigneeOptions people={people} me={me} />
+                              </select>
+                            </td>
+                            <td>
+                              <select aria-label={`Reviewer of ${t.title}`} value={t.reviewer} disabled={!t.include} onChange={(e) => setTask(m.key, t.key, { reviewer: e.target.value })}>
+                                <option value="">— None —</option>
+                                {t.reviewer && !people.some((x) => x.id === t.reviewer) && <option value={t.reviewer}>{names.personName(t.reviewer)}</option>}
+                                <AssigneeOptions people={people} me={me} />
+                              </select>
+                            </td>
+                            <td><input type="date" aria-label={`${t.title} starts`} value={t.start} disabled={!t.include} onChange={(e) => setTask(m.key, t.key, { start: e.target.value })} /></td>
+                            <td><input type="date" aria-label={`${t.title} due`} value={t.due} disabled={!t.include} onChange={(e) => setTask(m.key, t.key, { due: e.target.value })} /></td>
+                            <td><input style={{ width: 70 }} inputMode="decimal" aria-label={`${t.title} hours`} value={t.hours} disabled={!t.include} onChange={(e) => setTask(m.key, t.key, { hours: e.target.value })} /></td>
+                            <td>
+                              <select aria-label={`${t.title} priority`} value={t.priority} disabled={!t.include} onChange={(e) => setTask(m.key, t.key, { priority: e.target.value })}>
+                                {Object.entries(TASK_PRIORITY_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                              </select>
+                            </td>
+                          </tr>
+                        ))}
+                      </Fragment>
                     ))}
                     {m.tasks.length === 0 && (
                       <tr><td colSpan={8} className="center-note">No tasks: an empty board to fill in.</td></tr>

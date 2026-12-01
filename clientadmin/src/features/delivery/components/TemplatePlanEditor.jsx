@@ -18,8 +18,8 @@ import { TASK_PRIORITY_LABELS } from '@/features/delivery/utils.js'
 import { invalidate } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 
-// A project template's plan: milestones, each with its stages (the columns of the milestone's
-// board on a project) and the tasks that start in them, with everything a task needs set ahead
+// A project template's plan: milestones, each split into stages in order (e.g. Wireframe → UI
+// design → Development), each stage holding its tasks, with everything a task needs set ahead
 // of time. The team head confirms people and dates when installing it on a project. Saved and
 // published as the template's next version; projects already set up keep theirs.
 export default function TemplatePlanEditor({ orgId, template, start, names, onEdit, onPublished }) {
@@ -138,91 +138,98 @@ export default function TemplatePlanEditor({ orgId, template, start, names, onEd
             </label>
           </div>
 
-          <div className="board plan-board">
-            {m.stages.map((s, stageIndex) => (
-              <div className="board-column" key={s.id}>
-                <div className="board-column-head stacked">
-                  <input
-                    aria-label="Stage name"
-                    className="plan-stage-name"
-                    maxLength={120}
-                    placeholder="Stage name"
-                    value={s.name}
-                    onChange={(e) => mapStage(m.id, s.id, (x) => ({ ...x, name: e.target.value }))}
-                  />
-                  <div className="row-actions" style={{ gap: 4 }}>
+          <div className="plan-stages">
+            {m.stages.map((s, stageIndex) => {
+              const formHere = selectedMilestone?.id === m.id && selectedTask && s.tasks.some((t) => t.id === selectedTask.id)
+              return (
+                <section className="plan-stage" key={s.id} aria-label={`Stage ${stageIndex + 1}${s.name ? `: ${s.name}` : ''}`}>
+                  <div className="plan-stage-head">
+                    <span className="plan-stage-no">Stage {stageIndex + 1}</span>
                     <input
-                      aria-label="Item limit"
-                      className="plan-stage-limit"
-                      inputMode="numeric"
-                      placeholder="Limit"
-                      value={s.wip}
-                      onChange={(e) => mapStage(m.id, s.id, (x) => ({ ...x, wip: e.target.value }))}
+                      aria-label={`Stage ${stageIndex + 1} name`}
+                      className="plan-stage-name"
+                      maxLength={120}
+                      placeholder="Stage name, e.g. Wireframe"
+                      value={s.name}
+                      onChange={(e) => mapStage(m.id, s.id, (x) => ({ ...x, name: e.target.value }))}
                     />
-                    <button type="button" className="board-column-menu" disabled={stageIndex === 0} onClick={() => mapMilestone(m.id, (x) => ({ ...x, stages: moveItem(x.stages, s.id, -1) }))} aria-label="Move stage left">←</button>
-                    <button type="button" className="board-column-menu" disabled={stageIndex === m.stages.length - 1} onClick={() => mapMilestone(m.id, (x) => ({ ...x, stages: moveItem(x.stages, s.id, 1) }))} aria-label="Move stage right">→</button>
-                    <button
-                      type="button"
-                      className="board-column-menu"
-                      aria-label="Remove stage"
-                      title={s.tasks.length ? 'Move or remove its tasks first' : 'Remove stage'}
-                      disabled={s.tasks.length > 0}
-                      onClick={() => mapMilestone(m.id, (x) => ({ ...x, stages: x.stages.filter((y) => y.id !== s.id) }))}
-                    >
-                      ×
-                    </button>
+                    <span className="muted small">{s.tasks.length} {s.tasks.length === 1 ? 'task' : 'tasks'}</span>
+                    <div className="row-actions" style={{ gap: 4 }}>
+                      <button type="button" className="board-column-menu" disabled={stageIndex === 0} onClick={() => mapMilestone(m.id, (x) => ({ ...x, stages: moveItem(x.stages, s.id, -1) }))} aria-label="Move stage up">↑</button>
+                      <button type="button" className="board-column-menu" disabled={stageIndex === m.stages.length - 1} onClick={() => mapMilestone(m.id, (x) => ({ ...x, stages: moveItem(x.stages, s.id, 1) }))} aria-label="Move stage down">↓</button>
+                      <button
+                        type="button"
+                        className="board-column-menu"
+                        aria-label="Remove stage"
+                        title={s.tasks.length ? 'Move or remove its tasks first' : 'Remove stage'}
+                        disabled={s.tasks.length > 0 || m.stages.length === 1}
+                        onClick={() => mapMilestone(m.id, (x) => ({ ...x, stages: x.stages.filter((y) => y.id !== s.id) }))}
+                      >
+                        ×
+                      </button>
+                    </div>
                   </div>
-                </div>
-                <div className="board-cards">
-                  {s.tasks.map((t) => (
-                    <button
-                      type="button"
-                      key={t.id}
-                      className={`task-card plan-card${selected?.taskId === t.id ? ' selected' : ''}`}
-                      onClick={() => setSelected({ milestoneId: m.id, taskId: t.id })}
-                    >
-                      <span className="task-card-title">{t.title || 'Untitled task'}</span>
-                      <span className="task-card-sub">
-                        Day {t.start || 0} · {t.days || 0}d{t.hours ? ` · ${t.hours}h` : ''} · {assigneeLabel(t, names)}
-                        {t.dependsOn.length > 0 && ` · waits for ${t.dependsOn.length}`}
-                      </span>
-                    </button>
-                  ))}
-                  <button type="button" className="btn secondary small-btn" onClick={() => addTask(m.id, s.id)}>+ Task</button>
-                </div>
-              </div>
-            ))}
+                  <input
+                    aria-label={`What happens in stage ${stageIndex + 1}`}
+                    className="plan-stage-desc"
+                    maxLength={500}
+                    placeholder="What happens in this stage (optional)"
+                    value={s.description}
+                    onChange={(e) => mapStage(m.id, s.id, (x) => ({ ...x, description: e.target.value }))}
+                  />
+                  <div className="plan-stage-tasks">
+                    {s.tasks.map((t) => (
+                      <button
+                        type="button"
+                        key={t.id}
+                        className={`task-card plan-card${selected?.taskId === t.id ? ' selected' : ''}`}
+                        onClick={() => setSelected({ milestoneId: m.id, taskId: t.id })}
+                      >
+                        <span className="task-card-title">{t.title || 'Untitled task'}</span>
+                        <span className="task-card-sub">
+                          Day {t.start || 0} · {t.days || 0}d{t.hours ? ` · ${t.hours}h` : ''} · {assigneeLabel(t, names)}
+                          {t.dependsOn.length > 0 && ` · waits for ${t.dependsOn.length}`}
+                        </span>
+                      </button>
+                    ))}
+                    {s.tasks.length === 0 && <div className="muted small">No tasks in this stage yet.</div>}
+                  </div>
+                  {formHere && (
+                    <TaskForm
+                      milestone={m}
+                      task={selectedTask}
+                      allMilestones={milestones}
+                      taskTypes={taskTypes}
+                      people={people}
+                      set={(changes) => setTask(m.id, selectedTask.id, changes)}
+                      moveTo={(stageId) => moveTaskToStage(m.id, selectedTask.id, stageId)}
+                      remove={() => {
+                        change((all) => withoutTask(all, selectedTask.id))
+                        setSelected(null)
+                      }}
+                      close={() => setSelected(null)}
+                    />
+                  )}
+                  <button type="button" className="btn secondary small-btn" onClick={() => addTask(m.id, s.id)}>
+                    + Add task to {s.name.trim() || `stage ${stageIndex + 1}`}
+                  </button>
+                </section>
+              )
+            })}
             <div>
               <button type="button" className="btn secondary small-btn" onClick={() => mapMilestone(m.id, (x) => ({ ...x, stages: [...x.stages, newStage()] }))}>
-                + Stage
+                + Add stage to {m.name.trim() || `milestone ${index + 1}`}
               </button>
             </div>
           </div>
-
-          {selectedMilestone?.id === m.id && selectedTask && (
-            <TaskForm
-              milestone={m}
-              task={selectedTask}
-              allMilestones={milestones}
-              taskTypes={taskTypes}
-              people={people}
-              set={(changes) => setTask(m.id, selectedTask.id, changes)}
-              moveTo={(stageId) => moveTaskToStage(m.id, selectedTask.id, stageId)}
-              remove={() => {
-                change((all) => withoutTask(all, selectedTask.id))
-                setSelected(null)
-              }}
-              close={() => setSelected(null)}
-            />
-          )}
         </div>
       ))}
 
       <div className="panel">
         <button type="button" className="btn secondary" onClick={() => change((all) => [...all, newMilestone()])}>+ Add a milestone</button>
         <p className="muted small" style={{ marginBottom: 0 }}>
-          Each milestone becomes its own board on the project: its stages are the columns, its tasks the cards. Days count
-          from the project’s start (a milestone) or the milestone’s start (a task).
+          Each milestone is split into stages (e.g. Wireframe, UI design, Development) and each stage holds its tasks. Days
+          count from the project’s start (a milestone) or the milestone’s start (a task).
         </p>
       </div>
 

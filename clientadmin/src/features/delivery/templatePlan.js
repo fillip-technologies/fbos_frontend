@@ -75,7 +75,7 @@ function taskRow(t = {}) {
 
 export const newMilestone = () => ({
   id: rowId(), key: '', name: '', start: '0', days: '7', weight: '', is_billing: false, requires_client_acceptance: false,
-  stages: [newStage('To do'), newStage('Doing'), newStage('Done')],
+  stages: [newStage()],
 })
 export function newStage(name = '') {
   return { id: rowId(), key: '', name, description: '', wip: '', tasks: [] }
@@ -253,6 +253,7 @@ export function installRows(preview) {
       key: t.key,
       title: t.title,
       stage: m.stages.find((s) => s.key === t.stage_key)?.name || t.stage_key,
+      stageKey: t.stage_key,
       include: true,
       assignee: t.assignee?.id || '',
       rule: t.assignee_rule,
@@ -264,6 +265,21 @@ export function installRows(preview) {
       dependsOn: t.depends_on,
     })),
   }))
+}
+
+// A milestone's tasks grouped under its stages, in the stages' order: [{ key, name, tasks }].
+// Tasks of a stage the milestone doesn't list come last, under their own stage name.
+export function tasksByStage(stages, tasks) {
+  const groups = (stages || []).map((s) => ({ key: s.key, name: s.name, tasks: [] }))
+  for (const t of tasks || []) {
+    let group = groups.find((g) => g.key === t.stageKey)
+    if (!group) {
+      group = { key: t.stageKey || '', name: t.stage || 'No stage', tasks: [] }
+      groups.push(group)
+    }
+    group.tasks.push(t)
+  }
+  return groups
 }
 
 // Moving a milestone's start moves its due date and its tasks by as many days.

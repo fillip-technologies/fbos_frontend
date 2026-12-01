@@ -1862,6 +1862,18 @@ a.ins-stat:hover { transform: translateY(-2px); box-shadow: var(--shadow-2); tex
 .plan-stage-name { flex: 1; min-width: 0; font: inherit; font-weight: 700; font-size: 13px; padding: 4px 6px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--ink); }
 .plan-stage-name:hover, .plan-stage-name:focus { border-color: var(--line-strong); background: var(--surface); }
 .plan-stage-limit { width: 58px; font: inherit; font-size: 12px; padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+.plan-stages { display: flex; flex-direction: column; gap: 10px; }
+.plan-stage { border: 1px solid var(--line); border-left: 3px solid var(--brand); border-radius: var(--r-lg); background: var(--surface-2); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.plan-stage-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.plan-stage-no { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); white-space: nowrap; }
+.plan-stage-desc { font: inherit; font-size: 12.5px; padding: 4px 6px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--ink-2); }
+.plan-stage-desc:hover, .plan-stage-desc:focus { border-color: var(--line-strong); background: var(--surface); }
+.plan-stage-tasks { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.plan-stage > .btn { align-self: flex-start; }
+.plan-stage .plan-task-form { margin-top: 0; background: var(--surface); }
+.plan-stage-progress { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.plan-stage-progress .progress { width: 90px; margin-top: 0; }
+.plan-stage-row td { background: var(--surface-2); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--ink-2); }
 .plan-card { text-align: left; cursor: pointer; font: inherit; width: 100%; display: flex; flex-direction: column; gap: 4px; }
 .plan-card.selected { outline: 2px solid var(--brand); outline-offset: 1px; }
 .plan-task-form { margin-top: 12px; padding: 14px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface-2); }
