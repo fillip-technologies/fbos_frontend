@@ -167,8 +167,13 @@ export const handoversApi = {
   // Filters: to_unit_id (incoming), from_unit_id (outgoing), status (one or many), subject_type, subject_id.
   list: (orgId, opts, { signal } = {}) => api.get(`${DELIVERY}/handovers?${pageQuery(opts)}`, { headers: inOrg(orgId), signal }),
   get: (orgId, id, { signal } = {}) => api.get(`${DELIVERY}/handovers/${id}`, { headers: inOrg(orgId), signal }),
-  // { subject: { type: 'task.task' | 'work.work_unit', id }, from_unit_id, to_unit_id, reason, notes? }
+  // { subject: { type: 'task.task' | 'work.work_unit', id }, from_unit_id, to_unit_id, reason, notes?,
+  //   mode?: 'move' (default: the work goes to them) | 'link' (a task: they get their own, linked), due_at? }
   request: (orgId, body) => api.post(`${DELIVERY}/handovers`, body, { headers: inOrg(orgId) }),
+  // A linked handover's sender decides on the finished result: { note? } completes it and their task
+  // goes on; reject-result { note } reopens the receiving team's task.
+  verify: (orgId, id, body = {}) => api.post(`${DELIVERY}/handovers/${id}/verify`, body, { headers: anyVersion(orgId) }),
+  rejectResult: (orgId, id, body) => api.post(`${DELIVERY}/handovers/${id}/reject-result`, body, { headers: anyVersion(orgId) }),
   accept: (orgId, id, body = {}) => api.post(`${DELIVERY}/handovers/${id}/accept`, body, { headers: anyVersion(orgId) }),
   reject: (orgId, id, body) => api.post(`${DELIVERY}/handovers/${id}/reject`, body, { headers: anyVersion(orgId) }),
   // The sending side withdraws one nobody has answered: { reason }.

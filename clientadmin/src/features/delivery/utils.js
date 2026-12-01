@@ -63,6 +63,14 @@ export const HANDOVER_STATUS_LABELS = {
   rejected: 'Rejected',
   returned: 'Returned',
   cancelled: 'Cancelled',
+  completed: 'Completed',
+}
+
+// Where a linked handover's result stands for the team that sent it.
+export const HANDOVER_RESULT_LABELS = {
+  in_progress: 'They are working on it',
+  awaiting_verification: 'Done: waiting for you to check it',
+  verified: 'Checked and accepted',
 }
 
 // What a task or handover is about, as identity's object-type registry names it.

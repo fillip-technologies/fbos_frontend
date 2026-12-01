@@ -4,7 +4,7 @@ import { handoversApi, projectsApi, tasksApi } from '@/features/delivery/api.js'
 import AssigneeOptions from '@/features/delivery/components/AssigneeOptions.jsx'
 import useAssignablePeople from '@/features/delivery/useAssignablePeople.js'
 import useAssignmentPolicies from '@/features/delivery/useAssignmentPolicies.js'
-import { HANDOVER_STATUS_LABELS, SUBJECT_TYPES, formatDateTime } from '@/features/delivery/utils.js'
+import { HANDOVER_RESULT_LABELS, HANDOVER_STATUS_LABELS, SUBJECT_TYPES, formatDateTime, formatDay } from '@/features/delivery/utils.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { invalidate, useQuery } from '@/shared/api/useQuery.js'
@@ -13,13 +13,15 @@ import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 
 // Incoming: waiting for the team's answer. Outgoing: the team asked, nobody answered yet.
+// Results: linked handovers I sent that the other team took on, whose result I check.
 // History: everything answered or withdrawn.
 const VIEWS = [
   ['incoming', 'Incoming'],
   ['outgoing', 'Outgoing'],
+  ['results', 'Results to check'],
   ['history', 'History'],
 ]
-const ANSWERED = ['accepted', 'rejected', 'returned', 'cancelled']
+const ANSWERED = ['accepted', 'rejected', 'returned', 'cancelled', 'completed']
 
 // What a handover is about, fetched with the page: the list itself names only ids.
 async function subjectsOf(orgId, handovers, signal) {
@@ -38,6 +40,7 @@ const subjectPath = (subject) => (subject.type === SUBJECT_TYPES.task ? `/tasks/
 function filtersFor(view, unitId) {
   if (view === 'incoming') return { status: 'requested', ...(unitId ? { to_unit_id: unitId } : {}) }
   if (view === 'outgoing') return { status: 'requested', ...(unitId ? { from_unit_id: unitId } : {}) }
+  if (view === 'results') return { status: 'accepted', ...(unitId ? { from_unit_id: unitId } : {}) }
   return { status: ANSWERED, ...(unitId ? { to_unit_id: unitId } : {}) }
 }
 
@@ -57,7 +60,8 @@ export default function Handovers({ orgId, names }) {
     },
     { enabled: Boolean(orgId), keepPrevious: true }
   )
-  const handovers = data?.data ?? []
+  // Results: only the linked ones I sent (delivery lets only their sender decide on them).
+  const handovers = (data?.data ?? []).filter((h) => view !== 'results' || (h.mode === 'link' && h.requested_by?.id === me?.id))
   const next = data?.page?.has_more ? data.page.next_cursor : null
   const [answering, setAnswering] = useState(null) // { handover, action: 'accept' | 'reject' | 'cancel' }
   const [busy, setBusy] = useState(false)
@@ -76,6 +80,9 @@ export default function Handovers({ orgId, names }) {
       if (action === 'accept') await handoversApi.accept(orgId, handover.id, body)
       if (action === 'reject') await handoversApi.reject(orgId, handover.id, body)
       if (action === 'cancel') await handoversApi.cancel(orgId, handover.id, body)
+      if (action === 'verify') await handoversApi.verify(orgId, handover.id, body)
+      if (action === 'reject_result') await handoversApi.rejectResult(orgId, handover.id, body)
+      if (handover.child_task_id) invalidate(['task', orgId, handover.child_task_id])
       // Accepting moves the work to the receiving team.
       const recordKey = handover.subject.type === SUBJECT_TYPES.task ? 'task' : 'project'
       invalidate([recordKey, orgId, handover.subject.id])
@@ -103,9 +110,9 @@ export default function Handovers({ orgId, names }) {
         </div>
         {names.units && (
           <select aria-label="Team" value={unitId} onChange={(e) => { resetPaging(); setUnitId(e.target.value) }}>
-            <option value="">{view === 'outgoing' ? 'From any team' : 'To any team'}</option>
+            <option value="">{['outgoing', 'results'].includes(view) ? 'From any team' : 'To any team'}</option>
             {names.units.map((u) => (
-              <option key={u.id} value={u.id}>{view === 'outgoing' ? 'From' : 'To'} {u.name}</option>
+              <option key={u.id} value={u.id}>{['outgoing', 'results'].includes(view) ? 'From' : 'To'} {u.name}</option>
             ))}
           </select>
         )}
@@ -146,13 +153,23 @@ export default function Handovers({ orgId, names }) {
                       {h.reason}
                       {h.notes && <div className="muted" style={{ whiteSpace: 'pre-wrap' }}>{h.notes}</div>}
                       {h.rejection_reason && <div className="muted">Rejected: {h.rejection_reason}</div>}
+                      {h.mode === 'link' && (
+                        <div className="muted">
+                          Linked: they do their part{h.due_at ? `, by ${formatDay(h.due_at)}` : ''}.
+                          {h.child_task_id && <> <Link to={`/tasks/${h.child_task_id}`}>Their task</Link></>}
+                          {h.result_note && <div>Your note: {h.result_note}</div>}
+                        </div>
+                      )}
                     </td>
                     <td className="small">
                       {names.personName(h.requested_by)}
                       <div className="muted">{formatDateTime(h.created_at)}</div>
                       {h.responded_at && <div className="muted">Answered {formatDateTime(h.responded_at)}{h.responded_by && ` by ${names.personName(h.responded_by)}`}</div>}
                     </td>
-                    <td><StatusBadge status={h.status} label={HANDOVER_STATUS_LABELS[h.status]} /></td>
+                    <td>
+                      <StatusBadge status={h.status} label={HANDOVER_STATUS_LABELS[h.status] || h.status} />
+                      {h.result_status && <div className="muted small">{HANDOVER_RESULT_LABELS[h.result_status]}</div>}
+                    </td>
                     {showActions && (
                       <td className="row-actions">
                         {h.status === 'requested' && view === 'incoming' && (
@@ -163,6 +180,12 @@ export default function Handovers({ orgId, names }) {
                         )}
                         {h.status === 'requested' && view === 'outgoing' && (
                           <button className="btn secondary small-btn" onClick={() => setAnswering({ handover: h, action: 'cancel' })}>Withdraw</button>
+                        )}
+                        {view === 'results' && h.result_status === 'awaiting_verification' && (
+                          <>
+                            <button className="btn secondary small-btn" onClick={() => setAnswering({ handover: h, action: 'verify' })}>Accept the result</button>
+                            <button className="btn secondary small-btn" onClick={() => setAnswering({ handover: h, action: 'reject_result' })}>Send it back</button>
+                          </>
                         )}
                       </td>
                     )}
@@ -216,6 +239,7 @@ const EMPTY = {
   incoming: 'Nothing waiting for an answer.',
   outgoing: 'No handovers waiting on another team.',
   history: 'No answered handovers yet.',
+  results: 'Nothing you handed over linked is with another team.',
 }
 
 function AnswerForm({ orgId, answering, record, names, busy, error, onCancel, onSubmit }) {
@@ -228,12 +252,18 @@ function AnswerForm({ orgId, answering, record, names, busy, error, onCancel, on
   // Who in the receiving team can take the task on (asked only when accepting a task).
   const assignable = useAssignablePeople(orgId, action === 'accept' && isTask ? handover.to_unit?.id : null)
   const givenOut = useAssignmentPolicies(orgId).givenOut(handover.to_unit?.id)
-  const title = { accept: `Accept the handover to ${to}`, reject: `Reject the handover to ${to}`, cancel: 'Withdraw the handover' }[action]
+  const linked = handover.mode === 'link'
+  const title = {
+    accept: `Accept the handover to ${to}`, reject: `Reject the handover to ${to}`, cancel: 'Withdraw the handover',
+    verify: `Accept ${to}’s result`, reject_result: `Send ${to}’s result back`,
+  }[action]
 
   function handleSubmit(e) {
     e.preventDefault()
     const value = text.trim()
     if (action === 'accept') onSubmit({ ...(value ? { note: value } : {}), ...(assignee ? { assignee_user_id: assignee } : {}) })
+    else if (action === 'verify') onSubmit(value ? { note: value } : {})
+    else if (action === 'reject_result') onSubmit({ note: value })
     else onSubmit({ reason: value })
   }
 
@@ -243,10 +273,14 @@ function AnswerForm({ orgId, answering, record, names, busy, error, onCancel, on
       <ErrorBanner error={error} />
       {action === 'accept' && (
         <p className="muted small" style={{ marginTop: 0 }}>
-          The work moves to {to}.{' '}
-          {isTask
-            ? 'Name who takes it on now, or leave it in the team’s queue for someone to take. Work already in progress keeps its status.'
-            : 'The project’s owning team changes; its manager and members stay.'}
+          {linked
+            ? `${to} gets its own task, linked to the sender’s, which waits for it. When it is done, the sender checks the result. `
+            : `The work moves to ${to}. `}
+          {linked
+            ? 'Name who takes it on now, or leave it in the team’s queue.'
+            : isTask
+              ? 'Name who takes it on now, or leave it in the team’s queue for someone to take. Work already in progress keeps its status.'
+              : 'The project’s owning team changes; its manager and members stay.'}
         </p>
       )}
       <div className="grid-2">
@@ -263,12 +297,21 @@ function AnswerForm({ orgId, answering, record, names, busy, error, onCancel, on
           </div>
         )}
         <div className="field">
-          <label htmlFor="handover_answer">{action === 'accept' ? 'Note' : action === 'reject' ? 'What’s missing before you can take it? *' : 'Why withdraw it? *'}</label>
-          <input id="handover_answer" required={action !== 'accept'} value={text} onChange={(e) => setText(e.target.value)} />
+          <label htmlFor="handover_answer">
+            {{
+              accept: 'Note', verify: 'Note (optional)', reject: 'What’s missing before you can take it? *',
+              cancel: 'Why withdraw it? *', reject_result: 'What needs changing? *',
+            }[action]}
+          </label>
+          <input id="handover_answer" required={!['accept', 'verify'].includes(action)} value={text} onChange={(e) => setText(e.target.value)} />
+          {action === 'verify' && <div className="hint">The handover is complete, and your own task goes on.</div>}
+          {action === 'reject_result' && <div className="hint">Their task reopens for rework, with this note.</div>}
         </div>
       </div>
       <div className="row-actions">
-        <button className="btn" type="submit" disabled={busy} aria-busy={busy}>{{ accept: 'Accept', reject: 'Reject', cancel: 'Withdraw' }[action]}</button>
+        <button className="btn" type="submit" disabled={busy} aria-busy={busy}>
+          {{ accept: 'Accept', reject: 'Reject', cancel: 'Withdraw', verify: 'Accept the result', reject_result: 'Send it back' }[action]}
+        </button>
         <button className="btn secondary" type="button" onClick={onCancel}>Cancel</button>
       </div>
     </form>
