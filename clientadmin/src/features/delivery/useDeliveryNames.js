@@ -7,7 +7,8 @@ import { useLookup } from '@/shared/api/useQuery.js'
 const byId = (rows) => new Map((rows ?? []).map((row) => [row.id, row]))
 
 // Delivery stores only ids for people, units (branch / department / team), customers and
-// verticals, and answers with `name: null`. This names them from the console's cached lookups.
+// verticals. It names people on its answers; units, customers and verticals come back with
+// `name: null`, and this names them from the console's cached lookups.
 // Keys and error handling match the other pages that read the same lists, so they share one
 // request: units let the error through; a refused customer or vertical list is just empty.
 // A lookup the user may not read is not requested, and shows "—" rather than an error.
@@ -55,7 +56,10 @@ export default function useDeliveryNames(orgId) {
   }
 }
 
+// A reference may carry its own name: delivery names the people on what it returns (anyone
+// active or not, without the user list), so that wins; the cached lookups fill in the rest.
 function nameOf(rows, ref) {
+  if (ref && typeof ref === 'object' && ref.name) return ref.name
   const id = typeof ref === 'string' ? ref : ref?.id
   return rows.get(id)?.name || '—'
 }
