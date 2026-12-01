@@ -3,6 +3,7 @@ import '@/features/delivery/task-flow.css'
 import { tasksApi } from '@/features/delivery/api.js'
 import { goesForReview, useReviewRules } from '@/features/delivery/useTaskReviewers.js'
 import AssigneeOptions from '@/features/delivery/components/AssigneeOptions.jsx'
+import SlaBadge from '@/features/delivery/components/SlaBadge.jsx'
 import { ReasonForm, ReviewForm, SubmitForm } from '@/features/delivery/components/TaskForms.jsx'
 import useAssignablePeople from '@/features/delivery/useAssignablePeople.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
@@ -100,6 +101,7 @@ export default function TaskActions({ orgId, task, setTask, names, taskType, fie
         <WorkflowSteps
           orgId={orgId}
           task={task}
+          names={names}
           busy={busy}
           // The steps are read per task version, so they reload once the step is taken.
           onStep={(code, note) => run(() => tasksApi.takeStep(orgId, task, code, note))}
@@ -167,7 +169,7 @@ export default function TaskActions({ orgId, task, setTask, names, taskType, fie
 
 // Where the task is in its workflow, and the steps on from there: the ones you may take as
 // buttons, the others with why not (the backend checks again when one is taken).
-function WorkflowSteps({ orgId, task, busy, onStep }) {
+function WorkflowSteps({ orgId, task, names, busy, onStep }) {
   const governed = task.governing_workflow
   const [note, setNote] = useState('')
   const inReview = governed.stage.status_category === 'in_review'
@@ -183,7 +185,9 @@ function WorkflowSteps({ orgId, task, busy, onStep }) {
       <div className="small">
         Workflow step: <strong>{governed.stage.name}</strong>
         {governed.waiting_approval && <span className="muted"> · waiting for a step’s approval</span>}
+        {governed.stage.sla && <> · <SlaBadge task={{ sla: governed.stage.sla }} /></>}
       </div>
+      {governed.stage.checker && <div className="muted small">Checked by {checkerText(governed.stage.checker, names)}.</div>}
       <ErrorBanner error={error} />
       {inReview && allowed.length > 0 && (
         <div className="field" style={{ margin: '8px 0 0' }}>
@@ -214,6 +218,13 @@ function WorkflowSteps({ orgId, task, busy, onStep }) {
       )}
     </div>
   )
+}
+
+// Who checks a review stage, in words: its named checker, and/or the reviewers of a team.
+function checkerText(checker, names) {
+  const person = checker.user ? names.personName(checker.user) : null
+  const team = checker.unit ? `the reviewers of ${names.unitName(checker.unit)}` : null
+  return [person, team].filter(Boolean).join(' or ') || 'the stage’s checker'
 }
 
 function AssignForm({ orgId, task, names, busy, error, onCancel, onSubmit }) {

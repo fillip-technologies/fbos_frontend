@@ -179,9 +179,12 @@ export const handoversApi = {
 const instance = (id) => `${DELIVERY}/workflow/instances/${id}`
 
 export const workflowsApi = {
-  // Ready-made task workflows: [{ code, name, discipline, summary, stages: [{ code, name, status_category }], steps }].
+  // Ready-made task workflows: [{ code, name, discipline, summary, stages: [{ code, name, status_category, team_ref }],
+  // steps, required_refs }]. required_refs: the teams (e.g. DEV_TEAM) to map when installing.
   templates: (orgId, { signal } = {}) => api.get(`${DELIVERY}/workflow/templates`, { headers: inOrg(orgId), signal }),
-  // Makes one the company's own task workflow, published: { code?, name? } -> the definition.
+  // What the builder offers: { permissions, condition_context, sla }.
+  builderOptions: (orgId, { signal } = {}) => api.get(`${DELIVERY}/workflow/builder-options`, { headers: inOrg(orgId), signal }),
+  // Makes one the company's own task workflow, published: { code?, name?, team_map? } -> the definition.
   installTemplate: (orgId, code, body = {}) =>
     api.post(`${DELIVERY}/workflow/templates/${code}/install`, body, { headers: inOrg(orgId) }),
   // A workflow's versions, newest first: [{ version_no, status, published_at, current }].

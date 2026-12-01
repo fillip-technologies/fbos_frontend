@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { workflowsApi } from '@/features/delivery/api.js'
+import StageExtras, { stageExtrasFor, stageExtrasProblems } from '@/features/delivery/components/StageExtras.jsx'
 import useDeliveryNames from '@/features/delivery/useDeliveryNames.js'
 import { SUBJECT_TYPES, TASK_STATUS_LABELS } from '@/features/delivery/utils.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
@@ -31,7 +32,7 @@ const SUBJECTS = {
         { code: 'finish', name: 'Finish', from: 'doing', to: 'done', trigger_type: 'manual' },
       ],
     },
-    stagesHelp: 'Each stage sets the task’s status while it is there. A stage with a team moves the task to that team’s queue when it gets there.',
+    stagesHelp: 'Each stage sets the task’s status while it is there. A stage with a team moves the task to that team’s queue when it gets there. “More” on a stage: who checks it (a review stage), its own checklist, documents to attach and time limit.',
     ownTeam: '— The task’s own team —',
     stepsHelp: 'The buttons on a task: each moves it from one stage to another. A step that needs approval waits for someone allowed to approve workflow steps.',
     published: 'Tasks already following the workflow keep their version; new tasks follow this one.',
@@ -96,6 +97,12 @@ export default function WorkflowBuilder({ subject = 'task' }) {
   )
 }
 
+// How many of a stage's extras are set (its checker, checklist items, documents, time limit), for its button.
+function extrasCount(stage) {
+  return (stage.reviewer_selector && stage.status_category === 'in_review' ? 1 : 0)
+    + (stage.checklist?.length ?? 0) + (stage.evidence?.length ?? 0) + (stage.sla_minutes ? 1 : 0)
+}
+
 function slug(text, taken) {
   const base = text.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'item'
   let candidate = base
@@ -114,6 +121,7 @@ function problems(stages, transitions, forTasks) {
     if (forTasks && s.stage_type === 'end' && !['done', 'cancelled'].includes(s.status_category)) {
       found.push(`“${s.name || 'A last stage'}” must stand for Done or Cancelled.`)
     }
+    if (forTasks) found.push(...stageExtrasProblems(s))
   }
   for (const t of transitions) {
     if (!t.name.trim()) found.push('Every step needs a name.')
@@ -147,6 +155,7 @@ function Editor({ orgId, kind, definition, initial }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const [notice, setNotice] = useState('')
+  const [opened, setOpened] = useState(null) // the stage code whose checker, checklist, documents and limit are shown
   const units = (names.units || []).filter((u) => u.status !== 'inactive')
   const found = problems(stages, transitions, forTasks)
   const stageName = (stageCode) => stages.find((s) => s.code === stageCode)?.name || '—'
@@ -179,7 +188,10 @@ function Editor({ orgId, kind, definition, initial }) {
     setNotice('')
     try {
       const content = {
-        stages: stages.map((s, i) => ({ ...s, seq: i + 1, name: s.name.trim() })),
+        stages: stages.map((s, i) => {
+          const stage = { ...s, seq: i + 1, name: s.name.trim() }
+          return forTasks ? stageExtrasFor(stage) : stage
+        }),
         transitions: transitions.map((t) => ({ ...t, name: t.name.trim() })),
         ...(initial.automation_rules ? { automation_rules: initial.automation_rules } : {}),
       }
@@ -226,7 +238,8 @@ function Editor({ orgId, kind, definition, initial }) {
             </thead>
             <tbody>
               {stages.map((s, i) => (
-                <tr key={s.code}>
+                <Fragment key={s.code}>
+                <tr>
                   <td><input aria-label="Stage name" value={s.name} onChange={(e) => setStage(i, { name: e.target.value })} /></td>
                   <td>
                     <select aria-label="Kind" value={s.stage_type} onChange={(e) => setStage(i, { stage_type: e.target.value })}>
@@ -255,9 +268,30 @@ function Editor({ orgId, kind, definition, initial }) {
                     </select>
                   </td>
                   <td>
-                    <button type="button" className="btn secondary small-btn" onClick={() => removeStage(i)} disabled={stages.length <= 2}>Remove</button>
+                    <div className="row-actions" style={{ flexWrap: 'nowrap' }}>
+                      {forTasks && s.stage_type !== 'end' && (
+                        <button
+                          type="button"
+                          className="btn secondary small-btn"
+                          aria-expanded={opened === s.code}
+                          onClick={() => setOpened(opened === s.code ? null : s.code)}
+                          title="Who checks it, its checklist, documents and time limit"
+                        >
+                          {opened === s.code ? 'Less' : `More${extrasCount(s) ? ` (${extrasCount(s)})` : ''}`}
+                        </button>
+                      )}
+                      <button type="button" className="btn secondary small-btn" onClick={() => removeStage(i)} disabled={stages.length <= 2}>Remove</button>
+                    </div>
                   </td>
                 </tr>
+                {forTasks && opened === s.code && (
+                  <tr>
+                    <td colSpan={5}>
+                      <StageExtras orgId={orgId} stage={s} units={units} names={names} onChange={(changes) => setStage(i, changes)} />
+                    </td>
+                  </tr>
+                )}
+                </Fragment>
               ))}
             </tbody>
           </table>

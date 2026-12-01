@@ -12,6 +12,10 @@ import TaskDependencies from '@/features/delivery/components/TaskDependencies.js
 import TaskHistory from '@/features/delivery/components/TaskHistory.jsx'
 import TaskTime from '@/features/delivery/components/TaskTime.jsx'
 import WorkflowPanel from '@/features/delivery/components/WorkflowPanel.jsx'
+import DocumentPanel from '@/features/documents/components/DocumentPanel.jsx'
+import { DOCUMENT_SUBJECTS } from '@/features/documents/api.js'
+import { ACCESS, hasAccess } from '@/features/auth/access.js'
+import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { disciplineLabel } from '@/features/delivery/taskFields.js'
 import useDeliveryNames from '@/features/delivery/useDeliveryNames.js'
 import useTaskTypes, { useEffectiveTaskFields } from '@/features/delivery/useTaskTypes.js'
@@ -44,6 +48,7 @@ export default function TaskDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
   const { orgId } = useActiveOrg()
+  const { user: me } = useAuth()
   const names = useDeliveryNames(orgId)
   const { data: task, error, loading, reload, setData } = useQuery(
     ['task', orgId, id],
@@ -146,6 +151,18 @@ export default function TaskDetail() {
       <TaskChecklist {...props} />
       <TaskAttributes {...props} />
       <TaskTime {...props} />
+      {/* Files on the task; a workflow stage may need one of a category attached before it moves on. */}
+      {hasAccess(me, ACCESS.documents) && (
+        <DocumentPanel
+          orgId={orgId}
+          subjectType={DOCUMENT_SUBJECTS.task}
+          subjectId={task.id}
+          canAttach={hasAccess(me, ACCESS.uploadDocuments) && !['done', 'cancelled'].includes(task.status)}
+          title="Files"
+          emptyText="No files attached to this task yet."
+          onUploaded={() => invalidate(['task', orgId, task.id, 'steps'])}
+        />
+      )}
       <TaskComments {...props} />
 
       {/* Rarer things, folded away so they do not crowd the work. */}

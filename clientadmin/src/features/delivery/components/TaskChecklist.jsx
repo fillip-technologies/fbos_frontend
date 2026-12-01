@@ -29,13 +29,20 @@ export default function TaskChecklist({ orgId, task, setTask }) {
     }
   }
 
-  return (
-    <div className="panel">
-      <h2 style={{ marginTop: 0, fontSize: 17 }}>
-        Checklist <span className="muted small">{doneCount} of {task.checklist.length}</span>
-      </h2>
-      <ErrorBanner error={error} />
-      {task.checklist.map((item) => (
+  // The task's own items, then those of the workflow stage it is in now (made when it got there:
+  // its required ones must be ticked before it moves on from the stage).
+  const own = task.checklist.filter((i) => !i.stage_code)
+  const forStage = task.checklist.filter((i) => i.stage_code)
+  const stage = task.governing_workflow?.stage
+  const stageLabel = (code) => (stage?.code === code ? stage.name : code)
+  const groups = [
+    { key: 'own', title: null, items: own },
+    ...[...new Set(forStage.map((i) => i.stage_code))].map((code) => ({
+      key: code, title: `For the stage “${stageLabel(code)}”`, items: forStage.filter((i) => i.stage_code === code),
+    })),
+  ].filter((g) => g.items.length)
+
+  const row = (item) => (
         <div key={item.id} style={{ padding: '4px 0' }}>
           <label className="inline-check">
             <input
@@ -47,6 +54,19 @@ export default function TaskChecklist({ orgId, task, setTask }) {
             <span style={item.done ? { textDecoration: 'line-through', color: 'var(--muted)' } : undefined}>{item.text}</span>
             {item.mandatory && !item.done && <span className="muted small">required</span>}
           </label>
+        </div>
+  )
+
+  return (
+    <div className="panel">
+      <h2 style={{ marginTop: 0, fontSize: 17 }}>
+        Checklist <span className="muted small">{doneCount} of {task.checklist.length}</span>
+      </h2>
+      <ErrorBanner error={error} />
+      {groups.map((g) => (
+        <div key={g.key}>
+          {g.title && <div className="detail-label" style={{ marginTop: 8 }}>{g.title}</div>}
+          {g.items.map(row)}
         </div>
       ))}
     </div>
