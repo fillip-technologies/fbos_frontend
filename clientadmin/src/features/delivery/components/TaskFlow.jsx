@@ -1,13 +1,14 @@
 import '@/features/delivery/task-flow.css'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
-import { goesForReview } from '@/features/delivery/useTaskReviewers.js'
+import { goesForReview, useReviewRules } from '@/features/delivery/useTaskReviewers.js'
 
 // Where the task is, drawn as the path it takes (Created → Given to someone → In progress →
 // Being checked → Done), and one sentence on what happens now and what the viewer should do. It
 // only reads the task: the buttons and the rules stay with TaskActions and the backend. A task that
 // follows a workflow shows that workflow's own steps instead.
-export default function TaskFlow({ task, taskType, names }) {
+export default function TaskFlow({ orgId, task, taskType, names }) {
   const { user: me } = useAuth()
+  const reviewRules = useReviewRules(orgId)
   if (task.governing_workflow) return null
 
   if (task.status === 'cancelled') {
@@ -18,9 +19,10 @@ export default function TaskFlow({ task, taskType, names }) {
     )
   }
 
-  const reviewed = goesForReview(task, taskType)
+  // true, false, or null when it depends on review rules this person can't read: drawn with a check.
+  const reviewed = goesForReview(task, taskType, reviewRules) !== false
   // A checker is named, but this kind of work is not set to be checked: it will be marked done.
-  const checkerIgnored = Boolean(task.reviewer) && !reviewed && !['done', 'cancelled'].includes(task.status)
+  const checkerIgnored = Boolean(task.reviewer) && goesForReview(task, taskType, reviewRules) === false && !['done', 'cancelled'].includes(task.status)
   const steps = [
     { key: 'created', label: 'Created' },
     { key: 'assigned', label: 'Given to someone' },

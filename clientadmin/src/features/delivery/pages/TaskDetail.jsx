@@ -110,7 +110,7 @@ export default function TaskDetail() {
         <button className="btn secondary" onClick={() => navigate(-1)}>← Back</button>
       </div>
 
-      <TaskFlow task={task} taskType={taskType} names={names} />
+      <TaskFlow orgId={orgId} task={task} taskType={taskType} names={names} />
       <TaskActions {...props} />
 
       <div className="panel">

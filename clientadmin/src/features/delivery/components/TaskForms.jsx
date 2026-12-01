@@ -7,7 +7,7 @@ import { checkFields, toAttributes, toFormValues } from '@/shared/utils/customFi
 import { formatDateTime } from '@/features/delivery/utils.js'
 import { useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
-import useTaskReviewers, { goesForReview as goesForReviewRule, isPersonalTask } from '@/features/delivery/useTaskReviewers.js'
+import useTaskReviewers, { goesForReview as goesForReviewRule, isPersonalTask, useReviewRules } from '@/features/delivery/useTaskReviewers.js'
 
 // The forms a task's steps need, shared by the task page, the board and the queue.
 // Each takes `busy`, `error`, `onCancel` and calls `onSubmit(body)` with the request body.
@@ -50,7 +50,10 @@ export function SubmitForm({ orgId, task, taskType, fields, busy, error, onCance
   const choosesReviewer = isPersonalTask(task) && !task.reviewer
   const reviewers = useTaskReviewers(orgId, choosesReviewer)
   const [reviewer, setReviewer] = useState('')
-  const goesForReview = goesForReviewRule(task, taskType) || (choosesReviewer && Boolean(reviewer))
+  const ruled = goesForReviewRule(task, taskType, useReviewRules(orgId))
+  // null: a team task's named reviewer, under review rules this person can't read.
+  const goesForReview = ruled === true || (choosesReviewer && Boolean(reviewer))
+  const maybeReviewed = ruled === null
   const submitFields = fields.filter((f) => f.required_on_submit || (!f.custom && !f.required))
   const [outcome, setOutcome] = useState('')
   const [values, setValues] = useState(() => toFormValues(submitFields, task.attributes))
@@ -86,7 +89,9 @@ export function SubmitForm({ orgId, task, taskType, fields, busy, error, onCance
       <p className="tf-now" style={{ marginBottom: 12 }}>
         {goesForReview
           ? `You are handing this in. It goes to ${task.reviewer?.name || 'a reviewer'} to check, and you are told if it is sent back.`
-          : 'You are finishing this task. It will be marked done.'}
+          : maybeReviewed
+            ? `You are handing this in. If your company has review rules on, it goes to ${task.reviewer?.name || 'its checker'} to check; otherwise it is marked done.`
+            : 'You are finishing this task. It will be marked done.'}
       </p>
       {requiredLeft > 0 && (
         <div className="alert warn">
@@ -168,7 +173,7 @@ export function SubmitForm({ orgId, task, taskType, fields, busy, error, onCance
       </details>
       <div className="row-actions">
         <button className="btn" type="submit" disabled={busy} aria-busy={busy}>
-          {goesForReview ? 'Submit for review' : 'Complete'}
+          {goesForReview ? 'Submit for review' : maybeReviewed ? 'Hand in' : 'Complete'}
         </button>
         <button className="btn secondary" type="button" onClick={onCancel}>Close</button>
       </div>

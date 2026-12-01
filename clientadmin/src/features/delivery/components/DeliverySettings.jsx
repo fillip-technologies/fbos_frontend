@@ -97,6 +97,26 @@ export default function DeliverySettings({ orgId }) {
         with none runs around the clock. Due dates of open tasks given by a time limit stay as they are until the task
         changes priority. When off, time limits run around the clock.
       </p>
+      {settings.maker_checker !== undefined && (
+        <>
+          <label className="inline-check" style={{ marginTop: 14 }}>
+            <input
+              type="checkbox"
+              checked={settings.maker_checker}
+              disabled={busy}
+              aria-busy={busy}
+              onChange={(e) => change({ maker_checker: e.target.checked })}
+            />
+            Review rules: nobody checks their own work
+          </label>
+          <p className="muted small" style={{ margin: '6px 0 0' }}>
+            When on, whoever did a task (or the workflow stages before a review) can’t pass its check: not as its named checker,
+            not as a team lead or manager, not with the review permission. A team task’s checker can’t be the person doing it,
+            and a team task with a named checker always goes to them, even when its kind of work isn’t set to be checked.
+            When off, anyone allowed to review passes any check, as before.
+          </p>
+        </>
+      )}
       <label className="inline-check" style={{ marginTop: 14 }}>
         <input
           type="checkbox"

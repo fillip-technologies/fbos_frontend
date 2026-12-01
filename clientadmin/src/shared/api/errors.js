@@ -282,7 +282,8 @@ const FRIENDLY = {
   LAST_BOARD_COLUMN: 'A board needs at least one column.',
   PERSONAL_TASK_OWN_ONLY: 'A task with no team is your own: it can’t go to someone else. Choose a team to give it to someone.',
   REVIEWER_REQUIRED: 'This kind of task goes for review: choose who will review it.',
-  REVIEWER_NOT_ALLOWED: 'Choose someone else in the company to review it, not yourself.',
+  REVIEWER_NOT_ALLOWED: 'Choose someone else to check it: not the person doing it, and someone active in the company.',
+  MAKER_CHECKER_REQUIRED: 'You did work on this task, so someone else must check it.',
   TASK_NOT_ABOUT_RECORD: 'That task is about another record. Pick one of your tasks about this lead.',
   TASK_NEEDS_REVIEW: 'That task goes for review, so a call can’t finish it. Hand it in from the task itself.',
   DELIVERY_SERVICE_UNAVAILABLE: 'Tasks couldn’t be reached, so the call wasn’t saved. Try again shortly, or log it with “No task”.',
@@ -306,7 +307,8 @@ const FRIENDLY = {
   INSTANCE_ALREADY_RUNNING: 'This workflow is already running for it.',
   INSTANCE_NOT_RUNNING: 'The workflow is paused, waiting or finished, so it can\'t move now.',
   TRANSITION_NOT_AVAILABLE: 'That step isn\'t available from the current stage.',
-  TRANSITION_CONDITION_FAILED: 'The conditions for that step aren\'t met yet.',
+  // Delivery says what is missing (open required items, a document to attach, ...): show that.
+  TRANSITION_CONDITION_FAILED: (err) => err.message || 'The conditions for that step aren\'t met yet.',
   SUBJECT_TYPE_MISMATCH: 'That workflow is for a different kind of record.',
   RRULE_INVALID: 'That repeat pattern isn\'t valid.',
 
