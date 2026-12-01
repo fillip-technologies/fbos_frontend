@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { tasksApi } from '@/features/delivery/api.js'
+import { tasksApi, workflowsApi } from '@/features/delivery/api.js'
 import Dialog from '@/features/delivery/components/Dialog.jsx'
+import StageBoard from '@/features/delivery/components/StageBoard.jsx'
 import TaskRow from '@/features/delivery/components/TaskRow.jsx'
 import TaskFilterBar, { NO_TASK_FILTERS } from '@/features/delivery/components/TaskFilterBar.jsx'
 import { ReasonForm, ReviewForm, SubmitForm } from '@/features/delivery/components/TaskForms.jsx'
@@ -18,6 +19,7 @@ const GROUPINGS = [
   ['assignee', 'Assignee'],
   ['priority', 'Priority'],
   ['task_type', 'Task type'],
+  ['stage', 'Workflow stage'],
 ]
 
 // The steps a card can take on the status board, as the backend's state machine allows them
@@ -48,6 +50,15 @@ export default function TaskBoard({ orgId, names, taskTypes, unitId = '' }) {
   const ctx = { me, canManage: hasAccess(me, ACCESS.manageTasks), canReview: hasAccess(me, ACCESS.reviewTasks) }
   const [filters, setFilters] = useState(NO_TASK_FILTERS)
   const [groupBy, setGroupBy] = useState('status')
+  const [workflow, setWorkflow] = useState('') // group_by=stage: whose stages are the columns
+  const byStage = groupBy === 'stage'
+  // The company's published task workflows, to pick one for the stage board.
+  const { data: workflows } = useQuery(
+    ['workflow-definitions', orgId, 'task.task'],
+    ({ signal }) => workflowsApi.definitions(orgId, { subject_type: 'task.task' }, { signal }),
+    { enabled: Boolean(orgId) && byStage }
+  )
+  const published = (workflows ?? []).filter((w) => w.current_version_no)
   const [moved, setMoved] = useState({}) // task id -> column it was just moved to
   const [opened, setOpened] = useState({}) // column key -> folded open or shut by hand
   const [dragging, setDragging] = useState(null)
@@ -61,7 +72,7 @@ export default function TaskBoard({ orgId, names, taskTypes, unitId = '' }) {
   const { data, error, loading, refreshing, reload } = useQuery(
     ['tasks', orgId, 'board', params],
     ({ signal }) => tasksApi.board(orgId, params, { signal }),
-    { enabled: Boolean(orgId), keepPrevious: true }
+    { enabled: Boolean(orgId) && !byStage, keepPrevious: true }
   )
   const setFilter = (key, value) => setFilters((f) => ({ ...f, [key]: value }))
   // Fresh columns replace the moves shown ahead of them.
@@ -124,11 +135,21 @@ export default function TaskBoard({ orgId, names, taskTypes, unitId = '' }) {
             {GROUPINGS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
         </label>
+        {byStage && (
+          <label className="inline-check">
+            Workflow
+            <select value={workflow} onChange={(e) => setWorkflow(e.target.value)}>
+              <option value="">Choose…</option>
+              {published.map((w) => <option key={w.code} value={w.code}>{w.name}</option>)}
+            </select>
+          </label>
+        )}
       </TaskFilterBar>
-      {!dialog && <ErrorBanner error={moveError || error} onRetry={moveError ? undefined : reload} />}
+      {byStage && <StageBoard orgId={orgId} names={names} filters={filters} unitId={unitId} workflow={workflow} />}
+      {!byStage && !dialog && <ErrorBanner error={moveError || error} onRetry={moveError ? undefined : reload} />}
       {byStatus && <p className="muted small" style={{ margin: '-4px 0 10px' }}>Drag a row to its next step, or use its Move menu. Done shows the last 14 days.</p>}
 
-      {loading ? (
+      {byStage ? null : loading ? (
         <PanelSkeleton />
       ) : columns.length === 0 ? (
         <div className="panel center-note">No open tasks match.</div>

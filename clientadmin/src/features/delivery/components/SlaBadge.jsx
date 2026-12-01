@@ -18,9 +18,10 @@ export default function SlaBadge({ task, compact = false }) {
   )
 }
 
-// The clock that matters now: an unanswered response clock first, then the resolution clock.
+// The clock that matters now: an unanswered response clock first, then the resolution clock,
+// else the time limit of the workflow stage the task is in.
 export function activeClock(task) {
   const response = task.response_sla
   if (response && !['met', 'breached_closed'].includes(response.state)) return response
-  return task.sla || response || null
+  return task.sla || response || task.governing_workflow?.stage?.sla || null
 }
