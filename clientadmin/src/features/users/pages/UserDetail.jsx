@@ -408,7 +408,7 @@ function EmployeeTab({ user, employee, loading, canMake, onMake, openRoleChange,
   if (employee) {
     return (
       <Suspense fallback={<PanelSkeleton lines={4} />}>
-        <EmployeeDetail workerId={employee.id} embedded openRoleChange={openRoleChange} onRoleChangeOpened={onRoleChangeOpened} />
+        <EmployeeDetail workerId={employee.id} embedded openRoleChange={openRoleChange} onRoleChangeOpened={onRoleChangeOpened} loginDeactivated={user.status === 'deactivated'} />
       </Suspense>
     )
   }

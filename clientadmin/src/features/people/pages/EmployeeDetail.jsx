@@ -31,6 +31,7 @@ import EmployeeEditDialog from '../components/EmployeeEditDialog.jsx'
 import RoleChangeDialog from '../components/RoleChangeDialog.jsx'
 import RoleChangeList from '../components/RoleChangeList.jsx'
 import PostsTab from '../components/PostsTab.jsx'
+import SeparationEditDialog from '../components/SeparationEditDialog.jsx'
 import IdentitySyncPanel from '../components/IdentitySyncPanel.jsx'
 import { invalidate } from '@/shared/api/useQuery.js'
 import useAccessCatalog from '@/features/access/useAccessCatalog.js'
@@ -135,7 +136,7 @@ const Detail = ({ label, children }) => (
 
 // The employee record. It is its own page only for people without a login: anyone with one is kept on their
 // user page (Users and employees), which shows this with `embedded` under its Employee tab.
-export default function EmployeeDetail({ workerId, embedded = false, openRoleChange = false, onRoleChangeOpened }) {
+export default function EmployeeDetail({ workerId, embedded = false, openRoleChange = false, onRoleChangeOpened, loginDeactivated = false }) {
   const params = useParams()
   const id = workerId ?? params.id
   const { user } = useAuth()
@@ -153,6 +154,8 @@ export default function EmployeeDetail({ workerId, embedded = false, openRoleCha
   const [roleChanges, setRoleChanges] = useState([])
   const [roleChangesLoading, setRoleChangesLoading] = useState(true)
   const canApproveRoleChanges = hasAccess(user, ACCESS.approveRoleChanges)
+  const canManageSeparation = hasAccess(user, ACCESS.manageSeparation)
+  const [editingSeparation, setEditingSeparation] = useState(null)
   const { units } = useAccessCatalog(orgId)
   const unitNames = Object.fromEntries((units || []).map((u) => [u.id, u.name]))
   const [worker, setWorker] = useState(null)
@@ -423,6 +426,13 @@ export default function EmployeeDetail({ workerId, embedded = false, openRoleCha
 
   const displayName = worker.name || `${worker.first_name} ${worker.last_name}`
 
+  // Someone who has left (or whose login is turned off) is kept for the record: nothing on it changes any more,
+  // except their exit, which may still be corrected.
+  const closed = worker.status === 'exited' || loginDeactivated
+  const canEdit = canManage && !closed
+  const canEditPay = canManagePay && !closed
+  const exitOpen = separations.some((sep) => !['exited', 'withdrawn'].includes(sep.status)) || worker.status === 'noticed'
+
   return (
     <div>
       {!embedded && (
@@ -454,11 +464,13 @@ export default function EmployeeDetail({ workerId, embedded = false, openRoleCha
           </div>
         </div>
         <div className="row-actions wrap">
-          {canManage && <button type="button" className="btn secondary" onClick={() => setEditOpen(true)}>Edit</button>}
-          {canManage && <button type="button" className="btn secondary" onClick={() => { setRolePreset(null); setRoleDialogOpen(true) }}>Change role</button>}
-          {canManagePay && <button type="button" className="btn secondary" onClick={() => openDialog('hike')}>Request hike</button>}
-          {canManagePay && <button type="button" className="btn secondary" onClick={() => openDialog('bonus')}>Award bonus</button>}
-          <button type="button" className="btn danger-outline" onClick={() => openDialog('exit')}>Start exit</button>
+          {canEdit && <button type="button" className="btn secondary" onClick={() => setEditOpen(true)}>Edit</button>}
+          {canEdit && <button type="button" className="btn secondary" onClick={() => { setRolePreset(null); setRoleDialogOpen(true) }}>Change role</button>}
+          {canEditPay && <button type="button" className="btn secondary" onClick={() => openDialog('hike')}>Request hike</button>}
+          {canEditPay && <button type="button" className="btn secondary" onClick={() => openDialog('bonus')}>Award bonus</button>}
+          {canManageSeparation && !closed && !exitOpen && (
+            <button type="button" className="btn danger-outline" onClick={() => openDialog('exit')}>Start exit</button>
+          )}
         </div>
       </div>
 
@@ -522,7 +534,7 @@ export default function EmployeeDetail({ workerId, embedded = false, openRoleCha
       {activeTab === 'posts' && (
         <PostsTab
           workerId={id}
-          canManage={canManage}
+          canManage={canEdit}
           canSeePay={canSeePay || canApproveRoleChanges}
           canMakePrimary={!worker.user_id}
           unitName={(unitId) => unitNames[unitId] || 'another department'}
@@ -547,7 +559,7 @@ export default function EmployeeDetail({ workerId, embedded = false, openRoleCha
         <EmployeeBank
           workerId={id}
           workerName={displayName}
-          canManage={canManage}
+          canManage={canEdit}
           canReveal={canReveal}
           onChanged={loadOnboarding}
         />
@@ -559,7 +571,7 @@ export default function EmployeeDetail({ workerId, embedded = false, openRoleCha
           loading={roleChangesLoading}
           me={user}
           canApprove={canApproveRoleChanges}
-          canRequest={canManage}
+          canRequest={canEdit}
           unitName={(unitId) => unitNames[unitId] || 'another department'}
           onChanged={() => {
             invalidate(['worker-posts', orgId, id])
@@ -620,7 +632,7 @@ export default function EmployeeDetail({ workerId, embedded = false, openRoleCha
         <div className="people-section">
           <div className="page-head">
             <h2 style={{ margin: 0, fontSize: 16 }}>Leave balances</h2>
-            <button type="button" className="btn" onClick={() => openDialog('leave')}>Adjust balance</button>
+            {!closed && <button type="button" className="btn" onClick={() => openDialog('leave')}>Adjust balance</button>}
           </div>
           {balances.length === 0 ? (
             <div className="panel center-note">No leave balances yet.</div>
@@ -643,7 +655,7 @@ export default function EmployeeDetail({ workerId, embedded = false, openRoleCha
           <div className="people-section">
             <div className="page-head" style={{ marginBottom: 10 }}>
               <h2 style={{ margin: 0 }}>Salary and package</h2>
-              {canManagePay && (
+              {canEditPay && (
                 <button type="button" className="btn" onClick={() => openDialog('salary')}>
                   {salaryStruct ? 'Revise salary' : 'Set salary'}
                 </button>
@@ -669,9 +681,9 @@ export default function EmployeeDetail({ workerId, embedded = false, openRoleCha
                       <tr key={r.id}>
                         <td className="mono">{r.effective_date}</td>
                         <td style={{ textTransform: 'capitalize' }}>{statusLabel(r.revision_type)}</td>
-                        <td>{formatCurrency(r.previous_annual_ctc)}</td>
+                        <td>{formatCurrency(r.previous_annual_ctc, salaryStruct?.currency)}</td>
                         <td className="amount-pos">+{r.increment_pct}%</td>
-                        <td><strong>{formatCurrency(r.new_annual_ctc)}</strong></td>
+                        <td><strong>{formatCurrency(r.new_annual_ctc, salaryStruct?.currency)}</strong></td>
                       </tr>
                     ))
                   )}
@@ -703,10 +715,10 @@ export default function EmployeeDetail({ workerId, embedded = false, openRoleCha
               <h2>Bonuses</h2>
               <div className="panel" style={{ padding: 0, overflowX: 'auto' }}>
                 <table className="table-plain">
-                  <thead><tr><th>Month</th><th>Type</th><th>Amount</th><th>Status</th>{canManagePay && <th />}</tr></thead>
+                  <thead><tr><th>Month</th><th>Type</th><th>Amount</th><th>Status</th>{canEditPay && <th />}</tr></thead>
                   <tbody>
                     {bonuses.length === 0 ? (
-                      <tr><td colSpan={canManagePay ? 5 : 4} className="center-note">No bonuses awarded.</td></tr>
+                      <tr><td colSpan={canEditPay ? 5 : 4} className="center-note">No bonuses awarded.</td></tr>
                     ) : (
                       bonuses.map((b) => (
                         <tr key={b.id}>
@@ -714,7 +726,7 @@ export default function EmployeeDetail({ workerId, embedded = false, openRoleCha
                           <td style={{ textTransform: 'capitalize' }}>{statusLabel(b.bonus_type)}</td>
                           <td><strong>{formatCurrency(b.amount, b.currency)}</strong></td>
                           <td><StatusBadge status={b.status} label={statusLabel(b.status === 'pending' ? 'awaiting approval' : b.status)} /></td>
-                          {canManagePay && (
+                          {canEditPay && (
                             <td className="row-actions">
                               {b.status === 'pending' && (
                                 <>
@@ -747,16 +759,33 @@ export default function EmployeeDetail({ workerId, embedded = false, openRoleCha
                     <span className="mono">{sep.separation_code}</span>{' '}
                     <StatusBadge status={sep.status} label={statusLabel(sep.status)} />
                   </h3>
+                  {canManageSeparation && sep.status !== 'withdrawn' && (
+                    <button type="button" className="btn secondary small-btn" onClick={() => setEditingSeparation(sep)}>Edit exit</button>
+                  )}
                 </div>
                 <dl className="detail-list">
                   <Detail label="Resignation date">{formatDate(sep.resignation_date)}</Detail>
                   <Detail label="Agreed last working day">{formatDate(sep.agreed_lwd)}</Detail>
                   <Detail label="Type"><span style={{ textTransform: 'capitalize' }}>{statusLabel(sep.separation_type)}</span></Detail>
+                  {sep.reason && <Detail label="Reason">{sep.reason}</Detail>}
                 </dl>
               </div>
             ))
           )}
         </div>
+      )}
+
+      {editingSeparation && (
+        <SeparationEditDialog
+          separation={editingSeparation}
+          onClose={() => setEditingSeparation(null)}
+          onSaved={() => {
+            setEditingSeparation(null)
+            setNotice('Exit details saved.')
+            loadWorker()
+            loadTabData()
+          }}
+        />
       )}
 
       {roleDialogOpen && (
