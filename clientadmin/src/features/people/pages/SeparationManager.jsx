@@ -3,12 +3,14 @@ import { getSeparations, updateClearance, calculateSettlement, finalizeExit } fr
 import { formatCurrency, formatDate, statusLabel, toList } from '../utils.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
+import SeparationEditDialog from '../components/SeparationEditDialog.jsx'
 
 export default function SeparationManager() {
   const [separations, setSeparations] = useState([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(null)
   const [actionError, setActionError] = useState(null)
+  const [editing, setEditing] = useState(null)
 
   const loadData = async () => {
     try {
@@ -77,6 +79,11 @@ export default function SeparationManager() {
                 </div>
               </div>
               <div className="row-actions">
+                {sep.status !== 'withdrawn' && (
+                  <button type="button" className="btn secondary" onClick={() => setEditing(sep)}>
+                    Edit
+                  </button>
+                )}
                 {sep.status === 'clearance_completed' && (
                   <button type="button" className="btn" onClick={() => act(() => calculateSettlement(sep.id))}>
                     Calculate settlement
@@ -124,12 +131,12 @@ export default function SeparationManager() {
                   <div>
                     <span className="stat-label">Encashable leave</span>
                     <strong>
-                      {sep.settlement.encashable_leave_days} days ({formatCurrency(sep.settlement.encashable_leaves_amount)})
+                      {sep.settlement.encashable_leave_days} days ({formatCurrency(sep.settlement.encashable_leaves_amount, sep.settlement.currency)})
                     </strong>
                   </div>
                   <div>
                     <span className="stat-label">Notice shortfall</span>
-                    <strong className="amount-neg">-{formatCurrency(sep.settlement.notice_shortfall_deduction)}</strong>
+                    <strong className="amount-neg">-{formatCurrency(sep.settlement.notice_shortfall_deduction, sep.settlement.currency)}</strong>
                   </div>
                   <div>
                     <span className="stat-label">Net payable</span>
@@ -144,6 +151,17 @@ export default function SeparationManager() {
             )}
           </div>
         ))
+      )}
+
+      {editing && (
+        <SeparationEditDialog
+          separation={editing}
+          onClose={() => setEditing(null)}
+          onSaved={() => {
+            setEditing(null)
+            loadData()
+          }}
+        />
       )}
     </div>
   )

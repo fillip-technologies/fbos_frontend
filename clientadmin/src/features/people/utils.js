@@ -1,15 +1,18 @@
-export function formatCurrency(amount, currency = 'USD') {
+// Amounts with no currency of their own (pay run totals) are in the company's, rupees.
+export function formatCurrency(amount, currency = 'INR') {
   if (amount == null || amount === '') return '-'
   const num = Number(amount)
   if (Number.isNaN(num)) return '-'
   try {
-    return new Intl.NumberFormat('en-US', {
+    const code = currency || 'INR'
+    // Rupees group the Indian way (₹1,23,456.00); other currencies keep the international grouping.
+    return new Intl.NumberFormat(code === 'INR' ? 'en-IN' : 'en-US', {
       style: 'currency',
-      currency: currency || 'USD',
+      currency: code,
       maximumFractionDigits: 2,
     }).format(num)
   } catch {
-    return `${currency || '$'} ${num.toFixed(2)}`
+    return `${currency || 'INR'} ${num.toFixed(2)}`
   }
 }
 

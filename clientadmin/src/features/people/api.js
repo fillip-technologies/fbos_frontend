@@ -158,6 +158,7 @@ export const decideBonus = (workerId, bonusId, approved = true) =>
 export const getSeparations = (params = {}) => api.get(`${PEOPLE}/separations${toQuery(params)}`)
 export const initiateSeparation = (data) => api.post(`${PEOPLE}/separations`, data)
 export const getSeparationDetail = (id) => api.get(`${PEOPLE}/separations/${id}`)
+export const updateSeparation = (id, data) => api.patch(`${PEOPLE}/separations/${id}`, data)
 export const updateClearance = (id, data) => api.patch(`${PEOPLE}/separations/${id}/clearance`, data)
 export const calculateSettlement = (id) => api.post(`${PEOPLE}/separations/${id}/settlement`)
 export const finalizeExit = (id) => api.post(`${PEOPLE}/separations/${id}/finalize`)
