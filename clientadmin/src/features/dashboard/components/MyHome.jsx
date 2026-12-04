@@ -23,12 +23,6 @@ export default function MyHome() {
         </div>
       </HomeHero>
 
-      {!user.mfa_enabled && (
-        <div className="alert warn">
-          Protect your account: <Link to="/profile">turn on two-factor sign-in</Link>.
-        </div>
-      )}
-
       <NeedsYou />
 
       <ChecklistsCard />
