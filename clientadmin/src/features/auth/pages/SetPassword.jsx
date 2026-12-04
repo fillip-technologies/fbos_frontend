@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { authApi } from '@/features/auth/api.js'
 import { friendlyMessage } from '@/shared/api/errors.js'
 import AuthFrame from '@/shared/components/AuthFrame.jsx'
+import PasswordInput from '@/shared/components/PasswordInput.jsx'
 
 const MODES = {
   invite: {
@@ -67,9 +68,8 @@ export default function SetPassword({ mode }) {
           )}
           <div className="field">
             <label htmlFor="password">New password</label>
-            <input
+            <PasswordInput
               id="password"
-              type="password"
               autoComplete="new-password"
               className={tooShort ? 'invalid' : ''}
               value={password}
@@ -80,9 +80,8 @@ export default function SetPassword({ mode }) {
           </div>
           <div className="field">
             <label htmlFor="confirm">Confirm password</label>
-            <input
+            <PasswordInput
               id="confirm"
-              type="password"
               autoComplete="new-password"
               className={mismatch ? 'invalid' : ''}
               value={confirm}

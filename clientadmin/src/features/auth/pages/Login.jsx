@@ -4,6 +4,7 @@ import { ApiError } from '@/shared/api/http.js'
 import { authApi } from '@/features/auth/api.js'
 import { friendlyMessage } from '@/shared/api/errors.js'
 import AuthFrame from '@/shared/components/AuthFrame.jsx'
+import PasswordInput from '@/shared/components/PasswordInput.jsx'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 
 export default function Login() {
@@ -123,9 +124,8 @@ export default function Login() {
             </div>
             <div className="field">
               <label htmlFor="password">Password</label>
-              <input
+              <PasswordInput
                 id="password"
-                type="password"
                 autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
