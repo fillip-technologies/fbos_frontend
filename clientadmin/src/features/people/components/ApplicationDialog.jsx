@@ -18,7 +18,7 @@ import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import Field from './Field.jsx'
 
-export const STAGES = ['applied', 'screening', 'interview', 'offer', 'hired', 'rejected']
+export const STAGES = ['applied', 'screening', 'interview', 'selected', 'offer', 'hired', 'rejected']
 const RECOMMENDATIONS = ['strong_yes', 'yes', 'neutral', 'no', 'strong_no']
 
 // One application: move it between stages, record interview feedback, send an offer, onboard the hire.
