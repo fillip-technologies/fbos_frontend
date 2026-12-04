@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { recurringApi, routingApi, setupApi, tasksApi } from '@/features/delivery/api.js'
 import AssigneeOptions from '@/features/delivery/components/AssigneeOptions.jsx'
 import { PLAYBOOK_LABEL, fillTitle } from '@/features/delivery/playbooks.js'
+import { projectTasksQuery } from '@/features/delivery/projectTasks.js'
 import useAssignablePeople from '@/features/delivery/useAssignablePeople.js'
 import useTaskReviewers from '@/features/delivery/useTaskReviewers.js'
 import { SUBJECT_TYPES, dueAtFromDate, formatDay } from '@/features/delivery/utils.js'
@@ -84,7 +85,7 @@ export default function ProjectServices({ orgId, project, names }) {
   // latest one is going. A task made by a rule is titled "<checklist> · <day>".
   const { data: made } = useQuery(
     ['tasks', orgId, { project: project.id, services: true }],
-    ({ signal }) => tasksApi.list(orgId, { limit: 100, subject_type: SUBJECT_TYPES.project, subject_id: project.id }, { signal }),
+    ({ signal }) => tasksApi.list(orgId, projectTasksQuery(project.id), { signal }),
     { enabled: Boolean(orgId) && rules.length > 0 }
   )
   // Delivery says which checklist a task came from; a task made before it did is matched by title.

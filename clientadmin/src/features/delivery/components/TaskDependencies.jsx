@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { tasksApi } from '@/features/delivery/api.js'
-import { SUBJECT_TYPES, TASK_STATUS_LABELS } from '@/features/delivery/utils.js'
+import { projectTasksQuery } from '@/features/delivery/projectTasks.js'
+import { TASK_STATUS_LABELS } from '@/features/delivery/utils.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useQuery } from '@/shared/api/useQuery.js'
@@ -20,7 +21,7 @@ export default function TaskDependencies({ orgId, task }) {
   // Other tasks of the same project, to wait for one of them.
   const { data: siblings } = useQuery(
     ['tasks', orgId, { project: task.work_unit_id, picker: true }],
-    ({ signal }) => tasksApi.list(orgId, { limit: 100, subject_type: SUBJECT_TYPES.project, subject_id: task.work_unit_id }, { signal }),
+    ({ signal }) => tasksApi.list(orgId, projectTasksQuery(task.work_unit_id), { signal }),
     { enabled: Boolean(orgId && canManage && task.work_unit_id) }
   )
   const [choice, setChoice] = useState('')
