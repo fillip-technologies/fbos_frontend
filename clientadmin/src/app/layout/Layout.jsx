@@ -263,7 +263,6 @@ export default function Layout() {
           >
             <span className="sidebar-avatar" aria-hidden="true">
               {initials(user?.name)}
-              {user && !user.mfa_enabled && <span className="sidebar-dot" title="Two-factor sign-in is off" />}
             </span>
             <span className="sidebar-user-text">
               <span>{user?.name || 'Profile'}</span>
