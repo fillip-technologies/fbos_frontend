@@ -171,7 +171,9 @@ export default function TaskActions({ orgId, task, setTask, names, taskType, fie
 // buttons, the others with why not (the backend checks again when one is taken).
 // Steps that send the work back. Only for how a button looks and what it asks for (a note);
 // who may take a step is decided by the delivery service.
+// Legacy regex fallback only when an older server answer omits `sends_back`.
 const SENDS_BACK = /back|change|reject|fail|not |still|rework|revise|wants|missing|needs/i
+const isSendBackStep = (s) => (typeof s.sends_back === 'boolean' ? s.sends_back : SENDS_BACK.test(s.name))
 
 function WorkflowSteps({ orgId, task, names, busy, onStep }) {
   const { user: me } = useAuth()
@@ -186,13 +188,13 @@ function WorkflowSteps({ orgId, task, names, busy, onStep }) {
   const allowed = (steps ?? []).filter((s) => s.allowed)
   const blocked = (steps ?? []).filter((s) => !s.allowed)
   const isAssignee = task.assignee?.id === me?.id
+  const forward = allowed.filter((s) => !isSendBackStep(s))
+  const back = allowed.filter(isSendBackStep)
+  const noteReady = note.trim().length > 0
 
   // A review stage: say plainly whose turn it is and what the two answers mean.
   if (inReview) {
-    const forward = allowed.filter((s) => !SENDS_BACK.test(s.name))
-    const back = allowed.filter((s) => SENDS_BACK.test(s.name))
     const myTurn = allowed.length > 0
-    const noteReady = note.trim().length > 0
     return (
       <div style={{ marginBottom: 12 }}>
         <ErrorBanner error={error} />
@@ -259,11 +261,22 @@ function WorkflowSteps({ orgId, task, names, busy, onStep }) {
       </div>
       {governed.stage.checker && <div className="muted small">Checked by {checkerText(governed.stage.checker, names)}.</div>}
       <ErrorBanner error={error} />
+      {back.length > 0 && (
+        <div className="field" style={{ margin: '10px 0 0' }}>
+          <label htmlFor="step_note">Why send it back? <span className="muted">(needed for backward steps)</span></label>
+          <input id="step_note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Explain what needs fixing or changing" />
+        </div>
+      )}
       {allowed.length > 0 && (
         <div className="row-actions" style={{ flexWrap: 'wrap', marginTop: 8 }}>
-          {allowed.map((s) => (
+          {forward.map((s) => (
             <button key={s.code} className="btn" disabled={busy} aria-busy={busy} onClick={() => onStep(s.code, '')}>
               {s.name}{s.requires_approval ? ' (needs approval)' : ''}
+            </button>
+          ))}
+          {back.map((s) => (
+            <button key={s.code} className="btn danger" disabled={busy || !noteReady} aria-busy={busy} title={noteReady ? undefined : 'Write a note first'} onClick={() => onStep(s.code, note.trim())}>
+              ↩ {s.name}
             </button>
           ))}
         </div>

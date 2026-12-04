@@ -4,9 +4,16 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { lookupsApi, projectsApi, routingApi, setupApi, tasksApi } from '@/features/delivery/api.js'
 import AssigneeOptions from '@/features/delivery/components/AssigneeOptions.jsx'
 import CustomFieldInputs from '@/shared/components/CustomFieldInputs.jsx'
+import { CustomFieldsEditor } from '@/shared/components/DynamicFieldsEditors.jsx'
 import { CustomizeFormLink } from '@/features/verticals/components/CustomFieldsSection.jsx'
 import { DISCIPLINE_ORDER, attributeErrors, disciplineLabel, formatTarget } from '@/features/delivery/taskFields.js'
-import { checkFields, isEmpty, toAttributes } from '@/shared/utils/customFields.js'
+import {
+  checkCustomFields,
+  checkFields,
+  customFieldsToAttributes,
+  isEmpty,
+  toAttributes,
+} from '@/shared/utils/customFields.js'
 import useTaskReviewers, { useReviewRulesSetting } from '@/features/delivery/useTaskReviewers.js'
 import useAssignablePeople from '@/features/delivery/useAssignablePeople.js'
 import useAssignmentPolicies from '@/features/delivery/useAssignmentPolicies.js'
@@ -63,6 +70,7 @@ export default function TaskCreate() {
   const [checklistEdited, setChecklistEdited] = useState(false)
   const fromChecklist = typeChecklist && !checklistEdited
   const [values, setValues] = useState({})
+  const [customFields, setCustomFields] = useState([])
   const [problems, setProblems] = useState({})
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState(null)
@@ -96,7 +104,7 @@ export default function TaskCreate() {
   // none for a personal task.
   const owningUnitId = form.personal ? '' : (form.owning_unit_id || routedUnitId || chosenProject?.owning_unit?.id || '')
   const taskUnitId = isProjectTask ? null : (owningUnitId || null)
-  const fields = useTaskFields(orgId, taskType, taskUnitId, taskVerticalId, form)
+  const fields = useTaskFields(orgId, taskType, taskUnitId, taskVerticalId, { ...form, ...values }, { keepHidden: true })
   const createFields = fields.filter((f) => !f.required_on_submit)
   // Reviewers may be anyone; the assignee is someone the task's team may give its work to.
   const people = names.people || [me].filter(Boolean)
@@ -140,7 +148,10 @@ export default function TaskCreate() {
   async function handleSubmit(e) {
     e.preventDefault()
     if (estimateInvalid) return
-    const found = checkFields(createFields, values)
+    const found = {
+      ...checkFields(createFields, values, 'create', form),
+      ...checkCustomFields(customFields, 'custom_fields'),
+    }
     setProblems(found)
     if (Object.keys(found).length) return
     setError(null)
@@ -157,7 +168,11 @@ export default function TaskCreate() {
       }
       const subject = subjectOf()
       if (subject) body.subject = subject
-      const attributes = toAttributes(createFields, values)
+      const nextCustom = customFieldsToAttributes(customFields)
+      const attributes = {
+        ...toAttributes(createFields, values, form),
+        ...(nextCustom.length ? { custom_fields: nextCustom } : {}),
+      }
       if (Object.keys(attributes).length) body.attributes = attributes
       if (form.description.trim()) body.description = form.description.trim()
       // A personal task has no team: delivery makes it the creator's own, reviewed by whoever is named.
@@ -242,18 +257,37 @@ export default function TaskCreate() {
             {fieldErrors.title && <div className="field-error">{fieldErrors.title}</div>}
           </div>
 
-          {createFields.length > 0 && (
+          {(createFields.length > 0 || customFields.length > 0) ? (
             <div className="subpanel">
               <div className="subpanel-head">
-                <div className="subpanel-title">{taskType?.name} details</div>
+                <div className="subpanel-title">{taskType?.name || 'Task'} details</div>
                 <CustomizeFormLink formCode="task.task" />
               </div>
-              <CustomFieldInputs fields={createFields} values={values} onChange={setValues} errors={fieldErrors} />
+              <CustomFieldInputs fields={createFields} values={values} onChange={setValues} errors={fieldErrors} context={form} />
+              <CustomFieldsEditor
+                items={customFields}
+                onChange={setCustomFields}
+                errors={fieldErrors}
+                errorPrefix="custom_fields"
+                title="Custom task fields"
+                addLabel="+ Add custom field"
+              />
               {fields.some((f) => f.required_on_submit) && (
-                <p className="muted small" style={{ margin: 0 }}>
+                <p className="muted small" style={{ margin: '8px 0 0' }}>
                   Filled in when it's submitted: {fields.filter((f) => f.required_on_submit).map((f) => f.label).join(', ')}.
                 </p>
               )}
+            </div>
+          ) : (
+            <div style={{ marginBottom: 14 }}>
+              <CustomFieldsEditor
+                items={customFields}
+                onChange={setCustomFields}
+                errors={fieldErrors}
+                errorPrefix="custom_fields"
+                title="Custom fields (optional)"
+                addLabel="+ Add custom field"
+              />
             </div>
           )}
 

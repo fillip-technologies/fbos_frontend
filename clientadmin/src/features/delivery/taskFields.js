@@ -1,4 +1,4 @@
-import { isEmpty } from '@/shared/utils/customFields.js'
+import { isEmpty, isShown } from '@/shared/utils/customFields.js'
 // A task's fields come from two places, shown as one form:
 //   - its task type (delivery): [{ key, label, type, required, required_on_submit, options, help, show_on_card }]
 //   - the company's custom fields for tasks (Identity; read by features/verticals/useFormFields.js)
@@ -28,7 +28,9 @@ export const FIELD_TYPES = [
   ['url', 'Web link'],
   ['email', 'Email'],
   ['phone', 'Phone'],
+  ['entries', 'Multiple entries (rows)'],
 ]
+export const SCALAR_TASK_FIELD_TYPES = FIELD_TYPES.filter(([value]) => value !== 'entries')
 export const FIELD_TYPE_LABELS = Object.fromEntries(FIELD_TYPES)
 export const ESTIMATION_UNITS = { minutes: 'Hours of effort', points: 'Story points', count: 'Activities (count)' }
 export const OUTCOME_KINDS = { success: 'Positive', neutral: 'Neutral', failure: 'Negative' }
@@ -47,9 +49,19 @@ export function attributeErrors(err) {
   return Object.fromEntries(details.map((d) => [String(d.field || '').replace(/^attributes\./, ''), d.issue]))
 }
 
+// Runtime task properties that `show_when` rules can watch alongside saved attributes.
+export function taskFieldContext(task) {
+  if (!task) return null
+  return {
+    task_type_code: task.task_type?.code,
+    priority: task.priority,
+    stage_code: task.governing_workflow?.stage?.code ?? null,
+  }
+}
+
 // The fields to show on a board card or queue row, with their values.
-export function cardFields(taskType, attributes = {}) {
-  return (taskType?.fields || []).filter((f) => f.show_on_card && !isEmpty(attributes[f.key]))
+export function cardFields(taskType, attributes = {}, context = null) {
+  return (taskType?.fields || []).filter((f) => f.show_on_card && isShown(f, attributes, context) && !isEmpty(attributes[f.key]))
 }
 
 // ---------- SLA ----------

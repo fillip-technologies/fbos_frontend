@@ -3,6 +3,60 @@ import { TASK_STATUS_LABELS, formatDateTime } from '@/features/delivery/utils.js
 import { useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 
+// Prominent send-back / rework note banner placed next to TaskFlow so the assignee immediately
+// sees what the reviewer asked to fix, whether the task uses review actions or a workflow.
+export function ReviewFeedback({ orgId, task, names }) {
+  const show = Boolean(orgId && (task.status === 'rework' || task.review_round > 0))
+  const reviews = useQuery(
+    ['task', orgId, task.id, 'reviews'],
+    ({ signal }) => tasksApi.reviews(orgId, task.id, { signal }),
+    { enabled: show }
+  )
+  const history = useQuery(
+    ['task', orgId, task.id, 'history'],
+    ({ signal }) => tasksApi.history(orgId, task.id, { signal }),
+    { enabled: show }
+  )
+  if (!show) return null
+
+  const failedReviews = (reviews.data ?? []).filter((r) => r.result === 'fail')
+  const latestReview = failedReviews[failedReviews.length - 1]
+  const sendBackHistory = (history.data ?? []).filter(
+    (h) =>
+      h.to_status === 'rework' ||
+      (h.from_status === 'in_review' && !['done', 'cancelled', 'submitted', 'in_review'].includes(h.to_status))
+  )
+  const latestHistory = sendBackHistory[sendBackHistory.length - 1]
+
+  if (latestReview) {
+    return (
+      <div className="alert warn" role="status">
+        <strong>
+          Sent back for rework (round {latestReview.round})
+          {latestReview.reviewer && ` by ${names.personName(latestReview.reviewer)}`}:
+        </strong>{' '}
+        {latestReview.feedback ? `“${latestReview.feedback}”` : 'Check the review details below.'}{' '}
+        <span className="muted small">· {formatDateTime(latestReview.reviewed_at)}</span>
+      </div>
+    )
+  }
+
+  if (latestHistory) {
+    return (
+      <div className="alert warn" role="status">
+        <strong>
+          Sent back (round {task.review_round || 1})
+          {latestHistory.by && ` by ${names.personName(latestHistory.by)}`}:
+        </strong>{' '}
+        {latestHistory.reason || 'Moved back for changes.'}{' '}
+        <span className="muted small">· {formatDateTime(latestHistory.at)}</span>
+      </div>
+    )
+  }
+
+  return null
+}
+
 // Who worked on the task and until when, every review round and every status change (who, when, why).
 export default function TaskHistory({ orgId, task, names }) {
   const enabled = Boolean(orgId)

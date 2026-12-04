@@ -14,9 +14,11 @@ import {
   FIELD_TYPE_LABELS,
   OUTCOME_KINDS,
   PRIORITIES,
+  SCALAR_TASK_FIELD_TYPES,
   disciplineLabel,
   formatTarget,
 } from '@/features/delivery/taskFields.js'
+import { SEO_AUDIT_STARTER_FIELDS } from '@/features/delivery/departmentSetup.js'
 import useDeliveryNames from '@/features/delivery/useDeliveryNames.js'
 import useTaskTypes from '@/features/delivery/useTaskTypes.js'
 import { TASK_PRIORITY_LABELS } from '@/features/delivery/utils.js'
@@ -34,6 +36,7 @@ const KEY_PATTERN = /^[a-z][a-z0-9_]*$/
 const RESERVED_KEYS = new Set([
   'labels', 'blocked_reason', 'blocked_by_task_id', 'outcome', 'follow_up_of', 'follow_up_task_id',
   'cadence_step', 'responded_at', 'due_from_sla', 'sla_paused_since', 'sla_paused_minutes',
+  'custom_fields', 'custom_entries',
 ])
 const toKey = (label) => label.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^[^a-z]+|_+$/g, '').slice(0, 64)
 let rowSeq = 0
@@ -217,7 +220,9 @@ function TypeCard({ orgId, type, taskWorkflows, canManage, onEdit, onCopy }) {
         <div className="chips">
           {type.fields.map((f) => (
             <span key={f.key} className="chip subtle" title={FIELD_TYPE_LABELS[f.type]}>
-              {f.label}{f.required ? ' *' : f.required_on_submit ? ' (on submit)' : ''}
+              {f.label}
+              {f.type === 'entries' ? ` (${(f.fields || []).length} cols)` : ''}
+              {f.required ? ' *' : f.required_on_submit ? ' (on submit)' : ''}
             </span>
           ))}
         </div>
@@ -289,6 +294,7 @@ function WorkflowPicker({ orgId, type, taskWorkflows }) {
 
 // Ready examples to start from: a name, and the boxes people fill in.
 const PRESETS = [
+  { name: 'SEO audit', discipline: 'digital_marketing', estimate: 240, rounds: 2, presetFields: SEO_AUDIT_STARTER_FIELDS },
   { name: 'Social media post', discipline: 'creative', estimate: 120, rounds: 2, fields: [
     ['Platform', 'choice', 'Instagram, Facebook, LinkedIn, X', 'required'], ['Post date', 'date', '', 'required'],
     ['Caption', 'long_text', '', ''], ['Link to the design', 'url', '', 'submit'] ] },
@@ -301,14 +307,72 @@ const PRESETS = [
     ['Month', 'text', '', 'required'], ['Link to the report', 'url', '', 'submit'] ] },
 ]
 
+function blankTaskField() {
+  return {
+    id: rowId(),
+    key: '',
+    keyEdited: false,
+    label: '',
+    type: 'text',
+    required: false,
+    required_on_submit: false,
+    show_on_card: false,
+    options: '',
+    help: '',
+    showWhenInput: '',
+    showWhenValues: [],
+    allow_custom_fields: false,
+    fields: [],
+  }
+}
+
+function toTaskFieldDraft(f) {
+  return {
+    ...blankTaskField(),
+    ...f,
+    id: rowId(),
+    keyEdited: true,
+    options: (f.options || []).join(', '),
+    help: f.help || '',
+    showWhenInput: f.show_when?.input || '',
+    showWhenValues: f.show_when?.values || [],
+    allow_custom_fields: Boolean(f.allow_custom_fields),
+    fields: f.type === 'entries' ? (f.fields || []).map(toTaskFieldDraft) : [],
+  }
+}
+
+function taskFieldBody(f, isSubField = false) {
+  const show_when = f.showWhenInput && f.showWhenValues?.length ? { input: f.showWhenInput, values: f.showWhenValues } : null
+  const base = {
+    key: f.key,
+    label: f.label.trim(),
+    type: f.type,
+    required: Boolean(f.required),
+    required_on_submit: Boolean(f.required_on_submit),
+    options: ['choice', 'multi_choice'].includes(f.type) ? splitOptions(f.options) : [],
+    help: f.help?.trim() || null,
+    show_when,
+  }
+  if (isSubField) return base
+  return {
+    ...base,
+    show_on_card: Boolean(f.show_on_card),
+    fields: f.type === 'entries' ? (f.fields || []).map((sf) => taskFieldBody(sf, true)) : [],
+    allow_custom_fields: f.type === 'entries' ? Boolean(f.allow_custom_fields) : false,
+  }
+}
+
 function presetDraft(p) {
   return {
     ...blankDraft(), name: p.name, code: toKey(p.name), discipline: p.discipline, requires_review: true,
     default_estimate_minutes: p.estimate, review_rounds_included: p.rounds,
-    fields: p.fields.map(([label, type, options, need]) => ({
-      id: rowId(), key: toKey(label), keyEdited: false, label, type, options, help: '',
-      required: need === 'required', required_on_submit: need === 'submit', show_on_card: need === 'required',
-    })),
+    fields: p.presetFields
+      ? p.presetFields.map(toTaskFieldDraft)
+      : p.fields.map(([label, type, options, need]) => ({
+          ...blankTaskField(),
+          key: toKey(label), label, type, options,
+          required: need === 'required', required_on_submit: need === 'submit', show_on_card: need === 'required',
+        })),
   }
 }
 
@@ -325,7 +389,7 @@ function toDraft(t) {
     code: t.code, codeEdited: true, name: t.name, discipline: t.discipline, estimation_unit: t.estimation_unit,
     requires_review: t.requires_review, default_estimate_minutes: t.default_estimate_minutes ?? '',
     review_rounds_included: t.review_rounds_included ?? '', archived: t.archived,
-    fields: t.fields.map((f) => ({ ...f, id: rowId(), keyEdited: true, options: f.options.join(', ') })),
+    fields: t.fields.map(toTaskFieldDraft),
     outcomes: t.outcomes.map((o) => ({ ...o, id: rowId(), codeEdited: true, follow_up_in_days: o.follow_up_in_days ?? '' })),
     response: Object.fromEntries(PRIORITIES.map((p) => [p, t.response_sla_minutes?.[p] ?? ''])),
     resolution: Object.fromEntries(PRIORITIES.map((p) => [p, t.resolution_sla_minutes?.[p] ?? ''])),
@@ -338,20 +402,28 @@ const slaMap = (values) => {
   return entries.length ? Object.fromEntries(entries) : null
 }
 
+function checkFieldRows(rows, problems) {
+  const keys = rows.map((f) => f.key)
+  for (const f of rows) {
+    if (!f.label.trim()) problems[f.id] = 'Enter a label.'
+    else if (!KEY_PATTERN.test(f.key)) problems[f.id] = 'The key must start with a letter and use only a–z, 0–9 and _.'
+    else if (RESERVED_KEYS.has(f.key)) problems[f.id] = `“${f.key}” is used by the system; choose another key.`
+    else if (keys.filter((k) => k === f.key).length > 1) problems[f.id] = 'Two fields use this key.'
+    else if (['choice', 'multi_choice'].includes(f.type) && splitOptions(f.options).length < 2) problems[f.id] = 'A choice list needs at least two options.'
+    else if (f.type === 'entries' && !(f.fields || []).length) problems[f.id] = 'Add at least one column for this entries box.'
+    else if (f.showWhenInput && !(f.showWhenValues || []).length) problems[f.id] = 'Pick at least one value under “Show only when”, or show always.'
+    else if (f.showWhenInput && f.showWhenInput === f.key) problems[f.id] = 'A field cannot depend on itself.'
+    if (f.type === 'entries' && (f.fields || []).length) checkFieldRows(f.fields, problems)
+  }
+}
+
 // Problems in the draft before sending: { field: issue } plus per-row issues by row id.
 function draftProblems(draft, isNew) {
   const problems = {}
   if (isNew && !KEY_PATTERN.test(draft.code)) problems.code = 'Start with a letter; use a–z, 0–9 and _.'
   if (!draft.name.trim()) problems.name = 'Enter a name.'
   if (!KEY_PATTERN.test(draft.discipline)) problems.discipline = 'Use a–z, 0–9 and _.'
-  const keys = draft.fields.map((f) => f.key)
-  for (const f of draft.fields) {
-    if (!f.label.trim()) problems[f.id] = 'Enter a label.'
-    else if (!KEY_PATTERN.test(f.key)) problems[f.id] = 'The key must start with a letter and use only a–z, 0–9 and _.'
-    else if (RESERVED_KEYS.has(f.key)) problems[f.id] = `“${f.key}” is used by the system; choose another key.`
-    else if (keys.filter((k) => k === f.key).length > 1) problems[f.id] = 'Two fields use this key.'
-    else if (['choice', 'multi_choice'].includes(f.type) && splitOptions(f.options).length < 2) problems[f.id] = 'A choice list needs at least two options.'
-  }
+  checkFieldRows(draft.fields, problems)
   const codes = draft.outcomes.map((o) => o.code)
   for (const o of draft.outcomes) {
     if (!o.label.trim()) problems[o.id] = 'Enter a label.'
@@ -372,11 +444,7 @@ function toBody(draft, isNew) {
     requires_review: draft.requires_review,
     default_estimate_minutes: draft.default_estimate_minutes === '' ? null : Number(draft.default_estimate_minutes),
     review_rounds_included: draft.review_rounds_included === '' ? null : Number(draft.review_rounds_included),
-    fields: draft.fields.map((f) => ({
-      key: f.key, label: f.label.trim(), type: f.type, required: f.required, required_on_submit: f.required_on_submit,
-      options: ['choice', 'multi_choice'].includes(f.type) ? splitOptions(f.options) : [],
-      help: f.help?.trim() || null, show_on_card: f.show_on_card,
-    })),
+    fields: draft.fields.map((f) => taskFieldBody(f, false)),
     outcomes: draft.outcomes.map((o) => ({
       code: o.code, label: o.label.trim(), kind: o.kind, follow_up_in_days: o.follow_up_in_days === '' ? null : Number(o.follow_up_in_days),
     })),
@@ -481,40 +549,13 @@ function TaskTypeEditor({ orgId, existing, initial, onClose }) {
       <section className="tt-block">
         <h3><span className="tt-step-no">2</span> What should the person fill in?</h3>
         <p className="muted small" style={{ marginTop: 0 }}>
-          Each one becomes a box on the task. For an Instagram post: Platform, Post date, Link to the design. Leave this empty if a title is enough.
+          Each one becomes a box on the task (or pick “Multiple entries” for tables like audit findings). Conditional rules can show boxes only for matching values or priority.
         </p>
-        {draft.fields.map((f, index) => (
-          <div key={f.id} className="tt-field editor-row">
-            <div className="tt-field-main">
-              <input aria-label="Box name" placeholder="Box name, e.g. Platform" value={f.label} onChange={(e) => updateRow('fields', f.id, { label: e.target.value, ...(f.keyEdited ? {} : { key: toKey(e.target.value) }) })} />
-              <select aria-label="Kind of answer" value={f.type} onChange={(e) => updateRow('fields', f.id, { type: e.target.value })}>
-                {FIELD_TYPES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-              </select>
-              {['choice', 'multi_choice'].includes(f.type) && (
-                <input aria-label="Choices" placeholder="Choices, separated by commas" value={f.options} onChange={(e) => updateRow('fields', f.id, { options: e.target.value })} />
-              )}
-              {((f.label.trim() && !f.key) || problems[f.id]) && (
-                <input aria-label="Key" className="mono-input" placeholder="key (letters and _)" value={f.key} onChange={(e) => updateRow('fields', f.id, { key: e.target.value, keyEdited: true })} />
-              )}
-            </div>
-            <div className="editor-row-flags">
-              <label className="inline-check"><input type="checkbox" checked={f.required} onChange={(e) => updateRow('fields', f.id, { required: e.target.checked })} />Needed to create the task</label>
-              <label className="inline-check"><input type="checkbox" checked={f.required_on_submit} onChange={(e) => updateRow('fields', f.id, { required_on_submit: e.target.checked })} />Needed to hand it in</label>
-              <label className="inline-check"><input type="checkbox" checked={f.show_on_card} onChange={(e) => updateRow('fields', f.id, { show_on_card: e.target.checked })} />Show on the card</label>
-              <button type="button" className="btn secondary small-btn" disabled={index === 0} onClick={() => moveRow('fields', f.id, -1)} aria-label="Move up">↑</button>
-              <button type="button" className="btn secondary small-btn" disabled={index === draft.fields.length - 1} onClick={() => moveRow('fields', f.id, 1)} aria-label="Move down">↓</button>
-              <button type="button" className="btn danger-outline small-btn" onClick={() => removeRow('fields', f.id)}>Remove</button>
-            </div>
-            {problems[f.id] && <div className="field-error">{problems[f.id]}</div>}
-          </div>
-        ))}
-        <button
-          type="button"
-          className="btn secondary small-btn"
-          onClick={() => set('fields', [...draft.fields, { id: rowId(), key: '', keyEdited: false, label: '', type: 'text', required: false, required_on_submit: false, show_on_card: false, options: '', help: '' }])}
-        >
-          + Add a box
-        </button>
+        <TaskFieldRows
+          rows={draft.fields}
+          onChange={(fields) => set('fields', fields)}
+          problems={problems}
+        />
       </section>
 
       <details className="tt-block tt-more" open={more || moreHasProblem} onToggle={(e) => setMore(e.currentTarget.open)}>
@@ -613,5 +654,241 @@ function TaskTypeEditor({ orgId, existing, initial, onClose }) {
         <button className="btn secondary" type="button" onClick={onClose}>Cancel</button>
       </div>
     </form>
+  )
+}
+
+function watchableTaskInputs(rows, excludeKey, outerRows = null) {
+  const inputs = []
+  const optionsByInput = {}
+  const addFrom = (list) => {
+    for (const r of list || []) {
+      if (!r.key || r.key === excludeKey) continue
+      if (r.type === 'boolean') {
+        inputs.push({ key: r.key, label: r.label.trim() || r.key })
+        optionsByInput[r.key] = [
+          { value: 'true', label: 'Yes' },
+          { value: 'false', label: 'No' },
+        ]
+      } else if (r.type === 'choice') {
+        const opts = splitOptions(r.options)
+        if (opts.length) {
+          inputs.push({ key: r.key, label: r.label.trim() || r.key })
+          optionsByInput[r.key] = opts.map((o) => ({ value: o, label: o }))
+        }
+      }
+    }
+  }
+  addFrom(rows)
+  if (outerRows) addFrom(outerRows)
+  inputs.push({ key: 'priority', label: 'Priority' })
+  optionsByInput.priority = PRIORITIES.map((p) => ({ value: p, label: TASK_PRIORITY_LABELS[p] }))
+  return { inputs, optionsByInput }
+}
+
+function TaskFieldConditionEditor({ row, rows, outerRows, onUpdate }) {
+  const { inputs, optionsByInput } = watchableTaskInputs(rows, row.key, outerRows)
+  const known = inputs.some((i) => i.key === row.showWhenInput)
+  const options = optionsByInput[row.showWhenInput] || []
+  const listed = new Set(options.map((o) => o.value))
+  const choices = [
+    ...options,
+    ...(row.showWhenValues || [])
+      .filter((v) => !listed.has(v))
+      .map((v) => ({ value: v, label: `${v} (no longer listed)` })),
+  ]
+  const toggleVal = (val, on) =>
+    onUpdate({
+      showWhenValues: on
+        ? [...(row.showWhenValues || []), val]
+        : (row.showWhenValues || []).filter((v) => v !== val),
+    })
+
+  return (
+    <div>
+      <select
+        aria-label="When box shows"
+        value={row.showWhenInput || ''}
+        onChange={(e) => onUpdate({ showWhenInput: e.target.value, showWhenValues: [] })}
+      >
+        <option value="">Show always</option>
+        {inputs.map((i) => (
+          <option key={i.key} value={i.key}>
+            Show only when {i.label} is…
+          </option>
+        ))}
+        {row.showWhenInput && !known && (
+          <option value={row.showWhenInput}>Show only when {row.showWhenInput} is…</option>
+        )}
+      </select>
+      {row.showWhenInput && (
+        <div className="field-rule-values" style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 14px', marginTop: 6 }}>
+          {choices.map((c) => (
+            <label key={c.value} className="inline-check">
+              <input
+                type="checkbox"
+                checked={(row.showWhenValues || []).includes(c.value)}
+                onChange={(e) => toggleVal(c.value, e.target.checked)}
+              />
+              {c.label}
+            </label>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function TaskFieldRows({ rows, onChange, problems, isSubField = false, outerRows = null }) {
+  const typeList = isSubField ? SCALAR_TASK_FIELD_TYPES : FIELD_TYPES
+  const update = (id, changes) => onChange(rows.map((r) => (r.id === id ? { ...r, ...changes } : r)))
+  const remove = (id) => onChange(rows.filter((r) => r.id !== id))
+  const move = (id, delta) => {
+    const next = [...rows]
+    const index = next.findIndex((r) => r.id === id)
+    const target = index + delta
+    if (target < 0 || target >= next.length) return
+    ;[next[index], next[target]] = [next[target], next[index]]
+    onChange(next)
+  }
+
+  return (
+    <>
+      {rows.map((f, index) => (
+        <div key={f.id} className="tt-field editor-row">
+          <div className="tt-field-main">
+            <input
+              aria-label="Box name"
+              placeholder={isSubField ? 'Column name, e.g. Problem type' : 'Box name, e.g. Platform'}
+              value={f.label}
+              onChange={(e) =>
+                update(f.id, { label: e.target.value, ...(f.keyEdited ? {} : { key: toKey(e.target.value) }) })
+              }
+            />
+            <select
+              aria-label="Kind of answer"
+              value={f.type}
+              onChange={(e) => update(f.id, { type: e.target.value })}
+            >
+              {typeList.map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+            {['choice', 'multi_choice'].includes(f.type) && (
+              <input
+                aria-label="Choices"
+                placeholder="Choices, separated by commas"
+                value={f.options}
+                onChange={(e) => update(f.id, { options: e.target.value })}
+              />
+            )}
+            {((f.label.trim() && !f.key) || problems[f.id]) && (
+              <input
+                aria-label="Key"
+                className="mono-input"
+                placeholder="key (letters and _)"
+                value={f.key}
+                onChange={(e) => update(f.id, { key: e.target.value, keyEdited: true })}
+              />
+            )}
+          </div>
+          <div className="tt-field-main" style={{ marginBottom: 10 }}>
+            <input
+              aria-label="Help text"
+              placeholder="Help text under box (optional)"
+              maxLength={255}
+              value={f.help || ''}
+              onChange={(e) => update(f.id, { help: e.target.value })}
+            />
+            <TaskFieldConditionEditor
+              row={f}
+              rows={rows}
+              outerRows={outerRows}
+              onUpdate={(patch) => update(f.id, patch)}
+            />
+          </div>
+          <div className="editor-row-flags">
+            <label className="inline-check">
+              <input
+                type="checkbox"
+                checked={Boolean(f.required)}
+                onChange={(e) => update(f.id, { required: e.target.checked })}
+              />
+              {isSubField ? 'Needed per item' : 'Needed to create the task'}
+            </label>
+            <label className="inline-check">
+              <input
+                type="checkbox"
+                checked={Boolean(f.required_on_submit)}
+                onChange={(e) => update(f.id, { required_on_submit: e.target.checked })}
+              />
+              Needed to hand it in
+            </label>
+            {!isSubField && (
+              <label className="inline-check">
+                <input
+                  type="checkbox"
+                  checked={Boolean(f.show_on_card)}
+                  onChange={(e) => update(f.id, { show_on_card: e.target.checked })}
+                />
+                Show on the card
+              </label>
+            )}
+            <button
+              type="button"
+              className="btn secondary small-btn"
+              disabled={index === 0}
+              onClick={() => move(f.id, -1)}
+              aria-label="Move up"
+            >
+              ↑
+            </button>
+            <button
+              type="button"
+              className="btn secondary small-btn"
+              disabled={index === rows.length - 1}
+              onClick={() => move(f.id, 1)}
+              aria-label="Move down"
+            >
+              ↓
+            </button>
+            <button type="button" className="btn danger-outline small-btn" onClick={() => remove(f.id)}>
+              Remove
+            </button>
+          </div>
+          {!isSubField && f.type === 'entries' && (
+            <div className="subpanel" style={{ marginTop: 12, marginBottom: 4 }}>
+              <div className="subpanel-head">
+                <div className="subpanel-title">Columns inside each item row</div>
+                <label className="inline-check small" style={{ marginBottom: 8 }}>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(f.allow_custom_fields)}
+                    onChange={(e) => update(f.id, { allow_custom_fields: e.target.checked })}
+                  />
+                  Allow assignee custom fields per row
+                </label>
+              </div>
+              <TaskFieldRows
+                rows={f.fields || []}
+                onChange={(subFields) => update(f.id, { fields: subFields })}
+                problems={problems}
+                isSubField
+                outerRows={rows}
+              />
+            </div>
+          )}
+          {problems[f.id] && <div className="field-error">{problems[f.id]}</div>}
+        </div>
+      ))}
+      <button
+        type="button"
+        className="btn secondary small-btn"
+        onClick={() => onChange([...rows, blankTaskField()])}
+      >
+        {isSubField ? '+ Add a column' : '+ Add a box'}
+      </button>
+    </>
   )
 }
