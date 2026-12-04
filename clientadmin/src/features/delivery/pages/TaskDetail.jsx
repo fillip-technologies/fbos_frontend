@@ -80,7 +80,7 @@ export default function TaskDetail() {
 
   const props = { orgId, task, setTask, reload, names, taskType, fields }
   const aboutPath = subjectPath(task.subject)
-  const projectPath = projectTasksPath(task.work_unit_id, task.status)
+  const projectPath = projectTasksPath(task.work_unit_id)
   const points = task.task_type.estimation_unit === 'points' ? task.attributes?.story_points : null
   return (
     <div>
