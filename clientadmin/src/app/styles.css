@@ -194,6 +194,15 @@ kbd {
   padding: 9px 12px;
   font-size: 14px;
 }
+.password-input { position: relative; }
+.field .password-input input { padding-right: 42px; }
+.password-toggle {
+  position: absolute; top: 50%; right: 6px; transform: translateY(-50%);
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px; padding: 0; border: 0; border-radius: var(--r-sm);
+  background: transparent; color: var(--muted); cursor: pointer;
+}
+.password-toggle:hover { color: var(--ink); background: var(--surface-2); }
 .field input:hover, .field select:hover, .field textarea:hover,
 .toolbar input:hover, .toolbar select:hover { border-color: var(--faint); }
 .field input:focus, .field select:focus, .field textarea:focus,
