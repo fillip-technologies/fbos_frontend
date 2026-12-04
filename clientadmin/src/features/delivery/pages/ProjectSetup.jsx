@@ -71,6 +71,7 @@ export default function ProjectSetup() {
       invalidate(['project', orgId, id])
       invalidate(['project-plan', orgId, id])
       invalidate(['projects', orgId])
+      invalidate(['tasks', orgId])
       navigate(`/projects/${id}?tab=plan`)
     } catch (err) {
       setError(err)

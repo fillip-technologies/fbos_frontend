@@ -7,6 +7,7 @@ import TaskAttributes from '@/features/delivery/components/TaskAttributes.jsx'
 import TaskChecklist from '@/features/delivery/components/TaskChecklist.jsx'
 import HandOver from '@/features/delivery/components/HandOver.jsx'
 import { PLAYBOOK_LABEL } from '@/features/delivery/playbooks.js'
+import { projectTasksPath } from '@/features/delivery/projectTasks.js'
 import TaskComments from '@/features/delivery/components/TaskComments.jsx'
 import TaskDependencies from '@/features/delivery/components/TaskDependencies.jsx'
 import TaskHistory from '@/features/delivery/components/TaskHistory.jsx'
@@ -79,6 +80,7 @@ export default function TaskDetail() {
 
   const props = { orgId, task, setTask, reload, names, taskType, fields }
   const aboutPath = subjectPath(task.subject)
+  const projectPath = projectTasksPath(task.work_unit_id, task.status)
   const points = task.task_type.estimation_unit === 'points' ? task.attributes?.story_points : null
   return (
     <div>
@@ -92,10 +94,10 @@ export default function TaskDetail() {
             <span className={`discipline-dot ${task.task_type.discipline}`} /> <span className="mono">{task.code}</span> · {task.task_type.name}
             {' '}({disciplineLabel(task.task_type.discipline)})
             {task.template && <> · from the <strong>{task.template.title}</strong> checklist</>}
-            {task.work_unit_id && (
+            {projectPath && (
               <>
                 {' · '}
-                <Link to={`/projects/${task.work_unit_id}?tab=tasks`}>Open project</Link>
+                <Link to={projectPath}>Open project</Link>
               </>
             )}
             {task.subject && task.subject.type !== SUBJECT_TYPES.project && (
