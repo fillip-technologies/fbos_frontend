@@ -30,6 +30,17 @@ export function movesFor(task, { me, canManage, canReview }) {
   const mayReview = task.reviewer?.id === me?.id || canReview
   const finishColumn = task.task_type.requires_review ? 'in_review' : 'done'
   const moves = []
+  if (task.governing_workflow) {
+    // Workflow tasks advance along their stage steps (Task Detail or Group by Workflow stage),
+    // never via start, submit, approve, or send_back. Only blocking/unblocking stays here.
+    if (worksOn && ['open', 'assigned', 'in_progress', 'rework'].includes(task.status)) {
+      moves.push({ to: 'blocked', label: 'Mark blocked…', kind: 'block' })
+    }
+    if (worksOn && task.status === 'blocked') {
+      moves.push({ to: 'in_progress', label: 'Unblock', kind: 'unblock' })
+    }
+    return moves
+  }
   if (!task.assignee && ['draft', 'open'].includes(task.status)) moves.push({ to: 'in_progress', label: 'Take it and start', kind: 'claim_start' })
   if (isAssignee && ['assigned', 'rework'].includes(task.status)) moves.push({ to: 'in_progress', label: 'Start work', kind: 'start' })
   if (isAssignee && ['in_progress', 'rework'].includes(task.status)) moves.push({ to: finishColumn, label: 'Submit…', kind: 'submit' })
@@ -215,7 +226,7 @@ export default function TaskBoard({ orgId, names, taskTypes, unitId = '' }) {
                               : undefined
                           }
                           footer={
-                            moves.length > 0 && (
+                            moves.length > 0 ? (
                               <select
                                 className="move-menu"
                                 aria-label={`Move ${task.code}`}
@@ -230,7 +241,14 @@ export default function TaskBoard({ orgId, names, taskTypes, unitId = '' }) {
                                 <option value="">Move…</option>
                                 {moves.map((m, i) => <option key={m.kind} value={i}>{m.label}</option>)}
                               </select>
-                            )
+                            ) : task.governing_workflow ? (
+                              <span
+                                className="chip subtle"
+                                title="Follows a workflow: switch to Group by → Workflow stage or open the task to advance"
+                              >
+                                {task.governing_workflow.stage.name}
+                              </span>
+                            ) : null
                           }
                         />
                       )

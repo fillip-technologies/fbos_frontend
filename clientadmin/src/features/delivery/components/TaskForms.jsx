@@ -2,8 +2,8 @@ import '@/features/delivery/task-flow.css'
 import { useState } from 'react'
 import { tasksApi } from '@/features/delivery/api.js'
 import CustomFieldInputs from '@/shared/components/CustomFieldInputs.jsx'
-import { OUTCOME_KINDS, attributeErrors } from '@/features/delivery/taskFields.js'
-import { checkFields, toAttributes, toFormValues } from '@/shared/utils/customFields.js'
+import { OUTCOME_KINDS, attributeErrors, taskFieldContext } from '@/features/delivery/taskFields.js'
+import { checkFields, isEmpty, isShown, toAttributes, toFormValues } from '@/shared/utils/customFields.js'
 import { formatDateTime } from '@/features/delivery/utils.js'
 import { useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
@@ -54,7 +54,13 @@ export function SubmitForm({ orgId, task, taskType, fields, busy, error, onCance
   // null: a team task's named reviewer, under review rules this person can't read.
   const goesForReview = ruled === true || (choosesReviewer && Boolean(reviewer))
   const maybeReviewed = ruled === null
-  const submitFields = fields.filter((f) => f.required_on_submit || (!f.custom && !f.required))
+  const submitFields = fields.filter(
+    (f) =>
+      f.required_on_submit ||
+      (!f.custom && !f.required) ||
+      (f.type === 'entries' && (f.fields || []).some((sf) => sf.required_on_submit))
+  )
+  const taskCtx = { ...taskFieldContext(task), ...(task.attributes || {}) }
   const [outcome, setOutcome] = useState('')
   const [values, setValues] = useState(() => toFormValues(submitFields, task.attributes))
   const [note, setNote] = useState('')
@@ -69,12 +75,17 @@ export function SubmitForm({ orgId, task, taskType, fields, busy, error, onCance
 
   function handleSubmit(e) {
     e.preventDefault()
-    const found = checkFields(submitFields, values, 'submit')
+    const found = checkFields(submitFields, values, 'submit', taskCtx)
     if (outcomes.length && !outcome) found.outcome = 'Choose how it went.'
     if (choosesReviewer && taskType?.requires_review && !reviewer) found.reviewer_user_id = 'Choose who will review it.'
     setProblems(found)
     if (Object.keys(found).length) return
-    const attributes = toAttributes(submitFields, values)
+    const cleared = Object.fromEntries(
+      submitFields
+        .filter((f) => !isEmpty(task.attributes?.[f.key]) && (!isShown(f, values, taskCtx) || isEmpty(values[f.key])))
+        .map((f) => [f.key, null])
+    )
+    const attributes = { ...cleared, ...toAttributes(submitFields, values, taskCtx) }
     const body = { ...(note.trim() ? { note: note.trim() } : {}), ...(outcome ? { outcome } : {}) }
     if (Object.keys(attributes).length) body.attributes = attributes
     if (skipFollowUp) body.skip_follow_up = true
@@ -123,7 +134,15 @@ export function SubmitForm({ orgId, task, taskType, fields, busy, error, onCance
           {fieldErrors.outcome && <div className="field-error">{fieldErrors.outcome}</div>}
         </div>
       )}
-      <CustomFieldInputs fields={submitFields} values={values} onChange={setValues} errors={fieldErrors} stage="submit" idPrefix="submit" />
+      <CustomFieldInputs
+        fields={submitFields}
+        values={values}
+        onChange={setValues}
+        errors={fieldErrors}
+        stage="submit"
+        idPrefix="submit"
+        context={taskCtx}
+      />
       {choosesReviewer && (
         <div className="field">
           <label htmlFor="submit_reviewer">Reviewer{taskType?.requires_review ? ' *' : ''}</label>

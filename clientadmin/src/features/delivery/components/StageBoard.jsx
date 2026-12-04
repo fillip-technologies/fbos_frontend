@@ -57,8 +57,11 @@ export default function StageBoard({ orgId, names, filters, unitId, workflow }) 
 
   function move(task, from, step) {
     const column = columns.find((c) => c.key === from)
-    // Back from a review stage: the assignee gets a note on what to change.
-    if (column?.status_category === 'in_review' && (seqOf[step.to_stage] ?? 0) < (column.seq ?? 0)) setNoteFor({ task, step })
+    // Back from a review stage (or structurally backwards): the assignee gets a note on what to change.
+    const backwards = typeof step.sends_back === 'boolean'
+      ? step.sends_back
+      : column?.status_category === 'in_review' && (seqOf[step.to_stage] ?? 0) < (column.seq ?? 0)
+    if (backwards) setNoteFor({ task, step })
     else take(task, step)
   }
 

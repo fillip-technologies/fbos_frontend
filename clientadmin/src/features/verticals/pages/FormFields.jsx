@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { formFieldsApi, verticalsApi } from '@/features/verticals/api.js'
 import { formByCode, loadInputOptions, VERTICAL_INPUT } from '@/features/verticals/forms.js'
 import FieldRowsEditor from '@/features/verticals/components/FieldRowsEditor.jsx'
-import { rowError, toField, toRow } from '@/features/verticals/utils.js'
+import { collectRowErrors, toField, toRow } from '@/features/verticals/utils.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
@@ -54,7 +54,7 @@ export default function FormFields() {
 
   if (!form || !form.ready) return <Unavailable code={code} form={form} />
 
-  const errors = Object.fromEntries(rows.map((row) => [row.rowKey, rowError(row, rows)]))
+  const errors = collectRowErrors(rows)
   const hasErrors = Object.values(errors).some(Boolean)
   const someoneSaved = Boolean(draft && query.data && query.data.revision !== draft.revision)
   const notes = query.data?.notes ?? []
@@ -74,7 +74,7 @@ export default function FormFields() {
     setNotice('')
     setSaving(true)
     try {
-      const saved = await formFieldsApi.save(orgId, code, draft.revision, rows.map(toField))
+      const saved = await formFieldsApi.save(orgId, code, draft.revision, rows.map((r) => toField(r, false)))
       query.setData(saved)
       setDraft(null)
       invalidate(['custom-fields', orgId])

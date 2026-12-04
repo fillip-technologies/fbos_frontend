@@ -1,86 +1,171 @@
+import { CustomFieldsEditor, ScalarFieldInput } from '@/shared/components/DynamicFieldsEditors.jsx'
+import { isShown, isSubFieldShown } from '@/shared/utils/customFields.js'
+
 // The inputs for a record's extra fields: a task type's own fields or a form's custom fields
 // (shared/utils/customFields.js has the types). `values` is form state keyed by field key;
 // `stage` marks which fields are required ('create': needed to save, 'submit': also needed
 // before a task is submitted).
-export default function CustomFieldInputs({ fields, values, onChange, errors = {}, stage = 'create', idPrefix = 'attr' }) {
-  if (!fields.length) return null
+export default function CustomFieldInputs({
+  fields,
+  values,
+  onChange,
+  errors = {},
+  stage = 'create',
+  idPrefix = 'attr',
+  context = null,
+}) {
+  const shown = fields.filter((field) => isShown(field, values, context))
+  if (!shown.length) return null
   const set = (key, value) => onChange({ ...values, [key]: value })
   return (
     <div className="task-fields">
-      {fields.map((field) => {
+      {shown.map((field) => {
         const id = `${idPrefix}_${field.key}`
         const required = field.required || (stage === 'submit' && field.required_on_submit)
-        const wide = field.type === 'long_text' || field.type === 'multi_choice'
+        if (field.type === 'entries') {
+          return (
+            <EntriesInput
+              key={field.key}
+              field={field}
+              rows={Array.isArray(values[field.key]) ? values[field.key] : []}
+              onChange={(nextRows) => set(field.key, nextRows)}
+              errors={errors}
+              stage={stage}
+              required={required}
+              idPrefix={id}
+              taskValues={values}
+              context={context}
+            />
+          )
+        }
         return (
-          <div key={field.key} className={`field${wide ? ' span-all' : ''}`}>
-            {field.type === 'boolean' ? (
-              <label className="inline-check" htmlFor={id} style={{ fontWeight: 600, fontSize: 13 }}>
-                <input id={id} type="checkbox" checked={Boolean(values[field.key])} onChange={(e) => set(field.key, e.target.checked)} />
-                {field.label}{required ? ' *' : ''}
-              </label>
-            ) : (
-              <>
-                <label htmlFor={id}>
-                  {field.label}{required ? ' *' : ''}
-                  {field.custom && <span className="muted" style={{ fontWeight: 400 }}> · company field</span>}
-                </label>
-                <FieldInput id={id} field={field} value={values[field.key]} onChange={(value) => set(field.key, value)} invalid={Boolean(errors[field.key])} />
-              </>
-            )}
-            {field.help && <div className="hint">{field.help}</div>}
-            {errors[field.key] && <div className="field-error">{errors[field.key]}</div>}
-          </div>
+          <FieldCell
+            key={field.key}
+            id={id}
+            field={field}
+            value={values[field.key]}
+            onChange={(value) => set(field.key, value)}
+            error={errors[field.key]}
+            required={required}
+          />
         )
       })}
     </div>
   )
 }
 
-const INPUT_TYPES = { url: 'url', email: 'email', phone: 'tel', date: 'date', datetime: 'datetime-local', number: 'number', integer: 'number' }
-const PLACEHOLDERS = { url: 'https://…', email: 'name@company.com', phone: '+91 98765 43210' }
-
-function FieldInput({ id, field, value, onChange, invalid }) {
-  const className = invalid ? 'invalid' : undefined
-  if (field.type === 'long_text') {
-    return <textarea id={id} rows={3} value={value ?? ''} onChange={(e) => onChange(e.target.value)} />
-  }
-  if (field.type === 'choice') {
-    return (
-      <select id={id} className={className} value={value ?? ''} onChange={(e) => onChange(e.target.value)}>
-        <option value="">—</option>
-        {field.options.map((option) => (
-          <option key={option} value={option}>{option.replace(/_/g, ' ')}</option>
-        ))}
-      </select>
-    )
-  }
-  if (field.type === 'multi_choice') {
-    const chosen = new Set(Array.isArray(value) ? value : [])
-    const toggle = (option) => {
-      const next = new Set(chosen)
-      next.has(option) ? next.delete(option) : next.add(option)
-      onChange(field.options.filter((o) => next.has(o)))
-    }
-    return (
-      <div id={id} className="chips" role="group">
-        {field.options.map((option) => (
-          <label key={option} className="inline-check chip subtle" style={{ cursor: 'pointer' }}>
-            <input type="checkbox" checked={chosen.has(option)} onChange={() => toggle(option)} />
-            {option.replace(/_/g, ' ')}
-          </label>
-        ))}
-      </div>
-    )
-  }
+function FieldCell({ id, field, value, onChange, error, required }) {
+  const wide = field.type === 'long_text' || field.type === 'multi_choice'
   return (
-    <input
-      id={id}
-      className={className}
-      type={INPUT_TYPES[field.type] || 'text'}
-      step={field.type === 'integer' ? 1 : field.type === 'number' ? 'any' : undefined}
-      placeholder={PLACEHOLDERS[field.type]}
-      value={value ?? ''}
-      onChange={(e) => onChange(e.target.value)}
-    />
+    <div className={`field${wide ? ' span-all' : ''}`}>
+      {field.type === 'boolean' ? (
+        <label className="inline-check" htmlFor={id} style={{ fontWeight: 600, fontSize: 13 }}>
+          <input
+            id={id}
+            type="checkbox"
+            checked={Boolean(value)}
+            onChange={(e) => onChange(e.target.checked)}
+          />
+          {field.label}
+          {required ? ' *' : ''}
+        </label>
+      ) : (
+        <>
+          <label htmlFor={id}>
+            {field.label}
+            {required ? ' *' : ''}
+            {field.custom && <span className="muted" style={{ fontWeight: 400 }}> · company field</span>}
+          </label>
+          <ScalarFieldInput
+            id={id}
+            field={field}
+            value={value}
+            onChange={onChange}
+            invalid={Boolean(error)}
+          />
+        </>
+      )}
+      {field.help && <div className="hint">{field.help}</div>}
+      {error && <div className="field-error">{error}</div>}
+    </div>
+  )
+}
+
+function EntriesInput({ field, rows, onChange, errors, stage, required, idPrefix, taskValues, context }) {
+  const subFields = field.fields || []
+  const subKeys = new Set(subFields.map((sf) => sf.key))
+
+  function addRow() {
+    onChange([...rows, {}])
+  }
+
+  function removeRow(idx) {
+    onChange(rows.filter((_, i) => i !== idx))
+  }
+
+  function updateRow(idx, patch) {
+    onChange(rows.map((row, i) => (i === idx ? { ...row, ...patch } : row)))
+  }
+
+  return (
+    <div className="field span-all dyn-entries-block">
+      <div className="dyn-cf-head">
+        <span>
+          <strong style={{ fontSize: 13 }}>
+            {field.label}
+            {required ? ' *' : ''}
+          </strong>
+          {field.custom && <span className="muted small"> · company field</span>}
+        </span>
+        <button type="button" className="btn secondary small-btn" onClick={addRow}>
+          + Add item
+        </button>
+      </div>
+      {field.help && <div className="hint" style={{ marginBottom: 8 }}>{field.help}</div>}
+      {errors[field.key] && <div className="field-error" style={{ marginBottom: 8 }}>{errors[field.key]}</div>}
+      {rows.length > 0 && (
+        <div className="dyn-entries-list">
+          {rows.map((row, idx) => {
+            const visibleSubs = subFields.filter((sf) => isSubFieldShown(sf, row, subKeys, taskValues, context))
+            return (
+              <div key={idx} className="dyn-entry-card">
+                <div className="dyn-entry-head">
+                  <span className="chip subtle">Item #{idx + 1}</span>
+                  <button type="button" className="link-btn danger" onClick={() => removeRow(idx)}>
+                    Remove
+                  </button>
+                </div>
+                <div className="task-fields">
+                  {visibleSubs.map((sf) => {
+                    const subRequired = sf.required || (stage === 'submit' && sf.required_on_submit)
+                    return (
+                      <FieldCell
+                        key={sf.key}
+                        id={`${idPrefix}_${idx}_${sf.key}`}
+                        field={sf}
+                        value={row?.[sf.key]}
+                        onChange={(val) => updateRow(idx, { [sf.key]: val })}
+                        error={errors[`${field.key}.${idx}.${sf.key}`]}
+                        required={subRequired}
+                      />
+                    )
+                  })}
+                </div>
+                {field.allow_custom_fields && (
+                  <CustomFieldsEditor
+                    items={Array.isArray(row?.custom_fields) ? row.custom_fields : []}
+                    onChange={(cf) => updateRow(idx, { custom_fields: cf })}
+                    errors={errors}
+                    errorPrefix={`${field.key}.${idx}.custom_fields`}
+                    title="Custom fields for this item"
+                    addLabel="+ Add custom field"
+                  />
+                )}
+              </div>
+            )
+          })}
+        </div>
+      )}
+    </div>
   )
 }
