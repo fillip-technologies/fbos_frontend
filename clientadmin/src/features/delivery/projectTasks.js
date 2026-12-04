@@ -10,22 +10,21 @@ export function isFinishedTaskStatus(status) {
 
 /**
  * Query parameters for listing a project's tasks via `GET /api/delivery/tasks`.
+ * Shows tasks at all stages/statuses by default unless `openOnly` is requested.
  */
-export function projectTasksQuery(workUnitId, { limit = 100, cursor, showFinished = true } = {}) {
+export function projectTasksQuery(workUnitId, { limit = 100, cursor, openOnly = false, includeWorkstreams = false } = {}) {
   const query = { limit }
   if (workUnitId) query.work_unit_id = workUnitId
+  if (includeWorkstreams) query.include_workstreams = true
   if (cursor) query.cursor = cursor
-  if (!showFinished) query.status = OPEN_TASK_STATUSES
+  if (openOnly) query.status = OPEN_TASK_STATUSES
   return query
 }
 
 /**
  * Route path from a task detail page back to its project's Tasks tab.
- * Appends `finished=1` for finished tasks so the Tasks tab reveals them on arrival.
  */
-export function projectTasksPath(workUnitId, status) {
+export function projectTasksPath(workUnitId) {
   if (!workUnitId) return null
-  return isFinishedTaskStatus(status)
-    ? `/projects/${workUnitId}?tab=tasks&finished=1`
-    : `/projects/${workUnitId}?tab=tasks`
+  return `/projects/${workUnitId}?tab=tasks`
 }
