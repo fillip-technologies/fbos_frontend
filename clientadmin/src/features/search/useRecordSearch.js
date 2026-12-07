@@ -17,7 +17,7 @@ const KINDS = [
   { type: 'lead', label: 'Leads', path: (id) => `/leads/${id}` },
   { type: 'opportunity', label: 'Opportunities', path: (id) => `/opportunities/${id}` },
   { type: 'quotation', label: 'Quotations', path: (id) => `/quotations/${id}` },
-  { type: 'contract', label: 'Contracts', path: (id) => `/contracts/${id}` },
+  { type: 'contract', label: 'Onboarding', path: (id) => `/contracts/${id}` },
   { type: 'invoice', label: 'Invoices', path: (id) => `/invoices/${id}` },
   { type: 'payment', label: 'Payments', path: (id) => `/payments/${id}` },
 ]

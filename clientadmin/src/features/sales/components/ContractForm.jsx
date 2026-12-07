@@ -49,7 +49,7 @@ export default function ContractForm({ orgId, quotation, onCreated, onCancel }) 
 
   return (
     <form className="inline-panel" onSubmit={handleSubmit}>
-      <h3>Create contract from {quotation.quote_no}</h3>
+      <h3>Start onboarding: the agreement for {quotation.quote_no}</h3>
       {error && Object.keys(fieldErrors).length === 0 && <ErrorBanner error={error} />}
       <div className="grid-2">
         <div className="field">
@@ -159,7 +159,7 @@ export default function ContractForm({ orgId, quotation, onCreated, onCancel }) 
 
       <div className="row-actions" style={{ marginTop: 14 }}>
         <button className="btn" type="submit" disabled={saving || Math.abs(total - 100) > 0.01}>
-          {saving ? 'Creating…' : 'Create contract'}
+          {saving ? 'Starting…' : 'Start onboarding'}
         </button>
         <button type="button" className="btn secondary" onClick={onCancel} disabled={saving}>Cancel</button>
       </div>

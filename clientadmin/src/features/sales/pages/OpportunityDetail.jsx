@@ -192,6 +192,7 @@ export default function OpportunityDetail() {
   const [contractEmailed, setContractEmailed] = useState(null)
   // Remounts the timeline so the logged email shows.
   const [timelineKey, setTimelineKey] = useState(0)
+  const [startProposal, setStartProposal] = useState(0) // the next step's "Start proposal", pressed
   const [lost, setLost] = useState({ reason: 'price', competitor: '', note: '' })
   // The page's sections: 'proposal' | 'quotations' | 'contract' | 'files' | 'activity'; null: the one for the step.
   const [tab, setTab] = useState(null)
@@ -385,8 +386,8 @@ export default function OpportunityDetail() {
     if (accepted) {
       return {
         tone: 'done',
-        text: `${quoteName(accepted)} was accepted and ${opp.client.name} is a customer. Create the contract for billing, and start the project.`,
-        primary: canCreateContract ? { label: 'Create contract', run: () => { setTab('contract'); setPanel('contract') } } : null,
+        text: `${quoteName(accepted)} was accepted and ${opp.client.name} is a customer. Start onboarding: the agreement, then billing and the project.`,
+        primary: canCreateContract ? { label: 'Start onboarding', run: () => { setTab('contract'); setPanel('contract') } } : null,
         secondary: canStartProject ? [{ label: 'Start the project', run: startProject }] : [],
       }
     }
@@ -396,7 +397,8 @@ export default function OpportunityDetail() {
       if (!proposal) {
         return {
           text: 'Write the proposal: what you will do for the customer. The requirements from your calls are already in it.',
-          primary: canManage && open ? { label: 'Start proposal', run: toProposal } : null,
+          // Starts it here and now, not just opens the tab (which may already be open).
+          primary: canManage && open ? { label: 'Start proposal', run: () => { toProposal(); setStartProposal((n) => n + 1) } } : null,
         }
       }
       const name = `Proposal ${proposalLabel(proposal)}`
@@ -456,7 +458,7 @@ export default function OpportunityDetail() {
   const tabs = [
     showProposal && { key: 'proposal', label: proposal ? `Proposal · v${proposal.version_no}` : 'Proposal' },
     { key: 'quotations', label: `Quotations${quotations.length ? ` (${quotations.length})` : ''}` },
-    canSeeContracts && { key: 'contract', label: `Contract${contracts.length ? ` (${contracts.length})` : ''}` },
+    canSeeContracts && { key: 'contract', label: `Onboarding${contracts.length ? ` (${contracts.length})` : ''}` },
     canSeeFiles && { key: 'files', label: 'Files' },
     canSeeActivity && { key: 'activity', label: 'Activity' },
   ].filter(Boolean)
@@ -610,7 +612,10 @@ export default function OpportunityDetail() {
         ) : (
           <div className="details-grid">
             <Detail label="Expected value">
-              {formatMoney(opp.expected_value)}
+              {/* Nothing known yet reads as such, not as a ₹0 sale. */}
+              {Number(opp.expected_value?.amount) > 0 || mainQuote
+                ? formatMoney(opp.expected_value)
+                : <span className="muted">Not set yet (the quotation will fill it in)</span>}
               {mainQuote && (
                 <div className="muted small">
                   from <Link to={`/quotations/${mainQuote.id}`}>{mainQuote.quote_no}</Link>
@@ -654,6 +659,7 @@ export default function OpportunityDetail() {
             orgId={orgId}
             opportunity={opp}
             canManage={canManage}
+            startSignal={startProposal}
             onChanged={() => {
               proposalsQuery.reload()
               oppQuery.reload()
@@ -790,9 +796,9 @@ export default function OpportunityDetail() {
       {activeTab === 'contract' && (
         <div className="panel">
           <div className="section-head">
-            <h2 style={{ fontSize: 17 }}>Contract</h2>
+            <h2 style={{ fontSize: 17 }}>Onboarding</h2>
             {canCreateContract && panel !== 'contract' && (
-              <button className="btn small-btn" onClick={() => setPanel('contract')}>Create contract</button>
+              <button className="btn small-btn" onClick={() => setPanel('contract')}>Start onboarding</button>
             )}
           </div>
           {panel === 'contract' && accepted && (
@@ -810,7 +816,7 @@ export default function OpportunityDetail() {
             panel !== 'contract' && (
               <p className="muted small" style={{ margin: 0 }}>
                 {accepted
-                  ? 'The quotation was accepted. Create the contract next.'
+                  ? 'The quotation was accepted. Start onboarding next.'
                   : 'The contract comes after the customer accepts a quotation.'}
               </p>
             )

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { offeringsApi, opportunitiesApi, quotationsApi } from '@/features/sales/api.js'
+import { contractsApi, offeringsApi, opportunitiesApi, quotationsApi } from '@/features/sales/api.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
@@ -31,12 +31,12 @@ import { DOCUMENT_SUBJECTS } from '@/features/documents/api.js'
 const NEXT_STEP = {
   draft: 'Check the lines and preview the PDF, then send it. A discount over 20% goes for approval first.',
   pending_approval: 'Waiting for someone with approval rights to approve the discount.',
-  approved: 'Approved. Send it to the customer.',
-  sent: 'Sent. Record the customer’s answer: accepted, changes requested or rejected.',
-  changes_requested: 'Under discussion: the customer asked for changes. Revise it to answer them.',
-  accepted: 'Accepted: the opportunity is won. Create the contract from the opportunity.',
-  rejected: 'Rejected. Revise it to make a new offer.',
-  withdrawn: 'Withdrawn: we took it back.',
+  approved: 'Send it to the customer.',
+  sent: 'Record the customer’s answer: accepted, changes requested or rejected.',
+  changes_requested: 'The customer asked for changes. Revise it to answer them.',
+  accepted: 'The opportunity is won. Start onboarding the customer from the opportunity.',
+  rejected: 'Revise it to make a new offer.',
+  withdrawn: 'We took it back.',
   superseded: 'Replaced by the next revision.',
   not_chosen: 'Another quotation on the opportunity was accepted.',
 }
@@ -67,6 +67,12 @@ export default function QuotationDetail() {
     ['opportunity', orgId, opportunityId],
     ({ signal }) => opportunitiesApi.get(orgId, opportunityId, { signal }),
     { enabled: Boolean(orgId && opportunityId) }
+  )
+  // An accepted quotation offers “Create contract” only while the opportunity has none.
+  const { data: oppContracts } = useQuery(
+    ['contracts', orgId, { opportunity: opportunityId }],
+    ({ signal }) => contractsApi.list(orgId, { opportunity_id: opportunityId, limit: 1 }, { signal }),
+    { enabled: Boolean(orgId && opportunityId) && quote?.status === 'accepted' }
   )
   const { data: offerings = [] } = useLookup(['offerings', orgId, 'all'], ({ signal }) => offeringsApi.listAll(orgId, { signal }), {
     enabled: Boolean(orgId) && canManage,
@@ -124,7 +130,7 @@ export default function QuotationDetail() {
   const actions = quotationActions(quote, {
     canManage,
     canApprove,
-    canCreateContract: Boolean(quote.opportunity_id) && hasAccess(me, ACCESS.manageContracts),
+    canCreateContract: Boolean(quote.opportunity_id) && hasAccess(me, ACCESS.manageContracts) && (oppContracts?.data?.length ?? 0) === 0,
     opportunityOpen: OPEN_STAGES.includes(opportunity?.stage),
   })
 

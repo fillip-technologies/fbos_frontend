@@ -141,6 +141,9 @@ export default function ProjectCreate() {
 
       const created = await projectsApi.create(orgId, body)
       invalidate(['projects', orgId])
+      // The sale's journey on the contract, opportunity and quotation pages asks whether a project exists.
+      invalidate(['journey-projects', orgId])
+      invalidate(['journey', orgId])
       // The accepted proposal's and quotation's PDFs (and their other files) go on the project.
       // The project exists by now, so a failure here only leaves them to attach by hand.
       const target = { type: DOCUMENT_SUBJECTS.project, id: created.id }

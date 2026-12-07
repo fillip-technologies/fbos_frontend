@@ -8,6 +8,7 @@ import { formatMoney } from '@/features/customers/utils.js'
 import { invalidate, useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import JourneyPath from '@/features/journey/components/JourneyPath.jsx'
+import OnboardingChecklist from '@/features/sales/components/OnboardingChecklist.jsx'
 import { DetailSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import { formatDate } from '@/shared/utils/format.js'
@@ -136,8 +137,9 @@ export default function ContractDetail() {
             </button>
           )}
           {/* Delivery, linked by route only: the project form reads the customer and contract. */}
-          {hasAccess(me, ACCESS.manageProjects) && ['active', 'pending_signature'].includes(contract.status) && (
-            <Link className="btn secondary" to={`/projects/new?customer=${contract.client.id}&contract=${contract.id}`}>
+          {/* Once active, the journey and the note below offer it, so it is not shown three times. */}
+          {hasAccess(me, ACCESS.manageProjects) && contract.status === 'pending_signature' && (
+            <Link className="btn secondary" to={`/projects/new?customer=${contract.client.id}&contract=${contract.id}&name=${encodeURIComponent(contract.client.name)}`}>
               Start project
             </Link>
           )}
@@ -147,28 +149,8 @@ export default function ContractDetail() {
 
       <ErrorBanner error={error || loadError} onRetry={error ? undefined : reload} />
       <JourneyPath subject="contract" id={contract.id} version={contract.version} />
-      {contract.status === 'active' && fulfilment.length > 0 && (
-        <div className="alert info">
-          <strong>Next:</strong>{' '}
-          {fulfilment.includes('project') && 'start the delivery project for it'}
-          {fulfilment.length > 1 && ', and '}
-          {fulfilment.includes('service') && 'record the service on the customer'}
-          {' (its offerings say so).'}
-          <div className="row-actions" style={{ marginTop: 8 }}>
-            {/* Delivery and customers, linked by route only. */}
-            {fulfilment.includes('project') && hasAccess(me, ACCESS.manageProjects) && (
-              <Link className="btn small-btn" to={`/projects/new?customer=${contract.client.id}&contract=${contract.id}`}>
-                Start project
-              </Link>
-            )}
-            {fulfilment.includes('service') && hasAccess(me, ACCESS.clientServices) && (
-              <Link className="btn small-btn" to={`/customers/${contract.client.id}?tab=services`}>
-                Customer’s services
-              </Link>
-            )}
-          </div>
-        </div>
-      )}
+      <OnboardingChecklist orgId={orgId} contract={contract} />
+      {/* What comes after activation (project, services) is a step of the onboarding checklist above. */}
       {emailed && (
         <div className="alert success" role="status">
           Emailed to {emailed.to.join(', ')}
@@ -197,11 +179,17 @@ export default function ContractDetail() {
           <Detail label="Ends">{contract.end_date && formatDate(contract.end_date)}</Detail>
           <Detail label="Signed">{contract.signed_at && formatDateTime(contract.signed_at)}</Detail>
         </div>
-        {canActivate && !hasSignedCopy && (
+        {canActivate && !hasSignedCopy && (canAttach ? (
           <p className="muted small" style={{ margin: '12px 0 0' }}>
             Upload the signed contract below and mark it as the signed copy; then it can be activated.
           </p>
-        )}
+        ) : (
+          // Without the upload permission the Activate button stays greyed out with no way forward: say why.
+          <div className="alert warn" style={{ margin: '12px 0 0' }}>
+            It can be activated once the signed copy is uploaded, and you can’t upload files. Ask an administrator to give
+            your role “Upload and share documents”, or ask someone who has it to upload the signed contract here.
+          </div>
+        ))}
       </div>
 
       {hasAccess(me, ACCESS.documents) && (

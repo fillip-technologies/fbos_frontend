@@ -154,7 +154,7 @@ export default function PaymentDetail() {
             <tbody>
               {payment.allocations.map((a, i) => (
                 <tr key={`${a.invoice_id}-${i}`} onClick={() => navigate(`/invoices/${a.invoice_id}`)}>
-                  <td className="mono">{a.invoice_no || 'Invoice'}</td>
+                  <td className="mono"><Link to={`/invoices/${a.invoice_id}`}>{a.invoice_no || 'Invoice'}</Link></td>
                   <td>{formatDate(a.allocated_at.slice(0, 10))}</td>
                   <td style={{ textAlign: 'right' }}>{formatMoney(a.amount)}</td>
                   <td style={{ textAlign: 'right' }}>

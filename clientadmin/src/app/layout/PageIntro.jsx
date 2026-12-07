@@ -55,7 +55,7 @@ export function usePageIntros() {
 // so the whole flow makes sense, but not as links.
 export function FlowSteps({ flow, current, canOpen, compact = false }) {
   return (
-    <ol className={`flow-steps${compact ? ' compact' : ''}`} aria-label={flow.label}>
+    <ol className={`flow-steps${compact ? ' compact' : ''}`} aria-label={flow.label} style={{ '--steps': flow.steps.length }}>
       {flow.steps.map((step, i) => {
         const here = step.to === current
         const open = canOpen(step.to)

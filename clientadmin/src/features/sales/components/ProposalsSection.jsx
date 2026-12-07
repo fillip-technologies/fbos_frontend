@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { offeringsApi, proposalsApi } from '@/features/sales/api.js'
 import useOwners from '@/features/customers/useOwners.js'
@@ -320,7 +320,7 @@ function ProposalCard({ orgId, proposal, canManage, opportunityOpen, onChanged, 
  * opportunity page and on the lead page (the salesperson's workspace), from the same component.
  * `onChanged()` runs after anything changes (the stage and timeline may have moved).
  */
-export default function ProposalsSection({ orgId, opportunity, canManage, onChanged }) {
+export default function ProposalsSection({ orgId, opportunity, canManage, onChanged, startSignal = 0 }) {
   const listQuery = useQuery(
     ['proposals', orgId, opportunity.id],
     ({ signal }) => proposalsApi.list(orgId, opportunity.id, { signal }),
@@ -352,6 +352,14 @@ export default function ProposalsSection({ orgId, opportunity, canManage, onChan
       setStarting(false)
     }
   }
+
+  // The page’s “Start proposal” (its next step) asks for one: start it once the list is known.
+  const handledSignal = useRef(0)
+  useEffect(() => {
+    if (!startSignal || startSignal === handledSignal.current || listQuery.loading || !canStart || starting) return
+    handledSignal.current = startSignal
+    start()
+  })
 
   if (listQuery.loading) return <PanelSkeleton />
   return (

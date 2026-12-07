@@ -192,7 +192,7 @@ export const NAV_ITEMS = [
   },
   {
     to: '/contracts',
-    label: 'Contracts',
+    label: 'Onboarding',
     access: ACCESS.contracts,
     icon: icon(<><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8l-5-5z" /><path d="M14 3v5h5" /><path d="M8 13h8M8 17h5" /></>),
   },
@@ -413,7 +413,7 @@ const DESCRIPTIONS = {
   '/leads': 'New enquiries. Claim one, log your calls, then qualify the good ones into opportunities.',
   '/opportunities': 'Sales you are working on: quotations, negotiation, won or lost.',
   '/customers': 'Everyone you sell to: contacts, contracts, invoices and services in one place.',
-  '/contracts': 'Signed agreements. Activating one starts delivery and its billing schedule.',
+  '/contracts': 'Won customers being set up: the signed agreement, activation (which starts billing) and the project.',
   '/projects': 'Work you deliver for a customer or for the company: milestones, team, risks.',
   '/tasks': 'Your work and your team\'s: to do, in progress, in review, done.',
   '/requests': 'Work you asked other teams to do, and where it stands.',
@@ -470,7 +470,7 @@ export const SECTIONS = [
     id: 'sales',
     label: 'Sell',
     openFor: ACCESS.manageLeads,
-    hint: 'Win customers: from first enquiry to signed contract',
+    hint: 'Win customers: from first enquiry to onboarding',
     paths: ['/leads', '/opportunities', '/contracts', '/customers'],
   },
   {
@@ -527,9 +527,9 @@ export const FLOWS = [
     id: 'lead-to-cash',
     label: 'From enquiry to payment',
     steps: [
-      { to: '/leads', label: 'Enquiry', hint: 'Someone shows interest' },
+      { to: '/leads', label: 'Enquiry', hint: 'New interest' },
       { to: '/opportunities', label: 'Opportunity', hint: 'Quote and negotiate' },
-      { to: '/contracts', label: 'Contract', hint: 'Signed and activated' },
+      { to: '/contracts', label: 'Onboarding', hint: 'Signed and set up' },
       { to: '/projects', label: 'Delivery', hint: 'Do the work' },
       { to: '/billing-schedules', label: 'Bill', hint: 'Payment terms fall due' },
       { to: '/invoices', label: 'Invoice', hint: 'Sent to the customer' },

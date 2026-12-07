@@ -10,6 +10,7 @@ import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import { formatDate } from '@/shared/utils/format.js'
 import { CONTRACT_TYPES, humanize } from '@/features/sales/utils.js'
+import ListFilters, { EMPTY_FILTERS } from '@/features/customers/components/ListFilters.jsx'
 
 const STATUSES = ['pending_signature', 'active', 'completed', 'terminated', 'expired']
 
@@ -17,12 +18,13 @@ export default function Contracts() {
   const navigate = useNavigate()
   const { orgId, activeOrg } = useActiveOrg()
   const [status, setStatus] = useState('')
+  const [filters, setFilters] = useState(EMPTY_FILTERS)
   const [cursor, setCursor] = useState(undefined)
   const [stack, setStack] = useState([])
 
   const { data, error, loading, refreshing, reload } = useQuery(
-    ['contracts', orgId, { cursor, status }],
-    ({ signal }) => contractsApi.list(orgId, { limit: 25, cursor, status }, { signal }),
+    ['contracts', orgId, { cursor, status, client: filters.customer }],
+    ({ signal }) => contractsApi.list(orgId, { limit: 25, cursor, status, client_id: filters.customer }, { signal }),
     { enabled: Boolean(orgId), keepPrevious: true }
   )
   const contracts = data?.data ?? []
@@ -37,16 +39,17 @@ export default function Contracts() {
     <div>
       <div className="page-head">
         <div>
-          <h1>Contracts</h1>
+          <h1>Onboarding</h1>
           <p className="muted small" style={{ margin: '4px 0 0' }}>
-            Agreements made from accepted quotations in {activeOrg ? `“${activeOrg.name}”` : 'this company'}.
+            Customers who accepted a quotation in {activeOrg ? `“${activeOrg.name}”` : 'this company'}, being set up: their signed agreement, activation (which starts billing) and the project.
           </p>
         </div>
         <OrgSwitcher onChange={resetPaging} />
       </div>
 
-      <div className="toolbar">
+      <ListFilters orgId={orgId} value={filters} onChange={(f) => { resetPaging(); setFilters(f) }}>
         <select
+          aria-label="Status"
           value={status}
           onChange={(e) => {
             resetPaging()
@@ -58,14 +61,13 @@ export default function Contracts() {
             <option key={s} value={s}>{humanize(s)}</option>
           ))}
         </select>
-      </div>
-
+      </ListFilters>
       <ErrorBanner error={error} onRetry={reload} />
       <div className={`panel${refreshing ? ' is-refreshing' : ''}`} style={{ padding: 0, overflowX: 'auto' }}>
         <table>
           <thead>
             <tr>
-              <th>Contract</th>
+              <th>Agreement</th>
               <th>Customer</th>
               <th>Type</th>
               <th>Value</th>

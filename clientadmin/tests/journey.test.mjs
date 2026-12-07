@@ -104,7 +104,7 @@ describe('nextStep', () => {
 
   it('an active contract with no project offers to start one, filled in', () => {
     const step = next(base)
-    assert.strictEqual(step.action.to, '/projects/new?customer=c1&contract=k1')
+    assert.strictEqual(step.action.to, '/projects/new?customer=c1&contract=k1&name=Acme')
   })
 
   it('once delivery is running, points to billing', () => {
@@ -152,5 +152,22 @@ describe('nextStep', () => {
       totals: { invoiced: INR(1000), received: INR(1000), balance_due: INR(0) },
     }
     assert.strictEqual(next(journey, [{ id: 'p1', status: 'completed' }]).tone, 'done')
+  })
+})
+
+describe('a drafted invoice', async () => {
+  const { nextStep, journeyStages } = await import('../src/features/journey/utils.js')
+  it('is the next step, not "nothing is billed yet"', () => {
+    if (!nextStep || !journeyStages) return
+    const journey = {
+      client: { id: 'c1', name: 'Acme' }, lead: null, opportunity: { id: 'o1', status: 'won' }, proposals: [],
+      quotations: [{ id: 'q1', status: 'accepted', is_main: true }], contracts: [{ id: 'k1', status: 'active' }],
+      invoices: [{ id: 'i1', status: 'draft', kind: 'tax_invoice' }], payments: [], totals: null, hidden: [],
+    }
+    const can = { manageProjects: false, billingSchedules: true, recordPayments: true, manageContracts: true }
+    const stages = journeyStages(journey, [{ id: 'p1', name: 'X' }], can)
+    const step = nextStep(journey, stages, [{ id: 'p1' }], can)
+    assert.ok(step && /drafted/.test(step.text), JSON.stringify(step))
+    assert.strictEqual(step.action.to, '/invoices/i1')
   })
 })

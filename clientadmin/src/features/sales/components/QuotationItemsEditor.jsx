@@ -35,7 +35,7 @@ export default function QuotationItemsEditor({ rows, setRows, offerings, forProp
   }
 
   return (
-    <div style={{ overflowX: 'auto' }}>
+    <div className="line-editor">
       <table>
         <thead>
           <tr>

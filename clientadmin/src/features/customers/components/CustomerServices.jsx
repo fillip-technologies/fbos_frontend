@@ -21,7 +21,7 @@ export default function CustomerServices({ orgId, customerId, canManage, default
   function openForm(target) {
     catalog.reload()
     setEditing(target)
-  }
+  } 
 
   const load = useCallback(() => {
     setLoading(true)

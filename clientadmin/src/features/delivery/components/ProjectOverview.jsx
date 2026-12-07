@@ -113,8 +113,14 @@ export default function ProjectOverview({ orgId, project, setProject, names }) {
         names={names}
         finished={['closed', 'cancelled'].includes(project.status)}
       />
-      {canManage && <StatusChange orgId={orgId} project={project} setProject={setProject} />}
-      {canManage && <EditProject orgId={orgId} project={project} setProject={setProject} names={names} />}
+      {/* Changing the project is now and then: folded so the overview reads as the project, not as two forms. */}
+      {canManage && (
+        <details className="td-more" style={{ marginTop: 12 }}>
+          <summary>Change this project: status, name, manager, due date</summary>
+          <StatusChange orgId={orgId} project={project} setProject={setProject} />
+          <EditProject orgId={orgId} project={project} setProject={setProject} names={names} />
+        </details>
+      )}
     </>
   )
 }

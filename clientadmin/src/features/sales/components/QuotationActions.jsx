@@ -24,7 +24,7 @@ const ACTIONS = {
   revise: { label: 'Revise', kind: 'run' },
   validity: { label: 'Extend validity…', kind: 'form' },
   withdraw: { label: 'Withdraw…', kind: 'form', danger: true },
-  contract: { label: 'Create contract', kind: 'page' },
+  contract: { label: 'Start onboarding', kind: 'page' },
   makeMain: { label: 'Make main quotation', kind: 'run' },
   rename: { label: 'Rename…', kind: 'form' },
   duplicate: { label: 'Duplicate as new option…', kind: 'form' },

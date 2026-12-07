@@ -18,7 +18,7 @@ const KINDS = [
   },
   {
     key: 'contracts',
-    label: 'Contracts',
+    label: 'Onboarding',
     read: ACCESS.contracts,
     row: (k) => ({ to: `/contracts/${k.id}`, title: k.contract_no, status: k.status, amount: k.total_value }),
   },

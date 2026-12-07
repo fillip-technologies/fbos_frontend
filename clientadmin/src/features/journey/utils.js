@@ -118,7 +118,7 @@ export function journeyStages(journey, projects, { canSeeProjects }) {
 
   stages.push({
     key: 'contract',
-    label: 'Contract',
+    label: 'Onboarding',
     state: hidden.has('contracts')
       ? 'hidden'
       : !contract
@@ -216,8 +216,8 @@ export function nextStep(journey, stages, projects, can) {
   }
   if (by.quotation?.state === 'done' && by.contract?.state === 'todo') {
     return {
-      text: 'The quotation was accepted. Create the contract from the opportunity.',
-      action: can.manageContracts && by.opportunity?.to ? { label: 'Create the contract', to: by.opportunity.to } : null,
+      text: 'The quotation was accepted. Start onboarding the customer from the opportunity.',
+      action: can.manageContracts && by.opportunity?.to ? { label: 'Start onboarding', to: by.opportunity.to } : null,
     }
   }
   if (by.contract?.state === 'current') {
@@ -226,7 +226,19 @@ export function nextStep(journey, stages, projects, can) {
   if (contract && by.project?.state === 'todo' && can.manageProjects && client) {
     return {
       text: 'The contract is active. Start the delivery project, if this sale needs one.',
-      action: { label: 'Start the project', to: `/projects/new?customer=${client.id}&contract=${contract.id}` },
+      action: { label: 'Start the project', to: `/projects/new?customer=${client.id}&contract=${contract.id}${client.name ? `&name=${encodeURIComponent(client.name)}` : ''}` },
+    }
+  }
+  // A drafted invoice waits to be issued: say so, rather than "nothing is billed yet".
+  const draftInvoice = contract && by.invoice?.state === 'todo'
+    ? (journey.invoices || []).find((i) => ['draft', 'pending_approval'].includes(i.status) && i.kind !== 'credit_note')
+    : null
+  if (draftInvoice) {
+    return {
+      text: draftInvoice.status === 'pending_approval'
+        ? 'An invoice is waiting for approval. Once approved, issue it to send it to the customer.'
+        : 'An invoice is drafted. Check it and issue it: that numbers it and makes it due.',
+      action: { label: 'Open the invoice', to: `/invoices/${draftInvoice.id}` },
     }
   }
   if (contract && by.invoice?.state === 'todo') {

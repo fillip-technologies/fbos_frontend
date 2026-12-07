@@ -12,6 +12,7 @@ import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import { formatDate } from '@/shared/utils/format.js'
 import { DOC_TYPES, isPastDue } from '@/features/billing/utils.js'
+import ListFilters, { EMPTY_FILTERS, rangeDates } from '@/features/customers/components/ListFilters.jsx'
 
 const TABS = [
   ['', 'All'],
@@ -27,12 +28,14 @@ export default function Invoices() {
   const { user: me } = useAuth()
   const { orgId, activeOrg } = useActiveOrg()
   const [status, setStatus] = useState('')
+  const [filters, setFilters] = useState(EMPTY_FILTERS)
+  const dates = rangeDates(filters.range, filters.from, filters.to)
   const [cursor, setCursor] = useState(undefined)
   const [stack, setStack] = useState([])
 
   const { data, error, loading, refreshing, reload } = useQuery(
-    ['invoices', orgId, { status, cursor }],
-    ({ signal }) => invoicesApi.list(orgId, { limit: 25, cursor, status }, { signal }),
+    ['invoices', orgId, { status, cursor, client: filters.customer, ...dates }],
+    ({ signal }) => invoicesApi.list(orgId, { limit: 25, cursor, status, client_id: filters.customer, issue_from: dates.from, issue_to: dates.to }, { signal }),
     { enabled: Boolean(orgId), keepPrevious: true }
   )
   const invoices = data?.data ?? []
@@ -85,6 +88,7 @@ export default function Invoices() {
         ))}
       </div>
 
+      <ListFilters orgId={orgId} dateLabel="Issued" value={filters} onChange={(f) => { resetPaging(); setFilters(f) }} />
       <ErrorBanner error={error} onRetry={reload} />
       <div className={`panel${refreshing ? ' is-refreshing' : ''}`} style={{ padding: 0, overflowX: 'auto' }}>
         <table>

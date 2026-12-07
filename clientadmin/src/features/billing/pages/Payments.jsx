@@ -11,18 +11,21 @@ import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import { formatDate } from '@/shared/utils/format.js'
 import { PAYMENT_METHODS, amountOf } from '@/features/billing/utils.js'
+import ListFilters, { EMPTY_FILTERS, rangeDates } from '@/features/customers/components/ListFilters.jsx'
 
 export default function Payments() {
   const navigate = useNavigate()
   const { user: me } = useAuth()
   const { orgId, activeOrg } = useActiveOrg()
   const [unallocatedOnly, setUnallocatedOnly] = useState(false)
+  const [filters, setFilters] = useState(EMPTY_FILTERS)
+  const dates = rangeDates(filters.range, filters.from, filters.to)
   const [cursor, setCursor] = useState(undefined)
   const [stack, setStack] = useState([])
 
   const { data, error, loading, refreshing, reload } = useQuery(
-    ['payments', orgId, { cursor, unallocatedOnly }],
-    ({ signal }) => paymentsApi.list(orgId, { limit: 25, cursor, unallocated: unallocatedOnly ? 'true' : '' }, { signal }),
+    ['payments', orgId, { cursor, unallocatedOnly, client: filters.customer, ...dates }],
+    ({ signal }) => paymentsApi.list(orgId, { limit: 25, cursor, unallocated: unallocatedOnly ? 'true' : '', client_id: filters.customer, received_from: dates.from, received_to: dates.to }, { signal }),
     { enabled: Boolean(orgId), keepPrevious: true }
   )
   const payments = data?.data ?? []
@@ -62,6 +65,7 @@ export default function Payments() {
         </label>
       </div>
 
+      <ListFilters orgId={orgId} dateLabel="Received" value={filters} onChange={(f) => { resetPaging(); setFilters(f) }} />
       <ErrorBanner error={error} onRetry={reload} />
       <div className={`panel${refreshing ? ' is-refreshing' : ''}`} style={{ padding: 0, overflowX: 'auto' }}>
         <table>

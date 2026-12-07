@@ -130,6 +130,9 @@ export const contractsApi = {
   // Filters: client_id, opportunity_id, status.
   list: (orgId, opts, { signal } = {}) => api.get(`${REVENUE}/contracts?${pageQuery(opts)}`, { headers: inOrg(orgId), signal }),
   get: (orgId, id, { signal } = {}) => api.get(`${REVENUE}/contracts/${id}`, { headers: inOrg(orgId), signal }),
+  // The invoices raised on it (onboarding's "first invoice" step): one page is enough to know.
+  invoices: (orgId, id, { signal } = {}) =>
+    api.get(`${REVENUE}/invoices?${pageQuery({ limit: 5, contract_id: id })}`, { headers: inOrg(orgId), signal }),
   create: (orgId, body) => api.post(`${REVENUE}/contracts`, body, { headers: inOrg(orgId) }),
   // The signed copy is uploaded to the contract through the documents service first.
   setSignedDocument: (orgId, contract, documentId) =>

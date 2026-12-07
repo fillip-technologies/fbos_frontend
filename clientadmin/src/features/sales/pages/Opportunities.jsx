@@ -6,6 +6,7 @@ import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
 import useOwners from '@/features/customers/useOwners.js'
+import ListFilters, { EMPTY_FILTERS } from '@/features/customers/components/ListFilters.jsx'
 import { formatMoney } from '@/features/customers/utils.js'
 import { useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
@@ -18,15 +19,16 @@ export default function Opportunities() {
   const { user: me } = useAuth()
   const navigate = useNavigate()
   const { orgId, activeOrg } = useActiveOrg()
-  const { ownerName } = useOwners(orgId)
+  const { ownerName, owners } = useOwners(orgId)
+  const [filters, setFilters] = useState(EMPTY_FILTERS)
 
   const [stage, setStage] = useState('')
   const [cursor, setCursor] = useState(undefined)
   const [stack, setStack] = useState([])
 
   const { data, error, loading, refreshing, reload } = useQuery(
-    ['opportunities', orgId, { cursor, stage }],
-    ({ signal }) => opportunitiesApi.list(orgId, { limit: 25, cursor, stage }, { signal }),
+    ['opportunities', orgId, { cursor, stage, client: filters.customer, owner: filters.owner }],
+    ({ signal }) => opportunitiesApi.list(orgId, { limit: 25, cursor, stage, client_id: filters.customer, owner_user_id: filters.owner }, { signal }),
     { enabled: Boolean(orgId), keepPrevious: true }
   )
   const opportunities = data?.data ?? []
@@ -69,6 +71,7 @@ export default function Opportunities() {
         ))}
       </div>
 
+      <ListFilters orgId={orgId} owners={owners} value={filters} onChange={(f) => { resetPaging(); setFilters(f) }} />
       <ErrorBanner error={error} onRetry={reload} />
       <div className={`panel${refreshing ? ' is-refreshing' : ''}`} style={{ padding: 0, overflowX: 'auto' }}>
         <table>

@@ -53,7 +53,7 @@ export function dealSteps({ opp, proposals = [], quotations, contracts, customer
     },
     {
       key: 'contract',
-      label: 'Contract',
+      label: 'Onboarding',
       state: !canSeeContracts ? 'todo' : contract?.status === 'active' ? 'done' : contract ? 'current' : 'todo',
       sub: !canSeeContracts ? 'Not shown' : contract ? `${contract.contract_no} · ${humanize(contract.status)}` : 'Not yet',
       to: canSeeContracts && contract ? `/contracts/${contract.id}` : null,
