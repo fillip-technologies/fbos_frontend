@@ -141,3 +141,17 @@ describe('customFields dynamic & repeatable entries helpers', () => {
     )
   })
 })
+
+describe('isShown number rules', () => {
+  it('matches numbers by value, as delivery does', () => {
+    const field = { key: 'note', show_when: { input: 'weight', values: ['1.0', '2.5'] } }
+    assert.equal(isShown(field, { weight: 1 }), true)
+    assert.equal(isShown(field, { weight: 2.5 }), true)
+    assert.equal(isShown(field, { weight: 3 }), false)
+  })
+  it('keeps text values as text', () => {
+    const field = { key: 'note', show_when: { input: 'weight', values: ['1'] } }
+    assert.equal(isShown(field, { weight: '1.0' }), false)
+    assert.equal(isShown(field, { weight: '1' }), true)
+  })
+})

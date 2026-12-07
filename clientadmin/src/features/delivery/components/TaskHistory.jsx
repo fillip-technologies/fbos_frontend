@@ -2,11 +2,12 @@ import { tasksApi } from '@/features/delivery/api.js'
 import { TASK_STATUS_LABELS, formatDateTime } from '@/features/delivery/utils.js'
 import { useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
+import { latestSendBack, wantsReviewFeedback } from '@/features/delivery/reviewFeedback.js'
 
 // Prominent send-back / rework note banner placed next to TaskFlow so the assignee immediately
 // sees what the reviewer asked to fix, whether the task uses review actions or a workflow.
 export function ReviewFeedback({ orgId, task, names }) {
-  const show = Boolean(orgId && (task.status === 'rework' || task.review_round > 0))
+  const show = Boolean(orgId) && wantsReviewFeedback(task)
   const reviews = useQuery(
     ['task', orgId, task.id, 'reviews'],
     ({ signal }) => tasksApi.reviews(orgId, task.id, { signal }),
@@ -19,14 +20,9 @@ export function ReviewFeedback({ orgId, task, names }) {
   )
   if (!show) return null
 
-  const failedReviews = (reviews.data ?? []).filter((r) => r.result === 'fail')
-  const latestReview = failedReviews[failedReviews.length - 1]
-  const sendBackHistory = (history.data ?? []).filter(
-    (h) =>
-      h.to_status === 'rework' ||
-      (h.from_status === 'in_review' && !['done', 'cancelled', 'submitted', 'in_review'].includes(h.to_status))
-  )
-  const latestHistory = sendBackHistory[sendBackHistory.length - 1]
+  const sentBack = latestSendBack(task, reviews.data, history.data)
+  const latestReview = sentBack?.kind === 'review' ? sentBack.review : null
+  const latestHistory = sentBack?.kind === 'history' ? sentBack.entry : null
 
   if (latestReview) {
     return (

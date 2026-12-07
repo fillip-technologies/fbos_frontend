@@ -41,8 +41,14 @@ export function isShown(field, values, context = null) {
   const hasOwn = values && Object.prototype.hasOwnProperty.call(values, rule.input)
   const current = hasOwn ? values[rule.input] : context?.[rule.input]
   if (current === undefined || current === null || current === '') return false
-  if (Array.isArray(current)) return current.some((item) => rule.values.includes(String(item)))
-  return rule.values.includes(String(current))
+  if (Array.isArray(current)) return current.some((item) => matchesRuleValue(item, rule.values))
+  return matchesRuleValue(current, rule.values)
+}
+
+// Numbers compare by value (1 matches a rule value of "1.0"), as delivery does; the rest as text.
+function matchesRuleValue(value, wanted) {
+  if (typeof value === 'number') return wanted.some((w) => String(w).trim() !== '' && Number(w) === value)
+  return wanted.includes(String(value))
 }
 
 export function isSubFieldShown(subField, row, subKeys, taskValues = null, context = null) {
