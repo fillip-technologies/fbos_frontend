@@ -40,7 +40,7 @@ export const attentionApi = {
   tasksInProgress: (orgId, opts) =>
     get(orgId, `${DELIVERY}/tasks?created_by=me&limit=100&status=assigned&status=in_progress&status=blocked&status=rework`, opts),
   // Quotations waiting for approval, newest first.
-  quotationsToApprove: (orgId, opts) => get(orgId, `${REVENUE}/quotations?status=pending_approval&limit=5`, opts),
+  quotationsToApprove: (orgId, opts) => get(orgId, `${REVENUE}/quotations?status=pending_approval&limit=50`, opts),
   // Contract payment terms due to be invoiced now (a plain list).
   readyToBill: (orgId, opts) => get(orgId, `${REVENUE}/billing-schedule-lines?billable=true`, opts),
   // Role changes still waiting for an approval step.

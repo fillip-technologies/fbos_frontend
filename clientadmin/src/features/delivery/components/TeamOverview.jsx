@@ -65,7 +65,7 @@ export default function TeamOverview({ orgId, names, unitId = '' }) {
             {people.map((p, i) => (
               <li key={p.user_id}>
                 <span className="mini-avatar">{label(p.user_id, i)[0]}</span>
-                <Link className="tov-name" to={`/users/${p.user_id}`}>{label(p.user_id, i)}</Link>
+                <Link className="tov-name" to={`/performance/${p.user_id}`}>{label(p.user_id, i)}</Link>
                 <span className="tov-bar" style={{ width: `${(openOf(p) / widest) * 100}%` }} title={`${openOf(p)} open`}>
                   {STAGES.map((s) => num(p[s.key]) > 0 && (
                     <span key={s.key} style={{ flex: num(p[s.key]), background: s.color }} title={`${s.label}: ${num(p[s.key])}`} />

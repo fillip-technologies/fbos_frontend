@@ -1,6 +1,6 @@
 import { customersApi } from '@/features/customers/api.js'
 import { api } from '@/shared/api/http.js'
-import { DELIVERY, IDENTITY, REVENUE } from '@/shared/api/paths.js'
+import { DELIVERY, IDENTITY, MANAGEMENT, REVENUE } from '@/shared/api/paths.js'
 import { inOrg, listAll, pageQuery } from '@/shared/api/query.js'
 
 const ifMatch = (orgId, version) => inOrg(orgId, { 'If-Match': `"${version}"` })
@@ -10,6 +10,7 @@ const anyVersion = (orgId) => inOrg(orgId, { 'If-Match': '*' })
 
 // ---------- Projects (the backend's "work units") ----------
 export const projectsApi = {
+  allFor: (orgId, params, { signal } = {}) => listAll(`${DELIVERY}/work-units`, orgId, params, { signal }),
   // Filters: status, health, manager_user_id, client_id, owning_unit_id, vertical_id, q.
   list: (orgId, opts, { signal } = {}) => api.get(`${DELIVERY}/work-units?${pageQuery(opts)}`, { headers: inOrg(orgId), signal }),
   get: (orgId, id, { signal } = {}) => api.get(`${DELIVERY}/work-units/${id}`, { headers: inOrg(orgId), signal }),
@@ -84,8 +85,10 @@ export const tasksApi = {
   // The signed-in user's own open work: { assigned_open, due_today, overdue }.
   // Company-wide counts by stage, with people and teams (the Dashboard's summary).
   // `unitId`: only the work a team owns (a department's view).
-  stats: (orgId, weeks, { signal, unitId } = {}) =>
-    api.get(`${DELIVERY}/tasks/stats?weeks=${weeks}&done_within_days=30${unitId ? `&owning_unit_id=${unitId}` : ''}`, { headers: inOrg(orgId), signal }),
+  stats: (orgId, weeks, { signal, unitId, doneDays = 30 } = {}) =>
+    api.get(`${DELIVERY}/tasks/stats?weeks=${weeks}&done_within_days=${doneDays}${unitId ? `&owning_unit_id=${unitId}` : ''}`, { headers: inOrg(orgId), signal }),
+  // Every task matching the filters (a person's, or a team's finished ones).
+  allFor: (orgId, params, { signal } = {}) => listAll(`${DELIVERY}/tasks`, orgId, params, { signal }),
   mySummary: (orgId, { signal } = {}) => api.get(`${DELIVERY}/tasks/summary`, { headers: inOrg(orgId), signal }),
   create: (orgId, body) => api.post(`${DELIVERY}/tasks`, body, { headers: inOrg(orgId) }),
   update: (orgId, id, version, body) => api.patch(`${DELIVERY}/tasks/${id}`, body, { headers: ifMatch(orgId, version) }),
@@ -321,4 +324,16 @@ export const lookupsApi = {
   customers: (orgId, { signal } = {}) => customersApi.listAll(orgId, { signal }),
   // Leads to attach a task to (a sales touch is about a lead): one page, newest first.
   leads: (orgId, opts, { signal } = {}) => api.get(`${REVENUE}/leads?${pageQuery(opts)}`, { headers: inOrg(orgId), signal }),
+}
+
+// ---------- Team dashboard: who is in a team, and how much of their time is booked ----------
+export const teamApi = {
+  time: (orgId, { userId, from, to }, { signal } = {}) =>
+    api.get(`${DELIVERY}/time-entries/summary?user_id=${userId}&date_from=${from}&date_to=${to}`, { headers: inOrg(orgId), signal }),
+  // People of a team (and the units under it); needs identity.user.read.
+  members: (orgId, unitId, { signal } = {}) =>
+    listAll(`${IDENTITY}/users`, orgId, { status: 'active', unit_id: unitId }, { signal }),
+  // Management's booked share per person for a period: { data: [{ user, planned_pct }], totals }.
+  utilization: (orgId, { unitId, from, to }, { signal } = {}) =>
+    api.get(`${MANAGEMENT}/utilization?${new URLSearchParams({ from, to, unit_id: unitId })}`, { headers: inOrg(orgId), signal }),
 }

@@ -1,6 +1,8 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { hasAccess } from '@/features/auth/access.js'
+import '@/features/approvals/approvals.css'
+import useApprovals from '@/features/approvals/useApprovals.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import NotificationBell, { NotificationLink } from '@/features/notifications/components/NotificationBell.jsx'
 import { useUnreadCountPolling } from '@/features/notifications/hooks.js'
@@ -121,6 +123,7 @@ export default function Layout() {
 
   const items = useMemo(() => NAV_ITEMS.filter((item) => hasAccess(user, item.access)), [user])
   const sections = useMemo(() => navSections(items), [items])
+  const approvals = useApprovals()
   const current = navItemFor(items, location.pathname)
   const currentSection = current ? sections.find((s) => s.items.includes(current)) : null
   const creates = useMemo(() => CREATE_ACTIONS.filter((a) => hasAccess(user, a.access)), [user])
@@ -246,6 +249,7 @@ export default function Layout() {
                       >
                         {item.icon}
                         <span>{item.label}</span>
+                        {item.to === '/approvals' && approvals.total > 0 && <span className="nav-badge">{approvals.total}{approvals.more ? '+' : ''}</span>}
                       </NavLink>
                     ))}
                   </div>
@@ -319,7 +323,7 @@ export default function Layout() {
         </header>
         <main className="container" ref={mainRef}>
           {/* The sidebar stays put while a page's code downloads. */}
-          {current && !subPage && current.to !== '/' && (
+          {current && !subPage && current.to !== '/' && current.to !== '/team-dashboard' && current.to !== '/performance/me' && (
             <PageIntro item={current} section={currentSection} canOpen={canOpen} intros={intros} />
           )}
           <ErrorBoundary key={location.pathname}>

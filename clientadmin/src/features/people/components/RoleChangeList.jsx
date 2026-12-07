@@ -71,7 +71,7 @@ function ChangeLines({ change, unitName }) {
 }
 
 // Role changes with their status and, for those who may, Approve / Reject / Cancel.
-export default function RoleChangeList({ changes, loading, me, canApprove, canRequest, showWorker = false, unitName = () => '—', onChanged }) {
+export default function RoleChangeList({ changes, loading, me, canApprove, canRequest, showWorker = false, unitName = () => '—', onChanged, decideOnly = false }) {
   const { orgId } = useActiveOrg()
   const { nameOf } = useUserNames(orgId)
   const [actionError, setActionError] = useState(null)
@@ -156,7 +156,7 @@ export default function RoleChangeList({ changes, loading, me, canApprove, canRe
                             </button>
                           </>
                         )}
-                        {open && (mine || canApprove) && (canRequest || canApprove) && (
+                        {!decideOnly && open && (mine || canApprove) && (canRequest || canApprove) && (
                           <button
                             type="button"
                             className="btn secondary small-btn"

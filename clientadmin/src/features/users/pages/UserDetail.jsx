@@ -1,5 +1,6 @@
 import { lazy, Suspense, useMemo, useState } from 'react'
 import { PersonInsights } from '@/features/insights/panels.jsx'
+import { canSeeReport } from '@/features/delivery/components/PersonReport.jsx'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { usersApi } from '@/features/users/api.js'
 import { getWorkerByUser } from '@/features/people/api.js'
@@ -27,7 +28,8 @@ import { DetailSkeleton, PanelSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import { formatDateTime, USER_TYPE_LABELS } from '@/features/users/utils.js'
 
-// The employee record, loaded only when its tab is opened.
+// The performance report and the employee record, loaded only when their tab is opened.
+const PersonReport = lazy(() => import('@/features/delivery/components/PersonReport.jsx'))
 const EmployeeDetail = lazy(() => import('@/features/people/pages/EmployeeDetail.jsx'))
 
 function Detail({ label, children }) {
@@ -87,8 +89,13 @@ export default function UserDetail() {
   const [searchParams, setSearchParams] = useSearchParams()
   const canSeeEmployee = hasAccess(me, ACCESS.people)
   const asked = searchParams.get('tab')
-  const tab = canSeeEmployee && asked === 'employee' ? 'employee' : asked === 'insights' ? 'insights' : 'account'
-  const openTab = (next) => setSearchParams(next === 'account' ? {} : { tab: next }, { replace: true })
+  const canSeePerformance = hasAccess(me, ACCESS.tasks) && canSeeReport(me, id)
+  // Their work comes first; a page reached with a message about the account stays on the account.
+  const first = canSeePerformance && !notice ? 'performance' : 'account'
+  const tab = canSeeEmployee && asked === 'employee' ? 'employee'
+    : asked === 'insights' || asked === 'account' ? asked
+      : first
+  const openTab = (next) => setSearchParams({ tab: next }, { replace: true })
   // Roles of someone People manages change with a role change: open it on the Employee tab.
   const openRoleChange = () => setSearchParams({ tab: 'employee', change: 'role' }, { replace: true })
 
@@ -185,12 +192,18 @@ export default function UserDetail() {
 
       {(
         <div className="tab-bar" role="tablist">
-          {[['account', 'Account'], ...(canSeeEmployee ? [['employee', employee ? 'Employee' : 'Employee record']] : []), ['insights', 'Insights']].map(([key, label]) => (
+          {[...(canSeePerformance ? [['performance', 'Performance']] : []), ['account', 'Account'], ...(canSeeEmployee ? [['employee', employee ? 'Employee' : 'Employee record']] : []), ['insights', 'Insights']].map(([key, label]) => (
             <button key={key} type="button" role="tab" aria-selected={tab === key} className={tab === key ? 'active' : ''} onClick={() => openTab(key)}>
               {label}
             </button>
           ))}
         </div>
+      )}
+
+      {tab === 'performance' && (
+        <Suspense fallback={<PanelSkeleton panels={2} />}>
+          <PersonReport key={user.id} userId={user.id} unitId={user.home_unit?.id ?? null} />
+        </Suspense>
       )}
 
       {tab === 'insights' && <PersonInsights userId={user.id} />}

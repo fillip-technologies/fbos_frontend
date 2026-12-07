@@ -13,6 +13,8 @@ import ProjectWorkPackages from '@/features/delivery/components/ProjectWorkPacka
 import ProjectWorkstreams from '@/features/delivery/components/ProjectWorkstreams.jsx'
 import useDeliveryNames from '@/features/delivery/useDeliveryNames.js'
 import { HEALTH_LABELS, PROJECT_STATUS_LABELS } from '@/features/delivery/utils.js'
+import ProjectHome from '@/features/project-home/ProjectHome.jsx'
+import CustomerServices from '@/features/customers/components/CustomerServices.jsx'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import DocumentPanel from '@/features/documents/components/DocumentPanel.jsx'
@@ -26,7 +28,11 @@ import { DetailSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 
 const TABS = [
+  // Everything at a glance (ProjectHome); the project's own fields and edit form are under Details.
   ['overview', 'Overview'],
+  ['details', 'Details'],
+  // The customer's domains, hosting and other services.
+  ['services', 'Domain & services'],
   // Milestones → stages → tasks from the team's template (ProjectPlan).
   ['plan', 'Plan'],
   // A project's departments and teams; a workstream has none of its own.
@@ -41,7 +47,7 @@ const TABS = [
   ['documents', 'Documents'],
 ]
 
-const MAIN_TABS = ['overview', 'plan', 'tasks', 'board', 'documents']
+const MAIN_TABS = ['overview', 'details', 'services', 'plan', 'tasks', 'board', 'documents']
 
 export default function ProjectDetail() {
   const [moreOpen, setMoreOpen] = useState(false)
@@ -81,7 +87,8 @@ export default function ProjectDetail() {
     )
 
   const tabProps = { orgId, project, setProject, names }
-  const tabs = TABS.filter(([key]) => key !== 'workstreams' || !project.parent)
+  const showServices = Boolean(project.client?.id) && hasAccess(me, ACCESS.clientServices)
+  const tabs = TABS.filter(([key]) => (key !== 'workstreams' || !project.parent) && (key !== 'services' || showServices))
   const tab = tabs.some(([key]) => key === requested) ? requested : 'overview'
   return (
     <div>
@@ -119,7 +126,7 @@ export default function ProjectDetail() {
       )}
       {project.contract?.id && <JourneyPath subject="project" id={project.id} contractId={project.contract.id} />}
 
-      {/* The four tabs used every day stay in front; the rest sit behind "More". */}
+      {/* The tabs used every day stay in front; the rest sit behind "More". */}
       {(() => {
         const main = tabs.filter(([key]) => MAIN_TABS.includes(key))
         const more = tabs.filter(([key]) => !MAIN_TABS.includes(key))
@@ -161,10 +168,15 @@ export default function ProjectDetail() {
         )
       })()}
 
-      {tab === 'overview' && (
-        <>
-          <ProjectOverview {...tabProps} />
-        </>
+      {tab === 'overview' && <ProjectHome key={`${orgId}-${project.id}`} {...tabProps} />}
+      {tab === 'details' && <ProjectOverview {...tabProps} />}
+      {tab === 'services' && (
+        <CustomerServices
+          orgId={orgId}
+          customerId={project.client.id}
+          canManage={hasAccess(me, ACCESS.manageClientServices)}
+          defaultCurrency={activeOrg?.base_currency || 'INR'}
+        />
       )}
       {tab === 'plan' && <ProjectPlan {...tabProps} />}
       {tab === 'workstreams' && <ProjectWorkstreams {...tabProps} />}

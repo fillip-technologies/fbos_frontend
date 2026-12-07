@@ -1806,13 +1806,14 @@ a.ins-stat:hover { transform: translateY(-2px); box-shadow: var(--shadow-2); tex
 .welcome ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; color: var(--ink-2); font-size: 14px; }
 .welcome-actions { display: flex; flex-direction: column; gap: 8px; }
 .needs-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
-.needs-item a {
+.needs-item button { width: 100%; font: inherit; text-align: left; cursor: pointer; }
+.needs-item a, .needs-item button {
   display: flex; align-items: center; gap: 14px; height: 100%; padding: 14px 16px;
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow-1);
   color: var(--ink); text-decoration: none; transition: border-color 0.15s ease, transform 0.2s var(--ease), box-shadow 0.2s ease;
 }
-.needs-item a:hover { border-color: var(--brand); transform: translateY(-1px); box-shadow: var(--shadow-2); }
-.needs-item a:focus-visible { box-shadow: var(--ring); outline: none; }
+.needs-item a:hover, .needs-item button:hover { border-color: var(--brand); transform: translateY(-1px); box-shadow: var(--shadow-2); }
+.needs-item a:focus-visible, .needs-item button:focus-visible { box-shadow: var(--ring); outline: none; }
 .needs-figure {
   flex: none; min-width: 44px; height: 44px; padding: 0 8px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center;
   background: var(--blue-bg); color: var(--blue-fg); font-family: var(--font-mono); font-weight: 700; font-size: 15px;
@@ -1822,10 +1823,10 @@ a.ins-stat:hover { transform: translateY(-2px); box-shadow: var(--shadow-2); tex
 .needs-text strong { font-size: 14px; font-weight: 650; }
 .needs-text small { font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .needs-go { color: var(--faint); transition: transform 0.2s var(--ease), color 0.15s ease; }
-.needs-item a:hover .needs-go { color: var(--brand); transform: translateX(3px); }
+.needs-item a:hover .needs-go, .needs-item button:hover .needs-go { color: var(--brand); transform: translateX(3px); }
 .needs-clear { color: var(--ink-2); }
 @media (max-width: 760px) { .welcome { grid-template-columns: 1fr; } .welcome-actions { flex-direction: row; flex-wrap: wrap; } }
-@media (prefers-reduced-motion: reduce) { .needs-item a, .needs-go { transition: none; } .needs-item a:hover { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .needs-item a, .needs-item button, .needs-go { transition: none; } .needs-item a:hover, .needs-item button:hover { transform: none; } }
 .cmdk-searching { margin: 0; padding: 8px 18px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); }
 
 /* A customer's records, all in one place */

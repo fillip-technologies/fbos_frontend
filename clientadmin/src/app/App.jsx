@@ -84,6 +84,9 @@ const Tasks = lazy(pages.Tasks)
 const TaskCreate = lazy(pages.TaskCreate)
 const TaskDetail = lazy(pages.TaskDetail)
 const TaskTypes = lazy(pages.TaskTypes)
+const TeamDashboard = lazy(pages.TeamDashboard)
+const PersonPerformance = lazy(pages.PersonPerformance)
+const Approvals = lazy(pages.Approvals)
 const DepartmentSetup = lazy(pages.DepartmentSetup)
 const WorkflowBuilder = lazy(pages.WorkflowBuilder)
 const Requests = lazy(pages.Requests)
@@ -244,6 +247,9 @@ export default function App() {
           <Route path="/project-templates/:code" element={<RequireAccess rule={ACCESS.projectTemplates}><ProjectTemplateBuilder /></RequireAccess>} />
           <Route path="/tasks" element={<RequireAccess rule={ACCESS.tasks}><Tasks /></RequireAccess>} />
           <Route path="/tasks/new" element={<RequireAccess rule={ACCESS.createTasks}><TaskCreate /></RequireAccess>} />
+          <Route path="/approvals" element={<RequireAccess rule={ACCESS.approvalsPage}><Approvals /></RequireAccess>} />
+          <Route path="/performance/:userId" element={<RequireAccess rule={ACCESS.tasks}><PersonPerformance /></RequireAccess>} />
+          <Route path="/team-dashboard" element={<RequireAccess rule={ACCESS.teamDashboard}><TeamDashboard /></RequireAccess>} />
           <Route path="/tasks/:id" element={<RequireAccess rule={ACCESS.tasks}><TaskDetail /></RequireAccess>} />
           <Route path="/task-types" element={<RequireAccess rule={ACCESS.tasks}><TaskTypes /></RequireAccess>} />
           <Route path="/department-setup" element={<RequireAccess rule={ACCESS.departmentSetup}><DepartmentSetup /></RequireAccess>} />

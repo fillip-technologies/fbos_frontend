@@ -203,10 +203,28 @@ export const NAV_ITEMS = [
     icon: icon(<><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 9h18" /><path d="M8 13h4M8 16h7" /></>),
   },
   {
+    to: '/approvals',
+    label: 'Approvals',
+    access: ACCESS.approvalsPage,
+    icon: icon(<><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M8 12.5l3 3 5-6" /></>),
+  },
+  {
+    to: '/team-dashboard',
+    label: 'Team dashboard',
+    access: ACCESS.teamDashboard,
+    icon: icon(<><circle cx="9" cy="8" r="3" /><path d="M3 20a6 6 0 0 1 12 0" /><path d="M16 4h5v5M21 4l-6 6" /></>),
+  },
+  {
     to: '/tasks',
     label: 'Tasks',
     access: ACCESS.tasks,
     icon: icon(<><path d="M9 11l3 3 8-8" /><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" /></>),
+  },
+  {
+    to: '/performance/me',
+    label: 'My performance',
+    access: ACCESS.tasks,
+    icon: icon(<><path d="M4 20h16" /><path d="M6 16v-5M12 16V6M18 16v-8" /></>),
   },
   {
     to: '/requests',
@@ -414,6 +432,9 @@ const DESCRIPTIONS = {
   '/opportunities': 'Sales you are working on: quotations, negotiation, won or lost.',
   '/customers': 'Everyone you sell to: contacts, contracts, invoices and services in one place.',
   '/contracts': 'Won customers being set up: the signed agreement, activation (which starts billing) and the project.',
+  '/performance/me': 'How your work is going: what you are on, what is late, and how finished tasks went.',
+  '/approvals': 'Everything waiting for your decision: tasks to check, quotations, leave, role changes and expenses.',
+  '/team-dashboard': 'Your team at a glance: who has how much, what they are on now, projects, what is due and what is stuck.',
   '/projects': 'Work you deliver for a customer or for the company: milestones, team, risks.',
   '/tasks': 'Your work and your team\'s: to do, in progress, in review, done.',
   '/requests': 'Work you asked other teams to do, and where it stands.',
@@ -453,12 +474,12 @@ const DESCRIPTIONS = {
 // permission (anyone else can open it with one click, and their choice is remembered); every page in it
 // stays reachable. Section ids stay as they were: people's folded/open choice is saved under them.
 export const SECTIONS = [
-  { id: 'home', label: 'Overview', hint: 'Start here: the numbers and how FBOS fits together', paths: ['/ceo', '/', '/guide'] },
+  { id: 'home', label: 'Overview', hint: 'Start here: the numbers and your team', paths: ['/ceo', '/', '/approvals', '/team-dashboard'] },
   {
     id: 'work',
     label: 'My workspace',
     hint: 'What is on your plate',
-    paths: ['/tasks', '/requests', '/people/interviews', '/people/leaves'],
+    paths: ['/tasks', '/performance/me', '/requests', '/people/interviews', '/people/leaves'],
   },
   {
     id: 'delivery',
@@ -518,7 +539,7 @@ export const SECTIONS = [
       '/document-categories', '/audit-log',
     ],
   },
-  { id: 'help', label: 'Help', hint: 'How FBOS fits together', paths: [] },
+  { id: 'help', label: 'Help', hint: 'How FBOS fits together', paths: ['/guide'] },
 ]
 // The end-to-end flows pages belong to, step by step. A page's intro shows its flow, so a person
 // sees what comes before and after the page they are on, and can go there in one click.
@@ -610,6 +631,9 @@ export function navItemFor(items, pathname) {
     if (match && (!best || item.to.length > best.to.length)) best = item
   }
   if (best && best.to !== '/') return best
+  if (pathname.startsWith('/performance/') && pathname !== '/performance/me') {
+    return items.find((item) => item.to === '/team-dashboard') || best
+  }
   const parent = Object.keys(BELONGS_UNDER).find((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))
   return (parent && items.find((item) => item.to === BELONGS_UNDER[parent])) || best
 }

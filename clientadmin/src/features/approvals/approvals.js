@@ -1,0 +1,20 @@
+// What is waiting for THIS person's decision (no React, tested in tests/approvals.test.mjs). The
+// services decide who may approve; these only leave out what the person plainly can't or needn't decide.
+
+// Work handed in with this person as its reviewer.
+export const tasksForMe = (tasks, me) => tasks.filter((t) => t.reviewer?.id === me?.id && t.assignee?.id !== me?.id)
+
+// Nobody approves their own leave.
+export const leaveForMe = (requests, myWorkerId) => requests.filter((r) => r.worker_id !== myWorkerId)
+
+// A role change waits on one step at a time: mine when I am named on it, or it is open to every approver.
+// Never one I asked for. (A step delegated to me still shows only on the Role changes page.)
+export const roleChangesForMe = (changes, me, mayApprove) =>
+  changes.filter((c) => {
+    if (c.status !== 'pending' || c.requested_by === me?.id || !mayApprove) return false
+    const step = (c.steps ?? []).find((s) => s.status === 'active')
+    return !step || step.open_to_pool || (step.approver_user_ids ?? []).includes(me?.id)
+  })
+
+// Finance refuses approving what you recorded yourself, except for a client admin.
+export const expensesForMe = (expenses, me, clientAdmin) => expenses.filter((x) => clientAdmin || x.created_by !== me?.id)

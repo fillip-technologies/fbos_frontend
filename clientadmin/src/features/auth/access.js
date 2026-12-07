@@ -125,6 +125,11 @@ export const ACCESS = {
   // workflows. Working your own task (start, submit, tick its checklist, log your time) needs
   // only `tasks`; the backend checks you are the assignee.
   projects: { permissions: ['delivery.work_unit.read'] },
+  // Team dashboard: for those who give out, check or hand over a team's work (what they see is still
+  // limited by delivery to the tasks they may read).
+  // Everyone with tasks may be asked to check one; other approvals appear with their permissions.
+  approvalsPage: { anyPermissions: ['delivery.task.read', 'revenue.quotation.approve', 'people.leave.approve', 'people.role_change.approve', 'finance.expense.approve'] },
+  teamDashboard: { anyPermissions: ['delivery.task.write', 'delivery.task.review', 'delivery.handover.write'] },
   manageProjects: { permissions: ['delivery.work_unit.write'] },
   // Set a project up from its team's template (the backend also wants the team's head or the project's manager).
   setUpProjects: { permissions: ['delivery.work_unit.install_template', 'delivery.work_unit.read'] },

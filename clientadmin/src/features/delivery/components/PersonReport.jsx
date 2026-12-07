@@ -1,0 +1,264 @@
+import { useCallback, useState } from 'react'
+import { Link } from 'react-router-dom'
+import '@/features/delivery/team-dashboard.css'
+import { projectsApi, tasksApi, teamApi } from '@/features/delivery/api.js'
+import TeamDrawer from '@/features/delivery/components/TeamDrawer.jsx'
+import { Card, Donut, PRIORITY_COLOR, PriorityBars, STATUS_COLOR } from '@/features/delivery/components/DashboardParts.jsx'
+import useDeliveryNames from '@/features/delivery/useDeliveryNames.js'
+import { assignedWork, columnOf, isLate, recentChanges, timeAgo } from '@/features/delivery/teamDashboard.js'
+import { compare, finishedSince, measures, openTasks, priorityCounts, statusParts, weeklyCounts } from '@/features/delivery/personReport.js'
+import { TASK_PRIORITY_LABELS, TASK_STATUS_LABELS, formatDay } from '@/features/delivery/utils.js'
+import { useInsightQueries } from '@/features/insights/data.js'
+import { ACCESS, hasAccess } from '@/features/auth/access.js'
+import { useAuth } from '@/features/auth/AuthContext.jsx'
+import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
+import { useQuery } from '@/shared/api/useQuery.js'
+import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
+import { PanelSkeleton } from '@/shared/components/Skeleton.jsx'
+
+// One person's performance report, laid out like the team dashboard: what they are on now, the work
+// given to them, and how finished work went, beside their team's figure. Not a ranking. Everything is
+// worked out from the tasks delivery lets the viewer read.
+const PERIODS = [[30, 'Last 30 days'], [90, 'Last 90 days'], [365, 'Last 12 months']]
+const pad = (n) => String(n).padStart(2, '0')
+const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+const dayShort = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' })
+
+// Their own report is anyone's; someone else's is for people who run work (the team dashboard's rule).
+export const canSeeReport = (me, userId) => userId === me?.id || hasAccess(me, ACCESS.teamDashboard)
+
+export default function PersonReport({ userId, unitId: givenUnit = null }) {
+  const { user: me } = useAuth()
+  const { orgId } = useActiveOrg()
+  const names = useDeliveryNames(orgId)
+  const [days, setDays] = useState(30)
+  const [view, setView] = useState('all')
+  const [openId, setOpenId] = useState(null)
+  const closeDrawer = useCallback(() => setOpenId(null), [])
+  const allowed = canSeeReport(me, userId)
+  const enabled = Boolean(orgId && userId) && allowed
+
+  const mine = useQuery(['tasks', orgId, { person: userId }], ({ signal }) => tasksApi.allFor(orgId, { assignee: userId }, { signal }), { enabled })
+  const tasks = mine.data ?? []
+  // Their team: the one given, else the team most of their tasks belong to.
+  const perUnit = new Map()
+  for (const t of tasks) if (t.owning_unit) perUnit.set(t.owning_unit.id, (perUnit.get(t.owning_unit.id) ?? 0) + 1)
+  const unitId = givenUnit ?? [...perUnit].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null
+  const compares = hasAccess(me, ACCESS.teamDashboard)
+  const team = useQuery(
+    ['tasks', orgId, { team: unitId, done: true }],
+    ({ signal }) => tasksApi.allFor(orgId, { owning_unit_id: unitId, status: ['done'] }, { signal }),
+    { enabled: enabled && compares && Boolean(unitId) },
+  )
+  const today = new Date()
+  const from = new Date(today)
+  from.setDate(from.getDate() - (days - 1))
+  const time = useQuery(
+    ['time-summary', orgId, userId, days],
+    ({ signal }) => teamApi.time(orgId, { userId, from: iso(from), to: iso(today) }, { signal }),
+    { enabled: enabled && hasAccess(me, ACCESS.timeSummary), keepPrevious: true },
+  )
+  const projects = useQuery(['projects', orgId, 'names'], ({ signal }) => projectsApi.list(orgId, { limit: 100 }, { signal }), {
+    enabled: enabled && hasAccess(me, ACCESS.projects),
+  })
+  const { kpis } = useInsightQueries(orgId, {
+    need: { units: false, tasks: false, projects: false, time: false, budgets: false, workforce: false, kpis: enabled },
+  })
+
+  if (!allowed) return <div className="panel center-note">You can only see your own report.</div>
+  if (mine.error) return <ErrorBanner error={mine.error} onRetry={mine.reload} />
+  if (!mine.data) return <PanelSkeleton panels={2} />
+
+  const done = finishedSince(tasks, days)
+  const m = measures(done)
+  const teamFigures = team.data ? measures(finishedSince(team.data, days)) : null
+  const open = openTasks(tasks)
+  const late = open.filter((t) => isLate(t))
+  const now = assignedWork(open, 'all').filter((t) => columnOf(t) === 'in_progress')
+  const work = assignedWork(open, view)
+  const projectName = new Map((projects.data?.data ?? []).map((p) => [p.id, p.name]))
+  const aboutOf = (t) => (t.subject ? projectName.get(t.subject.id) ?? t.subject.label ?? '—' : '—')
+  const byAbout = new Map()
+  for (const t of [...open, ...done]) {
+    const name = aboutOf(t)
+    if (name === '—') continue
+    const row = byAbout.get(name) ?? { name, open: 0, done: 0 }
+    if (t.status === 'done') row.done += 1
+    else row.open += 1
+    byAbout.set(name, row)
+  }
+  const weeks = weeklyCounts(tasks)
+  const maxWeek = Math.max(1, ...weeks.flatMap((w) => [w.added, w.finished]))
+  const results = (kpis.data?.results ?? []).filter((r) => r.scope?.user_id === userId)
+  const teamName = names.units?.find((u) => u.id === unitId)?.name ?? 'team'
+  const periodLabel = PERIODS.find(([v]) => v === days)[1].toLowerCase()
+  const pct = (v) => (v === null ? '—' : `${v}%`)
+  // "team 82%" beside a figure, green when theirs is the better one.
+  const against = (key, format, higherIsBetter = true) => {
+    const theirs = teamFigures?.[key]
+    if (theirs === null || theirs === undefined) return { note: periodLabel }
+    return { note: `team ${format(theirs)}`, compared: compare(m[key], theirs, higherIsBetter) }
+  }
+  const daysText = (v) => (v === null ? '—' : `${v} d`)
+  const hours = time.data ? Math.round((time.data.minutes / 60) * 10) / 10 : null
+
+  return (
+    <div className="team-dash person-report">
+      <div className="td-report-tools">
+        <span className="td-sub">{done.length} finished · {open.length} open · counts only the tasks you are allowed to see</span>
+        <select aria-label="Period" value={days} onChange={(e) => setDays(Number(e.target.value))}>
+          {PERIODS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select>
+      </div>
+
+      <div className="td-cards">
+        <Card icon="active" tone="azure" label="Open Tasks" value={open.length} note={`${late.length} overdue`} alert={late.length > 0} />
+        <Card icon="done" tone="teal" label="Completed" value={done.length} note={periodLabel} />
+        <Card icon="overdue" tone="red" label="Overdue" value={late.length} note="past their due day" alert={late.length > 0} />
+        <Card icon="booked" tone="green" label="On-Time Completion" value={pct(m.onTimePct)} {...against('onTimePct', pct)} />
+        <Card icon="review" tone="orange" label="Avg. Task Duration" value={daysText(m.avgDays)} {...against('avgDays', daysText, false)} />
+        <Card icon="loop" tone="pink" label="Rework Rate" value={pct(m.reworkPct)} {...against('reworkPct', pct, false)} />
+        <Card icon="queue" tone="blue" label="Hours Logged" value={hours === null ? '—' : `${hours} h`} note={hours === null ? 'no time access' : periodLabel} />
+      </div>
+      {team.data && <p className="td-note td-compare">“team” is the figure for everyone in {teamName} over the same period.</p>}
+
+      <div className="td-row r1">
+        <section className="td-box">
+          <header><h2>Working On Now</h2></header>
+          {now.length === 0 ? <p className="center-note">Nothing is in progress.</p> : (
+            <ul className="td-now">
+              {now.map((t) => (
+                <li key={t.id}>
+                  <button type="button" onClick={() => setOpenId(t.id)}>
+                    <i style={{ background: PRIORITY_COLOR[t.priority] }} title={TASK_PRIORITY_LABELS[t.priority]} />
+                    <strong>{t.title}</strong>
+                    <small>
+                      {aboutOf(t) !== '—' ? `${aboutOf(t)} · ` : ''}
+                      {t.due_at ? <span className={isLate(t) ? 'td-late' : ''}>due {formatDay(t.due_at)}</span> : 'no due day'}
+                      {t.checklist?.length ? ` · ${t.checklist.filter((c) => c.done).length}/${t.checklist.length} steps` : ''}
+                    </small>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+        <section className="td-box">
+          <header><h2>Task Status</h2></header>
+          <Donut total={open.length} parts={statusParts(tasks, done)} />
+        </section>
+        <section className="td-box">
+          <header><h2>Tasks by Priority</h2><span className="td-sub">open now</span></header>
+          <PriorityBars counts={priorityCounts(tasks)} />
+        </section>
+      </div>
+
+      <section className="td-box td-wide">
+        <header>
+          <h2>Assigned Work <span className="td-count">{work.length}</span></h2>
+          <div className="td-tabs" role="tablist">
+            {[['all', 'All'], ['today', 'Today'], ['late', 'Overdue']].map(([key, label]) => (
+              <button key={key} type="button" role="tab" aria-selected={view === key} className={view === key ? 'on' : ''} onClick={() => setView(key)}>{label}</button>
+            ))}
+          </div>
+        </header>
+        {work.length === 0 ? <p className="center-note">{view === 'all' ? 'No open work.' : 'Nothing here.'}</p> : (
+          <div className="td-scroll tall">
+            <table className="td-table">
+              <thead><tr><th>#</th><th>Task Name</th><th>Project</th><th>Priority</th><th>Due</th><th>Status</th></tr></thead>
+              <tbody>
+                {work.map((t, i) => (
+                  <tr key={t.id} className="clickable" onClick={() => setOpenId(t.id)}>
+                    <td>{i + 1}</td>
+                    <td>
+                      <button type="button" className="td-task" onClick={(e) => { e.stopPropagation(); setOpenId(t.id) }}>{t.title}</button>
+                      <small>{t.code}{t.checklist?.length ? ` · ${t.checklist.filter((c) => c.done).length}/${t.checklist.length} steps` : ''}</small>
+                    </td>
+                    <td>{aboutOf(t)}</td>
+                    <td><span className="td-prio" style={{ color: PRIORITY_COLOR[t.priority], background: `${PRIORITY_COLOR[t.priority]}1f` }} title={TASK_PRIORITY_LABELS[t.priority]}>{t.priority.toUpperCase()}</span></td>
+                    <td className={isLate(t) ? 'td-late' : ''}>{t.due_at ? formatDay(t.due_at) : '—'}</td>
+                    <td><span className={`td-status s-${columnOf(t)}`}>{TASK_STATUS_LABELS[t.status] ?? t.status}</span></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <div className="td-row r2">
+        <section className="td-box">
+          <header><h2>Week by Week</h2><div className="td-legend"><span><i className="blue" /> Added</span><span><i className="green" /> Finished</span></div></header>
+          <div className="td-weeks">
+            {weeks.map((w) => (
+              <div key={w.start.toISOString()} title={`Week of ${dayShort.format(w.start)}: ${w.added} added, ${w.finished} finished`}>
+                <div>
+                  <span style={{ height: `${(w.added / maxWeek) * 100}%`, background: STATUS_COLOR.in_progress }}><b>{w.added || ''}</b></span>
+                  <span style={{ height: `${(w.finished / maxWeek) * 100}%`, background: STATUS_COLOR.done }}><b>{w.finished || ''}</b></span>
+                </div>
+                <small>{dayShort.format(w.start)}</small>
+              </div>
+            ))}
+          </div>
+        </section>
+        <section className="td-box">
+          <header><h2>Projects &amp; Records</h2></header>
+          {byAbout.size === 0 ? <p className="center-note">No work linked to a project.</p> : (
+            <div className="td-scroll">
+              <table className="td-table">
+                <thead><tr><th>Name</th><th>Open</th><th>Done</th></tr></thead>
+                <tbody>
+                  {[...byAbout.values()].sort((a, b) => b.open - a.open).map((r) => <tr key={r.name}><td>{r.name}</td><td>{r.open}</td><td>{r.done}</td></tr>)}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+        <section className="td-box">
+          <header><h2>Recent Activity</h2></header>
+          {tasks.length === 0 ? <p className="center-note">Nothing yet.</p> : (
+            <ul className="td-feed">
+              {recentChanges(tasks).map((t) => (
+                <li key={t.id}>
+                  <Link to={`/tasks/${t.id}`}>
+                    <i style={{ background: STATUS_COLOR[t.status === 'done' ? 'done' : columnOf(t)] ?? '#94a3b8' }} />
+                    <span className="td-feed-text">“{t.title}” is {(TASK_STATUS_LABELS[t.status] ?? t.status).toLowerCase()}</span>
+                    <small>{timeAgo(t.updated_at)}</small>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+
+      {results.length > 0 && (
+        <section className="td-box td-wide">
+          <header><h2>KPIs</h2><span className="td-sub">{kpis.data.period?.name}</span></header>
+          <table className="td-table">
+            <thead><tr><th>KPI</th><th>Actual</th><th>Target</th><th>Achieved</th></tr></thead>
+            <tbody>
+              {results.map((r) => (
+                <tr key={r.id ?? r.kpi?.name}>
+                  <td>{r.kpi?.name}</td><td>{r.actual_value ?? '—'}</td><td>{r.target_value ?? '—'}</td>
+                  <td>{r.achievement_pct === null || r.achievement_pct === undefined ? '—' : `${Math.round(r.achievement_pct)}%`}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
+
+      {openId && (
+        <TeamDrawer
+          orgId={orgId}
+          names={names}
+          title={tasks.find((t) => t.id === openId)?.title ?? 'Task'}
+          initialTaskId={openId}
+          tasks={tasks.filter((t) => t.id === openId)}
+          onClose={closeDrawer}
+        />
+      )}
+    </div>
+  )
+}
