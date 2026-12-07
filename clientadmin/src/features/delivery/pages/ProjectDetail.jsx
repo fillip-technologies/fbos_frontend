@@ -169,7 +169,7 @@ export default function ProjectDetail() {
       {tab === 'plan' && <ProjectPlan {...tabProps} />}
       {tab === 'workstreams' && <ProjectWorkstreams {...tabProps} />}
       {tab === 'insights' && <ProjectInsights project={project} />}
-      {tab === 'tasks' && <ProjectTasks {...tabProps} />}
+      {tab === 'tasks' && <ProjectTasks key={`${orgId}-${project.id}`} {...tabProps} />}
       {tab === 'board' && (
         <>
           <p className="muted small" style={{ margin: '0 0 10px' }}>

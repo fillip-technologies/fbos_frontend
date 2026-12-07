@@ -7,7 +7,7 @@ import { fieldsFromDefinitions, isShown } from '@/shared/utils/customFields.js'
 // vertical (or, without one, its team's verticals), less any whose rule hides it for
 // `values`, the form's current input values under the names in features/verticals/forms.js.
 // A failed read shows no custom fields.
-export default function useFormFields(orgId, formCode, { verticalId, unitId, values } = {}) {
+export default function useFormFields(orgId, formCode, { verticalId, unitId, values, keepHidden = false } = {}) {
   const scope = verticalId ? `vertical:${verticalId}` : unitId ? `unit:${unitId}` : 'none'
   const { data } = useLookup(
     ['record-fields', orgId, formCode, scope],
@@ -15,5 +15,5 @@ export default function useFormFields(orgId, formCode, { verticalId, unitId, val
     { enabled: Boolean(orgId && formCode) }
   )
   const fields = useMemo(() => fieldsFromDefinitions(data ?? []), [data])
-  return fields.filter((field) => isShown(field, values))
+  return keepHidden ? fields : fields.filter((field) => isShown(field, values))
 }

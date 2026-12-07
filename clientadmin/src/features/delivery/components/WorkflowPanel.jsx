@@ -128,6 +128,19 @@ function WorkflowRun({ orgId, run, canOperate, onChanged }) {
         {live && (transitions.data ?? []).filter((t) => t.allowed).map((t) => <li key={t.code} className="next">{(t.to_stage || t.name || '').replace(/_/g, ' ')}</li>)}
       </ol>
 
+      {(history.data ?? []).some((h) => h.details?.reason) && (
+        <ul className="muted small" style={{ margin: '8px 0 10px', paddingLeft: 18 }}>
+          {(history.data ?? [])
+            .filter((h) => h.details?.reason)
+            .map((h, i) => (
+              <li key={`${h.at}-${i}`}>
+                <strong>{(h.stage_code || h.type || 'step').replace(/_/g, ' ')}:</strong> “{h.details.reason}”{' '}
+                <span>· {formatDateTime(h.at)}</span>
+              </li>
+            ))}
+        </ul>
+      )}
+
       {notice && <div className="alert success" role="status">{notice}</div>}
       <ErrorBanner error={error || history.error || transitions.error} />
 

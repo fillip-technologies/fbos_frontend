@@ -1,0 +1,30 @@
+// Project task listing and linking helpers (tested in tests/projectTasks.test.mjs).
+// Matches TaskDetail's link (`task.work_unit_id`) and delivery's summary/insights counts.
+
+export const OPEN_TASK_STATUSES = ['draft', 'open', 'assigned', 'in_progress', 'blocked', 'submitted', 'in_review', 'rework']
+export const FINISHED_TASK_STATUSES = ['done', 'cancelled']
+
+export function isFinishedTaskStatus(status) {
+  return FINISHED_TASK_STATUSES.includes(status)
+}
+
+/**
+ * Query parameters for listing a project's tasks via `GET /api/delivery/tasks`.
+ * Shows tasks at all stages/statuses by default unless `openOnly` is requested.
+ */
+export function projectTasksQuery(workUnitId, { limit = 100, cursor, openOnly = false, includeWorkstreams = false } = {}) {
+  const query = { limit }
+  if (workUnitId) query.work_unit_id = workUnitId
+  if (includeWorkstreams) query.include_workstreams = true
+  if (cursor) query.cursor = cursor
+  if (openOnly) query.status = OPEN_TASK_STATUSES
+  return query
+}
+
+/**
+ * Route path from a task detail page back to its project's Tasks tab.
+ */
+export function projectTasksPath(workUnitId) {
+  if (!workUnitId) return null
+  return `/projects/${workUnitId}?tab=tasks`
+}

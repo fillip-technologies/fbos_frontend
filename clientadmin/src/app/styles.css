@@ -852,6 +852,37 @@ td.skeleton-wait { border-bottom: 0; }
 .subpanel-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .needed { color: var(--amber-fg); text-transform: none; letter-spacing: 0; font-weight: 500; }
 
+/* Dynamic repeatable entries and runtime custom fields */
+.dyn-cf-block { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); }
+.dyn-cf-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.dyn-cf-title { font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.dyn-cf-list { display: grid; gap: 10px; margin-bottom: 8px; }
+.dyn-cf-row {
+  display: grid; grid-template-columns: minmax(150px, 1.2fr) minmax(130px, 0.9fr) minmax(160px, 1.4fr) auto;
+  gap: 10px; align-items: start; padding: 10px 12px;
+  border: 1px solid var(--line); border-radius: var(--r); background: var(--surface);
+}
+.dyn-cf-row .field { margin-bottom: 0; }
+.dyn-cf-remove { padding-top: 26px; }
+.dyn-entries-block { margin-top: 10px; }
+.dyn-entries-list { display: grid; gap: 12px; margin-bottom: 8px; }
+.dyn-entry-card {
+  padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-lg);
+  background: var(--surface-2);
+}
+.dyn-entry-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+.dyn-entries-view { display: grid; gap: 10px; margin-top: 14px; }
+.dyn-entry-view-card {
+  padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r);
+  background: var(--surface-2);
+}
+.dyn-entry-view-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.link-btn.danger { color: var(--danger); }
+@media (max-width: 720px) {
+  .dyn-cf-row { grid-template-columns: 1fr; }
+  .dyn-cf-remove { padding-top: 0; }
+}
+
 .discipline-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--faint); vertical-align: middle; flex: none; }
 .discipline-dot.software { background: #5b5bd6; }
 .discipline-dot.sales { background: #e3a008; }

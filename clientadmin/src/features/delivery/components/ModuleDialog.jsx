@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom'
 import { boardsApi, tasksApi } from '@/features/delivery/api.js'
 import { estimateHours, hoursToMinutes, parseLabels } from '@/features/delivery/board.js'
 import Dialog from '@/features/delivery/components/Dialog.jsx'
-import { SUBJECT_TYPES, TASK_PRIORITY_LABELS, TASK_STATUS_LABELS } from '@/features/delivery/utils.js'
+import { projectTasksQuery } from '@/features/delivery/projectTasks.js'
+import { TASK_PRIORITY_LABELS, TASK_STATUS_LABELS } from '@/features/delivery/utils.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useQuery } from '@/shared/api/useQuery.js'
@@ -168,7 +169,7 @@ function LinkedTasks({ orgId, boardId, workUnitId, module, detail, canEdit, onCh
   const [error, setError] = useState(null)
   const projectTasks = useQuery(
     ['tasks', orgId, { project: workUnitId, forModule: true }],
-    ({ signal }) => tasksApi.list(orgId, { limit: 100, subject_type: SUBJECT_TYPES.project, subject_id: workUnitId }, { signal }),
+    ({ signal }) => tasksApi.list(orgId, projectTasksQuery(workUnitId), { signal }),
     { enabled: Boolean(orgId && workUnitId && canEdit) }
   )
   const linked = detail.data?.tasks ?? []

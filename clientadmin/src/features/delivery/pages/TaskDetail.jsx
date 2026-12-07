@@ -7,9 +7,10 @@ import TaskAttributes from '@/features/delivery/components/TaskAttributes.jsx'
 import TaskChecklist from '@/features/delivery/components/TaskChecklist.jsx'
 import HandOver from '@/features/delivery/components/HandOver.jsx'
 import { PLAYBOOK_LABEL } from '@/features/delivery/playbooks.js'
+import { projectTasksPath } from '@/features/delivery/projectTasks.js'
 import TaskComments from '@/features/delivery/components/TaskComments.jsx'
 import TaskDependencies from '@/features/delivery/components/TaskDependencies.jsx'
-import TaskHistory from '@/features/delivery/components/TaskHistory.jsx'
+import TaskHistory, { ReviewFeedback } from '@/features/delivery/components/TaskHistory.jsx'
 import TaskTime from '@/features/delivery/components/TaskTime.jsx'
 import WorkflowPanel from '@/features/delivery/components/WorkflowPanel.jsx'
 import DocumentPanel from '@/features/documents/components/DocumentPanel.jsx'
@@ -65,6 +66,8 @@ export default function TaskDetail() {
     invalidate(['tasks', orgId])
     invalidate(['task', orgId, id, 'history'])
     invalidate(['task', orgId, id, 'assignments'])
+    invalidate(['workflow-instances', orgId])
+    invalidate(['workflow-instance', orgId])
     if (saved.work_unit_id) invalidate(['project', orgId, saved.work_unit_id])
   }
 
@@ -79,6 +82,7 @@ export default function TaskDetail() {
 
   const props = { orgId, task, setTask, reload, names, taskType, fields }
   const aboutPath = subjectPath(task.subject)
+  const projectPath = projectTasksPath(task.work_unit_id)
   const points = task.task_type.estimation_unit === 'points' ? task.attributes?.story_points : null
   return (
     <div>
@@ -92,10 +96,10 @@ export default function TaskDetail() {
             <span className={`discipline-dot ${task.task_type.discipline}`} /> <span className="mono">{task.code}</span> · {task.task_type.name}
             {' '}({disciplineLabel(task.task_type.discipline)})
             {task.template && <> · from the <strong>{task.template.title}</strong> checklist</>}
-            {task.work_unit_id && (
+            {projectPath && (
               <>
                 {' · '}
-                <Link to={`/projects/${task.work_unit_id}?tab=tasks`}>Open project</Link>
+                <Link to={projectPath}>Open project</Link>
               </>
             )}
             {task.subject && task.subject.type !== SUBJECT_TYPES.project && (
@@ -116,6 +120,7 @@ export default function TaskDetail() {
       </div>
 
       <TaskFlow orgId={orgId} task={task} taskType={taskType} names={names} />
+      <ReviewFeedback orgId={orgId} task={task} names={names} />
       <TaskActions {...props} />
 
       {/* The steps to tick come first, right under what to do next: whoever is given the task sees
@@ -174,10 +179,11 @@ export default function TaskDetail() {
         />
       )}
       <TaskComments {...props} />
+      <TaskHistory {...props} />
 
-      {/* Rarer things, folded away so they do not crowd the work. */}
+      {/* Rarer setup actions, folded away so they do not crowd the work. */}
       <details className="td-more">
-        <summary>More: hand over to another team, what it waits for, history</summary>
+        <summary>More: hand over to another team, workflow controls, what it waits for</summary>
         {hasAccess(me, ACCESS.requestWork) && !['done', 'cancelled'].includes(task.status) && (
           <p className="small" style={{ margin: '8px 0' }}>
             <Link to={`/requests/new?parent=${task.id}`}>Ask another team for part of this</Link>
@@ -194,7 +200,6 @@ export default function TaskDetail() {
           finished={['done', 'cancelled'].includes(task.status)}
         />
         <TaskDependencies {...props} />
-        <TaskHistory {...props} />
       </details>
     </div>
   )

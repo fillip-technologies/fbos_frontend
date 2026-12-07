@@ -3,6 +3,101 @@
 // screen hands it the real delivery calls. Every step looks first and never overwrites.
 
 export const typeCodeOf = (template) => template.code.replace(/-/g, '_')
+
+export const SEO_AUDIT_STARTER_FIELDS = [
+  {
+    key: 'website_url',
+    label: 'Website URL',
+    type: 'url',
+    required: true,
+    required_on_submit: false,
+    show_on_card: true,
+    options: [],
+    help: null,
+    show_when: null,
+    fields: [],
+    allow_custom_fields: false,
+  },
+  {
+    key: 'findings',
+    label: 'Audit findings',
+    type: 'entries',
+    required: false,
+    required_on_submit: true,
+    show_on_card: false,
+    options: [],
+    help: 'Log each problem found during the audit and add custom fields per item as needed.',
+    show_when: null,
+    allow_custom_fields: true,
+    fields: [
+      {
+        key: 'problem_type',
+        label: 'Problem type',
+        type: 'choice',
+        required: true,
+        required_on_submit: false,
+        options: ['Technical', 'On-page', 'Content', 'Backlinks'],
+        help: null,
+        show_when: null,
+      },
+      {
+        key: 'affected_url',
+        label: 'Affected URL',
+        type: 'url',
+        required: false,
+        required_on_submit: true,
+        options: [],
+        help: null,
+        show_when: null,
+      },
+      {
+        key: 'severity',
+        label: 'Severity',
+        type: 'choice',
+        required: true,
+        required_on_submit: false,
+        options: ['High', 'Medium', 'Low'],
+        help: null,
+        show_when: null,
+      },
+      {
+        key: 'http_status',
+        label: 'HTTP status',
+        type: 'integer',
+        required: false,
+        required_on_submit: false,
+        options: [],
+        help: null,
+        show_when: { input: 'problem_type', values: ['Technical'] },
+      },
+      {
+        key: 'on_page_issue',
+        label: 'On-page issue',
+        type: 'text',
+        required: false,
+        required_on_submit: true,
+        options: [],
+        help: null,
+        show_when: { input: 'problem_type', values: ['On-page'] },
+      },
+      {
+        key: 'recommendation',
+        label: 'Recommendation / notes',
+        type: 'long_text',
+        required: false,
+        required_on_submit: false,
+        options: [],
+        help: null,
+        show_when: null,
+      },
+    ],
+  },
+]
+
+export function starterFieldsForType(code) {
+  return code === 'seo_audit' ? SEO_AUDIT_STARTER_FIELDS : []
+}
+
 const norm = (text) => (text || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 
 // The company's team whose name matches the hint ("SEO" matches "SEO team"), if exactly one does.
@@ -115,7 +210,7 @@ export async function runSetup({ api, template, home, stageTeams, typeCode, type
       discipline: template.discipline,
       estimation_unit: 'minutes',
       requires_review: false,
-      fields: [],
+      fields: starterFieldsForType(code),
       outcomes: [],
       response_sla_minutes: null,
       resolution_sla_minutes: null,
