@@ -14,21 +14,27 @@ import {
   withoutTask,
 } from '@/features/delivery/templatePlan.js'
 import useTaskTypes from '@/features/delivery/useTaskTypes.js'
+import { STARTER_TEMPLATES } from '@/features/delivery/starterTemplates.js'
 import { TASK_PRIORITY_LABELS } from '@/features/delivery/utils.js'
-import { invalidate } from '@/shared/api/useQuery.js'
+import { invalidate, useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 
 // A project template's plan: milestones, each split into stages in order (e.g. Wireframe → UI
 // design → Development), each stage holding its tasks, with everything a task needs set ahead
 // of time. The team head confirms people and dates when installing it on a project. Saved and
 // published as the template's next version; projects already set up keep theirs.
-export default function TemplatePlanEditor({ orgId, template, start, names, onEdit, onPublished }) {
-  const [milestones, setMilestones] = useState(() => withKeys(planRows(start?.structure)))
+export default function TemplatePlanEditor({ orgId, template, start, example, names, onEdit, onPublished }) {
+  // A template with nothing saved yet may start from a ready example (unsaved until published).
+  const [milestones, setMilestones] = useState(() => withKeys(planRows(start?.structure ?? example)))
   const [selected, setSelected] = useState(null) // { milestoneId, taskId }
-  const [dirty, setDirty] = useState(false)
+  const [dirty, setDirty] = useState(() => Boolean(!start && example))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const { active: taskTypes } = useTaskTypes(orgId)
+  // Service checklists already written, to bring into a task instead of typing them again.
+  const { data: savedChecklists } = useQuery(['task-templates', orgId], ({ signal }) => setupApi.taskTemplates(orgId, { signal }), {
+    enabled: Boolean(orgId),
+  })
   const people = names.people || []
   const found = planProblems(milestones)
   const oldShape = Boolean(start) && start.structure && !start.structure.schema_version && Object.keys(start.structure).length > 0
@@ -195,7 +201,7 @@ export default function TemplatePlanEditor({ orgId, template, start, names, onEd
                     {s.tasks.length === 0 && <div className="muted small">No tasks in this stage yet.</div>}
                   </div>
                   {formHere && (
-                    <TaskForm
+                    <TaskForm savedChecklists={savedChecklists ?? []}
                       milestone={m}
                       task={selectedTask}
                       allMilestones={milestones}
@@ -227,6 +233,9 @@ export default function TemplatePlanEditor({ orgId, template, start, names, onEd
 
       <div className="panel">
         <button type="button" className="btn secondary" onClick={() => change((all) => [...all, newMilestone()])}>+ Add a milestone</button>
+        {milestones.length === 0 && STARTER_TEMPLATES.map((x) => (
+          <button key={x.id} type="button" className="chip" onClick={() => change(() => planRows(x.structure))}>Use the {x.name} example</button>
+        ))}
         <p className="muted small" style={{ marginBottom: 0 }}>
           Each milestone is split into stages (e.g. Wireframe, UI design, Development) and each stage holds its tasks. Days
           count from the project’s start (a milestone) or the milestone’s start (a task).
@@ -255,7 +264,13 @@ function assigneeLabel(task, names) {
   return task.rule === 'team_head' ? 'team head' : 'unassigned'
 }
 
-function TaskForm({ milestone, task, allMilestones, taskTypes, people, set, moveTo, remove, close }) {
+function TaskForm({ milestone, task, allMilestones, taskTypes, people, savedChecklists, set, moveTo, remove, close }) {
+  const saved = savedChecklists.filter((c) => c.checklist?.length)
+  const bringIn = (id) => {
+    const lines = task.checklist.split('\n').map((line) => line.trim()).filter(Boolean)
+    const added = (saved.find((c) => c.id === id)?.checklist ?? []).map((item) => item.text).filter((text) => !lines.includes(text))
+    set({ checklist: [...lines, ...added].join('\n') })
+  }
   const stageOf = milestone.stages.find((s) => s.tasks.some((t) => t.id === task.id))
   const options = taskOptions(allMilestones, task.id).filter((o) => !task.dependsOn.includes(o.key))
   const labelOf = (key) => taskOptions(allMilestones, task.id).find((o) => o.key === key)?.label || key
@@ -354,6 +369,12 @@ function TaskForm({ milestone, task, allMilestones, taskTypes, people, set, move
         <div className="field">
           <label htmlFor={`${task.id}-checklist`}>Checklist (one item a line)</label>
           <textarea id={`${task.id}-checklist`} rows={3} value={task.checklist} onChange={(e) => set({ checklist: e.target.value })} />
+          {saved.length > 0 && (
+            <select aria-label="Bring in a saved checklist" value="" onChange={(e) => e.target.value && bringIn(e.target.value)} style={{ marginTop: 6 }}>
+              <option value="">— Bring in a saved checklist —</option>
+              {saved.map((c) => <option key={c.id} value={c.id}>{c.title_template} ({c.checklist.length} steps)</option>)}
+            </select>
+          )}
         </div>
       </div>
     </div>

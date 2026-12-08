@@ -19,6 +19,17 @@ export const planningApi = {
   checkIn: (orgId, goalId, body) => post(orgId, `/goals/${goalId}/check-ins`, body),
 }
 
+export const initiativesApi = {
+  list: (orgId, { signal } = {}) => get(orgId, '/initiatives?limit=100', { signal }),
+  create: (orgId, body) => post(orgId, '/initiatives', body),
+  milestones: (orgId, id, { signal } = {}) => get(orgId, `/initiatives/${id}/milestones`, { signal }),
+  addMilestone: (orgId, id, body) => post(orgId, `/initiatives/${id}/milestones`, body),
+  checkIns: (orgId, id, { signal } = {}) => get(orgId, `/initiatives/${id}/check-ins`, { signal }),
+  checkIn: (orgId, id, body) => post(orgId, `/initiatives/${id}/check-ins`, body),
+  roadmap: (orgId, { signal } = {}) => get(orgId, '/roadmap-items?limit=100', { signal }),
+  addRoadmapItem: (orgId, body) => post(orgId, '/roadmap-items', body),
+}
+
 export const scorecardApi = {
   scorecard: (orgId, periodId, { signal } = {}) => get(orgId, `/scorecard?${qs({ period_id: periodId })}`, { signal }),
 }

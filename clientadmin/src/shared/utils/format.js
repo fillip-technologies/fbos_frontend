@@ -12,10 +12,12 @@ export function formatFiscalYearStart(value) {
 }
 
 // YYYY-MM-DD -> "31 Mar 2027" (parsed as local date so there is no timezone shift).
+// A full timestamp shows the day it falls on here.
 export function formatDate(iso) {
   if (!iso) return '—'
   const [y, m, d] = iso.split('-').map(Number)
-  return new Date(y, m - 1, d).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+  const date = iso.includes('T') ? new Date(iso) : new Date(y, m - 1, d)
+  return date.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
 export function daysUntil(iso) {

@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { setupApi } from '@/features/delivery/api.js'
 import TemplatePlanEditor from '@/features/delivery/components/TemplatePlanEditor.jsx'
+import { starterTemplate } from '@/features/delivery/starterTemplates.js'
 import { planCounts } from '@/features/delivery/templatePlan.js'
 import useDeliveryNames from '@/features/delivery/useDeliveryNames.js'
 import { formatDateTime } from '@/features/delivery/utils.js'
@@ -29,6 +30,7 @@ export default function ProjectTemplateBuilder() {
   const { data: types = [] } = useLookup(['project-types', orgId], ({ signal }) => setupApi.projectTypes(orgId, { signal }), { enabled })
   // Kept here, not in the editor: publishing reloads the versions, which starts a fresh editor.
   const [notice, setNotice] = useState('')
+  const [search] = useSearchParams()
 
   const template = (templates.data ?? []).find((t) => t.code === code)
   // Just created: the cached list doesn't have it until its refetch lands.
@@ -65,6 +67,7 @@ export default function ProjectTemplateBuilder() {
         orgId={orgId}
         template={template}
         start={start}
+        example={starterTemplate(search.get('example'))?.structure}
         names={names}
         onEdit={() => setNotice('')}
         onPublished={(versionNo, published) =>

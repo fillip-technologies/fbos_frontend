@@ -4,6 +4,7 @@ import { formatCurrency, formatDate, statusLabel, toList } from '../utils.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import SeparationEditDialog from '../components/SeparationEditDialog.jsx'
+import ExitAssets from '../components/ExitAssets.jsx'
 
 export default function SeparationManager() {
   const [separations, setSeparations] = useState([])
@@ -123,6 +124,8 @@ export default function SeparationManager() {
                 </div>
               ))}
             </div>
+
+            {sep.status !== 'withdrawn' && <ExitAssets workerId={sep.worker_id} />}
 
             {sep.settlement && (
               <div className="settlement-box">

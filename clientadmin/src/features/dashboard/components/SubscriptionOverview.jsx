@@ -4,6 +4,7 @@ import { clientApi } from '@/features/dashboard/api.js'
 import Overview from '@/features/dashboard/components/Overview.jsx'
 import { HomeHero, WelcomeCard, Workspace } from '@/features/dashboard/components/HomeParts.jsx'
 import NeedsYou from '@/features/dashboard/components/NeedsYou.jsx'
+import SelfService from '@/features/people/components/SelfService.jsx'
 import { CREATE_ACTIONS } from '@/app/navigation.jsx'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { organizationsApi } from '@/features/organizations/api.js'
@@ -89,6 +90,8 @@ export default function SubscriptionOverview() {
       )}
 
       <NeedsYou />
+
+      <SelfService />
 
       <Overview />
 

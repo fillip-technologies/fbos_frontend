@@ -18,3 +18,14 @@ export const roleChangesForMe = (changes, me, mayApprove) =>
 
 // Finance refuses approving what you recorded yourself, except for a client admin.
 export const expensesForMe = (expenses, me, clientAdmin) => expenses.filter((x) => clientAdmin || x.created_by !== me?.id)
+
+// A staff claim waits while it is submitted; nobody approves their own.
+export const claimsForMe = (claims, myWorkerId) => claims.filter((c) => c.status === 'submitted' && c.worker_id !== myWorkerId)
+
+// A request waits on the people of its active step. Nobody approves what they asked for.
+export const requestsForMe = (requests, me) =>
+  requests.filter((r) => {
+    if (r.requested_by?.id === me?.id) return false
+    const step = (r.steps ?? []).find((s) => s.status === 'active')
+    return Boolean(step?.assignees?.some((a) => a.user?.id === me?.id && a.status === 'pending'))
+  })

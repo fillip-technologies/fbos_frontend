@@ -356,8 +356,38 @@ Plan: `../KANBAN_BOARD_PLAN.md`, changed by the user's decisions: a project's bo
 
 ## Project page (2026-12-07)
 
-- A project's **Overview** is eatures/project-home/ProjectHome.jsx: milestones, tasks (its workstreams' too), the contract's invoices and payment terms, the customer's services, people and recent changes; each part only with its permission. Rules in projectHome.js (	ests/project_home.test.mjs). The old overview is the **Details** tab; **Domain & services** reuses customers' CustomerServices.
-- project-home is its own feature because it reads delivery, illing and customers; delivery's ProjectDetail imports it.
+- A project's **Overview** is `features/project-home/ProjectHome.jsx`: milestones, tasks (its workstreams' too), the contract's invoices and payment terms, the customer's services, people and recent changes; each part only with its permission. Rules in `projectHome.js` (`tests/project_home.test.mjs`). The old overview is the **Details** tab; **Domain & services** reuses customers' `CustomerServices`.
+- `project-home` is its own feature because it reads delivery, billing and customers; delivery's `ProjectDetail` imports it.
+
+## Sidebar and project phases (2026-12-08)
+
+- Names and order follow the Fillip enterprise PDF (this replaces the order under "One product, connected flows"). `SECTIONS` (`app/navigation.jsx`): Employee Self-Service, Governance & Strategy, Commercial & Revenue, Project & Delivery, Corporate Management, Technology & Assurance, Customer & Intelligence, Settings, Help; sub-headings are the PDF's module names (`app/settingsMenu.js`, `tests/settings_menu.test.mjs`). A page listed nowhere lands in Settings.
+- Whoever may open `/ceo` starts with **CEO & Executive Control** (CEO Command Center, Dashboard, Team dashboard, Approval Dashboard) and has self-service folded near the end (`sectionsFor`); after signing in they land on `/ceo`. With more than 25 pages only the `startsOpen` sections begin open.
+- A project's 13 tabs are grouped into Overview, Initiation, Planning, Execution, Monitoring (`delivery/projectTabs.js`, `tests/project_tabs.test.mjs`); `?tab=` addresses are unchanged. The PDF's Closure phase has no screen yet.
+- `/people/approvals` is named **Role change approvers**.
+
+## One flow of work (2026-12-07)
+
+- `FLOWS` `work-to-done`: Checklist → Project template → Offering → Project → Tasks (also on the project's Plan tab, which shows `ProjectServices` too).
+- An offering's `default_work_template_code` (set on create only; `PATCH /offerings` refuses it) is chosen on New project opened from its sale (`journey/useSaleTemplate`). A template task can bring in a saved service checklist.
+
+- A running project's Overview and Plan show `ProjectReadiness` (rules in `delivery/readiness.js`, `tests/readiness.test.mjs`): template, set up, checklists, people. It replaced the Plan tab's general flow strip.
+
+- Ready project template examples: `delivery/starterTemplates.js` (`tests/starter_templates.test.mjs`), offered on Project templates and on an empty plan; saved only when published.
+
+- `FLOWS` `money-out`: Budget → Order → Expense → Salary.
+
+## Approval Dashboard (2026-12-08)
+
+- `/approvals` also takes reimbursement claims, purchase orders, stock transfers, repairs and disposals, calling the same API as each record's page; names follow the enterprise PDF (1.4). Inventory kinds follow `inventoryPageOn` and are empty for a company inventory doesn't serve.
+- Not there yet, for want of a company-wide pending list: project change requests, bonuses, overtime, attendance corrections. Budgets, KPI targets and other Control requests are decided there too (`approvals/api.js`, proxy `/api/control` → `CONTROL_URL`, :8004; `control.approval.read`). Submitting needs an active Control approval policy, and there is no screen to create one (API only).
+
+## Employee Self-Service (2026-12-08)
+
+- `people/components/SelfService.jsx` (both home variants; check-in only on Attendance): Check-in / Check-out, **Apply for leave** (`/people/leaves?apply=1`), **Reimbursement claim** (`/people/payroll?claim=1`). All act on the signed-in person's record (`useMyWorker`, `GET /workers/me`); the home page imports it.
+- Codes: `people.attendance.read` (check-in), `people.leave.apply` (not in the member preset: grant it per role), `people.compensation.read` (claim).
+- People keeps times in UTC without a zone (`asUtc` in `people/selfService.js`, `tests/self_service.test.mjs`), files a check-in under the UTC date, and overwrites the time on a second check-in, so it is offered once.
+- Team dashboard sits under Dashboard in the menu.
 
 ## Performance figures, proformas, list search, leads without an address (2026-12-08)
 
@@ -367,3 +397,23 @@ Frontend for growth-fbos PR #112 (deploy that first: Identity → Delivery → R
 - **Proformas:** `/invoices/new?proforma=1` (or the form's choice), numbered `PF-…` at once, owe nothing. On the invoice page: Mark as sent (no email), Convert to tax invoice (a draft tax invoice, opened next), Cancel, View PDF. `converted_to_id` / `converted_from_id` link the two. The invoices list filters by kind of document (`doc_type`).
 - **Search:** `ListFilters`' `search` prop adds a box sent as `q` (opportunities also filter by expected close date).
 - **Address later:** a lead may be qualified with no billing address (`CustomerFields addressOptional`, `billing_address: null`); quotations, invoices and proformas then answer `CLIENT_ADDRESS_REQUIRED` (or `PLACE_OF_SUPPLY_UNKNOWN`), and `customers/components/AddressNeeded` links to the customer to add it.
+
+## Menu arrangement and document repository (2026-12-08)
+
+- `/documents` (`documents/pages/DocumentLibrary.jsx`, `ACCESS.documents`): Central Document Repository over `GET /documents` without a subject (a client admin gets the company's, others their own uploads). Files are still added on their record; `documents/subjects.js` links each back (`tests/document_subjects.test.mjs`).
+- Per the PDF: Org chart under Corporate Governance; Calendars and Leave Management under Attendance & Workforce; Models & vendors (`/inventory/catalog`) under Procurement; Client services under IT Infrastructure & DevOps; Roles under Security & Compliance; Task & Work Management under Project & Delivery.
+- The first section listing a page takes it, so Tasks, My requests and Leave Management show in Employee Self-Service for most people and under their module for a company leader.
+- `scripts/deploy_aapanel.sh` builds with `VITE_INVENTORY_PAGES=all` by default.
+
+## Shifts, designations, payslips, exit assets (2026-12-08)
+
+- `/people/shifts` (`ShiftManagement`, `manageAttendance`): create and list only. People applies the default shift to everyone and compares UTC times with its local ones, so late and overtime are wrong for IST (the page says so).
+- `/people/designations` (`Designations`, `manageEmployees`): job profiles and pay bands, add and list only.
+- Salary & Reimbursement shows pay runs and each run's **Payslips** only with `manageCompensation`: `people.compensation.read` is in the member preset, so the API gives every member every payslip (backend fix needed).
+- Offboarding shows "Assets to return" (`people/components/ExitAssets.jsx`, `assets.asset.read`; imports `assets/api.js`).
+- No overtime or regularisation screens: People has no endpoint that lists them.
+
+## Strategic Initiatives and Roadmap (2026-12-08)
+
+- `/initiatives` (`management/pages/Initiatives.jsx`: initiatives under a goal, with milestones and updates) and `/roadmap` (`Roadmap.jsx`), under Strategic Planning; `management.initiative.read` / `.manage`. Add and list only.
+- Left out on purpose, backend incomplete: Control approval policies and delegations (a step's only approver is the requester, who may not approve, so **create no policy on live**), audit trail and SLA (nothing feeds them), report runs and audit exports (no worker), notification preferences (not read when sending), document share links (placeholder address), KPI results / corrective actions / scenarios / skills.

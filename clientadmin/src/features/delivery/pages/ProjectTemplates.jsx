@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { setupApi } from '@/features/delivery/api.js'
+import { STARTER_TEMPLATES } from '@/features/delivery/starterTemplates.js'
 import { toUpperCode } from '@/features/delivery/utils.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
@@ -26,6 +27,7 @@ export default function ProjectTemplates() {
     { enabled }
   )
   const { data: types = [] } = useLookup(['project-types', orgId], ({ signal }) => setupApi.projectTypes(orgId, { signal }), { enabled })
+  // false: no form; true: a blank one; an example: the form filled from it.
   const [creating, setCreating] = useState(false)
   const typeName = (code) => types.find((t) => t.code === code)?.name || code
 
@@ -44,7 +46,19 @@ export default function ProjectTemplates() {
         </div>
       </div>
 
-      {creating && <NewTemplate orgId={orgId} types={types} units={names.units} onClose={() => setCreating(false)} />}
+      {!creating && (
+        <div className="tt-quick">
+          <strong>Start from a ready example</strong>
+          <div className="chips">
+            {STARTER_TEMPLATES.map((example) => (
+              <button key={example.id} type="button" className="chip" onClick={() => setCreating(example)}>+ {example.name}</button>
+            ))}
+          </div>
+        </div>
+      )}
+      {creating && (
+        <NewTemplate key={creating.id ?? 'blank'} orgId={orgId} types={types} units={names.units} example={creating.id ? creating : null} onClose={() => setCreating(false)} />
+      )}
 
       <ErrorBanner error={error} onRetry={reload} />
       <div className="panel" style={{ padding: 0, overflowX: 'auto' }}>
@@ -94,9 +108,9 @@ export default function ProjectTemplates() {
   )
 }
 
-function NewTemplate({ orgId, types, units, onClose }) {
+function NewTemplate({ orgId, types, units, example, onClose }) {
   const navigate = useNavigate()
-  const [form, setForm] = useState({ name: '', code: '', codeEdited: false, work_unit_type_code: 'project', owning_unit_id: '' })
+  const [form, setForm] = useState({ name: example?.name ?? '', code: example ? toUpperCode(example.name) : '', codeEdited: false, work_unit_type_code: 'project', owning_unit_id: '' })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const fieldErrors = getFieldErrors(error)
@@ -116,7 +130,7 @@ function NewTemplate({ orgId, types, units, onClose }) {
         owning_unit_id: form.owning_unit_id,
       })
       invalidate(['project-templates', orgId])
-      navigate(`/project-templates/${encodeURIComponent(created.code)}`)
+      navigate(`/project-templates/${encodeURIComponent(created.code)}${example ? `?example=${example.id}` : ''}`)
     } catch (err) {
       setError(err)
       setBusy(false)
@@ -126,6 +140,7 @@ function NewTemplate({ orgId, types, units, onClose }) {
   return (
     <form className="panel" onSubmit={handleSubmit}>
       <h2 style={{ marginTop: 0, fontSize: 17 }}>New template</h2>
+      {example && <div className="alert success">The “{example.name}” plan will be filled in. Choose the team, create it, check the plan and press Publish.</div>}
       {error && Object.keys(fieldErrors).length === 0 && <ErrorBanner error={error} />}
       <div className="grid-2">
         <div className="field">

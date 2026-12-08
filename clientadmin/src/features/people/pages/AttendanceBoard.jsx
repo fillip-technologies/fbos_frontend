@@ -1,4 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
+import { ACCESS, hasAccess } from '@/features/auth/access.js'
+import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { getAttendance, recordAttendance, getWorkers } from '../api.js'
 import { formatDateTime, statusLabel, toList, todayISO } from '../utils.js'
 import { getFieldErrors } from '@/shared/api/errors.js'
@@ -6,6 +8,8 @@ import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import FormDialog from '../components/FormDialog.jsx'
 import Field from '../components/Field.jsx'
+import SelfService from '../components/SelfService.jsx'
+import { asUtc, WORK_LOCATIONS } from '../selfService.js'
 
 const newForm = () => ({
   worker_id: '',
@@ -17,13 +21,11 @@ const newForm = () => ({
   notes: '',
 })
 
-// Where a day was worked (People's daily_attendance.work_location): the CEO Command Center's
-// "on field vs at office".
-const WORK_LOCATIONS = { office: 'Office', field: 'Field (customer site)', remote: 'Remote' }
-
 const workerLabel = (w) => `${w.worker_code ? `${w.worker_code} - ` : ''}${w.first_name} ${w.last_name}`.trim()
 
 export default function AttendanceBoard() {
+  const { user } = useAuth()
+  const canManage = hasAccess(user, ACCESS.manageAttendance)
   const [records, setRecords] = useState([])
   const [workers, setWorkers] = useState([])
   const [loading, setLoading] = useState(true)
@@ -40,7 +42,7 @@ export default function AttendanceBoard() {
     try {
       setLoading(true)
       setLoadError(null)
-      const [attRes, workerRes] = await Promise.all([getAttendance(), getWorkers({ limit: 100 })])
+      const [attRes, workerRes] = await Promise.all([getAttendance(), getWorkers({ limit: 100 }).catch(() => [])])
       setRecords(toList(attRes))
       setWorkers(toList(workerRes))
     } catch (err) {
@@ -71,8 +73,9 @@ export default function AttendanceBoard() {
       setError(null)
       await recordAttendance({
         ...form,
-        clock_in_time: form.clock_in_time ? `${form.work_date}T${form.clock_in_time}:00Z` : null,
-        clock_out_time: form.clock_out_time ? `${form.work_date}T${form.clock_out_time}:00Z` : null,
+        // The typed times are local; People keeps UTC.
+        clock_in_time: form.clock_in_time ? new Date(`${form.work_date}T${form.clock_in_time}`).toISOString() : null,
+        clock_out_time: form.clock_out_time ? new Date(`${form.work_date}T${form.clock_out_time}`).toISOString() : null,
         work_location: form.work_location || null,
         notes: form.notes.trim() || null,
       })
@@ -91,13 +94,17 @@ export default function AttendanceBoard() {
         <div>
           <h1>Attendance</h1>
           <p className="muted small" style={{ margin: '4px 0 0' }}>
-            Daily attendance, overtime and regularization. Use manual entry to import past days.
+            Daily attendance, check-in and check-out.
           </p>
         </div>
-        <button type="button" className="btn" onClick={openForm}>
-          + Add attendance
-        </button>
+        {canManage && (
+          <button type="button" className="btn" onClick={openForm}>
+            + Add attendance
+          </button>
+        )}
       </div>
+
+      <SelfService links={false} onChecked={loadData} />
 
       <ErrorBanner error={loadError} onRetry={loadData} />
 
@@ -107,8 +114,8 @@ export default function AttendanceBoard() {
             <tr>
               <th>Date</th>
               <th>Employee</th>
-              <th>Clock in</th>
-              <th>Clock out</th>
+              <th>Check-in</th>
+              <th>Check-out</th>
               <th>Worked</th>
               <th>Status</th>
               <th>Where</th>
@@ -125,8 +132,8 @@ export default function AttendanceBoard() {
                 <tr key={r.id}>
                   <td className="mono">{r.work_date}</td>
                   <td>{workerNames[r.worker_id] || <span className="mono muted">{r.worker_id}</span>}</td>
-                  <td>{formatDateTime(r.clock_in_time)}</td>
-                  <td>{formatDateTime(r.clock_out_time)}</td>
+                  <td>{formatDateTime(asUtc(r.clock_in_time))}</td>
+                  <td>{formatDateTime(asUtc(r.clock_out_time))}</td>
                   <td>
                     {r.working_minutes > 0 ? `${Math.floor(r.working_minutes / 60)}h ${r.working_minutes % 60}m` : '—'}
                   </td>

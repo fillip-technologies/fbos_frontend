@@ -59,7 +59,8 @@ const FRIENDLY = {
   // The backend says which kind (a role change, leave, a bonus, bank details...); fall back to the general rule.
   SELF_APPROVAL_FORBIDDEN: (err) => err.message || 'Someone else has to decide this: you can\'t approve your own request or one about yourself.',
   // ---- Finance: operating expenses and investments ----
-  SELF_APPROVAL_NOT_ALLOWED: 'Someone else has to approve an expense you recorded.',
+  SELF_APPROVAL_NOT_ALLOWED: 'Someone else has to approve what you asked for or recorded.',
+  NO_APPROVAL_POLICY: 'Nobody has been set to approve this yet. An approval rule has to be created first: ask your administrator.',
   EXPENSE_NOT_PENDING: 'This expense isn\'t waiting for approval any more. Reload to see where it stands.',
   EXPENSE_NOT_FOUND: 'That expense is no longer there. Reload and try again.',
   EXPENSE_CATEGORY_NOT_FOUND: 'That expense category is no longer there. Reload and pick another.',

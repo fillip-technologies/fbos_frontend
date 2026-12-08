@@ -76,7 +76,7 @@ export default function BudgetDetail() {
         )}
       </div>
       {b.status === 'pending_approval' && (
-        <div className="alert">Waiting for a decision in Control. It shows here once someone who can read approvals has opened it.</div>
+        <div className="alert">Waiting for approval. The approver decides it on the <Link to="/approvals?kind=budgets">Approval Dashboard</Link>.</div>
       )}
       <ErrorBanner error={error} />
 

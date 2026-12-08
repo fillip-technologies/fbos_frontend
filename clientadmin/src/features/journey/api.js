@@ -1,6 +1,6 @@
 import { api } from '@/shared/api/http.js'
 import { DELIVERY, REVENUE } from '@/shared/api/paths.js'
-import { inOrg } from '@/shared/api/query.js'
+import { inOrg, listAll } from '@/shared/api/query.js'
 
 // The revenue path each record's journey hangs off.
 const RECORD_PATHS = {
@@ -14,6 +14,11 @@ const RECORD_PATHS = {
 const list = (orgId, path, { signal } = {}) => api.get(path, { headers: inOrg(orgId), signal })
 
 export const journeyApi = {
+  // What links a sale to the plan of its project (useSaleTemplate, the offering form).
+  contract: (orgId, id, opts) => list(orgId, `${REVENUE}/contracts/${id}`, opts),
+  quotation: (orgId, id, opts) => list(orgId, `${REVENUE}/quotations/${id}`, opts),
+  offerings: (orgId, req) => listAll(`${REVENUE}/offerings`, orgId, {}, req),
+  projectTemplates: (orgId, req) => listAll(`${DELIVERY}/templates`, orgId, {}, req),
   // One sale from lead to payment, read from any record on it. Stages the caller may not read
   // come back empty and are named in `hidden`.
   // { subject_type, subject_id, client, lead, opportunity, quotations[], contracts[], invoices[], payments[], totals, hidden[] }

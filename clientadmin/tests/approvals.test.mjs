@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert'
 
-import { expensesForMe, leaveForMe, roleChangesForMe, tasksForMe } from '../src/features/approvals/approvals.js'
+import { claimsForMe, requestsForMe, expensesForMe, leaveForMe, roleChangesForMe, tasksForMe } from '../src/features/approvals/approvals.js'
 
 const me = { id: 'me' }
 
@@ -35,5 +35,26 @@ describe('what waits for my decision', () => {
     const list = [{ id: 1, created_by: 'me' }, { id: 2, created_by: 'x' }]
     assert.deepEqual(expensesForMe(list, me, false).map((e) => e.id), [2])
     assert.equal(expensesForMe(list, me, true).length, 2)
+  })
+})
+
+describe('staff claims', () => {
+  it('only submitted ones, never my own', () => {
+    const claims = [
+      { id: 1, status: 'submitted', worker_id: 'w2' },
+      { id: 2, status: 'submitted', worker_id: 'w-me' },
+      { id: 3, status: 'approved', worker_id: 'w2' },
+    ]
+    assert.deepEqual(claimsForMe(claims, 'w-me').map((c) => c.id), [1])
+  })
+})
+
+describe('requests kept by control', () => {
+  it('only where I am pending on the active step, never my own asking', () => {
+    const request = (id, by, assignee, stepStatus = 'active', status = 'pending') => ({
+      id, requested_by: { id: by }, steps: [{ status: stepStatus, assignees: [{ user: { id: assignee }, status }] }],
+    })
+    const list = [request(1, 'x', 'me'), request(2, 'x', 'other'), request(3, 'me', 'me'), request(4, 'x', 'me', 'pending'), request(5, 'x', 'me', 'active', 'approved')]
+    assert.deepEqual(requestsForMe(list, me).map((r) => r.id), [1])
   })
 })

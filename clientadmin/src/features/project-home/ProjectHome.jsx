@@ -9,6 +9,7 @@ import { formatMoney } from '@/features/customers/utils.js'
 import { projectsApi, tasksApi } from '@/features/delivery/api.js'
 import { Card, PRIORITY_COLOR, STATUS_COLOR } from '@/features/delivery/components/DashboardParts.jsx'
 import TeamDrawer from '@/features/delivery/components/TeamDrawer.jsx'
+import ProjectReadiness from '@/features/delivery/components/ProjectReadiness.jsx'
 import { assignedWork, columnOf, isLate, recentChanges, timeAgo } from '@/features/delivery/teamDashboard.js'
 import { MILESTONE_STATUS_LABELS, TASK_STATUS_LABELS, formatDay } from '@/features/delivery/utils.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
@@ -79,6 +80,8 @@ export default function ProjectHome({ orgId, project, names }) {
   return (
     <div className="team-dash project-home">
       <ErrorBanner error={summary.error || tasksQuery.error} onRetry={() => { summary.reload(); tasksQuery.reload() }} />
+
+      <ProjectReadiness orgId={orgId} project={project} names={names} />
 
       <div className="td-cards ph-cards">
         <Card icon="booked" tone="blue" label="Progress" value={`${Math.round(project.progress_pct)}%`} note={project.planned_end ? `due ${formatDay(project.planned_end)}` : 'no end date'} />

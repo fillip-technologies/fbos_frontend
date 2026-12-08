@@ -24,6 +24,8 @@ const PEOPLE_URL = process.env.PEOPLE_URL || process.env.API_URL || 'http://loca
 const FINANCE_URL = process.env.FINANCE_URL || process.env.API_URL || 'http://localhost:8011'
 // Management (planning, KPIs, budgets, capacity) is on :8007.
 const MANAGEMENT_URL = process.env.MANAGEMENT_URL || process.env.API_URL || 'http://localhost:8007'
+// Control (approval requests: budgets, KPI targets, workflow steps) is on :8004.
+const CONTROL_URL = process.env.CONTROL_URL || process.env.API_URL || 'http://localhost:8004'
 // The gateway's screens (/api/bff: the CEO Command Center) live on the gateway itself, :8000.
 const GATEWAY_URL = process.env.GATEWAY_URL || process.env.API_URL || 'http://localhost:8000'
 
@@ -85,6 +87,10 @@ export default defineConfig({
       },
       '/api/finance': {
         target: FINANCE_URL,
+        changeOrigin: true,
+      },
+      '/api/control': {
+        target: CONTROL_URL,
         changeOrigin: true,
       },
       '/api/bff': {

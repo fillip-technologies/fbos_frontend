@@ -10,7 +10,9 @@ export default function TaskChecklist({ orgId, task, setTask }) {
   const { user: me } = useAuth()
   const [busyId, setBusyId] = useState(null)
   const [error, setError] = useState(null)
-  if (task.checklist.length === 0) return null
+  if (task.checklist.length === 0) {
+    return <div className="panel muted small">This task has no checklist. Follow its description, or ask whoever gave it to you.</div>
+  }
 
   const canTick =
     (task.assignee?.id === me?.id || hasAccess(me, ACCESS.manageTasks)) && !['done', 'cancelled'].includes(task.status)

@@ -47,6 +47,7 @@ export const pages = {
   BillingSchedules: () => import('@/features/billing/pages/BillingSchedules.jsx'),
   TaxSettings: () => import('@/features/tax/pages/TaxSettings.jsx'),
   TaxReports: () => import('@/features/tax/pages/TaxReports.jsx'),
+  DocumentLibrary: () => import('@/features/documents/pages/DocumentLibrary.jsx'),
   DocumentCategories: () => import('@/features/documents/pages/DocumentCategories.jsx'),
   Scorecard: () => import('@/features/management/pages/Scorecard.jsx'),
   Insights: () => import('@/features/insights/pages/Insights.jsx'),
@@ -109,7 +110,11 @@ export const pages = {
   RoleChanges: () => import('@/features/people/pages/RoleChanges.jsx'),
   RoleChangeSetup: () => import('@/features/people/pages/RoleChangeSetup.jsx'),
   OrgChart: () => import('@/features/people/pages/OrgChart.jsx'),
+  Initiatives: () => import('@/features/management/pages/Initiatives.jsx'),
+  Roadmap: () => import('@/features/management/pages/Roadmap.jsx'),
   PostsReport: () => import('@/features/people/pages/PostsReport.jsx'),
+  ShiftManagement: () => import('@/features/people/pages/ShiftManagement.jsx'),
+  Designations: () => import('@/features/people/pages/Designations.jsx'),
 }
 
 // Sidebar path -> the pages of that section. Hovering an entry downloads the list page
@@ -146,6 +151,7 @@ const NAV_PAGES = {
   '/client-services': [pages.ClientServices],
   '/service-providers': [pages.ServiceProviders],
   '/offerings': [pages.Offerings],
+  '/documents': [pages.DocumentLibrary],
   '/document-categories': [pages.DocumentCategories],
   '/users': [pages.Users, pages.UserDetail, pages.UserInvite, pages.Employees, pages.EmployeeDetail],
   '/roles': [pages.Roles],
@@ -171,6 +177,10 @@ const NAV_PAGES = {
   '/people/approvals': [pages.RoleChangeSetup],
   '/people/org-chart': [pages.OrgChart],
   '/people/post-report': [pages.PostsReport],
+  '/people/shifts': [pages.ShiftManagement],
+  '/initiatives': [pages.Initiatives],
+  '/roadmap': [pages.Roadmap],
+  '/people/designations': [pages.Designations],
   '/insights': [pages.Insights],
   '/ceo': [pages.CommandCenter],
   '/expenses': [pages.Expenses, pages.ExpenseDetail],

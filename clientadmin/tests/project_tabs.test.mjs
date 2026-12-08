@@ -1,0 +1,26 @@
+import { describe, it } from 'node:test'
+import assert from 'node:assert'
+
+import { PROJECT_PHASES, projectTabs } from '../src/features/delivery/projectTabs.js'
+
+describe('project tabs by phase', () => {
+  it('keeps all thirteen tabs, each in one phase', () => {
+    const keys = PROJECT_PHASES.flatMap(([, tabs]) => tabs.map(([key]) => key))
+    assert.equal(keys.length, 13)
+    assert.equal(new Set(keys).size, 13)
+  })
+
+  it('opens the phase of the asked tab', () => {
+    const { phase, tab } = projectTabs('risks')
+    assert.equal(phase.label, 'Monitoring')
+    assert.equal(tab, 'risks')
+  })
+
+  it('hides what this project lacks and falls back to the overview', () => {
+    const { phases, tab } = projectTabs('workstreams', { workstream: true })
+    assert.equal(tab, 'overview')
+    assert.ok(!phases.some((p) => p.tabs.some(([key]) => key === 'workstreams' || key === 'services')))
+    assert.equal(projectTabs('services', { services: true }).tab, 'services')
+    assert.equal(projectTabs(null).tab, 'overview')
+  })
+})

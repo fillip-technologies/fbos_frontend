@@ -135,7 +135,7 @@ export default function ProjectServices({ orgId, project, names }) {
       {loading ? null : rules.length === 0 ? (
         !adding && (
           <p className="muted small" style={{ margin: '8px 0 0' }}>
-            Nothing repeats for this client yet. Checklists you add once show in the task list below.
+            Nothing repeats for this client yet. Checklists you add once show in the project’s tasks.
           </p>
         )
       ) : (

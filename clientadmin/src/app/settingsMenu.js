@@ -1,0 +1,87 @@
+// The sidebar's grouped sections (no React, tested in tests/settings_menu.test.mjs). Only the menu
+// is arranged here: every page keeps its own route, and search, the guide and the home directory
+// still list each one.
+
+// The four places that set up how work is done, shown as tabs on each of those pages.
+export const WORK_TABS = [
+  ['/task-types', 'Task types'],
+  ['/playbooks', 'Service checklists'],
+  ['/project-templates', 'Project templates'],
+  ['/department-setup', 'What is missing'],
+]
+
+// The sections follow the Fillip enterprise plan: its groups (page 1) and, as sub-headings, its
+// module names. `as` folds a group's pages into one entry.
+export const GOVERNANCE_GROUPS = [
+  { label: 'Corporate Governance', paths: ['/organizations', '/org-units', '/people/org-chart', '/people/approvals'] },
+  { label: 'Strategic Planning', paths: ['/planning', '/initiatives', '/roadmap', '/budgets', '/scorecard'] },
+  { label: 'Policy & SOP', paths: ['/playbooks'] },
+]
+
+export const COMMERCIAL_GROUPS = [
+  { label: 'CRM & Leads', paths: ['/leads'] },
+  { label: 'Sales & Revenue', paths: ['/opportunities', '/offerings'] },
+  { label: 'Customers & Accounts', paths: ['/customers', '/contracts'] },
+]
+
+export const PROJECT_GROUPS = [
+  { label: 'Project Portfolio & PMO', paths: ['/projects', '/project-templates', '/department-setup'] },
+  // Tasks and requests sit in Employee Self-Service for everyone else; a company leader, whose
+  // self-service comes last, finds them here (the first section listing a page takes it).
+  { label: 'Task & Work Management', paths: ['/tasks', '/requests', '/task-types'] },
+]
+
+export const CORPORATE_GROUPS = [
+  { label: 'HRMS', paths: ['/users', '/people/designations', '/people/jobs', '/people/role-changes', '/people/offboarding', '/people/post-report'] },
+  { label: 'Attendance & Workforce', paths: ['/people/attendance', '/people/leaves', '/people/shifts', '/calendars', '/capacity'] },
+  { label: 'Payroll & Performance', paths: ['/people/payroll'] },
+  { label: 'Finance & Accounts', paths: ['/billing-schedules', '/invoices', '/payments', '/collections', '/expenses', '/investments', '/tax-reports', '/tax-setup', '/finance-setup'] },
+  { label: 'Procurement & Vendors', paths: ['/inventory/purchase-orders', '/inventory/catalog', '/service-providers'] },
+]
+
+export const TECHNOLOGY_GROUPS = [
+  { label: 'Inventory & Assets', paths: ['/assets', '/inventory/stock', '/inventory/devices', '/inventory/transfers', '/inventory/disposals'] },
+  { label: 'IT Infrastructure & DevOps', paths: ['/client-services'] },
+  { label: 'Security & Compliance', paths: ['/roles', '/audit-log'] },
+]
+
+export const CUSTOMER_GROUPS = [
+  { label: 'Support & AMC', paths: ['/inventory/issues', '/inventory/repairs'] },
+  { label: 'Documents & Knowledge', paths: ['/documents', '/document-categories'] },
+  { label: 'Business Intelligence', paths: ['/insights', '/inventory/reports'] },
+]
+
+export const pathsOf = (groups) => groups.flatMap((group) => group.paths)
+
+// Whoever may open the CEO Command Center runs the company: their menu starts with the plan's
+// "CEO & Executive Control", and their own self-service follows near the end, folded.
+const LEADER_TOP = ['/ceo', '/', '/team-dashboard', '/approvals']
+
+export function sectionsFor(sections, items) {
+  if (!items.some((item) => item.to === '/ceo')) return sections
+
+  const top = { id: 'overview', label: 'CEO & Executive Control', startsOpen: true, hint: 'The company, and what needs your decision', paths: LEADER_TOP }
+  const own = sections.find((section) => section.id === 'work')
+  const self = { ...own, startsOpen: false, paths: own.paths.filter((path) => !LEADER_TOP.includes(path)) }
+  const middle = sections.filter((section) => !['work', 'settings', 'help'].includes(section.id))
+  const last = sections.filter((section) => ['settings', 'help'].includes(section.id))
+  return [top, ...middle, self, ...last]
+}
+
+// The sidebar rows of a section: headings and links. `items` are the pages the person may open.
+// A page in no group lands under the last one, so a new page is never hidden.
+export function sidebarRows(items, groups) {
+  const link = (item) => ({ item, label: item.label, paths: [item.to] })
+  if (!groups) return items.map(link)
+
+  const listed = new Set(groups.flatMap((group) => group.paths))
+  return groups.flatMap((group, index) => {
+    const own = items.filter((item) => group.paths.includes(item.to))
+    // Unlisted pages keep their own names: they are never folded into the group's one entry.
+    const extra = index === groups.length - 1 ? items.filter((item) => !listed.has(item.to)) : []
+    if (own.length + extra.length === 0) return []
+    const folded = group.as && own.length > 1 ? [{ item: own[0], label: group.as, paths: own.map((item) => item.to) }] : own.map(link)
+    const links = [...folded, ...extra.map(link)]
+    return group.label ? [{ heading: group.label }, ...links] : links
+  })
+}

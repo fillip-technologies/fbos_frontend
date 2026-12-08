@@ -1,6 +1,9 @@
 // Words and numbers for the management pages.
 
 export const RAG_LABELS = { green: 'On track', amber: 'At risk', red: 'Off track' }
+export const INITIATIVE_STATUS = { planned: 'Planned', in_progress: 'In progress', on_hold: 'On hold', completed: 'Completed', cancelled: 'Cancelled' }
+export const MILESTONE_STATUS = { pending: 'Pending', in_progress: 'In progress', done: 'Done', missed: 'Missed' }
+export const ROADMAP_STATUS = { planned: 'Planned', in_progress: 'In progress', done: 'Done', cancelled: 'Cancelled' }
 export const BAND_LABELS = { confident: 'Confident', at_risk: 'At risk', change_approach: 'Change approach' }
 export const BUDGET_STATUS_LABELS = {
   draft: 'Draft',

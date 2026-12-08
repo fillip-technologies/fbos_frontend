@@ -1,5 +1,6 @@
 ﻿import { ACCESS } from '@/features/auth/access.js'
 import { inventoryPageOn } from '@/features/inventory/flags.js'
+import { COMMERCIAL_GROUPS, CORPORATE_GROUPS, CUSTOMER_GROUPS, GOVERNANCE_GROUPS, PROJECT_GROUPS, TECHNOLOGY_GROUPS, pathsOf, sectionsFor } from '@/app/settingsMenu.js'
 
 const icon = (d) => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -107,6 +108,30 @@ export const NAV_ITEMS = [
     icon: icon(<><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></>),
   },
   {
+    to: '/initiatives',
+    label: 'Strategic Initiatives',
+    access: ACCESS.initiatives,
+    icon: icon(<><path d="M5 21V4h11l-2 4 2 4H5" /></>),
+  },
+  {
+    to: '/roadmap',
+    label: 'Roadmap',
+    access: ACCESS.initiatives,
+    icon: icon(<><path d="M4 6h10M8 12h12M4 18h9" /></>),
+  },
+  {
+    to: '/people/shifts',
+    label: 'Shift Management',
+    access: ACCESS.manageAttendance,
+    icon: icon(<><circle cx="12" cy="12" r="8" /><path d="M12 8v4l3 2" /></>),
+  },
+  {
+    to: '/people/designations',
+    label: 'Designations & Pay Bands',
+    access: ACCESS.manageEmployees,
+    icon: icon(<><path d="M5 4h14v16H5z" /><path d="M9 9h6M9 13h6" /></>),
+  },
+  {
     to: '/people/attendance',
     label: 'Attendance',
     access: ACCESS.attendance,
@@ -114,13 +139,13 @@ export const NAV_ITEMS = [
   },
   {
     to: '/people/leaves',
-    label: 'Leaves',
+    label: 'Leave Management',
     access: ACCESS.leaves,
     icon: icon(<><rect x="3" y="4" width="18" height="18" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" /><path d="M9 16l2 2 4-4" /></>),
   },
   {
     to: '/people/payroll',
-    label: 'Payroll & Expenses',
+    label: 'Salary & Reimbursement',
     access: ACCESS.compensation,
     icon: icon(<><rect x="2" y="5" width="20" height="14" rx="2" /><line x1="2" y1="10" x2="22" y2="10" /><path d="M6 15h2M12 15h6" /></>),
   },
@@ -132,7 +157,7 @@ export const NAV_ITEMS = [
   },
   {
     to: '/people/approvals',
-    label: 'Approvals & access',
+    label: 'Role change approvers',
     access: ACCESS.roleChangeSetup,
     icon: icon(<><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z" /><path d="M9 12l2 2 4-4" /></>),
   },
@@ -204,7 +229,7 @@ export const NAV_ITEMS = [
   },
   {
     to: '/approvals',
-    label: 'Approvals',
+    label: 'Approval Dashboard',
     access: ACCESS.approvalsPage,
     icon: icon(<><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M8 12.5l3 3 5-6" /></>),
   },
@@ -373,6 +398,22 @@ export const NAV_ITEMS = [
     icon: icon(<><path d="M19 5L5 19" /><circle cx="7" cy="7" r="2.5" /><circle cx="17" cy="17" r="2.5" /></>),
   },
   {
+    to: '/documents',
+    label: 'Documents',
+    access: ACCESS.documents,
+    icon: icon(<><path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" /><path d="M14 3v5h5M9 13h6M9 17h6" /></>),
+  },
+  ...(inventoryPageOn('purchasing')
+    ? [
+      {
+        to: '/inventory/catalog',
+        label: 'Models & vendors',
+        access: ACCESS.deviceCatalog,
+        icon: icon(<><path d="M4 7l8-4 8 4-8 4-8-4z" /><path d="M4 7v10l8 4 8-4V7" /><path d="M12 11v10" /></>),
+      },
+      ]
+    : []),
+  {
     to: '/document-categories',
     label: 'Document categories',
     access: ACCESS.documentCategories,
@@ -418,8 +459,12 @@ const DESCRIPTIONS = {
   '/people/jobs': 'Open positions, candidates and where each one is in hiring.',
   '/people/interviews': 'Interviews you are on the panel for, and their feedback.',
   '/people/attendance': 'Who is in today, late or away.',
+  '/people/shifts': 'Working shifts and the one attendance is checked against.',
+  '/initiatives': 'The work behind each goal, with milestones and updates.',
+  '/roadmap': 'What is planned and when.',
+  '/people/designations': 'Designations and the salary range of each grade.',
   '/people/leaves': 'Apply for leave, and approve your team\'s requests.',
-  '/people/payroll': 'Salaries, payslips and expense claims.',
+  '/people/payroll': 'Salaries, payslips and reimbursement claims.',
   '/people/role-changes': 'Promotions, transfers and new posts waiting for approval.',
   '/people/approvals': 'Who approves role changes, and the access each job gives.',
   '/people/org-chart': 'Who reports to whom.',
@@ -433,7 +478,7 @@ const DESCRIPTIONS = {
   '/customers': 'Everyone you sell to: contacts, contracts, invoices and services in one place.',
   '/contracts': 'Won customers being set up: the signed agreement, activation (which starts billing) and the project.',
   '/performance/me': 'How your work is going: what you are on, what is late, and how finished tasks went.',
-  '/approvals': 'Everything waiting for your decision: tasks to check, quotations, leave, role changes and expenses.',
+  '/approvals': 'Everything waiting for your decision: purchase, leave, salary and role, quotation, expense and stock approvals, and task reviews.',
   '/team-dashboard': 'Your team at a glance: who has how much, what they are on now, projects, what is due and what is stuck.',
   '/projects': 'Work you deliver for a customer or for the company: milestones, team, risks.',
   '/tasks': 'Your work and your team\'s: to do, in progress, in review, done.',
@@ -459,91 +504,53 @@ const DESCRIPTIONS = {
   '/service-providers': 'Vendors behind the services you resell.',
   '/offerings': 'What you sell, with prices and how each is delivered.',
   '/tax-setup': 'Tax registrations, rates, rules and invoice numbering.',
+  '/documents': 'Every file attached to a record, in one place.',
+  '/inventory/catalog': 'Product models and the vendors you buy them from.',
   '/document-categories': 'The kinds of document people can attach to records.',
   '/users': 'Everyone who can sign in, and the employees behind them.',
   '/roles': 'Bundles of permissions you give to people.',
   '/audit-log': 'Who signed in and changed access, for security checks.',
 }
 
-// Sidebar sections, by the job people come to do, in display order. Each page belongs to the
-// first section listing its path; a page listed nowhere lands in Administration & setup, so a new
-// NAV_ITEMS entry is never hidden. `hint` says what the section is for (guide, tooltips).
-// Daily work comes first (Overview, My workspace, Department operations), then the business areas,
-// then reports. Setup comes last and shows only to people who may change it, so an employee never
-// walks past configuration screens. A section with `openFor` starts open only for people who hold that
-// permission (anyone else can open it with one click, and their choice is remembered); every page in it
-// stays reachable. Section ids stay as they were: people's folded/open choice is saved under them.
+// Sidebar sections: the groups of the Fillip enterprise plan, after the person's own
+// "Employee Self-Service" (a company leader's menu starts with "CEO & Executive Control" instead:
+// `sectionsFor`). Sub-headings are the plan's module names (`settingsMenu.js`). A page listed
+// nowhere lands in Settings, so a new NAV_ITEMS entry is never hidden. On a long menu only the
+// `startsOpen` sections begin open; with a shorter one a section with `openFor` starts open only for
+// people who hold that permission. Section ids are what people's folded/open choice is saved under.
+const grouped = (groups) => ({ groups, paths: pathsOf(groups) })
+
 export const SECTIONS = [
-  { id: 'home', label: 'Overview', hint: 'Start here: the numbers and your team', paths: ['/ceo', '/', '/approvals', '/team-dashboard'] },
   {
     id: 'work',
-    label: 'My workspace',
+    label: 'Employee Self-Service',
+    startsOpen: true,
     hint: 'What is on your plate',
-    paths: ['/tasks', '/performance/me', '/requests', '/people/interviews', '/people/leaves'],
+    paths: ['/', '/team-dashboard', '/ceo', '/tasks', '/approvals', '/people/leaves', '/performance/me', '/requests', '/people/interviews'],
   },
-  {
-    id: 'delivery',
-    label: 'Department operations',
-    hint: 'Run your department: projects, client services and the work in them',
-    paths: ['/projects', '/client-services'],
-  },
-  {
-    id: 'sales',
-    label: 'Sell',
-    openFor: ACCESS.manageLeads,
-    hint: 'Win customers: from first enquiry to onboarding',
-    paths: ['/leads', '/opportunities', '/contracts', '/customers'],
-  },
-  {
-    id: 'billing',
-    label: 'Bill & collect',
-    openFor: ACCESS.manageInvoices,
-    hint: 'Invoice the work and get paid',
-    paths: ['/billing-schedules', '/invoices', '/payments', '/collections'],
-  },
-  {
-    id: 'spend',
-    label: 'Spend & invest',
-    openFor: ACCESS.manageExpenses,
-    hint: 'Record what the company spends and invests',
-    paths: ['/expenses', '/investments'],
-  },
-  {
-    id: 'people',
-    label: 'People',
-    hint: 'Hire, look after and pay your team',
-    paths: ['/users', '/people/jobs', '/people/attendance', '/people/payroll', '/people/role-changes', '/people/offboarding', '/people/org-chart'],
-  },
-  {
-    id: 'assets',
-    label: 'Assets & inventory',
-    openFor: ACCESS.manageAssets,
-    hint: 'Equipment and stock: buy, track, fix and retire',
-    paths: ['/assets', '/inventory/purchase-orders', '/inventory/stock', '/inventory/devices', '/inventory/transfers', '/inventory/issues', '/inventory/repairs', '/inventory/disposals'],
-  },
-  {
-    id: 'plan',
-    label: 'Reports & performance',
-    openFor: ACCESS.insights,
-    hint: 'Set goals and budgets, then see how you are doing',
-    paths: ['/insights', '/scorecard', '/planning', '/budgets', '/capacity', '/tax-reports', '/people/post-report', '/inventory/reports'],
-  },
-  {
-    id: 'settings',
-    label: 'Administration & setup',
-    openFor: ACCESS.deliverySetup,
-    hint: 'Set the company and its departments up once; change it now and then',
-    paths: [
-      '/department-setup', '/task-types', '/playbooks', '/project-templates', '/org-units', '/roles', '/people/approvals', '/calendars',
-      '/custom-fields', '/verticals', '/offerings', '/organizations', '/tax-setup', '/service-providers', '/finance-setup',
-      '/document-categories', '/audit-log',
-    ],
-  },
+  { id: 'company', label: 'Governance & Strategy', openFor: ACCESS.deliverySetup, hint: 'How the company is organised, its goals and procedures', ...grouped(GOVERNANCE_GROUPS) },
+  { id: 'sales', label: 'Commercial & Revenue', openFor: ACCESS.manageLeads, hint: 'From enquiry to customer', ...grouped(COMMERCIAL_GROUPS) },
+  { id: 'delivery', label: 'Project & Delivery', hint: 'The work you deliver, and how it is done', ...grouped(PROJECT_GROUPS) },
+  { id: 'people', label: 'Corporate Management', hint: 'People, pay, money and purchasing', ...grouped(CORPORATE_GROUPS) },
+  { id: 'assets', label: 'Technology & Assurance', openFor: ACCESS.manageAssets, hint: 'Equipment, stock and security', ...grouped(TECHNOLOGY_GROUPS) },
+  { id: 'plan', label: 'Customer & Intelligence', hint: 'Support, documents and analysis', ...grouped(CUSTOMER_GROUPS) },
+  { id: 'settings', label: 'Settings', openFor: ACCESS.deliverySetup, hint: 'Set once; change now and then', paths: ['/custom-fields', '/verticals'] },
   { id: 'help', label: 'Help', hint: 'How FBOS fits together', paths: ['/guide'] },
 ]
 // The end-to-end flows pages belong to, step by step. A page's intro shows its flow, so a person
 // sees what comes before and after the page they are on, and can go there in one click.
 export const FLOWS = [
+  {
+    id: 'work-to-done',
+    label: 'How a project\'s work gets done',
+    steps: [
+      { to: '/playbooks', label: 'Checklist', hint: 'Steps, written once' },
+      { to: '/project-templates', label: 'Project template', hint: 'Stages and tasks' },
+      { to: '/offerings', label: 'Offering', hint: 'What you sell, with its template' },
+      { to: '/projects', label: 'Project', hint: 'People and dates' },
+      { to: '/tasks', label: 'Tasks', hint: 'Tick the checklist' },
+    ],
+  },
   {
     id: 'lead-to-cash',
     label: 'From enquiry to payment',
@@ -572,6 +579,16 @@ export const FLOWS = [
     ],
   },
   {
+    id: 'money-out',
+    label: 'Money going out',
+    steps: [
+      { to: '/budgets', label: 'Budget', hint: 'What may be spent' },
+      { to: '/inventory/purchase-orders', label: 'Order', hint: 'Buy goods' },
+      { to: '/expenses', label: 'Expense', hint: 'Record and approve' },
+      { to: '/people/payroll', label: 'Salary', hint: 'Pay people' },
+    ],
+  },
+  {
     id: 'plan-to-review',
     label: 'Plan, then measure',
     steps: [
@@ -597,7 +614,8 @@ export const FLOWS = [
 
 // The flow a page is a step of (its first), or null.
 export function flowFor(path) {
-  return FLOWS.find((flow) => flow.steps.some((step) => step.to === path)) ?? null
+  const flows = FLOWS.filter((flow) => flow.steps.some((step) => step.to === path))
+  return flows.find((flow) => flow.id === 'lead-to-cash' || flow.id === 'money-out') ?? flows[0] ?? null
 }
 
 // Every item carries its description, so each place that lists pages can say what they are for.
@@ -605,7 +623,7 @@ for (const item of NAV_ITEMS) item.description = DESCRIPTIONS[item.to] ?? null
 
 // The items a user may open, grouped into sections (empty sections dropped).
 export function navSections(items) {
-  const groups = SECTIONS.map((s) => ({ ...s, items: [] }))
+  const groups = sectionsFor(SECTIONS, items).map((s) => ({ ...s, items: [] }))
   for (const item of items) {
     const group = groups.find((g) => g.paths.includes(item.to)) ?? groups.find((g) => g.id === 'settings')
     group.items.push(item)
@@ -648,6 +666,8 @@ export const CREATE_ACTIONS = [
   { to: '/tasks/new?personal=1', label: 'Task for me', hint: 'A to-do of your own; someone reviews it if needed', access: ACCESS.personalTasks },
   { to: '/tasks/new', label: 'Task', hint: 'One piece of work for a team or someone in it', access: ACCESS.manageTasks },
   { to: '/requests/new', label: 'Request to a team', hint: 'Ask another team to do something', access: ACCESS.requestWork },
+  { to: '/people/leaves?apply=1', label: 'Leave application', hint: 'Ask for time off', access: ACCESS.leaves },
+  { to: '/people/payroll?claim=1', label: 'Reimbursement claim', hint: 'Money you spent for work', access: ACCESS.compensation },
   { to: '/invoices/new', label: 'Invoice', hint: 'Bill a customer for an extra charge', access: ACCESS.manageInvoices },
   { to: '/payments/new', label: 'Payment received', hint: 'Record money a customer paid', access: ACCESS.recordPayments },
   { to: '/users/new', label: 'User', hint: 'Invite someone to sign in', access: ACCESS.inviteUsers },

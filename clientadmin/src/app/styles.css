@@ -1988,3 +1988,19 @@ a.ins-stat:hover { transform: translateY(-2px); box-shadow: var(--shadow-2); tex
 .alert a.btn { color: #fff; text-decoration: none; }
 .alert a.btn.secondary { color: var(--ink); }
 .alert a.btn.danger-outline { color: var(--danger); }
+
+/* Administration & setup: small headings in the sidebar, and the tabs of "How work is done". */
+.nav-subhead { margin: 0; padding: 10px 12px 3px; font-size: 11px; font-weight: 600; opacity: .55; color: #cbd5e1; }
+.sidebar-rail .nav-subhead { display: none; }
+.work-tabs { margin-bottom: 16px; }
+.work-tabs .version-tabs { margin-bottom: 6px; }
+.work-tabs a.version-tab { text-decoration: none; }
+.work-tabs p { margin: 0; }
+
+/* A project phase's own pages, under the phase tabs. */
+.project-subtabs { margin-top: -6px; font-size: 13px; }
+
+/* Eight money columns have to fit a dialog. */
+.table-plain.payslips th, .table-plain.payslips td { padding-left: 8px; padding-right: 8px; font-size: 12.5px; }
+.table-plain.payslips td { white-space: nowrap; }
+.dialog.wide:has(.payslips) { width: min(980px, calc(100vw - 32px)); }

@@ -18,5 +18,7 @@ export const PEOPLE = '/api/people/v1'
 export const MANAGEMENT = '/api/management/v1'
 // Base path of the Finance service: operating expenses, investments and income outside sales.
 export const FINANCE = '/api/finance/v1'
+// Base path of the Control service: approval requests and who decides them.
+export const CONTROL = '/api/control/v1'
 // Base path of the gateway's screens (BFF): one response that adds up several services (CEO Command Center).
 export const BFF = '/api/bff/v1'

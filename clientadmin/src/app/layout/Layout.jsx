@@ -9,6 +9,7 @@ import { useUnreadCountPolling } from '@/features/notifications/hooks.js'
 import CommandPalette, { rememberPage, shortcutLabel, usePaletteShortcut } from '@/app/layout/CommandPalette.jsx'
 import { CREATE_ACTIONS, NAV_ITEMS, navItemFor, navSections } from '@/app/navigation.jsx'
 import NewMenu from '@/app/layout/NewMenu.jsx'
+import { WORK_TABS, sidebarRows } from '@/app/settingsMenu.js'
 import PageIntro, { usePageIntros } from '@/app/layout/PageIntro.jsx'
 import { preloadPage } from '@/app/pages.js'
 import { PageSkeleton } from '@/shared/components/Skeleton.jsx'
@@ -129,6 +130,7 @@ export default function Layout() {
   const creates = useMemo(() => CREATE_ACTIONS.filter((a) => hasAccess(user, a.access)), [user])
   const canOpen = useCallback((to) => items.some((i) => i.to === to), [items])
   const subPage = subPageLabel(location.pathname, current)
+  const workTabs = current && !subPage && WORK_TABS.some(([to]) => to === current.to) ? WORK_TABS.filter(([to]) => canOpen(to)) : []
 
   // Each navigation: close the drawer, start at the top, remember the page, and ease the new page in.
   useEffect(() => {
@@ -203,6 +205,9 @@ export default function Layout() {
   )
 
   const showHeaders = items.length > 6
+  // Someone who can open many pages starts with the rest folded, so the menu fits on one screen.
+  const longMenu = items.length > 25
+  const startsOpen = (section) => (longMenu ? Boolean(section.startsOpen) : !section.openFor || hasAccess(user, section.openFor))
 
   return (
     <div className={`app-shell with-sidebar${open ? ' sidebar-open' : ''}${rail ? ' sidebar-rail' : ''}`}>
@@ -217,7 +222,8 @@ export default function Layout() {
         </button>
         <nav className="sidebar-nav">
           {sections.map((section) => {
-            const isOpen = rail || !showHeaders || section === currentSection || (openState[section.id] ?? (!section.defaultCollapsed && (!section.openFor || hasAccess(user, section.openFor))))
+            const isOpen = rail || !showHeaders || section === currentSection || (openState[section.id] ?? startsOpen(section))
+            const rows = sidebarRows(section.items, section.groups)
             return (
               <div key={section.id} className={`nav-section${isOpen ? ' open' : ''}`}>
                 {showHeaders && (
@@ -230,25 +236,28 @@ export default function Layout() {
                     onMouseEnter={() => section.items.forEach((i) => preloadPage(i.to))}
                   >
                     <span>{section.label}</span>
-                    <span className="nav-section-count">{section.items.length}</span>
+                    <span className="nav-section-count">{rows.filter((row) => !row.heading).length}</span>
                     <span className="nav-section-chevron">{ICONS.chevron}</span>
                   </button>
                 )}
                 <div className="nav-section-items">
                   <div>
-                    {section.items.map((item) => (
+                    {rows.map(({ heading, item, label, paths }) => heading ? (
+                      <p key={heading} className="nav-subhead">{heading}</p>
+                    ) : (
                       <NavLink
                         key={item.to}
                         to={item.to}
                         end={item.end}
-                        className="sidebar-link"
-                        title={rail ? item.label : item.description || undefined}
+                        // A folded entry stays lit on any of its pages.
+                        className={({ isActive }) => `sidebar-link${isActive || paths.includes(current?.to) ? ' active' : ''}`}
+                        title={rail ? label : paths.length > 1 ? 'Task types, checklists and project templates' : item.description || undefined}
                         tabIndex={isOpen ? undefined : -1}
                         onMouseEnter={() => preloadPage(item.to)}
                         onFocus={() => preloadPage(item.to)}
                       >
                         {item.icon}
-                        <span>{item.label}</span>
+                        <span>{label}</span>
                         {item.to === '/approvals' && approvals.total > 0 && <span className="nav-badge">{approvals.total}{approvals.more ? '+' : ''}</span>}
                       </NavLink>
                     ))}
@@ -323,6 +332,16 @@ export default function Layout() {
         </header>
         <main className="container" ref={mainRef}>
           {/* The sidebar stays put while a page's code downloads. */}
+          {workTabs.length > 1 && (
+            <div className="work-tabs">
+              <div className="version-tabs">
+                {workTabs.map(([to, label]) => (
+                  <NavLink key={to} to={to} className={`version-tab${current.to === to ? ' active' : ''}`}>{label}</NavLink>
+                ))}
+              </div>
+              <p className="muted small">Work that repeats (SEO, SMM): task types and checklists. A whole project (website, app): a project template.</p>
+            </div>
+          )}
           {current && !subPage && current.to !== '/' && current.to !== '/team-dashboard' && current.to !== '/performance/me' && (
             <PageIntro item={current} section={currentSection} canOpen={canOpen} intros={intros} />
           )}

@@ -1,6 +1,7 @@
-import { useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { projectsApi, setupApi } from '@/features/delivery/api.js'
+import useSaleTemplate from '@/features/journey/useSaleTemplate.js'
 import { DOCUMENT_SUBJECTS, documentsApi } from '@/features/documents/api.js'
 import useDeliveryNames from '@/features/delivery/useDeliveryNames.js'
 import { PROJECT_PRIORITY_LABELS } from '@/features/delivery/utils.js'
@@ -75,6 +76,15 @@ export default function ProjectCreate() {
   const typeTemplates = templates.filter(
     (t) => t.work_unit_type_code === form.work_unit_type_code && t.status === 'active' && t.published_version_no
   )
+  // Opened from a sale whose offering names a template: it comes already chosen.
+  const saleTemplate = useSaleTemplate(orgId, { quotationId: params.get('quotation'), contractId })
+  const suggested = templates.find((t) => t.code === saleTemplate && t.status === 'active' && t.published_version_no)
+  useEffect(() => {
+    if (!suggested || form.template_code) return
+    setForm((f) => ({ ...f, template_code: suggested.code, work_unit_type_code: suggested.work_unit_type_code }))
+    if (!form.owning_unit_id && suggested.owning_unit?.id) handleUnitChange(suggested.owning_unit.id)
+    // Only when the suggestion arrives, so a person's own choice afterwards stays.
+  }, [suggested?.code])
   const managers = names.people || [me].filter(Boolean)
   const units = (names.units || []).filter((u) => u.status !== 'inactive')
 
@@ -195,6 +205,13 @@ export default function ProjectCreate() {
                 <option key={t.code} value={t.code}>{t.name}</option>
               ))}
             </select>
+            {suggested && form.template_code === suggested.code && <div className="hint"><strong>Chosen from what was sold.</strong> You can pick another.</div>}
+            {typeTemplates.length === 0 && (
+              <div className="hint" style={{ color: 'var(--danger)' }}>
+                There is no template for this kind of project yet.{' '}
+                {hasAccess(me, ACCESS.projectTemplates) ? <Link to="/project-templates">Make one →</Link> : 'Ask your administrator to make one.'}
+              </div>
+            )}
             <div className="hint">A template plans the project’s milestones, stages and tasks. The head of the project’s team sets it up: who does each task, and when.</div>
           </div>
         </div>

@@ -13,6 +13,7 @@ import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import TaxCategorySelect from '@/features/tax/components/TaxCategorySelect.jsx'
 import { useTaxCategories } from '@/features/tax/useTaxConfig.js'
 import useVerticals from '@/features/sales/useVerticals.js'
+import { journeyApi } from '@/features/journey/api.js'
 import { BILLING_MODELS, FULFILMENTS, OFFERING_UNITS, PRODUCT_LINES } from '@/features/sales/utils.js'
 
 const EMPTY = (currency) => ({
@@ -24,6 +25,7 @@ const EMPTY = (currency) => ({
   unit: 'project',
   billing_model: 'one_time',
   fulfilment: 'none',
+  default_work_template_code: '',
   product_line: '',
   price: '',
   currency,
@@ -37,6 +39,8 @@ function OfferingForm({ orgId, verticals, defaultCurrency, onCreated, onCancel }
   const fieldErrors = getFieldErrors(error)
   if (error?.code === 'DUPLICATE_CODE') fieldErrors.code = friendlyMessage(error)
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  // Without access to project templates the choice is simply left empty.
+  const { data: templates } = useLookup(['project-templates', orgId], ({ signal }) => journeyApi.projectTemplates(orgId, { signal }), { enabled: Boolean(orgId) })
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -52,6 +56,7 @@ function OfferingForm({ orgId, verticals, defaultCurrency, onCreated, onCancel }
         unit: form.unit,
         billing_model: form.billing_model,
         fulfilment: form.fulfilment,
+        ...(form.fulfilment === 'project' && form.default_work_template_code && { default_work_template_code: form.default_work_template_code }),
         ...(form.product_line && { product_line: form.product_line }),
         list_price: { amount: Number(form.price), currency: form.currency.trim().toUpperCase() },
       })
@@ -144,6 +149,18 @@ function OfferingForm({ orgId, verticals, defaultCurrency, onCreated, onCancel }
             ))}
           </select>
         </div>
+        {form.fulfilment === 'project' && (
+          <div className="field">
+            <label htmlFor="off-template">With which project template</label>
+            <select id="off-template" value={form.default_work_template_code} onChange={(e) => set('default_work_template_code', e.target.value)}>
+              <option value="">— Choose when the project is made —</option>
+              {(templates ?? []).filter((t) => t.status === 'active' && t.published_version_no).map((t) => (
+                <option key={t.code} value={t.code}>{t.name}</option>
+              ))}
+            </select>
+            <div className="hint">When this is sold, New project starts with this template already chosen.</div>
+          </div>
+        )}
       </div>
       <div className="grid-2">
         {field('sac_code', 'SAC code', { maxLength: 20, className: 'mono-input' }, 'GST services code, e.g. 998313. Optional.')}

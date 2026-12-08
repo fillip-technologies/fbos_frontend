@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { taxRegistrationsApi } from '@/features/tax/api.js'
 import { useTaxEntries } from '@/features/tax/useTaxConfig.js'
 import { getFieldErrors } from '@/shared/api/errors.js'
@@ -138,7 +139,7 @@ export default function TaxRegistrations({ orgId, canManage }) {
   const { data, error, loading, reload } = useQuery(['tax-registrations', orgId], ({ signal }) => taxRegistrationsApi.list(orgId, { signal }), {
     enabled: Boolean(orgId),
   })
-  const { entries: regimeEntries } = useTaxEntries(orgId, 'regime')
+  const { entries: regimeEntries, loading: loadingRegimes } = useTaxEntries(orgId, 'regime')
   const regimes = regimeEntries.filter((entry) => entry.data.kind === 'indirect')
   const registrations = data ?? []
   const [adding, setAdding] = useState(false)
@@ -174,7 +175,14 @@ export default function TaxRegistrations({ orgId, canManage }) {
       </div>
       <ErrorBanner error={error || actionError} onRetry={error ? reload : undefined} />
       {registrations.length === 0 && !adding && (
-        <div className="alert warn">No registration yet. Invoices and quotations can’t be taxed until you add your GSTIN.</div>
+        <div className="alert warn">
+          No registration yet. Invoices and quotations can’t be taxed until you add your GSTIN.
+          {canManage && !loadingRegimes && regimes.length === 0 && (
+            <>
+              {' '}There are no tax rules yet, so it can’t be added here. <Link to="?tab=packs">Load them from the Packs tab first →</Link>
+            </>
+          )}
+        </div>
       )}
       {adding && (
         <RegistrationForm

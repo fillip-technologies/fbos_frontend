@@ -6,12 +6,13 @@ import { friendlyMessage } from '@/shared/api/errors.js'
 import AuthFrame from '@/shared/components/AuthFrame.jsx'
 import PasswordInput from '@/shared/components/PasswordInput.jsx'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
+import { ACCESS, hasAccess } from '@/features/auth/access.js'
 
 export default function Login() {
   const { establish } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
-  const redirectTo = location.state?.from?.pathname || '/'
+  const askedFor = location.state?.from?.pathname
   const notice = location.state?.notice
 
   const [email, setEmail] = useState('')
@@ -26,8 +27,10 @@ export default function Login() {
   const [error, setError] = useState('')
 
   async function finish(resp) {
-    await establish(resp)
-    navigate(redirectTo, { replace: true })
+    const me = await establish(resp)
+    // Back to the page they were on; otherwise a company leader starts at the CEO Command Center.
+    const home = hasAccess(me, ACCESS.ceoDashboard) ? '/ceo' : '/'
+    navigate(askedFor && askedFor !== '/' ? askedFor : home, { replace: true })
   }
 
   async function handleLogin(e) {

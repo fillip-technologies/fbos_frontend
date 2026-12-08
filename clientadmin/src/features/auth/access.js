@@ -130,7 +130,9 @@ export const ACCESS = {
   // Team dashboard: for those who give out, check or hand over a team's work (what they see is still
   // limited by delivery to the tasks they may read).
   // Everyone with tasks may be asked to check one; other approvals appear with their permissions.
-  approvalsPage: { anyPermissions: ['delivery.task.read', 'revenue.quotation.approve', 'people.leave.approve', 'people.role_change.approve', 'finance.expense.approve'] },
+  approvalsPage: { anyPermissions: ['delivery.task.read', 'revenue.quotation.approve', 'people.leave.approve', 'people.role_change.approve', 'finance.expense.approve', 'people.compensation.manage', 'inventory.purchase_order.approve', 'inventory.stock_transfer.approve', 'inventory.repair_order.approve', 'inventory.disposal.approve', 'control.approval.read'] },
+  // Deciding the approval requests Control sends to this person.
+  decideRequests: { permissions: ['control.approval.read'] },
   teamDashboard: { anyPermissions: ['delivery.task.write', 'delivery.task.review', 'delivery.handover.write'] },
   // Anyone's and any team's performance figures and activity (a sensitive read; without it, only one's own,
   // and the average of a team one belongs to).
@@ -238,6 +240,8 @@ export const ACCESS = {
   goals: { permissions: ['management.goal.read'] },
   manageGoals: { permissions: ['management.goal.manage'] },
   checkIn: { permissions: ['management.check_in.write'] },
+  initiatives: { permissions: ['management.initiative.read'] },
+  manageInitiatives: { permissions: ['management.initiative.manage'] },
   scorecard: { permissions: ['management.result.read', 'management.period.read'] },
   budgets: { permissions: ['management.budget.read'] },
   manageBudgets: { permissions: ['management.budget.manage'] },

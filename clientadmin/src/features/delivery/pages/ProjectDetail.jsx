@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { projectsApi } from '@/features/delivery/api.js'
 import BoardView from '@/features/delivery/components/BoardView.jsx'
@@ -11,6 +10,7 @@ import ProjectTasks from '@/features/delivery/components/ProjectTasks.jsx'
 import ProjectTeam from '@/features/delivery/components/ProjectTeam.jsx'
 import ProjectWorkPackages from '@/features/delivery/components/ProjectWorkPackages.jsx'
 import ProjectWorkstreams from '@/features/delivery/components/ProjectWorkstreams.jsx'
+import { projectTabs } from '@/features/delivery/projectTabs.js'
 import useDeliveryNames from '@/features/delivery/useDeliveryNames.js'
 import { HEALTH_LABELS, PROJECT_STATUS_LABELS } from '@/features/delivery/utils.js'
 import ProjectHome from '@/features/project-home/ProjectHome.jsx'
@@ -27,34 +27,10 @@ import { ProjectInsights } from '@/features/insights/panels.jsx'
 import { DetailSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 
-const TABS = [
-  // Everything at a glance (ProjectHome); the project's own fields and edit form are under Details.
-  ['overview', 'Overview'],
-  ['details', 'Details'],
-  // The customer's domains, hosting and other services.
-  ['services', 'Domain & services'],
-  // Milestones → stages → tasks from the team's template (ProjectPlan).
-  ['plan', 'Plan'],
-  // A project's departments and teams; a workstream has none of its own.
-  ['workstreams', 'Workstreams'],
-  ['insights', 'Insights'],
-  ['tasks', 'Tasks'],
-  ['board', 'Board'],
-  ['milestones', 'Milestones'],
-  ['team', 'Team'],
-  ['risks', 'Risks'],
-  ['changes', 'Change requests'],
-  ['documents', 'Documents'],
-]
-
-const MAIN_TABS = ['overview', 'details', 'services', 'plan', 'tasks', 'board', 'documents']
-
 export default function ProjectDetail() {
-  const [moreOpen, setMoreOpen] = useState(false)
   const { id } = useParams()
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
-  const requested = TABS.some(([key]) => key === params.get('tab')) ? params.get('tab') : 'overview'
   const { orgId, activeOrg } = useActiveOrg()
   const { user: me } = useAuth()
   const names = useDeliveryNames(orgId)
@@ -88,8 +64,13 @@ export default function ProjectDetail() {
 
   const tabProps = { orgId, project, setProject, names }
   const showServices = Boolean(project.client?.id) && hasAccess(me, ACCESS.clientServices)
-  const tabs = TABS.filter(([key]) => (key !== 'workstreams' || !project.parent) && (key !== 'services' || showServices))
-  const tab = tabs.some(([key]) => key === requested) ? requested : 'overview'
+  const { phases, phase, tab } = projectTabs(params.get('tab'), { workstream: Boolean(project.parent), services: showServices })
+  const open = (key) => setParams(key === 'overview' ? {} : { tab: key }, { replace: true })
+  const tabButton = (key, label, selected, to) => (
+    <button key={key} type="button" role="tab" aria-selected={selected} className={`version-tab${selected ? ' active' : ''}`} onClick={() => open(to)}>
+      {label}
+    </button>
+  )
   return (
     <div>
       <div className="page-head">
@@ -126,47 +107,15 @@ export default function ProjectDetail() {
       )}
       {project.contract?.id && <JourneyPath subject="project" id={project.id} contractId={project.contract.id} />}
 
-      {/* The tabs used every day stay in front; the rest sit behind "More". */}
-      {(() => {
-        const main = tabs.filter(([key]) => MAIN_TABS.includes(key))
-        const more = tabs.filter(([key]) => !MAIN_TABS.includes(key))
-        const moreActive = more.some(([key]) => key === tab)
-        const showMore = moreOpen || moreActive
-        const tabButton = ([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            role="tab"
-            aria-selected={tab === key}
-            className={`version-tab${tab === key ? ' active' : ''}`}
-            onClick={() => setParams(key === 'overview' ? {} : { tab: key }, { replace: true })}
-          >
-            {label}
-          </button>
-        )
-        return (
-          <>
-            <div className="version-tabs" role="tablist">
-              {main.map(tabButton)}
-              {more.length > 0 && (
-                <button
-                  type="button"
-                  className={`version-tab${moreActive ? ' active' : ''}`}
-                  aria-expanded={showMore}
-                  onClick={() => setMoreOpen(!showMore)}
-                >
-                  More {showMore ? '▴' : '▾'}
-                </button>
-              )}
-            </div>
-            {showMore && (
-              <div className="version-tabs" role="tablist" aria-label="More about this project" style={{ marginTop: -6 }}>
-                {more.map(tabButton)}
-              </div>
-            )}
-          </>
-        )
-      })()}
+      {/* The project's phases, then the pages of the chosen one. */}
+      <div className="version-tabs" role="tablist" aria-label="Project phases">
+        {phases.map((p) => tabButton(p.label, p.label, p === phase, p.tabs[0][0]))}
+      </div>
+      {phase.tabs.length > 1 && (
+        <div className="version-tabs project-subtabs" role="tablist" aria-label={`${phase.label} pages`}>
+          {phase.tabs.map(([key, label]) => tabButton(key, label, tab === key, key))}
+        </div>
+      )}
 
       {tab === 'overview' && <ProjectHome key={`${orgId}-${project.id}`} {...tabProps} />}
       {tab === 'details' && <ProjectOverview {...tabProps} />}

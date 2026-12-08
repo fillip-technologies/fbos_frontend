@@ -33,7 +33,7 @@ export default function RoleChangeSetup() {
     <div>
       <div className="page-head">
         <div>
-          <h1>Approvals and access</h1>
+          <h1>Role change approvers</h1>
           <p className="muted small" style={{ margin: '4px 0 0' }}>
             Every role change needs one approval. Some need more: department heads for a new post, the HR head for a demotion, finance for a salary change, an access approver for a role beyond the requester’s own access.
           </p>

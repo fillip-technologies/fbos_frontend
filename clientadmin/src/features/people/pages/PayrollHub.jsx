@@ -1,4 +1,7 @@
 import { useState, useEffect } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { ACCESS, hasAccess } from '@/features/auth/access.js'
+import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { getPayrollRuns, createPayrollRun, disbursePayrollRun, getReimbursements, approveReimbursement } from '../api.js'
 import { formatCurrency, formatDate, statusLabel, toList } from '../utils.js'
 import { getFieldErrors } from '@/shared/api/errors.js'
@@ -6,6 +9,10 @@ import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import FormDialog from '../components/FormDialog.jsx'
 import Field from '../components/Field.jsx'
+import ClaimDialog from '../components/ClaimDialog.jsx'
+import PayslipsDialog from '../components/PayslipsDialog.jsx'
+import useMyWorker from '../useMyWorker.js'
+import { CLAIM_CATEGORIES } from '../selfService.js'
 
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -15,6 +22,13 @@ const MONTHS = [
 const newForm = () => ({ year: new Date().getFullYear(), month: new Date().getMonth() + 1 })
 
 export default function PayrollHub() {
+  const { user } = useAuth()
+  const canManage = hasAccess(user, ACCESS.manageCompensation)
+  const { worker: me, missing } = useMyWorker()
+  const [params, setParams] = useSearchParams()
+  // Salaries are for whoever runs payroll: People lets every member read them, so don't show them.
+  const [seesRuns, setSeesRuns] = useState(canManage)
+  const [payslipsOf, setPayslipsOf] = useState(null)
   const [runs, setRuns] = useState([])
   const [reimbursements, setReimbursements] = useState([])
   const [loading, setLoading] = useState(true)
@@ -30,7 +44,16 @@ export default function PayrollHub() {
     try {
       setLoading(true)
       setLoadError(null)
-      const [runRes, claimRes] = await Promise.all([getPayrollRuns(), getReimbursements()])
+      // Pay run totals cover everyone, so People refuses them to anyone without company-wide access;
+      // their own claims still show.
+      const [runRes, claimRes] = await Promise.all([
+        !canManage ? [] : getPayrollRuns().catch((err) => {
+          if (err.status !== 403) throw err
+          setSeesRuns(false)
+          return []
+        }),
+        getReimbursements(),
+      ])
       setRuns(toList(runRes))
       setReimbursements(toList(claimRes))
     } catch (err) {
@@ -65,6 +88,9 @@ export default function PayrollHub() {
     }
   }
 
+  const claiming = Boolean(me) && params.get('claim') === '1'
+  const setClaiming = (open) => setParams(open ? { claim: '1' } : {}, { replace: true })
+
   const act = async (action) => {
     try {
       setActionError(null)
@@ -84,19 +110,33 @@ export default function PayrollHub() {
     <div>
       <div className="page-head">
         <div>
-          <h1>Payroll &amp; Expenses</h1>
+          <h1>Salary &amp; Reimbursement</h1>
           <p className="muted small" style={{ margin: '4px 0 0' }}>
-            Monthly pay runs, payslips and expense claims.
+            Monthly payroll, payslips and reimbursement.
           </p>
         </div>
-        <button type="button" className="btn" onClick={openForm}>
-          + Run payroll
-        </button>
+        <div className="row-actions">
+          {canManage && (
+            <button type="button" className="btn secondary" onClick={openForm}>
+              + Run payroll
+            </button>
+          )}
+          {me && (
+            <button type="button" className="btn" onClick={() => setClaiming(true)}>
+              Reimbursement claim
+            </button>
+          )}
+        </div>
       </div>
+
+      {missing && (
+        <div className="alert">Your login has no employee record yet, so you can't claim a reimbursement. HR can add one under Users and employees.</div>
+      )}
 
       <ErrorBanner error={loadError} onRetry={loadData} />
       <ErrorBanner error={actionError} />
 
+      {seesRuns && (
       <div className="people-section">
         <h2>Pay runs</h2>
         <div className="panel" style={{ padding: 0, overflowX: 'auto' }}>
@@ -129,7 +169,10 @@ export default function PayrollHub() {
                     <td><strong>{formatCurrency(r.total_net)}</strong></td>
                     <td><StatusBadge status={r.status} label={statusLabel(r.status)} /></td>
                     <td className="right">
-                      {r.status === 'calculated' && (
+                      <button type="button" className="btn secondary small-btn" onClick={() => setPayslipsOf(r)}>
+                        Payslips
+                      </button>{' '}
+                      {r.status === 'calculated' && canManage && (
                         <button type="button" className="btn small-btn" onClick={() => handleDisburse(r.id)}>
                           Disburse
                         </button>
@@ -143,8 +186,10 @@ export default function PayrollHub() {
         </div>
       </div>
 
+      )}
+
       <div className="people-section">
-        <h2>Expense claims</h2>
+        <h2>Reimbursement claims</h2>
         <div className="panel" style={{ padding: 0, overflowX: 'auto' }}>
           <table className="table-plain">
             <thead>
@@ -160,20 +205,20 @@ export default function PayrollHub() {
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={7} className="center-note">Loading expense claims...</td></tr>
+                <tr><td colSpan={7} className="center-note">Loading reimbursement claims...</td></tr>
               ) : reimbursements.length === 0 ? (
-                <tr><td colSpan={7} className="center-note">No expense claims yet.</td></tr>
+                <tr><td colSpan={7} className="center-note">No reimbursement claims yet.</td></tr>
               ) : (
                 reimbursements.map((c) => (
                   <tr key={c.id}>
                     <td className="mono">{c.claim_code}</td>
-                    <td style={{ textTransform: 'capitalize' }}>{c.category}</td>
+                    <td>{CLAIM_CATEGORIES[c.category] || c.category}</td>
                     <td><strong>{formatCurrency(c.amount, c.currency)}</strong></td>
                     <td>{formatDate(c.spent_date)}</td>
                     <td className="muted small">{c.description || '—'}</td>
                     <td><StatusBadge status={c.status} label={statusLabel(c.status)} /></td>
                     <td className="right">
-                      {c.status === 'submitted' && (
+                      {c.status === 'submitted' && canManage && c.worker_id !== me?.id && (
                         <div className="table-actions">
                           <button
                             type="button"
@@ -199,6 +244,25 @@ export default function PayrollHub() {
           </table>
         </div>
       </div>
+
+      {payslipsOf && (
+        <PayslipsDialog
+          run={payslipsOf}
+          title={`Payslips: ${MONTHS[payslipsOf.month - 1] || payslipsOf.month} ${payslipsOf.year}`}
+          onClose={() => setPayslipsOf(null)}
+        />
+      )}
+
+      {claiming && (
+        <ClaimDialog
+          workerId={me.id}
+          onClose={() => setClaiming(false)}
+          onSaved={() => {
+            setClaiming(false)
+            loadData()
+          }}
+        />
+      )}
 
       {modalOpen && (
         <FormDialog

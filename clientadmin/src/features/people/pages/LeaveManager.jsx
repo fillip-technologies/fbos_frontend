@@ -1,11 +1,16 @@
 import { useState, useEffect, useMemo } from 'react'
-import { getWorkers, getLeavePlans, createLeavePlan, getLeaveRequests, approveLeaveRequest } from '../api.js'
+import { useSearchParams } from 'react-router-dom'
+import { ACCESS, hasAccess } from '@/features/auth/access.js'
+import { useAuth } from '@/features/auth/AuthContext.jsx'
+import { getWorkers, getLeavePlans, createLeavePlan, getLeaveRequests, approveLeaveRequest, getWorkerBalances } from '../api.js'
 import { formatDate, statusLabel, toList } from '../utils.js'
 import { getFieldErrors } from '@/shared/api/errors.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import FormDialog from '../components/FormDialog.jsx'
 import Field from '../components/Field.jsx'
+import LeaveApplyDialog from '../components/LeaveApplyDialog.jsx'
+import useMyWorker from '../useMyWorker.js'
 
 const EMPTY_FORM = {
   code: '',
@@ -17,6 +22,11 @@ const EMPTY_FORM = {
 }
 
 export default function LeaveManager() {
+  const { user } = useAuth()
+  const canApprove = hasAccess(user, ACCESS.approveLeaves)
+  const { worker: me, missing } = useMyWorker()
+  const [params, setParams] = useSearchParams()
+  const [balances, setBalances] = useState([])
   const [plans, setPlans] = useState([])
   const [requests, setRequests] = useState([])
   const [workers, setWorkers] = useState([])
@@ -40,7 +50,8 @@ export default function LeaveManager() {
       const [planRes, requestRes, workerRes] = await Promise.all([
         getLeavePlans(),
         getLeaveRequests(),
-        getWorkers({ limit: 100 }),
+        // Names only: someone who may not list employees still sees their own leave.
+        getWorkers({ limit: 100 }).catch(() => []),
       ])
       setPlans(toList(planRes))
       setRequests(toList(requestRes))
@@ -55,6 +66,21 @@ export default function LeaveManager() {
   useEffect(() => {
     loadData()
   }, [])
+
+  const loadBalances = async (workerId) => {
+    try {
+      setBalances(toList(await getWorkerBalances(workerId)))
+    } catch (err) {
+      setActionError(err)
+    }
+  }
+
+  useEffect(() => {
+    if (me) loadBalances(me.id)
+  }, [me?.id])
+
+  const applying = Boolean(me) && params.get('apply') === '1'
+  const setApplying = (open) => setParams(open ? { apply: '1' } : {}, { replace: true })
 
   const openForm = () => {
     setForm(EMPTY_FORM)
@@ -97,15 +123,46 @@ export default function LeaveManager() {
     <div>
       <div className="page-head">
         <div>
-          <h1>Leaves</h1>
+          <h1>Leave Management</h1>
           <p className="muted small" style={{ margin: '4px 0 0' }}>
-            Leave plans, balances and manager approvals.
+            Leave balance, leave application and approval.
           </p>
         </div>
-        <button type="button" className="btn" onClick={openForm}>
-          + Create leave plan
-        </button>
+        <div className="row-actions">
+          {canApprove && (
+            <button type="button" className="btn secondary" onClick={openForm}>
+              + Create leave plan
+            </button>
+          )}
+          {me && (
+            <button type="button" className="btn" onClick={() => setApplying(true)}>
+              Apply for leave
+            </button>
+          )}
+        </div>
       </div>
+
+      {missing && (
+        <div className="alert">Your login has no employee record yet, so you can't apply for leave. HR can add one under Users and employees.</div>
+      )}
+
+      {me && (
+        <div className="people-section">
+          <h2>My leave balance</h2>
+          {balances.length === 0 ? (
+            <div className="panel center-note">No leave types yet. HR creates them first.</div>
+          ) : (
+            <div className="cards">
+              {balances.map((b) => (
+                <div key={b.leave_plan_id} className="panel">
+                  <div className="stat-value">{Number(b.current_balance)}</div>
+                  <div className="stat-sub">days of {b.plan_name} left</div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       <ErrorBanner error={loadError} onRetry={loadData} />
       <ErrorBanner error={actionError} />
@@ -156,14 +213,14 @@ export default function LeaveManager() {
               ) : (
                 requests.map((r) => (
                   <tr key={r.id}>
-                    <td>{workerNames[r.worker_id] || <span className="mono muted">{r.worker_id}</span>}</td>
+                    <td>{r.worker_id === me?.id ? 'You' : workerNames[r.worker_id] || <span className="mono muted">{r.worker_id}</span>}</td>
                     <td>{formatDate(r.start_date)}</td>
                     <td>{formatDate(r.end_date)}</td>
                     <td><strong>{r.days_count}</strong></td>
                     <td>{r.reason || <span className="muted">—</span>}</td>
                     <td><StatusBadge status={r.status} label={statusLabel(r.status)} /></td>
                     <td className="right">
-                      {r.status === 'pending' && (
+                      {r.status === 'pending' && canApprove && r.worker_id !== me?.id && (
                         <div className="table-actions">
                           <button type="button" className="btn small-btn" onClick={() => handleApprove(r.id, true)}>
                             Approve
@@ -185,6 +242,18 @@ export default function LeaveManager() {
           </table>
         </div>
       </div>
+
+      {applying && (
+        <LeaveApplyDialog
+          workerId={me.id}
+          balances={balances}
+          onClose={() => setApplying(false)}
+          onSaved={() => {
+            setApplying(false)
+            loadData()
+          }}
+        />
+      )}
 
       {modalOpen && (
         <FormDialog

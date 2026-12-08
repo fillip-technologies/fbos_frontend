@@ -57,6 +57,7 @@ const Collections = lazy(pages.Collections)
 const BillingSchedules = lazy(pages.BillingSchedules)
 const TaxSettings = lazy(pages.TaxSettings)
 const TaxReports = lazy(pages.TaxReports)
+const DocumentLibrary = lazy(pages.DocumentLibrary)
 const DocumentCategories = lazy(pages.DocumentCategories)
 const Devices = lazy(pages.Devices)
 const DeviceDetail = lazy(pages.DeviceDetail)
@@ -120,6 +121,10 @@ const RoleChanges = lazy(pages.RoleChanges)
 const RoleChangeSetup = lazy(pages.RoleChangeSetup)
 const OrgChart = lazy(pages.OrgChart)
 const PostsReport = lazy(pages.PostsReport)
+const ShiftManagement = lazy(pages.ShiftManagement)
+const Initiatives = lazy(pages.Initiatives)
+const Roadmap = lazy(pages.Roadmap)
+const Designations = lazy(pages.Designations)
 
 
 function RequireAuth({ children }) {
@@ -263,6 +268,7 @@ export default function App() {
           <Route path="/customers/:id" element={<RequireAccess rule={ACCESS.customers}><CustomerDetail /></RequireAccess>} />
           <Route path="/client-services" element={<RequireAccess rule={ACCESS.clientServices}><ClientServices /></RequireAccess>} />
           <Route path="/service-providers" element={<RequireAccess rule={ACCESS.clientServices}><ServiceProviders /></RequireAccess>} />
+          <Route path="/documents" element={<RequireAccess rule={ACCESS.documents}><DocumentLibrary /></RequireAccess>} />
           <Route path="/document-categories" element={<RequireAccess rule={ACCESS.documentCategories}><DocumentCategories /></RequireAccess>} />
           <Route path="/people/employees" element={<RequireAccess rule={ACCESS.people}><Employees /></RequireAccess>} />
           <Route path="/people/employees/:id" element={<RequireAccess rule={ACCESS.people}><EmployeeDetail /></RequireAccess>} />
@@ -276,6 +282,10 @@ export default function App() {
           <Route path="/people/role-changes" element={<RequireAccess rule={ACCESS.roleChanges}><RoleChanges /></RequireAccess>} />
           <Route path="/people/approvals" element={<RequireAccess rule={ACCESS.roleChangeSetup}><RoleChangeSetup /></RequireAccess>} />
           <Route path="/people/org-chart" element={<RequireAccess rule={ACCESS.people}><OrgChart /></RequireAccess>} />
+          <Route path="/initiatives" element={<RequireAccess rule={ACCESS.initiatives}><Initiatives /></RequireAccess>} />
+          <Route path="/roadmap" element={<RequireAccess rule={ACCESS.initiatives}><Roadmap /></RequireAccess>} />
+          <Route path="/people/shifts" element={<RequireAccess rule={ACCESS.manageAttendance}><ShiftManagement /></RequireAccess>} />
+          <Route path="/people/designations" element={<RequireAccess rule={ACCESS.manageEmployees}><Designations /></RequireAccess>} />
           <Route path="/people/post-report" element={<RequireAccess rule={ACCESS.people}><PostsReport /></RequireAccess>} />
           <Route path="/audit-log" element={<RequireAccess rule={ACCESS.auditLog}><AuditLog /></RequireAccess>} />
           <Route path="/profile" element={<Profile />} />
