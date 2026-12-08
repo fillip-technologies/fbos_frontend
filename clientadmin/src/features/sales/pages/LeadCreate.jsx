@@ -54,7 +54,6 @@ export default function LeadCreate() {
     setSubmitting(true)
     try {
       const body = {
-        vertical_id: form.vertical_id,
         source: form.source,
         contact_name: form.contact_name.trim(),
         consent: { given: form.consent_given, text: form.consent_text.trim(), channel: form.consent_channel },
@@ -63,6 +62,7 @@ export default function LeadCreate() {
         if (form[k].trim()) body[k] = form[k].trim()
       }
       if (form.owner_user_id) body.owner_user_id = form.owner_user_id
+      if (form.vertical_id) body.vertical_id = form.vertical_id
       const attributes = toAttributes(customFields, customValues)
       if (Object.keys(attributes).length > 0) body.attributes = attributes
       const created = await leadsApi.create(orgId, body)
@@ -121,9 +121,9 @@ export default function LeadCreate() {
         </div>
         <div className="grid-3">
           <div className="field">
-            <label htmlFor="vertical_id">Vertical *</label>
-            <select id="vertical_id" required value={form.vertical_id} onChange={(e) => set('vertical_id', e.target.value)}>
-              <option value="">— Choose —</option>
+            <label htmlFor="vertical_id">Vertical</label>
+            <select id="vertical_id" value={form.vertical_id} onChange={(e) => set('vertical_id', e.target.value)}>
+              <option value="">— None —</option>
               {verticals.map((v) => (
                 <option key={v.id} value={v.id}>{v.name}</option>
               ))}
