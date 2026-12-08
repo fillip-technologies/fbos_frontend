@@ -1,22 +1,14 @@
 import { useState } from 'react'
 import { updateWorker } from '../api.js'
+import { buildWorkerUpdateBody, workerToEditForm } from '../utils.js'
 import { getFieldErrors } from '@/shared/api/errors.js'
 import FormDialog from './FormDialog.jsx'
 import Field from './Field.jsx'
 
-const FIELDS = [
-  'first_name', 'last_name', 'work_email', 'personal_email', 'phone', 'date_of_birth', 'gender', 'blood_group',
-  'residential_address', 'emergency_contact_name', 'emergency_contact_relation', 'emergency_contact_phone',
-  'job_title', 'employment_type', 'date_of_joining', 'probation_end_date', 'confirmation_date',
-  'worker_code',
-]
-
-const toForm = (worker) => Object.fromEntries(FIELDS.map((f) => [f, worker[f] ?? '']))
-
 // Edit an employee's profile: personal details, emergency contact and employment. ID numbers and
 // bank accounts have their own tabs.
 export default function EmployeeEditDialog({ worker, onClose, onSaved }) {
-  const [form, setForm] = useState(() => toForm(worker))
+  const [form, setForm] = useState(() => workerToEditForm(worker))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
   const fieldErrors = getFieldErrors(error)
@@ -24,13 +16,7 @@ export default function EmployeeEditDialog({ worker, onClose, onSaved }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    const original = toForm(worker)
-    // Send only what changed; an emptied optional field is sent as null.
-    const body = {}
-    for (const field of FIELDS) {
-      if (form[field] === original[field]) continue
-      body[field] = typeof form[field] === 'string' && form[field].trim() === '' ? (field === 'worker_code' ? '' : null) : form[field]
-    }
+    const body = buildWorkerUpdateBody(worker, form)
     if (Object.keys(body).length === 0) {
       onClose()
       return
@@ -58,7 +44,7 @@ export default function EmployeeEditDialog({ worker, onClose, onSaved }) {
       <h3 className="section-title" style={{ marginBottom: 10 }}>Personal</h3>
       <div className="grid-2">
         {input('first_name', 'First name', { required: true }, { required: true })}
-        {input('last_name', 'Last name', {}, { required: true })}
+        {input('last_name', 'Last name')}
         {input('work_email', 'Work email', { type: 'email' }, { required: true })}
         {input('personal_email', 'Personal email', { type: 'email' })}
         {input('phone', 'Phone', { type: 'tel' })}
