@@ -1,12 +1,9 @@
 /* =========================================================================
    FBOS — Fillip Technologies design system
    The Fillip brand: deep blue, sky accent, enterprise navy, cool slate surfaces.
-   Geist for everything (bold, tight headlines), Geist Mono for identifiers and money.
+   Inter throughout the interface, with a monospace face for identifiers and money.
    Every class name used by the pages is kept; only how they look changed.
    ========================================================================= */
-
-@import '@fontsource-variable/geist';
-@import '@fontsource-variable/geist-mono';
 
 :root {
   /* Fillip Technologies brand (fillip-technologies-v2: globals.css) */
@@ -61,9 +58,9 @@
   --text: var(--ink);
 
   /* Type */
-  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-sans: Inter, 'Segoe UI', Arial, sans-serif;
   --font-display: var(--font-sans);
-  --font-mono: 'Geist Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-mono: 'Cascadia Mono', Consolas, 'Courier New', monospace;
 
   /* Shape & motion */
   --r-sm: 7px;
@@ -434,26 +431,26 @@ td.center-note { font-size: 13.5px; }
 .sidebar {
   position: fixed; inset: 0 auto 0 0; width: var(--sidebar-w);
   display: flex; flex-direction: column;
-  background: var(--night); color: #a9bacd; z-index: 30;
+  background: var(--night); color: #dbe4ee; z-index: 30;
   border-right: 1px solid #020b14;
 }
-.sidebar-brand { display: flex; align-items: center; gap: 12px; padding: 22px 20px 18px; color: #f8fafc; }
+.sidebar-brand { display: flex; align-items: center; gap: 12px; padding: 22px 20px 18px; color: #dbe4ee; }
 .brand-mark { display: block; width: 32px; height: 32px; border-radius: 8px; flex: none; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 6px 16px -6px rgba(56, 189, 248, 0.6); }
 .brand-logo { display: block; height: 26px; width: auto; }
 .brand-word { font-weight: 700; font-size: 16px; letter-spacing: 0.02em; line-height: 1.1; }
-.brand-word small { display: block; color: #7f95ad; font-weight: 450; font-size: 11.5px; letter-spacing: 0.01em; margin-top: 2px; }
+.brand-word small { display: block; color: #b7c5d5; font-weight: 450; font-size: 11.5px; letter-spacing: 0.01em; margin-top: 2px; }
 
 .sidebar-search {
   display: flex; align-items: center; gap: 10px;
   margin: 0 14px 10px; padding: 8px 10px;
   border: 1px solid var(--night-line); border-radius: var(--r);
-  background: var(--night-2); color: #7f95ad;
+  background: var(--night-2); color: #dbe4ee;
   font: inherit; font-size: 13px; text-align: left; cursor: pointer;
   transition: border-color 0.15s ease, color 0.15s ease;
 }
 .sidebar-search span { flex: 1; }
-.sidebar-search:hover { border-color: #2b4c6d; color: #dbe4ee; }
-.sidebar-search kbd { background: transparent; border-color: #23425f; color: #7f95ad; }
+.sidebar-search:hover { border-color: #2b4c6d; color: #e8eef5; }
+.sidebar-search kbd { background: transparent; border-color: #23425f; color: #b7c5d5; }
 
 .sidebar-nav {
   display: flex; flex-direction: column; gap: 2px;
@@ -468,11 +465,11 @@ td.center-note { font-size: 13.5px; }
   display: flex; align-items: center; gap: 8px; width: 100%;
   padding: 8px 10px 6px; border: 0; background: none; cursor: pointer;
   font: inherit; font-size: 10.5px; font-weight: 650; letter-spacing: 0.12em; text-transform: uppercase;
-  color: #6c829b; border-radius: var(--r-sm);
+  color: #b7c5d5; border-radius: var(--r-sm);
 }
-.nav-section-head:hover { color: #dbe4ee; }
+.nav-section-head:hover { color: #e8eef5; }
 .nav-section-head > span:first-child { flex: 1; text-align: left; }
-.nav-section-count { font-size: 10px; color: #4b6380; letter-spacing: 0; opacity: 0; transition: opacity 0.15s ease; }
+.nav-section-count { font-size: 10px; color: #b7c5d5; letter-spacing: 0; opacity: 0; transition: opacity 0.15s ease; }
 .nav-section:not(.open) .nav-section-count, .nav-section-head:hover .nav-section-count { opacity: 1; }
 .nav-section-chevron { display: inline-flex; transition: transform 0.25s var(--ease); }
 .nav-section.open .nav-section-chevron { transform: rotate(90deg); }
@@ -484,17 +481,17 @@ td.center-note { font-size: 13.5px; }
   position: relative;
   display: flex; align-items: center; gap: 11px;
   padding: 7px 10px; border-radius: var(--r-sm);
-  font-size: 13.5px; color: #a9bacd; text-decoration: none;
+  font-size: 13.5px; color: #dbe4ee; text-decoration: none;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 .sidebar-link svg { flex: none; width: 17px; height: 17px; opacity: 0.75; transition: opacity 0.15s ease, transform 0.25s var(--ease-spring); }
-.sidebar-link:hover { background: var(--night-2); color: #f8fafc; text-decoration: none; }
+.sidebar-link:hover { background: var(--night-2); color: #e8eef5; text-decoration: none; }
 .sidebar-link:hover svg { opacity: 1; transform: translateX(1px) scale(1.06); }
 .sidebar-link::before {
   content: ''; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0;
   background: var(--signal); transform: scaleY(0); transition: transform 0.3s var(--ease-spring);
 }
-.sidebar-link.active { background: #12365a; color: #f8fafc; font-weight: 550; }
+.sidebar-link.active { background: #12365a; color: #e8eef5; font-weight: 550; }
 .sidebar-link.active svg { opacity: 1; color: var(--signal); }
 .sidebar-link.active::before { transform: scaleY(1); }
 .sidebar-link:focus-visible { box-shadow: 0 0 0 2px var(--signal); }
@@ -506,10 +503,10 @@ td.center-note { font-size: 13.5px; }
 .sidebar-user-name {
   flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px;
   padding: 6px; margin-right: 4px; border-radius: var(--r);
-  color: #f8fafc; font-weight: 600; text-decoration: none;
+  color: #dbe4ee; font-weight: 600; text-decoration: none;
   transition: background-color 0.15s ease;
 }
-.sidebar-user-name:hover, .sidebar-user-name.active { background: var(--night-2); text-decoration: none; color: #fff; }
+.sidebar-user-name:hover, .sidebar-user-name.active { background: var(--night-2); text-decoration: none; color: #e8eef5; }
 .sidebar-avatar {
   position: relative; flex: none;
   width: 32px; height: 32px; border-radius: 9px;
@@ -519,10 +516,10 @@ td.center-note { font-size: 13.5px; }
 }
 .sidebar-user-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
 .sidebar-user-text > span, .sidebar-user-text small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sidebar-user-text small { color: #7f95ad; font-weight: 450; font-size: 11.5px; }
+.sidebar-user-text small { color: #b7c5d5; font-weight: 450; font-size: 11.5px; }
 .sidebar-signout {
   display: inline-flex; padding: 8px; border: 0; border-radius: var(--r-sm);
-  background: none; color: #7f95ad; cursor: pointer; transition: background-color 0.15s ease, color 0.15s ease;
+  background: none; color: #b7c5d5; cursor: pointer; transition: background-color 0.15s ease, color 0.15s ease;
 }
 .sidebar-signout:hover { background: var(--night-2); color: #fff; }
 
@@ -691,8 +688,8 @@ table.compact tbody tr.clickable:hover { cursor: pointer; background: var(--surf
 }
 
 /* ---------- Profile / two-factor ---------- */
-.sidebar-profile-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; color: var(--signal); font-size: 13px; }
-.sidebar-profile-link.active { color: #fff; font-weight: 600; }
+.sidebar-profile-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; color: #dbe4ee; font-size: 13px; }
+.sidebar-profile-link.active { color: #e8eef5; font-weight: 600; }
 .mfa-steps { margin: 0; padding-left: 20px; display: grid; gap: 20px; }
 .mfa-steps li { padding-left: 4px; }
 .mfa-steps li::marker { font-weight: 700; color: var(--brand); }
@@ -1990,7 +1987,7 @@ a.ins-stat:hover { transform: translateY(-2px); box-shadow: var(--shadow-2); tex
 .alert a.btn.danger-outline { color: var(--danger); }
 
 /* Administration & setup: small headings in the sidebar, and the tabs of "How work is done". */
-.nav-subhead { margin: 0; padding: 10px 12px 3px; font-size: 11px; font-weight: 600; opacity: .55; color: #cbd5e1; }
+.nav-subhead { margin: 0; padding: 10px 12px 3px; font-size: 11px; font-weight: 600; opacity: .8; color: #b7c5d5; }
 .sidebar-rail .nav-subhead { display: none; }
 .work-tabs { margin-bottom: 16px; }
 .work-tabs .version-tabs { margin-bottom: 6px; }
