@@ -6,7 +6,7 @@ import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
 import useOwners from '@/features/customers/useOwners.js'
-import ListFilters, { EMPTY_FILTERS } from '@/features/customers/components/ListFilters.jsx'
+import ListFilters, { EMPTY_FILTERS, rangeDates } from '@/features/customers/components/ListFilters.jsx'
 import { formatMoney } from '@/features/customers/utils.js'
 import { useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
@@ -21,14 +21,20 @@ export default function Opportunities() {
   const { orgId, activeOrg } = useActiveOrg()
   const { ownerName, owners } = useOwners(orgId)
   const [filters, setFilters] = useState(EMPTY_FILTERS)
+  const closing = rangeDates(filters.range, filters.from, filters.to)
 
   const [stage, setStage] = useState('')
   const [cursor, setCursor] = useState(undefined)
   const [stack, setStack] = useState([])
 
   const { data, error, loading, refreshing, reload } = useQuery(
-    ['opportunities', orgId, { cursor, stage, client: filters.customer, owner: filters.owner }],
-    ({ signal }) => opportunitiesApi.list(orgId, { limit: 25, cursor, stage, client_id: filters.customer, owner_user_id: filters.owner }, { signal }),
+    ['opportunities', orgId, { cursor, stage, q: filters.q, client: filters.customer, owner: filters.owner, ...closing }],
+    ({ signal }) =>
+      opportunitiesApi.list(
+        orgId,
+        { limit: 25, cursor, stage, q: filters.q, client_id: filters.customer, owner_user_id: filters.owner, expected_close_from: closing.from, expected_close_to: closing.to },
+        { signal },
+      ),
     { enabled: Boolean(orgId), keepPrevious: true }
   )
   const opportunities = data?.data ?? []
@@ -71,7 +77,7 @@ export default function Opportunities() {
         ))}
       </div>
 
-      <ListFilters orgId={orgId} owners={owners} value={filters} onChange={(f) => { resetPaging(); setFilters(f) }} />
+      <ListFilters orgId={orgId} owners={owners} dateLabel="Expected close" search="Search name or customer" value={filters} onChange={(f) => { resetPaging(); setFilters(f) }} />
       <ErrorBanner error={error} onRetry={reload} />
       <div className={`panel${refreshing ? ' is-refreshing' : ''}`} style={{ padding: 0, overflowX: 'auto' }}>
         <table>

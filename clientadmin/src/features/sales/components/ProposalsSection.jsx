@@ -16,6 +16,7 @@ import {
 } from '@/features/sales/utils.js'
 import { getFieldErrors } from '@/shared/api/errors.js'
 import { invalidate, useLookup, useQuery } from '@/shared/api/useQuery.js'
+import AddressNeeded from '@/features/customers/components/AddressNeeded.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { PanelSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
@@ -60,6 +61,7 @@ function Editor({ orgId, proposal, onSaved, onCancel }) {
     <form className="inline-panel" onSubmit={handleSubmit}>
       <h3>Edit {proposalLabel(proposal)}</h3>
       {error && <ErrorBanner error={error} />}
+      <AddressNeeded error={error} />
       <div className="field">
         <label htmlFor="proposal-title">Title *</label>
         <input id="proposal-title" required maxLength={255} value={form.title} onChange={(e) => set('title', e.target.value)} />
@@ -107,6 +109,7 @@ function NoteForm({ title, label, required, submitLabel, danger, onSubmit, onCan
     <form className="inline-panel" onSubmit={handleSubmit}>
       <h3>{title}</h3>
       {error && <ErrorBanner error={error} />}
+      <AddressNeeded error={error} />
       <div className="field">
         <label htmlFor="proposal-note">{label}{required ? ' *' : ''}</label>
         <textarea id="proposal-note" rows={3} required={required} maxLength={5000} value={text} onChange={(e) => setText(e.target.value)} />
@@ -263,6 +266,7 @@ function ProposalCard({ orgId, proposal, canManage, opportunityOpen, onChanged, 
       )}
 
       {error && <ErrorBanner error={error} />}
+      <AddressNeeded error={error} />
       <div className="row-actions" style={{ flexWrap: 'wrap' }}>{buttons}</div>
 
       {panel === 'edit' && (
@@ -366,6 +370,7 @@ export default function ProposalsSection({ orgId, opportunity, canManage, onChan
     <div>
       {listQuery.error && <ErrorBanner error={listQuery.error} onRetry={listQuery.reload} />}
       {error && <ErrorBanner error={error} />}
+      <AddressNeeded error={error} />
       {!current ? (
         <div>
           <p className="muted" style={{ marginTop: 0 }}>

@@ -11,6 +11,7 @@ import { useTaxCategories } from '@/features/tax/useTaxConfig.js'
 import { SUPPLY_TYPES, errorMeta } from '@/features/tax/utils.js'
 import { uuidv4 } from '@/shared/api/http.js'
 import { invalidate, useQuery } from '@/shared/api/useQuery.js'
+import AddressNeeded from '@/features/customers/components/AddressNeeded.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import JourneyPath from '@/features/journey/components/JourneyPath.jsx'
 import { DetailSkeleton } from '@/shared/components/Skeleton.jsx'
@@ -100,6 +101,34 @@ function DebitLines({ rows, setRows, categories }) {
   )
 }
 
+// A proforma's PDF in a new tab: the tab opens on the click itself, so the browser doesn't block it.
+function PdfLink({ load }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(null)
+  async function open() {
+    setError(null)
+    setBusy(true)
+    const tab = window.open('', '_blank')
+    try {
+      const url = URL.createObjectURL(await load())
+      if (tab) tab.location.href = url
+      else window.location.assign(url)
+      setTimeout(() => URL.revokeObjectURL(url), 60_000)
+    } catch (err) {
+      tab?.close()
+      setError(err)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <>
+      <button type="button" className="btn secondary" onClick={open} disabled={busy} aria-busy={busy}>{busy ? 'Opening…' : 'View PDF'}</button>
+      {error && <ErrorBanner error={error} />}
+    </>
+  )
+}
+
 export default function InvoiceDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
@@ -117,7 +146,7 @@ export default function InvoiceDetail() {
   const { categories } = useTaxCategories(orgId, { enabled: canManage })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
-  // null | { kind: 'issue' | 'credit' | 'debit' | 'write_off', key, ...fields }
+  // null | { kind: 'issue' | 'credit' | 'debit' | 'write_off' | 'convert' | 'cancel', key, ...fields }
   const [panel, setPanel] = useState(null)
 
   const open = (kind, fields) => {
@@ -148,6 +177,8 @@ export default function InvoiceDetail() {
   function submit(e) {
     e.preventDefault()
     const currency = invoice.currency
+    if (panel.kind === 'convert') return run(() => invoicesApi.convert(orgId, invoice, panel.key), { navigateTo: true })
+    if (panel.kind === 'cancel') return run(() => invoicesApi.cancel(orgId, invoice))
     if (panel.kind === 'issue') {
       const body = panel.issue_date && panel.issue_date !== todayIso() ? { issue_date: panel.issue_date } : undefined
       return run(() => invoicesApi.issue(orgId, invoice, body, panel.key))
@@ -193,6 +224,10 @@ export default function InvoiceDetail() {
     )
 
   const isTaxInvoice = invoice.doc_type === 'tax_invoice'
+  const isProforma = invoice.doc_type === 'proforma'
+  const proformaOpen = isProforma && ['draft', 'sent'].includes(invoice.status)
+  // A second convert answers with the tax invoice made the first time.
+  const convertedTo = invoice.converted_to_id ?? (error?.code === 'PROFORMA_ALREADY_CONVERTED' ? errorMeta(error)?.converted_to_id : null)
   const issued = Boolean(invoice.invoice_no)
   const payable = isPayable(invoice)
   const correctable = canManage && isTaxInvoice && issued && !['cancelled', 'draft'].includes(invoice.status)
@@ -206,7 +241,7 @@ export default function InvoiceDetail() {
       <div className="page-head">
         <div>
           <h1>
-            <span className="mono">{invoice.invoice_no || 'Draft invoice'}</span> <StatusBadge status={invoice.status} />
+            <span className="mono">{invoice.invoice_no || 'Draft invoice'}</span> <StatusBadge status={invoice.status} label={isProforma && invoice.status === 'converted' ? 'converted to tax invoice' : undefined} />
           </h1>
           <p className="muted small" style={{ margin: '4px 0 0' }}>
             {DOC_TYPES[invoice.doc_type]} · <Link to={`/customers/${invoice.client.id}`}>{invoice.client.name}</Link>
@@ -222,6 +257,18 @@ export default function InvoiceDetail() {
                 <Link to={`/billing-schedules?contract=${invoice.contract_id}`}>Billing schedule</Link>
               </>
             )}
+            {convertedTo && (
+              <>
+                {' · turned into '}
+                <Link to={`/invoices/${convertedTo}`}>its tax invoice</Link>
+              </>
+            )}
+            {invoice.converted_from_id && (
+              <>
+                {' · made from '}
+                <Link to={`/invoices/${invoice.converted_from_id}`}>a proforma</Link>
+              </>
+            )}
             {invoice.original_invoice_id && (
               <>
                 {invoice.doc_type === 'debit_note' ? ' · adds to ' : ' · credits '}
@@ -231,7 +278,19 @@ export default function InvoiceDetail() {
           </p>
         </div>
         <div className="row-actions">
-          {canManage && invoice.status === 'draft' && !panel && (
+          {canManage && proformaOpen && !panel && (
+            <>
+              {invoice.status === 'draft' && (
+                <button className="btn secondary" disabled={busy} aria-busy={busy} onClick={() => run(() => invoicesApi.send(orgId, invoice))}>
+                  Mark as sent
+                </button>
+              )}
+              <button className="btn" onClick={() => open('convert')}>Convert to tax invoice…</button>
+              <button className="btn secondary" onClick={() => open('cancel')}>Cancel proforma…</button>
+            </>
+          )}
+          {isProforma && <PdfLink load={() => invoicesApi.pdf(orgId, invoice.id)} />}
+          {canManage && !isProforma && invoice.status === 'draft' && !panel && (
             <button className="btn" onClick={() => open('issue', { issue_date: todayIso() })}>Issue…</button>
           )}
           {payable && hasAccess(me, ACCESS.recordPayments) && (
@@ -260,6 +319,39 @@ export default function InvoiceDetail() {
       </div>
 
       <ErrorBanner error={error || loadError} onRetry={error ? undefined : reload} />
+      <AddressNeeded error={error} clientId={invoice.client.id} />
+      {isProforma && (
+        <div className="alert info">
+          A proforma, not a tax invoice: it owes nothing, takes no payments and isn’t counted in GST, receivables or revenue.
+          {invoice.status === 'sent' && invoice.sent_at && ` Marked as sent on ${formatDate(invoice.sent_at.slice(0, 10))}.`}
+          {invoice.status === 'draft' && ' “Mark as sent” records that the customer has it; it sends no email.'}
+        </div>
+      )}
+
+      {panel?.kind === 'convert' && (
+        <form className="inline-panel" onSubmit={submit} style={{ marginTop: 0, marginBottom: 16 }}>
+          <h3>Convert to tax invoice</h3>
+          <p className="muted small" style={{ marginTop: 0 }}>
+            Makes a draft tax invoice with the same customer and lines, taxed again as of today, and marks this proforma converted.
+            Issue the new draft to give it its number.
+          </p>
+          <div className="row-actions">
+            <button className="btn" type="submit" disabled={busy} aria-busy={busy}>{busy ? 'Converting…' : 'Make the tax invoice'}</button>
+            <button type="button" className="btn secondary" onClick={() => setPanel(null)} disabled={busy}>Cancel</button>
+          </div>
+        </form>
+      )}
+
+      {panel?.kind === 'cancel' && (
+        <form className="inline-panel" onSubmit={submit} style={{ marginTop: 0, marginBottom: 16 }}>
+          <h3>Cancel proforma</h3>
+          <p className="muted small" style={{ marginTop: 0 }}>The proforma keeps its number and can’t be converted afterwards.</p>
+          <div className="row-actions">
+            <button className="btn danger" type="submit" disabled={busy} aria-busy={busy}>{busy ? 'Cancelling…' : 'Cancel proforma'}</button>
+            <button type="button" className="btn secondary" onClick={() => setPanel(null)} disabled={busy}>Keep it</button>
+          </div>
+        </form>
+      )}
       <JourneyPath subject="invoice" id={invoice.id} version={invoice.version} />
       {isPastDue(invoice) && invoice.status !== 'overdue' && (
         <div className="alert warn">Past its due date with money still owed. The next collections refresh marks it overdue.</div>
@@ -384,12 +476,15 @@ export default function InvoiceDetail() {
           <Detail label="Issued">{invoice.issue_date && formatDate(invoice.issue_date)}</Detail>
           <Detail label="Due">{invoice.due_date && formatDate(invoice.due_date)}</Detail>
           <Detail label="Total">{formatMoney(invoice.totals.grand_total)}</Detail>
-          <Detail label="Paid (incl. TDS withheld)">{formatMoney(invoice.amount_settled)}</Detail>
+          {!isProforma && <Detail label="Paid (incl. TDS withheld)">{formatMoney(invoice.amount_settled)}</Detail>}
+          {invoice.sent_at && <Detail label="Sent">{formatDate(invoice.sent_at.slice(0, 10))}</Detail>}
           {credited > 0 && <Detail label="Credited">{formatMoney(invoice.credited_amount)}</Detail>}
           {writtenOff > 0 && <Detail label="Written off">{formatMoney(invoice.written_off_amount)}</Detail>}
-          <Detail label={invoice.doc_type === 'credit_note' ? 'Owed back to the customer' : 'Balance due'}>
-            <strong>{formatMoney(invoice.balance_due)}</strong>
-          </Detail>
+          {!isProforma && (
+            <Detail label={invoice.doc_type === 'credit_note' ? 'Owed back to the customer' : 'Balance due'}>
+              <strong>{formatMoney(invoice.balance_due)}</strong>
+            </Detail>
+          )}
           <Detail label="Supplier GSTIN"><span className="mono">{invoice.supplier_gstin}</span></Detail>
           <Detail label="Customer GSTIN"><span className="mono">{invoice.recipient_gstin}</span></Detail>
           <Detail label="Place of supply">

@@ -14,7 +14,12 @@ function Field({ id, label, error, hint, children }) {
 // Customer form body, shared by create and edit. Type, PAN and source are set once at
 // creation (the backend doesn't change them); status is only changed on an existing customer.
 // `owners` is the company's users, or null when they can't be listed (then only `me`).
-export default function CustomerFields({ form, set, setAddress, fieldErrors, owners, me, isCreate }) {
+// `addressOptional`: the billing address may be left out (qualifying a lead before it is known); once any
+// part of it is typed, the rest of it is asked for.
+export default function CustomerFields({ form, set, setAddress, fieldErrors, owners, me, isCreate, addressOptional = false }) {
+  const a = form.address
+  const needAddress = !addressOptional || Boolean(a.line1 || a.line2 || a.city || a.state_code || a.postal_code)
+  const star = needAddress ? ' *' : ''
   const ownerChoices = owners || [me].filter(Boolean)
   const knownOwner = ownerChoices.some((u) => u.id === form.owner_user_id)
 
@@ -102,23 +107,28 @@ export default function CustomerFields({ form, set, setAddress, fieldErrors, own
         )}
       </div>
 
-      <h3 style={{ margin: '8px 0 10px', fontSize: 15 }}>Billing address</h3>
+      <h3 style={{ margin: '8px 0 10px', fontSize: 15 }}>Billing address{addressOptional ? ' (if known)' : ''}</h3>
+      {addressOptional && (
+        <p className="muted small" style={{ marginTop: -4 }}>
+          Can be added later on the customer’s page. It is needed before a quotation is sent or an invoice is drafted.
+        </p>
+      )}
       <div className="grid-2">
-        <Field id="line1" label="Address line 1 *" error={fieldErrors.line1}>
-          <input id="line1" required value={form.address.line1} onChange={(e) => setAddress('line1', e.target.value)} />
+        <Field id="line1" label={`Address line 1${star}`} error={fieldErrors.line1}>
+          <input id="line1" required={needAddress} value={form.address.line1} onChange={(e) => setAddress('line1', e.target.value)} />
         </Field>
         <Field id="line2" label="Address line 2">
           <input id="line2" value={form.address.line2} onChange={(e) => setAddress('line2', e.target.value)} />
         </Field>
       </div>
       <div className="grid-3">
-        <Field id="city" label="City *" error={fieldErrors.city}>
-          <input id="city" required value={form.address.city} onChange={(e) => setAddress('city', e.target.value)} />
+        <Field id="city" label={`City${star}`} error={fieldErrors.city}>
+          <input id="city" required={needAddress} value={form.address.city} onChange={(e) => setAddress('city', e.target.value)} />
         </Field>
-        <Field id="state_code" label="State *" error={fieldErrors.state_code || fieldErrors.state}>
+        <Field id="state_code" label={`State${star}`} error={fieldErrors.state_code || fieldErrors.state}>
           <select
             id="state_code"
-            required
+            required={needAddress}
             value={form.address.state_code}
             onChange={(e) => setAddress('state_code', e.target.value)}
           >
@@ -128,10 +138,10 @@ export default function CustomerFields({ form, set, setAddress, fieldErrors, own
             ))}
           </select>
         </Field>
-        <Field id="postal_code" label="PIN code *" error={fieldErrors.postal_code}>
+        <Field id="postal_code" label={`PIN code${star}`} error={fieldErrors.postal_code}>
           <input
             id="postal_code"
-            required
+            required={needAddress}
             value={form.address.postal_code}
             onChange={(e) => setAddress('postal_code', e.target.value)}
           />

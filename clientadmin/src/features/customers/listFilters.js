@@ -34,4 +34,5 @@ export function rangeDates(range, from = '', to = '', today = new Date()) {
   }
 }
 
-export const EMPTY_FILTERS = { customer: '', owner: '', range: '', from: '', to: '' }
+// `q`: the search text (lists match it from 2 characters).
+export const EMPTY_FILTERS = { q: '', customer: '', owner: '', range: '', from: '', to: '' }

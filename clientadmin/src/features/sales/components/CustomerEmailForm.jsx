@@ -3,6 +3,7 @@ import { contractsApi, proposalsApi, quotationsApi } from '@/features/sales/api.
 import { documentsApi, DOCUMENT_SUBJECTS, formatFileSize } from '@/features/documents/api.js'
 import { getFieldErrors } from '@/shared/api/errors.js'
 import { useQuery } from '@/shared/api/useQuery.js'
+import AddressNeeded from '@/features/customers/components/AddressNeeded.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { PanelSkeleton } from '@/shared/components/Skeleton.jsx'
 
@@ -116,6 +117,7 @@ function Form({ draft, files, canSeeFiles, sendFn, onSent, onCancel }) {
   return (
     <form onSubmit={handleSubmit}>
       <ErrorBanner error={error} />
+      <AddressNeeded error={error} />
       {!draft.sender.enabled && (
         <div className="alert warn">Email sending isn't set up on this server, so this email can't go out yet.</div>
       )}

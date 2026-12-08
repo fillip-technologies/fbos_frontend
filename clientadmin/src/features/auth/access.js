@@ -87,6 +87,8 @@ export const ACCESS = {
   manageLeads: { permissions: ['revenue.lead.write'] },
   // Sales managers: hand anyone's lead to someone else, and work any lead.
   assignLeads: { permissions: ['revenue.lead.assign'] },
+  // Administrators: bring in leads from a CSV file of an earlier system.
+  importLeads: { permissions: ['revenue.lead.import'] },
   opportunities: { permissions: ['revenue.opportunity.read'] },
   manageOpportunities: { permissions: ['revenue.opportunity.write'] },
   approveQuotations: { permissions: ['revenue.quotation.approve'] },
@@ -130,6 +132,9 @@ export const ACCESS = {
   // Everyone with tasks may be asked to check one; other approvals appear with their permissions.
   approvalsPage: { anyPermissions: ['delivery.task.read', 'revenue.quotation.approve', 'people.leave.approve', 'people.role_change.approve', 'finance.expense.approve'] },
   teamDashboard: { anyPermissions: ['delivery.task.write', 'delivery.task.review', 'delivery.handover.write'] },
+  // Anyone's and any team's performance figures and activity (a sensitive read; without it, only one's own,
+  // and the average of a team one belongs to).
+  performance: { permissions: ['delivery.performance.read'] },
   manageProjects: { permissions: ['delivery.work_unit.write'] },
   // Set a project up from its team's template (the backend also wants the team's head or the project's manager).
   setUpProjects: { permissions: ['delivery.work_unit.install_template', 'delivery.work_unit.read'] },

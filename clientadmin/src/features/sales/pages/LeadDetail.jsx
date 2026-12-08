@@ -53,6 +53,27 @@ function WebsiteEnquiry({ details }) {
   )
 }
 
+// Labels for the imported details revenue keeps itself; any other key is the old file's own column.
+const IMPORTED_LABELS = { file: 'File', row: 'Row', lead_name: 'Name there', business_line: 'Business line', owner_email: 'Handled there by' }
+
+// Where a lead imported from a CSV file came from, and the old file's columns that have no field here.
+function ImportedLead({ lead }) {
+  const details = lead.attributes?.imported ?? {}
+  const consent = lead.attributes?.consent
+  return (
+    <div className="panel">
+      <h2 style={{ fontSize: 17, marginTop: 0 }}>Imported from an earlier system</h2>
+      <div className="details-grid">
+        <Detail label="Old reference">{lead.external_ref && <span className="mono">{lead.external_ref}</span>}</Detail>
+        {consent && <Detail label="Marketing consent">{consent.given ? 'Yes' : 'No'}</Detail>}
+        {Object.entries(details).map(([key, value]) => (
+          <Detail key={key} label={IMPORTED_LABELS[key] || key}>{String(value)}</Detail>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 export default function LeadDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
@@ -339,6 +360,7 @@ export default function LeadDetail() {
 
       <LeadCustomFields orgId={orgId} lead={lead} canEdit={canWorkLeads && (!owner || canWork)} onSaved={setLead} />
       {lead.attributes?.website_lead_id && <WebsiteEnquiry details={lead.attributes} />}
+      {(lead.external_ref || lead.attributes?.imported) && <ImportedLead lead={lead} />}
 
       {hasAccess(me, ACCESS.tasks) && (
         <RecordTasks

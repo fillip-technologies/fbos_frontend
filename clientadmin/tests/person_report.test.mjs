@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { compare, finishedSince, measures, priorityCounts, statusParts, weeklyCounts } from '../src/features/delivery/personReport.js'
+import { activityText, compare, finishedSince, fromMeasures, fromPerformance, hoursText, measures, periodDates, priorityCounts, statusParts, weeklyCounts } from '../src/features/delivery/personReport.js'
 
 const now = new Date('2026-12-07T12:00:00Z')
 const task = (over) => ({ status: 'done', priority: 'p2', review_round: 0, created_at: '2026-12-01T12:00:00Z', ...over })
@@ -38,4 +38,32 @@ test('better depends on which way the figure should go', () => {
   assert.equal(compare(90, 80), 'better')
   assert.equal(compare(30, 10, false), 'worse')
   assert.equal(compare(null, 10), null)
+})
+
+test('the period is the last days up to today', () => {
+  assert.deepEqual(periodDates(30, new Date(2026, 11, 7)), { from: '2026-11-08', to: '2026-12-07' })
+})
+
+test('delivery figures are rounded and null stays null', () => {
+  const f = fromPerformance({ completed: 24, on_time_pct: 85.4, on_time_original_pct: null, rework_rate_pct: 25, avg_completion_hours: 24.46, average_rating: 4.25, rating_count: 10 })
+  assert.equal(f.onTimePct, 85)
+  assert.equal(f.onTimeOriginalPct, null)
+  assert.equal(f.avgHours, 24.5)
+  assert.equal(f.rating, 4.3)
+  assert.equal(fromPerformance({ reason: 'too_few_people', on_time_pct: null }).tooFewPeople, true)
+  assert.equal(fromPerformance(null), null)
+})
+
+test('the browser fallback speaks in hours', () => {
+  assert.equal(fromMeasures({ done: 1, onTimePct: 100, reworkPct: 0, avgDays: 1.5 }).avgHours, 36)
+  assert.equal(hoursText(36), '36 h')
+  assert.equal(hoursText(72), '3 d')
+  assert.equal(hoursText(null), '—')
+})
+
+test('activity reads as a sentence', () => {
+  const name = (ref) => ref?.name
+  assert.equal(activityText({ kind: 'sent_back', actor: { name: 'Priya' }, task: { title: 'Fix login' } }, name), 'Priya sent back “Fix login”')
+  assert.equal(activityText({ kind: 'assigned', actor: { name: 'Priya' }, assignee: { name: 'Ravi' }, task: { title: 'X' } }, name), 'Priya assigned “X” to Ravi')
+  assert.equal(activityText({ kind: 'status_changed', actor: null, to_status: 'blocked', task: { title: 'X' } }, name, () => 'Blocked'), 'FBOS moved “X” to blocked')
 })

@@ -39,6 +39,7 @@ const ServiceProviders = lazy(pages.ServiceProviders)
 const Leads = lazy(pages.Leads)
 const LeadCreate = lazy(pages.LeadCreate)
 const LeadDetail = lazy(pages.LeadDetail)
+const LeadImport = lazy(pages.LeadImport)
 const Opportunities = lazy(pages.Opportunities)
 const OpportunityDetail = lazy(pages.OpportunityDetail)
 const OpportunityCreate = lazy(pages.OpportunityCreate)
@@ -184,6 +185,7 @@ export default function App() {
           <Route path="/vertical-packs/*" element={<Navigate to="/verticals" replace />} />
           <Route path="/leads" element={<RequireAccess rule={ACCESS.leads}><Leads /></RequireAccess>} />
           <Route path="/leads/new" element={<RequireAccess rule={ACCESS.manageLeads}><LeadCreate /></RequireAccess>} />
+          <Route path="/leads/import" element={<RequireAccess rule={ACCESS.importLeads}><LeadImport /></RequireAccess>} />
           <Route path="/leads/:id" element={<RequireAccess rule={ACCESS.leads}><LeadDetail /></RequireAccess>} />
           <Route path="/opportunities" element={<RequireAccess rule={ACCESS.opportunities}><Opportunities /></RequireAccess>} />
           <Route path="/opportunities/new" element={<RequireAccess rule={ACCESS.manageOpportunities}><OpportunityCreate /></RequireAccess>} />

@@ -93,6 +93,7 @@ export default function Leads() {
         </div>
         <div className="row-actions">
           <OrgSwitcher onChange={resetPaging} />
+          {hasAccess(me, ACCESS.importLeads) && <Link className="btn secondary" to="/leads/import">Import from CSV</Link>}
           {canWork && <Link className="btn" to="/leads/new">+ New lead</Link>}
         </div>
       </div>

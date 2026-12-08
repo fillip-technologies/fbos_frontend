@@ -8,6 +8,7 @@ import { customersApi } from '@/features/customers/api.js'
 import { formatMoney } from '@/features/customers/utils.js'
 import TaxCategorySelect from '@/features/tax/components/TaxCategorySelect.jsx'
 import { useTaxCategories } from '@/features/tax/useTaxConfig.js'
+import AddressNeeded from '@/features/customers/components/AddressNeeded.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { invalidate } from '@/shared/api/useQuery.js'
 
@@ -15,7 +16,9 @@ const newLine = () => ({ description: '', sac_code: '', quantity: '1', unit_pric
 
 // Draft invoice: customer, optional contract, lines. Taxes are worked out by the backend from
 // each line's tax category, the company's registration and the customer's state, and again
-// at the issue date's rates when the draft is issued (that is when it gets its number).
+// at the issue date's rates when the draft is issued (that is when it gets its number). A proforma
+// (`?proforma=1`, or the choice on the form) is numbered at once in its own series, shows the customer
+// what they will be billed and owes nothing; it is later turned into a tax invoice.
 export default function InvoiceCreate() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
@@ -26,6 +29,7 @@ export default function InvoiceCreate() {
   const [customers, setCustomers] = useState([])
   const [contracts, setContracts] = useState([])
   const [form, setForm] = useState({
+    doc_type: params.get('proforma') ? 'proforma' : 'tax_invoice',
     client_id: params.get('customer') || '',
     contract_id: params.get('contract') || '',
     due_date: '',
@@ -52,6 +56,7 @@ export default function InvoiceCreate() {
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
   const setLine = (index, k, v) => setLines(lines.map((l, i) => (i === index ? { ...l, [k]: v } : l)))
   const contract = contracts.find((c) => c.id === form.contract_id)
+  const proforma = form.doc_type === 'proforma'
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -59,6 +64,7 @@ export default function InvoiceCreate() {
     setSaving(true)
     try {
       const body = {
+        doc_type: form.doc_type,
         client_id: form.client_id,
         lines: lines.map((l) => {
           const line = {
@@ -88,13 +94,30 @@ export default function InvoiceCreate() {
     <div>
       <div className="page-head">
         <div>
-          <h1>New invoice</h1>
+          <h1>{proforma ? 'New proforma' : 'New invoice'}</h1>
           {activeOrg && <p className="muted small" style={{ margin: '4px 0 0' }}>In “{activeOrg.name}”, amounts in {currency}</p>}
         </div>
         <button className="btn secondary" onClick={() => navigate('/invoices')}>Cancel</button>
       </div>
       <ErrorBanner error={error} />
+      <AddressNeeded error={error} clientId={form.client_id} />
       <form className="panel" onSubmit={handleSubmit}>
+        <div className="row-actions" style={{ marginBottom: 10 }}>
+          <label className="inline-check">
+            <input type="radio" name="inv-kind" checked={!proforma} onChange={() => set('doc_type', 'tax_invoice')} />
+            Tax invoice
+          </label>
+          <label className="inline-check">
+            <input type="radio" name="inv-kind" checked={proforma} onChange={() => set('doc_type', 'proforma')} />
+            Proforma
+          </label>
+        </div>
+        {proforma && (
+          <p className="muted small" style={{ marginTop: 0 }}>
+            A proforma shows the customer what they will be billed, with taxes, before the tax invoice. It gets its own PF- number
+            now, owes nothing and takes no payments; when the customer agrees, convert it into a tax invoice.
+          </p>
+        )}
         <div className="grid-3">
           <div className="field">
             <label htmlFor="inv-customer">Customer *</label>
@@ -127,11 +150,11 @@ export default function InvoiceCreate() {
           <div className="field">
             <label htmlFor="inv-due">Due date</label>
             <input id="inv-due" type="date" value={form.due_date} onChange={(e) => set('due_date', e.target.value)} />
-            <div className="hint">Blank: the company’s payment terms after issue.</div>
+            <div className="hint">{proforma ? 'When the customer is asked to pay.' : 'Blank: the company’s payment terms after issue.'}</div>
           </div>
         </div>
 
-        {contract && (
+        {contract && !proforma && (
           <div className="alert info">
             An active contract is billed from its billing schedule, one line at a time as each falls due, so nothing is billed twice.
             {hasAccess(me, ACCESS.billingSchedules) && (
@@ -195,7 +218,7 @@ export default function InvoiceCreate() {
         </div>
 
         <div className="row-actions" style={{ marginTop: 14 }}>
-          <button className="btn" type="submit" disabled={saving || !orgId}>{saving ? 'Saving…' : 'Save draft'}</button>
+          <button className="btn" type="submit" disabled={saving || !orgId}>{saving ? 'Saving…' : proforma ? 'Save proforma' : 'Save draft'}</button>
         </div>
       </form>
     </div>

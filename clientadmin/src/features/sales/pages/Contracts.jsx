@@ -23,8 +23,8 @@ export default function Contracts() {
   const [stack, setStack] = useState([])
 
   const { data, error, loading, refreshing, reload } = useQuery(
-    ['contracts', orgId, { cursor, status, client: filters.customer }],
-    ({ signal }) => contractsApi.list(orgId, { limit: 25, cursor, status, client_id: filters.customer }, { signal }),
+    ['contracts', orgId, { cursor, status, q: filters.q, client: filters.customer }],
+    ({ signal }) => contractsApi.list(orgId, { limit: 25, cursor, status, q: filters.q, client_id: filters.customer }, { signal }),
     { enabled: Boolean(orgId), keepPrevious: true }
   )
   const contracts = data?.data ?? []
@@ -47,7 +47,7 @@ export default function Contracts() {
         <OrgSwitcher onChange={resetPaging} />
       </div>
 
-      <ListFilters orgId={orgId} value={filters} onChange={(f) => { resetPaging(); setFilters(f) }}>
+      <ListFilters orgId={orgId} search="Search number, customer or opportunity" value={filters} onChange={(f) => { resetPaging(); setFilters(f) }}>
         <select
           aria-label="Status"
           value={status}

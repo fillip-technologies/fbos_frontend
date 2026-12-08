@@ -17,19 +17,26 @@ const openOf = (row) => STAGES.reduce((sum, s) => sum + num(row[s.key]), 0)
 // so an admin sees who is loaded or stuck before reading the list. Reads the task summary the
 // Dashboard reads; people are named from the console's lookups.
 export default function TeamOverview({ orgId, names, unitId = '' }) {
-  // A department's numbers are their own cache entry; the company's key is the Dashboard's.
-  const key = unitId ? ['overview', orgId, 'tasks', WEEKS, unitId] : ['overview', orgId, 'tasks', WEEKS]
-  const { data } = useQuery(key, ({ signal }) => tasksApi.stats(orgId, WEEKS, { signal, unitId }), {
+  // With the period before (`previous`), so each tile says how it moved; its own cache entry.
+  const key = ['overview', orgId, 'tasks', WEEKS, unitId || 'all', 'compare']
+  const { data } = useQuery(key, ({ signal }) => tasksApi.stats(orgId, WEEKS, { signal, unitId, compare: true }), {
     enabled: Boolean(orgId),
     keepPrevious: true,
   })
   if (!data) return null
 
+  // How a count moved since 30 days ago; nothing when delivery's history can't tell (null).
+  const moved = (now, before) => {
+    if (before === null || before === undefined) return null
+    const d = num(now) - num(before)
+    return d === 0 ? 'same as 30 days ago' : `${d > 0 ? '+' : '−'}${Math.abs(d)} on 30 days ago`
+  }
+  const done = data.completed ?? data.done_recent
   const tiles = [
-    { label: 'Open tasks', value: num(data.open), tone: '' },
-    { label: 'Overdue', value: num(data.overdue), tone: num(data.overdue) > 0 ? 'bad' : '' },
+    { label: 'Open tasks', value: num(data.open), tone: '', moved: moved(data.open, data.previous?.open) },
+    { label: 'Overdue', value: num(data.overdue), tone: num(data.overdue) > 0 ? 'bad' : '', moved: moved(data.overdue, data.previous?.overdue) },
     { label: 'Not given to anyone', value: num(data.unassigned), tone: num(data.unassigned) > 0 ? 'warn' : '' },
-    ...(data.done_recent !== undefined ? [{ label: 'Done in 30 days', value: num(data.done_recent), tone: '' }] : []),
+    ...(done !== undefined ? [{ label: 'Done in 30 days', value: num(done), tone: '', moved: moved(done, data.previous?.completed) }] : []),
   ]
   const people = (data.people ?? [])
     .filter((p) => p.user_id && openOf(p) > 0)
@@ -48,6 +55,7 @@ export default function TeamOverview({ orgId, names, unitId = '' }) {
           <div key={t.label} className={`task-strip-item ${t.tone}`}>
             <span className="task-strip-label">{t.label}</span>
             <strong>{t.value}</strong>
+            {t.moved && <small className="muted">{t.moved}</small>}
           </div>
         ))}
       </div>
@@ -71,9 +79,10 @@ export default function TeamOverview({ orgId, names, unitId = '' }) {
                     <span key={s.key} style={{ flex: num(p[s.key]), background: s.color }} title={`${s.label}: ${num(p[s.key])}`} />
                   ))}
                 </span>
-                <span className="tov-nums">
+                <span className="tov-nums" title={p.current_task ? `Working on ${p.current_task.code}: ${p.current_task.title}` : undefined}>
                   <strong>{openOf(p)}</strong> open
                   {num(p.overdue) > 0 && <em> · {num(p.overdue)} late</em>}
+                  {p.current_task && <> · now <Link to={`/tasks/${p.current_task.id}`}>{p.current_task.code}</Link></>}
                 </span>
               </li>
             ))}

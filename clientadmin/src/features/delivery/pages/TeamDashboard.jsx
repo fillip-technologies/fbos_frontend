@@ -8,7 +8,7 @@ import useDeliveryNames from '@/features/delivery/useDeliveryNames.js'
 import {
   OPEN_COLUMNS, assignedWork, columnOf, isLate, loadLevel, pickTasks, recentChanges, stageCounts, subtreeIds, teamStats, timeAgo, workloadRows,
 } from '@/features/delivery/teamDashboard.js'
-import { finishedSince, measures } from '@/features/delivery/personReport.js'
+import { activityText, finishedSince, fromPerformance, hoursText, measures, periodDates } from '@/features/delivery/personReport.js'
 import { HEALTH_LABELS, OPEN_TASK_STATUSES, TASK_PRIORITY_LABELS, TASK_STATUS_LABELS, formatDay } from '@/features/delivery/utils.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
@@ -22,8 +22,10 @@ import { PanelSkeleton } from '@/shared/components/Skeleton.jsx'
 // boxes (workload, status, priority; projects, stages, performance; assigned work, activity, alerts and
 // quick actions). Every card, person and task opens in a side panel where the work can be done. Delivery
 // limits what each person sees; the actions are the task page's own. On-time, duration and rework are
-// worked out from finished tasks (personReport.js). What FBOS doesn't record (quality rating, change
-// against last month) is shown empty, never invented.
+// worked out from finished tasks (personReport.js); for one team and a viewer holding
+// delivery.performance.read they, the quality rating and the activity feed come from delivery itself
+// (/tasks/performance, /tasks/activity), which credits work to whoever finished it. What can't be
+// measured is shown empty, never invented.
 const pad = (n) => String(n).padStart(2, '0')
 const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 const RUNNING = ['planned', 'active', 'on_hold']
@@ -83,6 +85,20 @@ export default function TeamDashboard() {
     enabled: enabled && hasAccess(me, ACCESS.capacity),
   })
 
+  // Delivery's own figures and feed cover one team exactly (not the teams under it).
+  const fromDelivery = unitIds.length === 1 && hasAccess(me, ACCESS.performance)
+  const range = periodDates(days)
+  const teamPerf = useQuery(
+    ['task-performance', orgId, { unit: unitId, ...range }],
+    ({ signal }) => tasksApi.performance(orgId, { owning_unit_id: unitId, from: range.from, to: range.to }, { signal }),
+    { enabled: enabled && fromDelivery, keepPrevious: true },
+  )
+  const teamActivity = useQuery(
+    ['task-activity', orgId, { unit: unitId }],
+    ({ signal }) => tasksApi.activity(orgId, { owning_unit_id: unitId, limit: 8 }, { signal }),
+    { enabled: enabled && fromDelivery },
+  )
+
   // Fresh every minute while the page is looked at.
   const reloadOpen = open.reload
   const reloadFinished = finished.reload
@@ -106,8 +122,12 @@ export default function TeamDashboard() {
   const tasks = open.data ?? []
   const done = finishedSince(finished.data ?? [], days)
   // How the work finished in the period went (nothing to measure shows as "—").
-  const went = measures(done)
-  const percent = (v) => (v === null ? '—' : `${v}%`)
+  const local = measures(done)
+  const server = teamPerf.data ? fromPerformance(teamPerf.data) : null
+  const went = server
+    ? { onTimePct: server.onTimePct, reworkPct: server.reworkPct, dated: teamPerf.data.completed_with_due_date ?? 0, duration: hoursText(server.avgHours), rating: server.rating }
+    : { onTimePct: local.onTimePct, reworkPct: local.reworkPct, dated: local.dated, duration: local.avgDays === null ? '—' : `${local.avgDays} d`, rating: null }
+  const percent = (v) => (v === null || v === undefined ? '—' : `${v}%`)
   const s = open.data && finished.data ? teamStats(tasks, done) : null
   const byColumn = Object.fromEntries((s?.by_column ?? []).map((b) => [b.key, b.count]))
   const people = members.data ?? []
@@ -169,7 +189,7 @@ export default function TeamDashboard() {
             <Card icon="done" tone="teal" label="Completed Tasks" value={byColumn.done ?? 0} note={PERIODS.find(([v]) => v === days)[1].toLowerCase()} />
             <Card icon="overdue" tone="red" label="Overdue Tasks" value={s.overdue} note="past their due day" alert={s.overdue > 0} onClick={() => openDrawer('overdue', 'Overdue tasks')} />
             <Card icon="done" tone="green" label="On-Time Completion" value={percent(went.onTimePct)} note={went.onTimePct === null ? 'nothing with a due day finished' : `of ${went.dated} with a due day`} />
-            <Card icon="review" tone="orange" label="Avg. Task Duration" value={went.avgDays === null ? '—' : `${went.avgDays} d`} note="added to finished" />
+            <Card icon="review" tone="orange" label="Avg. Task Duration" value={went.duration} note={server ? 'started to finished' : 'added to finished'} />
             <Card icon="booked" tone="pink" label="Team Utilization" value={booked === null ? '—' : `${booked}%`} note={booked === null ? (hasAccess(me, ACCESS.capacity) ? 'set up Capacity' : 'no capacity access') : 'booked this month'} />
           </div>
 
@@ -282,11 +302,14 @@ export default function TeamDashboard() {
               <header><h2>Team Performance</h2></header>
               <div className="td-perf">
                 <Perf tone="green" icon="done" label="On-Time Completion" value={went.onTimePct === null ? null : `${went.onTimePct}%`} />
-                <Perf tone="gold" icon="star" label="Quality Rating" />
+                <Perf tone="gold" icon="star" label="Quality Rating" value={went.rating === null ? null : `${went.rating} / 5`} />
                 <Perf tone="red" icon="loop" label="Rework Rate" value={went.reworkPct === null ? null : `${went.reworkPct}%`} />
                 <Perf tone="purple" icon="booked" label="Utilization" value={booked === null ? null : `${booked}%`} />
               </div>
-              <p className="td-note">“—”: nothing to measure yet. Quality rating is not recorded in FBOS.</p>
+              <p className="td-note">
+                “—”: nothing to measure yet.
+                {server ? ' Quality rating is the average review rating given in the period.' : ' Quality rating needs access to performance figures, for one team at a time.'}
+              </p>
             </section>
           </div>
 
@@ -330,7 +353,24 @@ export default function TeamDashboard() {
 
             <section className="td-box">
               <header><h2>Recent Team Activities</h2><Link to="/tasks">View All</Link></header>
-              {changes.length === 0 ? <p className="center-note">Nothing yet.</p> : (
+              {teamActivity.data ? (
+                teamActivity.data.data.length === 0 ? <p className="center-note">Nothing yet.</p> : (
+                  <ul className="td-feed">
+                    {teamActivity.data.data.map((item, i) => {
+                      const who = item.actor ? item.actor.name || names.personName(item.actor) : 'FBOS'
+                      return (
+                        <li key={item.id}>
+                          <Link to={`/tasks/${item.task?.id}`}>
+                            <span className={`td-avatar small a${i % 5}`} aria-hidden="true">{initials(who)}</span>
+                            <span className="td-feed-text">{activityText(item, (ref) => ref?.name || names.personName(ref), (st) => TASK_STATUS_LABELS[st] ?? st)}</span>
+                            <small>{timeAgo(item.at)}</small>
+                          </Link>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                )
+              ) : changes.length === 0 ? <p className="center-note">Nothing yet.</p> : (
                 <ul className="td-feed">
                   {changes.map((t, i) => {
                     const who = t.assignee ? names.personName(t.assignee) : 'Unassigned'
