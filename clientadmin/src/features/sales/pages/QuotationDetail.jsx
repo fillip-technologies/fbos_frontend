@@ -6,6 +6,7 @@ import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import { formatMoney } from '@/features/customers/utils.js'
 import { invalidate, useLookup, useQuery } from '@/shared/api/useQuery.js'
+import AddressNeeded from '@/features/customers/components/AddressNeeded.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import JourneyPath from '@/features/journey/components/JourneyPath.jsx'
 import { useRecordForm } from '@/shared/utils/useRecordForm.js'
@@ -190,6 +191,7 @@ export default function QuotationDetail() {
       </div>
 
       <ErrorBanner error={error || loadError} onRetry={error ? undefined : reload} />
+      <AddressNeeded error={error} />
       <JourneyPath subject="quotation" id={quote.id} version={quote.version} />
       <div className="alert info">
         <strong>{QUOTATION_STATUS_LABELS[quote.status] || quote.status}.</strong> {NEXT_STEP[quote.status] || ''}

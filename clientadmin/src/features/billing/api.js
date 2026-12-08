@@ -12,11 +12,20 @@ const filters = (params = {}) =>
 
 // ---------- Invoices and credit notes ----------
 export const invoicesApi = {
-  // Filters: status, client_id, contract_id, issue_from, issue_to.
+  // Filters: status, client_id, contract_id, issue_from, issue_to, doc_type, q (number, customer, opportunity).
   list: (orgId, opts, { signal } = {}) => api.get(`${REVENUE}/invoices?${pageQuery(opts)}`, { headers: inOrg(orgId), signal }),
   listAll: (orgId, params, req) => listAll(`${REVENUE}/invoices`, orgId, params, req),
   get: (orgId, id, { signal } = {}) => api.get(`${REVENUE}/invoices/${id}`, { headers: inOrg(orgId), signal }),
+  // body.doc_type: 'tax_invoice' (default) | 'proforma' (numbered PF-… at once, owes nothing).
   createDraft: (orgId, body) => api.post(`${REVENUE}/invoices`, body, { headers: inOrg(orgId) }),
+  // Proformas only: draft → sent (marked, no email), draft/sent → cancelled, and into a draft tax invoice
+  // (answers with the new invoice; converting twice is PROFORMA_ALREADY_CONVERTED with meta.converted_to_id).
+  send: (orgId, invoice) => api.post(`${REVENUE}/invoices/${invoice.id}/send`, undefined, { headers: ifMatch(orgId, invoice.version) }),
+  cancel: (orgId, invoice) => api.post(`${REVENUE}/invoices/${invoice.id}/cancel`, undefined, { headers: ifMatch(orgId, invoice.version) }),
+  convert: (orgId, invoice, key) =>
+    api.post(`${REVENUE}/invoices/${invoice.id}/convert`, undefined, { headers: ifMatch(orgId, invoice.version, once(key)) }),
+  // A proforma's PDF (a "DRAFT" watermark until sent).
+  pdf: (orgId, id) => api.getBlob(`${REVENUE}/invoices/${id}/pdf`, { headers: inOrg(orgId) }),
   // Assigns the next invoice number. body: { issue_date? }
   issue: (orgId, invoice, body, key) =>
     api.post(`${REVENUE}/invoices/${invoice.id}/issue`, body, { headers: ifMatch(orgId, invoice.version, once(key)) }),
@@ -50,7 +59,7 @@ export const billingSchedulesApi = {
 
 // ---------- Payments received ----------
 export const paymentsApi = {
-  // Filters: client_id, received_from, received_to, unallocated.
+  // Filters: client_id, received_from, received_to, unallocated, q (receipt number, bank reference, customer).
   list: (orgId, opts, { signal } = {}) => api.get(`${REVENUE}/payments?${pageQuery(opts)}`, { headers: inOrg(orgId), signal }),
   get: (orgId, id, { signal } = {}) => api.get(`${REVENUE}/payments/${id}`, { headers: inOrg(orgId), signal }),
   record: (orgId, body, key) => api.post(`${REVENUE}/payments`, body, { headers: inOrg(orgId, once(key)) }),

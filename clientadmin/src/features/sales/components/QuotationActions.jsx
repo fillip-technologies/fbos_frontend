@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { opportunitiesApi, quotationsApi } from '@/features/sales/api.js'
 import { OPEN_QUOTATION_STATUSES, WITHDRAWAL_REASONS, needsDiscountApproval, quotationTitle } from '@/features/sales/utils.js'
 import { useQuery } from '@/shared/api/useQuery.js'
+import AddressNeeded from '@/features/customers/components/AddressNeeded.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { toIsoDate, todayIso } from '@/shared/utils/dates.js'
 import { formatDate } from '@/shared/utils/format.js'
@@ -226,6 +227,7 @@ export function QuotationActionForm({ orgId, quote, action, onDone, onCancel }) 
         {FORM_TITLES[action]} · <span className="mono">{quotationLabel(quote)}</span>
       </h3>
       <ErrorBanner error={error} />
+      <AddressNeeded error={error} />
 
       {action === 'accept' && (
         <>

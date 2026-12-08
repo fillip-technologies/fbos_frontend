@@ -196,7 +196,7 @@ function TeamQueue({ orgId, names }) {
 }
 
 function TaskList({ orgId, names, taskTypes, mine = false, unitId = '' }) {
-  const [filters, setFilters] = useState({ ...NO_TASK_FILTERS, status: '', overdue: false, personal: false })
+  const [filters, setFilters] = useState({ ...NO_TASK_FILTERS, status: '', overdue: false, personal: false, due_from: '', due_to: '' })
   const [showFinished, setShowFinished] = useState(false)
   const [cursor, setCursor] = useState(undefined)
   const [stack, setStack] = useState([])
@@ -244,6 +244,14 @@ function TaskList({ orgId, names, taskTypes, mine = false, unitId = '' }) {
             Overdue only
           </label>
         )}
+        <label className="inline-check" title="Due on or after this day">
+          Due from
+          <input type="date" value={filters.due_from} max={filters.due_to || undefined} onChange={(e) => setFilter('due_from', e.target.value)} />
+        </label>
+        <label className="inline-check" title="Due on or before this day">
+          to
+          <input type="date" value={filters.due_to} min={filters.due_from || undefined} onChange={(e) => setFilter('due_to', e.target.value)} />
+        </label>
         <label className="inline-check" title="Tasks with no team, kept by whoever added them">
           <input type="checkbox" checked={filters.personal} onChange={(e) => setFilter('personal', e.target.checked)} />
           Personal only

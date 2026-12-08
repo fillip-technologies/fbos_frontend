@@ -50,7 +50,7 @@ export const leadsApi = {
 
 // ---------- Opportunities ----------
 export const opportunitiesApi = {
-  // Filters: stage, client_id, owner_user_id.
+  // Filters: stage, client_id, owner_user_id, q (name, customer), expected_close_from / expected_close_to.
   list: (orgId, opts, { signal } = {}) => api.get(`${REVENUE}/opportunities?${pageQuery(opts)}`, { headers: inOrg(orgId), signal }),
   get: (orgId, id, { signal } = {}) => api.get(`${REVENUE}/opportunities/${id}`, { headers: inOrg(orgId), signal }),
   // Repeat business: { client_id, name, expected_value, expected_close_date, owner_user_id? }, no lead.
@@ -142,7 +142,7 @@ export const quotationsApi = {
 
 // ---------- Contracts ----------
 export const contractsApi = {
-  // Filters: client_id, opportunity_id, status.
+  // Filters: client_id, opportunity_id, status, q (contract number, customer, opportunity).
   list: (orgId, opts, { signal } = {}) => api.get(`${REVENUE}/contracts?${pageQuery(opts)}`, { headers: inOrg(orgId), signal }),
   get: (orgId, id, { signal } = {}) => api.get(`${REVENUE}/contracts/${id}`, { headers: inOrg(orgId), signal }),
   // The invoices raised on it (onboarding's "first invoice" step): one page is enough to know.

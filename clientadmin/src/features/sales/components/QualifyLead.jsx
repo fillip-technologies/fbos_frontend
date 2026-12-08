@@ -22,6 +22,8 @@ function useSettled(value, delay = 400) {
   return settled
 }
 
+const hasAddress = (a) => [a.line1, a.line2, a.city, a.state_code, a.postal_code].some((v) => String(v || '').trim())
+
 function inDays(days) {
   const d = new Date()
   d.setDate(d.getDate() + days)
@@ -104,7 +106,8 @@ export default function QualifyLead({ orgId, lead, owners, defaultCurrency, onQu
           legal_name: customer.legal_name.trim(),
           client_type: customer.client_type,
           owner_user_id: customer.owner_user_id,
-          billing_address: addressFromForm(customer.address),
+          // Left out until known: the quotation, invoice or proforma asks for it later.
+          billing_address: hasAddress(customer.address) ? addressFromForm(customer.address) : null,
         }
         for (const k of ['gstin', 'pan', 'source']) if (customer[k].trim()) body.new_client[k] = customer[k].trim()
       }
@@ -183,6 +186,7 @@ export default function QualifyLead({ orgId, lead, owners, defaultCurrency, onQu
           owners={owners}
           me={me}
           isCreate
+          addressOptional
         />
         </>
       )}

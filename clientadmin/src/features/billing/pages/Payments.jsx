@@ -24,8 +24,13 @@ export default function Payments() {
   const [stack, setStack] = useState([])
 
   const { data, error, loading, refreshing, reload } = useQuery(
-    ['payments', orgId, { cursor, unallocatedOnly, client: filters.customer, ...dates }],
-    ({ signal }) => paymentsApi.list(orgId, { limit: 25, cursor, unallocated: unallocatedOnly ? 'true' : '', client_id: filters.customer, received_from: dates.from, received_to: dates.to }, { signal }),
+    ['payments', orgId, { cursor, unallocatedOnly, q: filters.q, client: filters.customer, ...dates }],
+    ({ signal }) =>
+      paymentsApi.list(
+        orgId,
+        { limit: 25, cursor, unallocated: unallocatedOnly ? 'true' : '', q: filters.q, client_id: filters.customer, received_from: dates.from, received_to: dates.to },
+        { signal },
+      ),
     { enabled: Boolean(orgId), keepPrevious: true }
   )
   const payments = data?.data ?? []
@@ -65,7 +70,7 @@ export default function Payments() {
         </label>
       </div>
 
-      <ListFilters orgId={orgId} dateLabel="Received" value={filters} onChange={(f) => { resetPaging(); setFilters(f) }} />
+      <ListFilters orgId={orgId} dateLabel="Received" search="Search receipt, bank reference or customer" value={filters} onChange={(f) => { resetPaging(); setFilters(f) }} />
       <ErrorBanner error={error} onRetry={reload} />
       <div className={`panel${refreshing ? ' is-refreshing' : ''}`} style={{ padding: 0, overflowX: 'auto' }}>
         <table>

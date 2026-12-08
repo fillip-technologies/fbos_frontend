@@ -1,6 +1,7 @@
 import { todayIso } from '@/shared/utils/dates.js'
 
-export const INVOICE_STATUSES = ['draft', 'issued', 'partially_paid', 'overdue', 'paid', 'cancelled', 'written_off']
+// sent and converted happen only on proformas.
+export const INVOICE_STATUSES = ['draft', 'sent', 'issued', 'partially_paid', 'overdue', 'paid', 'converted', 'cancelled', 'written_off']
 // Invoices a payment can be allocated to.
 export const PAYABLE_STATUSES = ['issued', 'partially_paid', 'overdue']
 export const DOC_TYPES = { tax_invoice: 'Tax invoice', credit_note: 'Credit note', debit_note: 'Debit note', proforma: 'Proforma' }

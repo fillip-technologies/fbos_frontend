@@ -67,3 +67,75 @@ export function compare(mine, team, higherIsBetter = true) {
   if (mine === team) return 'same'
   return mine > team === higherIsBetter ? 'better' : 'worse'
 }
+
+// ---------- Figures from delivery's /tasks/performance and /tasks/performance/team-average ----------
+// Delivery credits a task to whoever held it when it was finished and times it in working hours when the
+// company counts them, so its figures are preferred; the ones above are the fallback when it can't be asked.
+
+const pad = (n) => String(n).padStart(2, '0')
+const isoDay = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+
+// The last `days` days, today included, as the report's { from, to }.
+export function periodDates(days, now = new Date()) {
+  const from = new Date(now)
+  from.setDate(from.getDate() - (days - 1))
+  return { from: isoDay(from), to: isoDay(now) }
+}
+
+const whole = (v) => (v === null || v === undefined ? null : Math.round(v))
+const oneDecimal = (v) => (v === null || v === undefined ? null : Math.round(v * 10) / 10)
+
+// One shape for the report from delivery's answer (a person's, a team's or a team average); null stays null.
+export function fromPerformance(p) {
+  if (!p) return null
+  return {
+    done: p.completed ?? null,
+    perPerson: oneDecimal(p.completed_per_person),
+    onTimePct: whole(p.on_time_pct),
+    onTimeOriginalPct: whole(p.on_time_original_pct),
+    reworkPct: whole(p.rework_rate_pct),
+    avgHours: oneDecimal(p.avg_completion_hours),
+    rating: oneDecimal(p.average_rating),
+    ratingCount: p.rating_count ?? null,
+    people: p.people_counted ?? null,
+    tooFewPeople: p.reason === 'too_few_people',
+  }
+}
+
+// The browser's own figures (measures) in the same shape, hours instead of days.
+export const fromMeasures = (m) => ({
+  done: m.done,
+  perPerson: null,
+  onTimePct: m.onTimePct,
+  onTimeOriginalPct: null,
+  reworkPct: m.reworkPct,
+  avgHours: m.avgDays === null ? null : oneDecimal(m.avgDays * 24),
+  rating: null,
+  ratingCount: null,
+  people: null,
+  tooFewPeople: false,
+})
+
+export function hoursText(h) {
+  if (h === null || h === undefined) return '—'
+  return h >= 48 ? `${oneDecimal(h / 24)} d` : `${h} h`
+}
+
+// One line of the activity feed: "<who> <did what> “<task>”".
+const DID = {
+  created: 'added',
+  assigned: 'assigned',
+  started: 'started',
+  submitted: 'sent for review',
+  completed: 'finished',
+  sent_back: 'sent back',
+  cancelled: 'cancelled',
+  commented: 'commented on',
+}
+export function activityText(item, nameOf = (ref) => ref?.name, statusLabel = (s) => s) {
+  const who = item.actor ? nameOf(item.actor) || 'Someone' : 'FBOS'
+  const title = item.task?.title ? `“${item.task.title}”` : 'a task'
+  if (item.kind === 'assigned' && item.assignee) return `${who} assigned ${title} to ${nameOf(item.assignee) || 'someone'}`
+  if (item.kind === 'status_changed') return `${who} moved ${title} to ${String(statusLabel(item.to_status) ?? item.to_status).toLowerCase()}`
+  return `${who} ${DID[item.kind] ?? 'changed'} ${title}`
+}

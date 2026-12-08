@@ -29,13 +29,19 @@ export default function Invoices() {
   const { orgId, activeOrg } = useActiveOrg()
   const [status, setStatus] = useState('')
   const [filters, setFilters] = useState(EMPTY_FILTERS)
+  const [docType, setDocType] = useState('')
   const dates = rangeDates(filters.range, filters.from, filters.to)
   const [cursor, setCursor] = useState(undefined)
   const [stack, setStack] = useState([])
 
   const { data, error, loading, refreshing, reload } = useQuery(
-    ['invoices', orgId, { status, cursor, client: filters.customer, ...dates }],
-    ({ signal }) => invoicesApi.list(orgId, { limit: 25, cursor, status, client_id: filters.customer, issue_from: dates.from, issue_to: dates.to }, { signal }),
+    ['invoices', orgId, { status, cursor, docType, q: filters.q, client: filters.customer, ...dates }],
+    ({ signal }) =>
+      invoicesApi.list(
+        orgId,
+        { limit: 25, cursor, status, doc_type: docType, q: filters.q, client_id: filters.customer, issue_from: dates.from, issue_to: dates.to },
+        { signal },
+      ),
     { enabled: Boolean(orgId), keepPrevious: true }
   )
   const invoices = data?.data ?? []
@@ -63,11 +69,12 @@ export default function Invoices() {
         <div>
           <h1>Invoices</h1>
           <p className="muted small" style={{ margin: '4px 0 0' }}>
-            Tax invoices and credit notes of {activeOrg ? `“${activeOrg.name}”` : 'this company'}.
+            Tax invoices, credit and debit notes, and proformas of {activeOrg ? `“${activeOrg.name}”` : 'this company'}.
           </p>
         </div>
         <div className="row-actions">
           <OrgSwitcher onChange={resetPaging} />
+          {hasAccess(me, ACCESS.manageInvoices) && <Link className="btn secondary" to="/invoices/new?proforma=1">+ New proforma</Link>}
           {hasAccess(me, ACCESS.manageInvoices) && <Link className="btn" to="/invoices/new">+ New invoice</Link>}
         </div>
       </div>
@@ -88,7 +95,12 @@ export default function Invoices() {
         ))}
       </div>
 
-      <ListFilters orgId={orgId} dateLabel="Issued" value={filters} onChange={(f) => { resetPaging(); setFilters(f) }} />
+      <ListFilters orgId={orgId} dateLabel="Issued" search="Search number, customer or opportunity" value={filters} onChange={(f) => { resetPaging(); setFilters(f) }}>
+        <select aria-label="Kind of document" value={docType} onChange={(e) => { resetPaging(); setDocType(e.target.value) }}>
+          <option value="">All documents</option>
+          {Object.entries(DOC_TYPES).map(([value, label]) => <option key={value} value={value}>{label}s</option>)}
+        </select>
+      </ListFilters>
       <ErrorBanner error={error} onRetry={reload} />
       <div className={`panel${refreshing ? ' is-refreshing' : ''}`} style={{ padding: 0, overflowX: 'auto' }}>
         <table>

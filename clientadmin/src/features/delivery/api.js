@@ -7,6 +7,9 @@ const ifMatch = (orgId, version) => inOrg(orgId, { 'If-Match': `"${version}"` })
 // Milestones, change requests and handovers carry no version: the backend only asks that
 // If-Match is present, so "*" (any version) states the change is meant for what's there.
 const anyVersion = (orgId) => inOrg(orgId, { 'If-Match': '*' })
+// Query string of the values given (reports that aren't paged).
+const searchOf = (params = {}) =>
+  new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== '')).toString()
 
 // ---------- Projects (the backend's "work units") ----------
 export const projectsApi = {
@@ -74,7 +77,8 @@ const taskAction = (action) => (orgId, task, body) =>
 
 export const tasksApi = {
   // Filters (list, board and queue alike): assignee ('me' or a user id), unassigned, status, priority,
-  // owning_unit_id, subject_type, subject_id, work_unit_id, task_type (codes), discipline, overdue, q.
+  // owning_unit_id, subject_type, subject_id, work_unit_id, task_type (codes), discipline, overdue, q,
+  // due_from / due_to (YYYY-MM-DD, inclusive).
   list: (orgId, opts, { signal } = {}) => api.get(`${DELIVERY}/tasks?${pageQuery(opts)}`, { headers: inOrg(orgId), signal }),
   // { group_by, columns: [{ key, label, statuses, count, tasks, has_more }] }
   // group_by: status | assignee | priority | task_type; per_column; done_within_days.
@@ -85,8 +89,26 @@ export const tasksApi = {
   // The signed-in user's own open work: { assigned_open, due_today, overdue }.
   // Company-wide counts by stage, with people and teams (the Dashboard's summary).
   // `unitId`: only the work a team owns (a department's view).
-  stats: (orgId, weeks, { signal, unitId, doneDays = 30 } = {}) =>
-    api.get(`${DELIVERY}/tasks/stats?weeks=${weeks}&done_within_days=${doneDays}${unitId ? `&owning_unit_id=${unitId}` : ''}`, { headers: inOrg(orgId), signal }),
+  // `compare: true` adds `previous` ({ open, completed, overdue }, each null when history can't tell).
+  stats: (orgId, weeks, { signal, unitId, doneDays = 30, compare = false } = {}) =>
+    api.get(
+      `${DELIVERY}/tasks/stats?weeks=${weeks}&done_within_days=${doneDays}${unitId ? `&owning_unit_id=${unitId}` : ''}${compare ? '&compare=previous_period' : ''}`,
+      { headers: inOrg(orgId), signal },
+    ),
+  // How finished work went for a person (assignee: 'me' | user id) or a team (owning_unit_id), from..to
+  // (YYYY-MM-DD): { scope, completed, on_time_pct, on_time_original_pct, avg_completion_hours,
+  // rework_rate_pct, average_rating, rating_count, ..., previous }. Null figures mean "nothing to measure".
+  // Someone else's or a team's needs delivery.performance.read.
+  performance: (orgId, params, { signal } = {}) =>
+    api.get(`${DELIVERY}/tasks/performance?${searchOf(params)}`, { headers: inOrg(orgId), signal }),
+  // A team's per-person averages (owning_unit_id, from, to), never naming anyone; every figure is null
+  // with reason 'too_few_people' when under 3 people finished work. Members of the team may ask.
+  teamAverage: (orgId, params, { signal } = {}) =>
+    api.get(`${DELIVERY}/tasks/performance/team-average?${searchOf(params)}`, { headers: inOrg(orgId), signal }),
+  // What happened on tasks, newest first: { data: [{ id, at, kind, actor, task, from_status, to_status,
+  // assignee, note }], page }. Filters: assignee, owning_unit_id, actor_user_id (others' need
+  // delivery.performance.read), limit (≤ 100), cursor.
+  activity: (orgId, opts, { signal } = {}) => api.get(`${DELIVERY}/tasks/activity?${pageQuery(opts)}`, { headers: inOrg(orgId), signal }),
   // Every task matching the filters (a person's, or a team's finished ones).
   allFor: (orgId, params, { signal } = {}) => listAll(`${DELIVERY}/tasks`, orgId, params, { signal }),
   mySummary: (orgId, { signal } = {}) => api.get(`${DELIVERY}/tasks/summary`, { headers: inOrg(orgId), signal }),
