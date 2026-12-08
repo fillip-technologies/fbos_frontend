@@ -5,6 +5,21 @@ import { TASK_SUBJECTS } from '@/features/sales/utils.js'
 
 const ifMatch = (orgId, version) => inOrg(orgId, { 'If-Match': `"${version}"` })
 
+// ---------- Lead imports (a CSV file of an earlier system: checked first, then imported together) ----------
+export const leadImportsApi = {
+  // The file format: columns, allowed values, rules and a template CSV.
+  format: (orgId, { signal } = {}) => api.get(`${REVENUE}/lead-imports/format`, { headers: inOrg(orgId), signal }),
+  list: (orgId, { signal } = {}) => api.get(`${REVENUE}/lead-imports?limit=10`, { headers: inOrg(orgId), signal }),
+  get: (orgId, id, { signal } = {}) => api.get(`${REVENUE}/lead-imports/${id}`, { headers: inOrg(orgId), signal }),
+  // body: { file_name, total_rows, update_existing }
+  start: (orgId, body) => api.post(`${REVENUE}/lead-imports`, body, { headers: inOrg(orgId) }),
+  // rows: [{ row_no, values }] (at most 500); writes nothing to leads.
+  check: (orgId, id, rows) => api.post(`${REVENUE}/lead-imports/${id}/rows`, { rows }, { headers: inOrg(orgId) }),
+  rows: (orgId, id, params = {}, { signal } = {}) =>
+    api.get(`${REVENUE}/lead-imports/${id}/rows?${new URLSearchParams(params)}`, { headers: inOrg(orgId), signal }),
+  run: (orgId, id, skipErrors) => api.post(`${REVENUE}/lead-imports/${id}/run`, { skip_errors: skipErrors }, { headers: inOrg(orgId) }),
+}
+
 // ---------- Leads ----------
 export const leadsApi = {
   // Filters: status, source, vertical_id, owner_user_id, unclaimed (true), follow_up_due (YYYY-MM-DD).

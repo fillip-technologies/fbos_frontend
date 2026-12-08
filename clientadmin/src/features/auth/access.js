@@ -87,6 +87,8 @@ export const ACCESS = {
   manageLeads: { permissions: ['revenue.lead.write'] },
   // Sales managers: hand anyone's lead to someone else, and work any lead.
   assignLeads: { permissions: ['revenue.lead.assign'] },
+  // Administrators: bring in leads from a CSV file of an earlier system.
+  importLeads: { permissions: ['revenue.lead.import'] },
   opportunities: { permissions: ['revenue.opportunity.read'] },
   manageOpportunities: { permissions: ['revenue.opportunity.write'] },
   approveQuotations: { permissions: ['revenue.quotation.approve'] },
