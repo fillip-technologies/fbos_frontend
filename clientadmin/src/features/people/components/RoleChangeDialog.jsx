@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { getPositions, getRoleOptions, getWorkerPosts, getWorkers, previewRoleChange, requestRoleChange } from '../api.js'
-import { POST_TYPE_LABELS, formatCurrency, formatShare, toList, todayISO } from '../utils.js'
+import { POST_TYPE_LABELS, formatCurrency, formatShare, toList, todayISO, workerDisplayName } from '../utils.js'
 import { friendlyMessage, getFieldErrors } from '@/shared/api/errors.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import UnitSelect from '@/features/access/components/UnitSelect.jsx'
@@ -191,7 +191,7 @@ export default function RoleChangeDialog({ worker, salary, units, preset = null,
   return (
     <FormDialog
       wide
-      title={`Change role: ${worker.name || `${worker.first_name} ${worker.last_name}`}`}
+      title={`Change role: ${workerDisplayName(worker)}`}
       intro={`Fill in only what changes. Others must approve it; ${future ? 'it then applies on the effective date' : 'a past or current date applies as soon as it is approved'}. A new post does not start until it is approved.`}
       onClose={onClose}
       onSubmit={handleSubmit}
@@ -278,7 +278,7 @@ export default function RoleChangeDialog({ worker, salary, units, preset = null,
               <select value={form.new_manager_id} onChange={(e) => set({ new_manager_id: e.target.value })}>
                 <option value="">{isAdd ? 'Nobody' : 'No change'}</option>
                 {workers.map((w) => (
-                  <option key={w.id} value={w.id}>{w.worker_code ? `${w.worker_code} - ` : ''}{w.first_name} {w.last_name}</option>
+                  <option key={w.id} value={w.id}>{w.worker_code ? `${w.worker_code} - ` : ''}{workerDisplayName(w)}</option>
                 ))}
               </select>
             </Field>

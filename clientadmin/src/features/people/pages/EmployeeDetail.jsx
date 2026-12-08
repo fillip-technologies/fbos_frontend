@@ -19,7 +19,7 @@ import {
   getOnboarding,
   getWorkerRoleChanges,
 } from '../api.js'
-import { formatCurrency, formatDate, formatDateTime, statusLabel, toItem, toList, todayISO } from '../utils.js'
+import { formatCurrency, formatDate, formatDateTime, statusLabel, toItem, toList, todayISO, workerDisplayName } from '../utils.js'
 import { getFieldErrors } from '@/shared/api/errors.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
@@ -424,7 +424,7 @@ export default function EmployeeDetail({ workerId, embedded = false, openRoleCha
     return <Navigate to={`/users/${worker.user_id}?tab=employee`} replace />
   }
 
-  const displayName = worker.name || `${worker.first_name} ${worker.last_name}`
+  const displayName = workerDisplayName(worker)
 
   // Someone who has left (or whose login is turned off) is kept for the record: nothing on it changes any more,
   // except their exit, which may still be corrected.

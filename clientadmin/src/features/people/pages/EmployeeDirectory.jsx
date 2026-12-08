@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { getWorkers, createWorker } from '../api.js'
-import { formatDate, statusLabel, toList, todayISO } from '../utils.js'
+import { formatDate, statusLabel, toList, todayISO, workerDisplayName } from '../utils.js'
 import { getFieldErrors } from '@/shared/api/errors.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
@@ -178,7 +178,7 @@ export default function EmployeeDirectory({ embedded = false, hasLogin } = {}) {
                 <tr key={w.id}>
                   <td className="mono">{w.worker_code || '—'}</td>
                   <td>
-                    <strong>{w.name || `${w.first_name} ${w.last_name}`}</strong>
+                    <strong>{workerDisplayName(w)}</strong>
                     <div className="muted small">{w.work_email}</div>
                   </td>
                   <td>{w.designation}{w.extra_post_count > 0 && <span className="muted small"> +{w.extra_post_count} more</span>}</td>
@@ -226,7 +226,7 @@ export default function EmployeeDirectory({ embedded = false, hasLogin } = {}) {
                 autoFocus
               />
             </Field>
-            <Field label="Last name" required error={fieldErrors.last_name}>
+            <Field label="Last name" error={fieldErrors.last_name}>
               <input
                 type="text"
                 value={form.last_name}
