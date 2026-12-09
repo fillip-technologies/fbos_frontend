@@ -12,7 +12,7 @@ import { EMPTY_FILTERS, RANGES } from '@/features/customers/listFilters.js'
 export { EMPTY_FILTERS, RANGES, rangeDates } from '@/features/customers/listFilters.js'
 
 // Typing settles for a moment before the list is asked again; "Clear filters" empties the box.
-function SearchBox({ value, onChange, placeholder }) {
+export function SearchBox({ value, onChange, placeholder }) {
   const [text, setText] = useState(value)
   const latest = useRef(onChange)
   latest.current = onChange

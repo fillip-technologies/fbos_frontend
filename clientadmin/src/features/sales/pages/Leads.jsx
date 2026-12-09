@@ -6,6 +6,7 @@ import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
 import { invalidate, useQuery } from '@/shared/api/useQuery.js'
+import { SearchBox } from '@/features/customers/components/ListFilters.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
@@ -14,7 +15,8 @@ import { formatDate } from '@/shared/utils/format.js'
 import useLeadPeople from '@/features/sales/useLeadPeople.js'
 import { LEAD_SOURCES, LEAD_STATUSES, OPEN_LEAD_STATUSES, OUTREACH_LABEL, humanize } from '@/features/sales/utils.js'
 
-const NO_FILTERS = { status: '', source: '' }
+// `q`: code, contact name, email, phone or company (the API matches it from 2 characters).
+const NO_FILTERS = { q: '', status: '', source: '' }
 // Unclaimed: waiting for someone to take them. Mine: the ones I handle. Follow-ups: calls due today or earlier.
 const TABS = [
   ['unclaimed', 'Unclaimed'],
@@ -117,6 +119,7 @@ export default function Leads() {
       </div>
 
       <div className="toolbar">
+        <SearchBox value={filters.q} placeholder="Search name, phone, email or company" onChange={(q) => setFilter('q', q)} />
         <select value={filters.status} onChange={(e) => setFilter('status', e.target.value)}>
           <option value="">All statuses</option>
           {LEAD_STATUSES.map((s) => (
@@ -129,6 +132,11 @@ export default function Leads() {
             <option key={value} value={value}>{label}</option>
           ))}
         </select>
+        {(filters.q || filters.status || filters.source) && (
+          <button type="button" className="btn secondary small-btn" onClick={() => { resetPaging(); setFilters(NO_FILTERS) }}>
+            Clear filters
+          </button>
+        )}
       </div>
 
       <ErrorBanner error={claimError || error} onRetry={claimError ? undefined : reload} />
@@ -151,7 +159,7 @@ export default function Leads() {
             ) : leads.length === 0 ? (
               <tr>
                 <td colSpan={7} className="center-note">
-                  {tab === 'unclaimed' ? 'No leads are waiting to be claimed.' : tab === 'follow_ups' ? 'No follow-ups due.' : 'No leads found.'}
+                  {filters.q ? `No leads match “${filters.q}”.` : tab === 'unclaimed' ? 'No leads are waiting to be claimed.' : tab === 'follow_ups' ? 'No follow-ups due.' : 'No leads found.'}
                 </td>
               </tr>
             ) : (
