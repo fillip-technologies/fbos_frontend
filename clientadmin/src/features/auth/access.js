@@ -66,6 +66,7 @@ export const ACCESS = {
   createOrgUnit: { permissions: ['identity.org_unit.create'] },
   updateOrgUnit: { permissions: ['identity.org_unit.update'] },
   moveOrgUnit: { permissions: ['identity.org_unit.move'] },
+  importOrgUnits: { permissions: ['identity.org_unit.import'] },
   calendars: { permissions: ['identity.calendar.read'] },
   createCalendar: { permissions: ['identity.calendar.create'] },
   updateCalendar: { permissions: ['identity.calendar.update'] },
@@ -78,6 +79,9 @@ export const ACCESS = {
   // Customers (revenue). Their outside services, providers and categories have their own pair.
   customers: { permissions: ['revenue.client.read'] },
   manageCustomers: { permissions: ['revenue.client.write'] },
+  importCustomers: { permissions: ['revenue.client.import'] },
+  tenders: { permissions: ['revenue.tender.read'] },
+  manageTenders: { permissions: ['revenue.tender.write'] },
   clientServices: { permissions: ['revenue.client_service.read'] },
   manageClientServices: { permissions: ['revenue.client_service.write'] },
   // Sales: lead → opportunity → quotation → contract. Qualifying into a new customer also
@@ -127,17 +131,25 @@ export const ACCESS = {
   // workflows. Working your own task (start, submit, tick its checklist, log your time) needs
   // only `tasks`; the backend checks you are the assignee.
   projects: { permissions: ['delivery.work_unit.read'] },
+  support: { permissions: ['delivery.support.read'] },
+  manageSupport: { permissions: ['delivery.support.write'] },
+  softwareDev: { permissions: ['delivery.dev.read'] },
+  manageSoftwareDev: { permissions: ['delivery.dev.write'] },
+  qa: { permissions: ['delivery.qa.read'] },
+  manageQa: { permissions: ['delivery.qa.write'] },
   // Team dashboard: for those who give out, check or hand over a team's work (what they see is still
   // limited by delivery to the tasks they may read).
   // Everyone with tasks may be asked to check one; other approvals appear with their permissions.
   approvalsPage: { anyPermissions: ['delivery.task.read', 'revenue.quotation.approve', 'people.leave.approve', 'people.role_change.approve', 'finance.expense.approve', 'people.compensation.manage', 'inventory.purchase_order.approve', 'inventory.stock_transfer.approve', 'inventory.repair_order.approve', 'inventory.disposal.approve', 'control.approval.read'] },
   // Deciding the approval requests Control sends to this person.
   decideRequests: { permissions: ['control.approval.read'] },
+  manageApprovalPolicies: { permissions: ['control.approval.manage'] },
   teamDashboard: { anyPermissions: ['delivery.task.write', 'delivery.task.review', 'delivery.handover.write'] },
   // Anyone's and any team's performance figures and activity (a sensitive read; without it, only one's own,
   // and the average of a team one belongs to).
   performance: { permissions: ['delivery.performance.read'] },
   manageProjects: { permissions: ['delivery.work_unit.write'] },
+  importProjects: { permissions: ['delivery.work_unit.import'] },
   // Set a project up from its team's template (the backend also wants the team's head or the project's manager).
   setUpProjects: { permissions: ['delivery.work_unit.install_template', 'delivery.work_unit.read'] },
   decideChangeRequests: { permissions: ['delivery.change_request.approve'] },
@@ -203,9 +215,15 @@ export const ACCESS = {
   disposeAssets: { permissions: ['assets.asset.dispose'] },
   assetsSetup: { permissions: ['assets.setup.manage'] },
   revealAssetCredentials: { permissions: ['assets.credential.reveal'] },
+  itInfra: { anyPermissions: ['assets.infra.read', 'assets.infra.request', 'assets.infra.write'] },
+  readItInfra: { permissions: ['assets.infra.read'] },
+  requestItInfra: { anyPermissions: ['assets.infra.request', 'assets.infra.write'] },
+  manageItInfra: { permissions: ['assets.infra.write'] },
   // People (HCM, ATS, employees, attendance, leaves, payroll)
   people: { permissions: ['people.employee.read'] },
   manageEmployees: { permissions: ['people.employee.manage'] },
+  importWorkers: { permissions: ['people.worker.import'] },
+  dataImport: { anyPermissions: ['identity.org_unit.import', 'revenue.lead.import', 'revenue.client.import', 'delivery.work_unit.import', 'people.worker.import'] },
   recruitment: { permissions: ['people.recruitment.read'] },
   manageRecruitment: { permissions: ['people.recruitment.manage'] },
   interviews: { anyPermissions: ['people.recruitment.interview', 'people.recruitment.manage'] },
@@ -230,12 +248,14 @@ export const ACCESS = {
   approveExpenses: { permissions: ['finance.expense.approve'] },
   investments: { permissions: ['finance.investment.read'] },
   manageInvestments: { permissions: ['finance.investment.write'] },
-  // The setup page shows the approval limit and categories (read with expense access).
-  financeSetupPage: { permissions: ['finance.expense.read'] },
+  // The setup page combines Finance expense settings/categories and Revenue billing settings.
+  financeSetupPage: { anyPermissions: ['finance.expense.read', 'finance.setup.manage', 'revenue.tax.read', 'revenue.tax.manage'] },
   financeSetup: { permissions: ['finance.setup.manage'] },
   // Management: planning (fiscal years, goals), the scorecard, budgets and capacity. Each reads and
   // manages with its own pair of codes; the sensitive reads (cost rates, targets) are not for members.
-  planning: { anyPermissions: ['management.fiscal_year.read', 'management.goal.read'] },
+  planning: { anyPermissions: ['management.fiscal_year.read', 'management.goal.read', 'management.corrective_action.read'] },
+  correctiveActions: { permissions: ['management.corrective_action.read'] },
+  manageCorrectiveActions: { permissions: ['management.corrective_action.manage'] },
   manageFiscalYears: { permissions: ['management.fiscal_year.manage'] },
   goals: { permissions: ['management.goal.read'] },
   manageGoals: { permissions: ['management.goal.manage'] },
@@ -246,6 +266,7 @@ export const ACCESS = {
   budgets: { permissions: ['management.budget.read'] },
   manageBudgets: { permissions: ['management.budget.manage'] },
   capacity: { anyPermissions: ['management.capacity.read', 'management.resource.read'] },
+  allocations: { permissions: ['management.allocation.read'] },
   // Insights: KPI results of the period covering today (finding it reads fiscal years and periods).
   kpiResults: { permissions: ['management.result.read', 'management.period.read', 'management.fiscal_year.read'] },
   // Everyone's recorded time (with "own records only", just one's own).
@@ -267,4 +288,15 @@ export const ACCESS = {
   viewUserSessions: { permissions: ['identity.session.read'] },
   revokeUserSessions: { permissions: ['identity.session.revoke'] },
   auditLog: { permissions: ['identity.audit_log.read'] },
+  reports: { anyPermissions: ['insight.report.read', 'insight.report.manage', 'insight.analytics.read'] },
+  runReports: { anyPermissions: ['insight.report.read', 'insight.report.run'] },
+  manageReports: { permissions: ['insight.report.manage'] },
+  manageWebhooks: { userTypes: ['client_admin'] },
+  forecasting: { permissions: ['insight.analytics.read'] },
+  manageAlerts: { permissions: ['insight.alert.manage'] },
+  policies: { permissions: ['insight.policy.read'] },
+  acknowledgePolicies: { permissions: ['insight.policy.acknowledge'] },
+  managePolicies: { permissions: ['insight.policy.manage'] },
+  compliance: { permissions: ['insight.compliance.read'] },
+  manageCompliance: { permissions: ['insight.compliance.manage'] },
 }

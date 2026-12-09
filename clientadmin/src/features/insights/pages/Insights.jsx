@@ -1,5 +1,8 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
+import { ACCESS, hasAccess } from '@/features/auth/access.js'
+import { useAuth } from '@/features/auth/AuthContext.jsx'
+import Scorecard from '@/features/management/pages/Scorecard.jsx'
 import useDeliveryNames from '@/features/delivery/useDeliveryNames.js'
 import {
   BudgetBar,
@@ -43,10 +46,21 @@ const monthOf = (key) => new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7
 // Everything grouped by branch, department, team or person: who has what work, how far the
 // projects are, how much budget each unit has used, how its KPIs stand and how much it put out.
 export default function Insights() {
+  const { user } = useAuth()
   const { orgId } = useActiveOrg()
+  const [params, setParams] = useSearchParams()
+  const canScorecard = hasAccess(user, ACCESS.scorecard)
+  const tab = canScorecard && params.get('tab') === 'scorecard' ? 'scorecard' : 'performance'
+  const setTab = (next) => setParams(next === 'performance' ? {} : { tab: next }, { replace: true })
+
   const [level, setLevel] = useState('department')
   const [range, setRange] = useState('quarter')
-  const q = useInsightQueries(orgId, { range })
+  const q = useInsightQueries(orgId, {
+    range,
+    need: tab === 'scorecard'
+      ? { units: false, tasks: false, projects: false, time: false, budgets: false, workforce: false, kpis: false }
+      : {},
+  })
   const names = useDeliveryNames(orgId)
   const tree = useMemo(() => unitTree(q.units.data ?? []), [q.units.data])
   const hasUnits = (q.units.data ?? []).length > 0
@@ -113,9 +127,25 @@ export default function Insights() {
           <h1>Insights</h1>
           <p className="muted small">Work, projects, budgets, KPIs and output — by branch, department, team and person.</p>
         </div>
+        {tab === 'scorecard' && <div className="row-actions"><OrgSwitcher /></div>}
       </div>
 
-      <div className="overview-filters">
+      {canScorecard && (
+        <div className="version-tabs" role="tablist" aria-label="Insights views" style={{ marginBottom: 16 }}>
+          <button type="button" role="tab" aria-selected={tab === 'performance'} className={`version-tab${tab === 'performance' ? ' active' : ''}`} onClick={() => setTab('performance')}>
+            Performance
+          </button>
+          <button type="button" role="tab" aria-selected={tab === 'scorecard'} className={`version-tab${tab === 'scorecard' ? ' active' : ''}`} onClick={() => setTab('scorecard')}>
+            Scorecard
+          </button>
+        </div>
+      )}
+
+      {tab === 'scorecard' ? (
+        <Scorecard embedded />
+      ) : (
+        <>
+          <div className="overview-filters">
         <OrgSwitcher />
         <div className="segmented" role="group" aria-label="Group by">
           {LEVELS.map((l) => (
@@ -278,6 +308,8 @@ export default function Insights() {
         </div>
         {loadingFirst ? <PanelSkeleton lines={5} /> : <Scoreboard rows={rows} columns={columns} initialSort={{ key: columns.find((c) => c.key === 'open') ? 'open' : 'name', dir: -1 }} />}
       </section>
+        </>
+      )}
     </div>
   )
 }
@@ -405,7 +437,7 @@ function Health({ q, currency }) {
     },
     score !== null && {
       key: 'kpi', label: 'KPI achievement', value: score, tone: { green: 'good', amber: 'warn', red: 'bad' }[kpiRag(score)],
-      sub: `${RAG[kpiRag(score)].label} · ${count(kpis.results.length)} results`, to: '/scorecard',
+      sub: `${RAG[kpiRag(score)].label} · ${count(kpis.results.length)} results`, to: '/insights?tab=scorecard',
     },
     projects && projects.average_progress_pct !== null && projects.average_progress_pct !== undefined && {
       key: 'projects', label: 'Project completion', value: projects.average_progress_pct, tone: projects.late ? 'warn' : 'blue',
@@ -593,7 +625,7 @@ function KpiCards({ data, rows, levelInfo, tree, names }) {
         key="by-unit"
         title={`Achievement by ${level}`}
         subtitle="Average achievement of their KPI results; green from 90%, amber from 70%"
-        action={<Link className="link-btn" to="/scorecard">Scorecard</Link>}
+        action={<Link className="link-btn" to="/insights?tab=scorecard">Scorecard</Link>}
         table={{ columns: [levelInfo.label, 'Results', 'Achievement'], rows: scored.map((r) => [r.label, count(r.kpi.count), pct(kpiScore(r.kpi))]) }}
       >
         {scored.length ? (

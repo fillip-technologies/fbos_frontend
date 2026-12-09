@@ -407,17 +407,19 @@ export function Freelancers({ n, screen, rangeLabel }) {
 }
 
 // 14. Key alerts and approvals, each with how pressing it is.
-export function KeyAlerts({ n, screen, fmt }) {
+export function KeyAlerts({ n, screen, fmt, approvals }) {
   const a = screen.alerts
+  const inboxTotal = approvals?.inbox ? approvals.total : a.approvals_pending
+  const inboxMore = approvals?.inbox ? approvals.more : a.approvals_more
   const items = [
     a.overdue_receivables > 0 && { key: 'overdue', text: `Receivables of ${fmt(a.overdue_receivables)} are overdue`, level: 'High', to: '/collections' },
     a.at_risk_projects > 0 && { key: 'risk', text: `${a.at_risk_projects} projects at risk of delay`, level: 'High', to: '/projects' },
     a.renewals_due > 0 && { key: 'renewals', text: `AMC renewals due (${a.renewals_due})`, level: 'Medium', to: '/contracts' },
     a.expenses_awaiting_approval > 0 && { key: 'expenses', text: `${a.expenses_awaiting_approval} expenses waiting for approval`, level: 'Medium', to: '/expenses?approval_status=pending_approval' },
-    a.approvals_pending > 0 && { key: 'approvals', text: `${a.approvals_pending}${a.approvals_more ? '+' : ''} approvals pending`, level: 'Medium', to: '/' },
+    inboxTotal > 0 && { key: 'approvals', text: `${inboxTotal}${inboxMore ? '+' : ''} approvals waiting for you`, level: 'Medium', to: '/approvals' },
     a.open_repairs > 0 && { key: 'repairs', text: `${a.open_repairs} devices out for repair`, level: 'Low', to: '/inventory/repairs' },
   ].filter(Boolean)
-  const unknown = [a.approvals_pending, a.overdue_receivables, a.at_risk_projects].every((v) => v === null)
+  const unknown = [inboxTotal, a.overdue_receivables, a.at_risk_projects].every((v) => v === null || v === undefined)
   return (
     <Panel n={n} title="Key Alerts & Approvals">
       <ul className="cc-alerts">
@@ -434,13 +436,15 @@ export function KeyAlerts({ n, screen, fmt }) {
 }
 
 // 15. What to do next, worked out from the same figures (rules, not a language model).
-export function NextSteps({ n, screen, fmt }) {
+export function NextSteps({ n, screen, fmt, approvals }) {
   const a = screen.alerts
+  const inboxTotal = approvals?.inbox ? approvals.total : a.approvals_pending
+  const inboxMore = approvals?.inbox ? approvals.more : a.approvals_more
   const steps = [
     a.overdue_receivables > 0 && `Follow up to recover ${fmt(a.overdue_receivables)} in overdue receivables.`,
     a.at_risk_projects > 0 && `Review the ${a.at_risk_projects} projects at risk of delay and add people where needed.`,
     a.renewals_due > 0 && `Start the renewal campaign for ${a.renewals_due} AMC contracts due in 30 days.`,
-    a.approvals_pending > 0 && `Clear the ${a.approvals_pending}${a.approvals_more ? '+' : ''} approvals waiting for a decision.`,
+    inboxTotal > 0 && `Clear the ${inboxTotal}${inboxMore ? '+' : ''} approvals waiting for your decision.`,
     a.expenses_awaiting_approval > 0 && `Decide on ${a.expenses_awaiting_approval} expenses waiting for approval.`,
     screen.budget.available && screen.budget.used_pct > 85 && `Budget is ${screen.budget.used_pct}% used; check spend before the year ends.`,
   ].filter(Boolean)

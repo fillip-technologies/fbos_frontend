@@ -10,7 +10,6 @@ import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import UnitSelect from '@/features/access/components/UnitSelect.jsx'
 import UnitPeople from '@/features/org-units/components/UnitPeople.jsx'
-import UnitVerticals from '@/features/org-units/components/UnitVerticals.jsx'
 import { invalidate, useLookup, useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { DetailSkeleton } from '@/shared/components/Skeleton.jsx'
@@ -203,9 +202,6 @@ export default function OrgUnitDetail() {
           />
         )}
       </div>
-
-      {/* ---------------- Verticals ---------------- */}
-      <UnitVerticals key={unit.id} orgId={orgId} unit={unit} canUpdate={canUpdate} onChanged={load} />
 
       {/* ---------------- Sub-units ---------------- */}
       <div className="panel form-section">

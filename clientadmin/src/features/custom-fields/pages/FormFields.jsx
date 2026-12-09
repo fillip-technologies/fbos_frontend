@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { formFieldsApi, verticalsApi } from '@/features/verticals/api.js'
-import { formByCode, loadInputOptions, VERTICAL_INPUT } from '@/features/verticals/forms.js'
-import FieldRowsEditor from '@/features/verticals/components/FieldRowsEditor.jsx'
-import { collectRowErrors, toField, toRow } from '@/features/verticals/utils.js'
+import { formFieldsApi } from '@/features/custom-fields/api.js'
+import { formByCode, loadInputOptions } from '@/features/custom-fields/forms.js'
+import FieldRowsEditor from '@/features/custom-fields/components/FieldRowsEditor.jsx'
+import { collectRowErrors, toField, toRow } from '@/features/custom-fields/utils.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
@@ -15,7 +15,6 @@ import { CHOICE_TYPES, fieldTypeLabel } from '@/shared/utils/customFields.js'
 
 const orList = (words) => (words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} or ${words[words.length - 1]}`)
 
-// One form's custom fields, edited as one list and saved whole: the form shows them at once.
 export default function FormFields() {
   const { form: code } = useParams()
   const form = formByCode(code)
@@ -25,32 +24,18 @@ export default function FormFields() {
   const enabled = Boolean(orgId && form?.ready)
 
   const query = useQuery(['form-fields', orgId, code], ({ signal }) => formFieldsApi.get(orgId, code, { signal }), { enabled })
-  const verticalsQuery = useLookup(
-    ['verticals', orgId, 'options'],
-    ({ signal }) => verticalsApi.list(orgId, {}, { signal }).catch(() => []),
-    { enabled }
-  )
   const optionsQuery = useLookup(['form-rule-options', orgId, code], ({ signal }) => loadInputOptions(form, orgId, { signal }), {
     enabled,
   })
 
-  const [draft, setDraft] = useState(null) // { revision, rows } once something was changed
+  const [draft, setDraft] = useState(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
   const [notice, setNotice] = useState('')
 
   const baseRows = useMemo(() => (query.data?.fields ?? []).map(toRow), [query.data])
   const rows = draft?.rows ?? baseRows
-  const optionsByInput = useMemo(
-    () => ({
-      ...(optionsQuery.data ?? {}),
-      [VERTICAL_INPUT]: (verticalsQuery.data ?? []).map((v) => ({
-        value: v.id,
-        label: v.status === 'active' ? v.name : `${v.name} (archived)`,
-      })),
-    }),
-    [optionsQuery.data, verticalsQuery.data]
-  )
+  const optionsByInput = useMemo(() => optionsQuery.data ?? {}, [optionsQuery.data])
 
   if (!form || !form.ready) return <Unavailable code={code} form={form} />
 
@@ -59,7 +44,6 @@ export default function FormFields() {
   const someoneSaved = Boolean(draft && query.data && query.data.revision !== draft.revision)
   const notes = query.data?.notes ?? []
 
-  // The save quotes the revision the edit started from, never a newer one fetched meanwhile.
   const edit = (nextRows) => {
     setNotice('')
     setDraft((current) => ({ revision: current?.revision ?? query.data.revision, rows: nextRows }))
@@ -153,7 +137,6 @@ export default function FormFields() {
   )
 }
 
-// For people who may see the fields but not change them.
 function FieldsTable({ fields, inputs, optionsByInput }) {
   if (!fields.length) return <p className="muted" style={{ marginBottom: 0 }}>No custom fields on this form yet.</p>
   return (

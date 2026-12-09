@@ -196,8 +196,9 @@ export default function QuotationDetail() {
       <div className="alert info">
         <strong>{QUOTATION_STATUS_LABELS[quote.status] || quote.status}.</strong> {NEXT_STEP[quote.status] || ''}
         {quote.is_expired && ' Its validity has run out: extend it, or accept it anyway if the customer agreed.'}
-        {quote.status_note && ['changes_requested', 'rejected', 'withdrawn'].includes(quote.status) && (
+        {quote.status_note && ['draft', 'changes_requested', 'rejected', 'withdrawn'].includes(quote.status) && (
           <div style={{ marginTop: 6, whiteSpace: 'pre-wrap' }}>
+            {quote.status === 'draft' && <strong>Sent back for changes: </strong>}
             {quote.status === 'withdrawn' && quote.status_reason && <strong>{WITHDRAWAL_REASONS[quote.status_reason]}: </strong>}
             {quote.status_note}
           </div>

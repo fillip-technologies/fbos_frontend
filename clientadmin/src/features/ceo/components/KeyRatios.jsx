@@ -36,7 +36,7 @@ export default function KeyRatios({ screen, compare }) {
   const why = (metric) => REASON_TEXT[metric?.reason] ?? REASON_TEXT.unavailable
   return (
     <section className="cc-ratios" aria-label="Key ratios">
-      <Ratio title="Business health" to="/scorecard" missing={!health?.available || !health.value ? (health?.reason === 'not_set_up' ? 'Set up your scorecard' : why(health)) : null}>
+      <Ratio title="Business health" to="/insights?tab=scorecard" missing={!health?.available || !health.value ? (health?.reason === 'not_set_up' ? 'Set up your scorecard' : why(health)) : null}>
         {health?.available && health.value && (
           <div className="cc-ratio-health">
             <span className="flowv-ring cc-ring">

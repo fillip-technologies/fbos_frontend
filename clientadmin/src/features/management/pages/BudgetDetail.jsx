@@ -8,8 +8,10 @@ import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import { getFieldErrors } from '@/shared/api/errors.js'
 import { invalidate, useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
+import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import { DetailSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
+import { formatDate } from '@/shared/utils/format.js'
 
 export default function BudgetDetail() {
   const { id } = useParams()
@@ -25,6 +27,9 @@ export default function BudgetDetail() {
   const variance = useQuery(['mgmt-variance', orgId, id], ({ signal }) => budgetsApi.variance(orgId, id, { signal }), {
     // Once approved, the report stands through a revision: it compares against the last approved amounts.
     enabled: Boolean(orgId && (budget.data?.status === 'approved' || budget.data?.revision_no > 1)),
+  })
+  const actuals = useQuery(['mgmt-budget-actuals', orgId, id], ({ signal }) => budgetsApi.actuals(orgId, id, { signal }), {
+    enabled: Boolean(orgId && budget.data),
   })
   const b = budget.data
 
@@ -141,6 +146,33 @@ export default function BudgetDetail() {
           </div>
         </>
       )}
+
+      <h2 style={{ marginTop: 24 }}>Posted actuals</h2>
+      <ErrorBanner error={actuals.error} onRetry={actuals.reload} />
+      <div className="panel" style={{ padding: 0, overflowX: 'auto' }}>
+        <table>
+          <thead><tr><th>Date</th><th>Category</th><th>Source</th><th>Amount</th></tr></thead>
+          <tbody>
+            {actuals.loading ? (
+              <TableSkeleton cols={4} rows={3} />
+            ) : (actuals.data?.data ?? []).length === 0 ? (
+              <tr><td colSpan={4} className="center-note">No actual spend entries posted against this budget yet.</td></tr>
+            ) : (
+              actuals.data.data.map((a) => {
+                const line = b.lines.find((l) => l.id === a.budget_line_id)
+                return (
+                  <tr key={a.id}>
+                    <td>{formatDate(a.occurred_on)}</td>
+                    <td>{line?.category || <span className="mono small">{a.budget_line_id}</span>}</td>
+                    <td className="small muted">{a.source_type}</td>
+                    <td>{money(a.amount, b.currency)}</td>
+                  </tr>
+                )
+              })
+            )}
+          </tbody>
+        </table>
+      </div>
     </div>
   )
 }

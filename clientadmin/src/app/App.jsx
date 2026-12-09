@@ -28,6 +28,7 @@ const Calendars = lazy(pages.Calendars)
 const CustomFields = lazy(pages.CustomFields)
 const FormFields = lazy(pages.FormFields)
 const Verticals = lazy(pages.Verticals)
+const DataImport = lazy(pages.DataImport)
 const AuditLog = lazy(pages.AuditLog)
 const Profile = lazy(pages.Profile)
 const Notifications = lazy(pages.Notifications)
@@ -59,6 +60,7 @@ const TaxSettings = lazy(pages.TaxSettings)
 const TaxReports = lazy(pages.TaxReports)
 const DocumentLibrary = lazy(pages.DocumentLibrary)
 const DocumentCategories = lazy(pages.DocumentCategories)
+const PublicShare = lazy(pages.PublicShare)
 const Devices = lazy(pages.Devices)
 const DeviceDetail = lazy(pages.DeviceDetail)
 const StockLocations = lazy(pages.StockLocations)
@@ -89,13 +91,24 @@ const TaskTypes = lazy(pages.TaskTypes)
 const TeamDashboard = lazy(pages.TeamDashboard)
 const PersonPerformance = lazy(pages.PersonPerformance)
 const Approvals = lazy(pages.Approvals)
+const ApprovalDelegations = lazy(pages.ApprovalDelegations)
+const ApprovalPolicies = lazy(pages.ApprovalPolicies)
 const DepartmentSetup = lazy(pages.DepartmentSetup)
 const WorkflowBuilder = lazy(pages.WorkflowBuilder)
 const Requests = lazy(pages.Requests)
 const RequestCreate = lazy(pages.RequestCreate)
 const Assets = lazy(pages.Assets)
-const Scorecard = lazy(pages.Scorecard)
 const Insights = lazy(pages.Insights)
+const Reports = lazy(pages.Reports)
+const Forecasting = lazy(pages.Forecasting)
+const Policies = lazy(pages.Policies)
+const Compliance = lazy(pages.Compliance)
+const Tenders = lazy(pages.Tenders)
+const SupportDesk = lazy(pages.SupportDesk)
+const SoftwareDev = lazy(pages.SoftwareDev)
+const QaTesting = lazy(pages.QaTesting)
+const ItInfra = lazy(pages.ItInfra)
+const Webhooks = lazy(pages.Webhooks)
 const CommandCenter = lazy(pages.CommandCenter)
 const PrivateClients = lazy(pages.PrivateClients)
 const InternationalClients = lazy(pages.InternationalClients)
@@ -119,6 +132,8 @@ const MyInterviews = lazy(pages.MyInterviews)
 const AttendanceBoard = lazy(pages.AttendanceBoard)
 const LeaveManager = lazy(pages.LeaveManager)
 const PayrollHub = lazy(pages.PayrollHub)
+const MyPayslips = lazy(pages.MyPayslips)
+const MySalary = lazy(pages.MySalary)
 const SeparationManager = lazy(pages.SeparationManager)
 const RoleChanges = lazy(pages.RoleChanges)
 const RoleChangeSetup = lazy(pages.RoleChangeSetup)
@@ -149,6 +164,7 @@ export default function App() {
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/accept-invitation" element={<SetPassword mode="invite" />} />
         <Route path="/reset-password" element={<SetPassword mode="reset" />} />
+        <Route path="/share/:token" element={<PublicShare />} />
         <Route
           element={
             <RequireAuth>
@@ -173,8 +189,17 @@ export default function App() {
           <Route path="/assets" element={<RequireAccess rule={ACCESS.assets}><Assets /></RequireAccess>} />
           <Route path="/assets/new" element={<RequireAccess rule={ACCESS.manageAssets}><AssetCreate /></RequireAccess>} />
           <Route path="/assets/:id" element={<RequireAccess rule={ACCESS.assets}><AssetDetail /></RequireAccess>} />
-          <Route path="/scorecard" element={<RequireAccess rule={ACCESS.scorecard}><Scorecard /></RequireAccess>} />
+          <Route path="/scorecard" element={<RequireAccess rule={ACCESS.scorecard}><Navigate to="/insights?tab=scorecard" replace /></RequireAccess>} />
           <Route path="/insights" element={<RequireAccess rule={ACCESS.insights}><Insights /></RequireAccess>} />
+          <Route path="/reports" element={<RequireAccess rule={ACCESS.reports}><Reports /></RequireAccess>} />
+          <Route path="/forecasting" element={<RequireAccess rule={ACCESS.forecasting}><Forecasting /></RequireAccess>} />
+          <Route path="/policies" element={<RequireAccess rule={ACCESS.policies}><Policies /></RequireAccess>} />
+          <Route path="/compliance" element={<RequireAccess rule={ACCESS.compliance}><Compliance /></RequireAccess>} />
+          <Route path="/tenders" element={<RequireAccess rule={ACCESS.tenders}><Tenders /></RequireAccess>} />
+          <Route path="/support" element={<RequireAccess rule={ACCESS.support}><SupportDesk /></RequireAccess>} />
+          <Route path="/dev" element={<RequireAccess rule={ACCESS.softwareDev}><SoftwareDev /></RequireAccess>} />
+          <Route path="/qa" element={<RequireAccess rule={ACCESS.qa}><QaTesting /></RequireAccess>} />
+          <Route path="/it-infra" element={<RequireAccess rule={ACCESS.itInfra}><ItInfra /></RequireAccess>} />
           <Route path="/ceo" element={<RequireAccess rule={ACCESS.ceoDashboard}><CommandCenter /></RequireAccess>} />
           <Route path="/business/private" element={<RequireAccess rule={ACCESS.ceoDashboard}><PrivateClients /></RequireAccess>} />
           <Route path="/business/international" element={<RequireAccess rule={ACCESS.ceoDashboard}><InternationalClients /></RequireAccess>} />
@@ -192,6 +217,8 @@ export default function App() {
           <Route path="/custom-fields" element={<RequireAccess rule={ACCESS.customFields}><CustomFields /></RequireAccess>} />
           <Route path="/custom-fields/:form" element={<RequireAccess rule={ACCESS.customFields}><FormFields /></RequireAccess>} />
           <Route path="/verticals" element={<RequireAccess rule={ACCESS.verticals}><Verticals /></RequireAccess>} />
+          <Route path="/data-import" element={<RequireAccess rule={ACCESS.dataImport}><DataImport /></RequireAccess>} />
+          <Route path="/webhooks" element={<RequireAccess rule={ACCESS.manageWebhooks}><Webhooks /></RequireAccess>} />
           {/* Vertical packs were replaced by per-form custom fields and the Verticals page. */}
           <Route path="/vertical-packs/*" element={<Navigate to="/verticals" replace />} />
           <Route path="/leads" element={<RequireAccess rule={ACCESS.leads}><Leads /></RequireAccess>} />
@@ -261,6 +288,8 @@ export default function App() {
           <Route path="/tasks" element={<RequireAccess rule={ACCESS.tasks}><Tasks /></RequireAccess>} />
           <Route path="/tasks/new" element={<RequireAccess rule={ACCESS.createTasks}><TaskCreate /></RequireAccess>} />
           <Route path="/approvals" element={<RequireAccess rule={ACCESS.approvalsPage}><Approvals /></RequireAccess>} />
+          <Route path="/approvals/delegations" element={<RequireAccess rule={ACCESS.decideRequests}><ApprovalDelegations /></RequireAccess>} />
+          <Route path="/approvals/policies" element={<RequireAccess rule={ACCESS.decideRequests}><ApprovalPolicies /></RequireAccess>} />
           <Route path="/performance/:userId" element={<RequireAccess rule={ACCESS.tasks}><PersonPerformance /></RequireAccess>} />
           <Route path="/team-dashboard" element={<RequireAccess rule={ACCESS.teamDashboard}><TeamDashboard /></RequireAccess>} />
           <Route path="/tasks/:id" element={<RequireAccess rule={ACCESS.tasks}><TaskDetail /></RequireAccess>} />
@@ -283,7 +312,9 @@ export default function App() {
           <Route path="/people/interviews" element={<RequireAccess rule={ACCESS.interviews}><MyInterviews /></RequireAccess>} />
           <Route path="/people/attendance" element={<RequireAccess rule={ACCESS.attendance}><AttendanceBoard /></RequireAccess>} />
           <Route path="/people/leaves" element={<RequireAccess rule={ACCESS.leaves}><LeaveManager /></RequireAccess>} />
-          <Route path="/people/payroll" element={<RequireAccess rule={ACCESS.compensation}><PayrollHub /></RequireAccess>} />
+          <Route path="/people/payroll" element={<RequireAccess rule={null}><PayrollHub /></RequireAccess>} />
+          <Route path="/people/my-payslips" element={<RequireAccess rule={null}><MyPayslips /></RequireAccess>} />
+          <Route path="/people/my-salary" element={<RequireAccess rule={null}><MySalary /></RequireAccess>} />
           <Route path="/people/offboarding" element={<RequireAccess rule={ACCESS.manageSeparation}><SeparationManager /></RequireAccess>} />
           <Route path="/people/role-changes" element={<RequireAccess rule={ACCESS.roleChanges}><RoleChanges /></RequireAccess>} />
           <Route path="/people/approvals" element={<RequireAccess rule={ACCESS.roleChangeSetup}><RoleChangeSetup /></RequireAccess>} />

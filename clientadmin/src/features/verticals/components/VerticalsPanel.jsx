@@ -29,8 +29,8 @@ export default function VerticalsPanel({ orgId, verticals, canManage, onChanged 
   return (
     <div className="panel role-card">
       <div className="section-head">
-        <h2>Your verticals</h2>
-        {canManage && !adding && <button className="btn secondary" onClick={() => setAdding(true)}>+ Add vertical</button>}
+        <h2>Your business lines</h2>
+        {canManage && !adding && <button className="btn secondary" onClick={() => setAdding(true)}>+ Add business line</button>}
       </div>
       <ErrorBanner error={error} />
 
@@ -43,7 +43,7 @@ export default function VerticalsPanel({ orgId, verticals, canManage, onChanged 
 
       {verticals.length === 0 && !adding && (
         <p className="muted small" style={{ marginBottom: 0 }}>
-          No verticals yet.{canManage ? ' Add the first one to limit custom fields to it.' : ' Ask an administrator to add one.'}
+          No business lines yet.{canManage ? ' Add one to categorize leads, offerings and reports.' : ' Ask an administrator to add one.'}
         </p>
       )}
 
@@ -119,7 +119,7 @@ function RenameForm({ vertical, onSubmit, onCancel }) {
   const [name, setName] = useState(vertical.name)
   return (
     <form className="row-actions" onSubmit={(e) => { e.preventDefault(); onSubmit(name.trim()) }}>
-      <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={255} aria-label="Vertical name" />
+      <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={255} aria-label="Business line name" />
       <button className="btn small-btn" type="submit" disabled={!name.trim()}>Save</button>
       <button className="btn secondary small-btn" type="button" onClick={onCancel}>Cancel</button>
     </form>

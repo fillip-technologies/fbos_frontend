@@ -26,6 +26,9 @@ export const documentsApi = {
   // Every document the caller may list: the whole company for a client admin, else their uploads.
   list: (orgId, params, { signal } = {}) =>
     api.get(`${DOCUMENTS}/documents?${pageQuery({ limit: 50, sort: '-created_at', ...params })}`, { headers: inOrg(orgId), signal }),
+  // Single document metadata (used to resolve current_version.version_no before downloading).
+  get: (orgId, documentId, { signal } = {}) =>
+    api.get(`${DOCUMENTS}/documents/${encodeURIComponent(documentId)}`, { headers: inOrg(orgId), signal }),
   // { url, expires_at, file_name } — the link works for 60 seconds.
   downloadUrl: (orgId, documentId, versionNo) =>
     api.get(`${DOCUMENTS}/documents/${documentId}/versions/${versionNo}/download`, { headers: inOrg(orgId) }),
@@ -35,6 +38,16 @@ export const documentsApi = {
     api.post(`${DOCUMENTS}/document-link-copies`, { source, target }, { headers: inOrg(orgId) }),
   startUpload: (orgId, body) => api.post(`${DOCUMENTS}/uploads`, body, { headers: inOrg(orgId) }),
   completeUpload: (orgId, uploadId) => api.post(`${DOCUMENTS}/uploads/${uploadId}/complete`, undefined, { headers: inOrg(orgId) }),
+  createShare: (orgId, documentId, body) =>
+    api.post(`${DOCUMENTS}/documents/${documentId}/shares`, body, { headers: inOrg(orgId) }),
+  revokeShare: (orgId, shareId) =>
+    api.del(`${DOCUMENTS}/shares/${shareId}`, { headers: inOrg(orgId) }),
+  openPublicShare: (token, password, { signal } = {}) =>
+    api.get(`${DOCUMENTS}/public/shares/${encodeURIComponent(token)}`, {
+      auth: false,
+      headers: password ? { 'X-Share-Password': password } : {},
+      signal,
+    }),
 }
 
 export const documentCategoriesApi = {

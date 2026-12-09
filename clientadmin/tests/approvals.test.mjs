@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert'
 
-import { claimsForMe, requestsForMe, expensesForMe, leaveForMe, roleChangesForMe, tasksForMe } from '../src/features/approvals/approvals.js'
+import { claimsForMe, groupInboxRows, inboxSectionKey, requestsForMe, expensesForMe, leaveForMe, roleChangesForMe, tasksForMe, unavailableInboxSources } from '../src/features/approvals/approvals.js'
 
 const me = { id: 'me' }
 
@@ -56,5 +56,30 @@ describe('requests kept by control', () => {
     })
     const list = [request(1, 'x', 'me'), request(2, 'x', 'other'), request(3, 'me', 'me'), request(4, 'x', 'me', 'pending'), request(5, 'x', 'me', 'active', 'approved')]
     assert.deepEqual(requestsForMe(list, me).map((r) => r.id), [1])
+  })
+})
+
+describe('gateway inbox grouping', () => {
+  it('routes inbox rows by kind into the unified dashboard sections', () => {
+    const grouped = groupInboxRows([
+      { id: '1', kind: 'revenue.quotation' },
+      { id: '2', kind: 'people.leave_request' },
+      { id: '3', kind: 'finance.expense' },
+      { id: '4', kind: 'delivery.task' },
+      { id: '5', kind: 'management.budget' },
+      { id: '6', kind: 'management.kpi_target' },
+      { id: '7', kind: 'people.role_change' },
+      { id: '8', kind: 'delivery.workflow_step' },
+    ])
+    assert.equal(inboxSectionKey({ kind: 'revenue.quotation' }), 'quotations')
+    assert.equal(grouped.quotations.length, 1)
+    assert.equal(grouped.leave.length, 1)
+    assert.equal(grouped.expenses.length, 1)
+    assert.equal(grouped.tasks.length, 1)
+    assert.equal(grouped.budgets.length, 1)
+    assert.equal(grouped.targets.length, 1)
+    assert.equal(grouped.roles.length, 1)
+    assert.equal(grouped.steps.length, 1)
+    assert.deepEqual(unavailableInboxSources({ approvals: 'ok', task_reviews: 'unavailable', role_changes: 'no_access' }), ['task reviews'])
   })
 })

@@ -29,3 +29,45 @@ export const requestsForMe = (requests, me) =>
     const step = (r.steps ?? []).find((s) => s.status === 'active')
     return Boolean(step?.assignees?.some((a) => a.user?.id === me?.id && a.status === 'pending'))
   })
+
+// Group Gateway /api/bff/v1/approvals/inbox rows into the Approvals page's section keys.
+export function inboxSectionKey(row) {
+  switch (row.kind) {
+    case 'revenue.quotation':
+      return 'quotations'
+    case 'people.leave_request':
+      return 'leave'
+    case 'people.role_change':
+      return 'roles'
+    case 'finance.expense':
+      return 'expenses'
+    case 'delivery.task':
+      return 'tasks'
+    case 'management.budget':
+      return 'budgets'
+    case 'management.kpi_target':
+      return 'targets'
+    default:
+      return 'steps'
+  }
+}
+
+export function groupInboxRows(rows = []) {
+  const groups = { quotations: [], leave: [], roles: [], expenses: [], tasks: [], budgets: [], targets: [], steps: [] }
+  for (const row of rows) {
+    groups[inboxSectionKey(row)].push(row)
+  }
+  return groups
+}
+
+export function unavailableInboxSources(sources) {
+  if (!sources) return []
+  const labels = {
+    approvals: 'approvals',
+    task_reviews: 'task reviews',
+    role_changes: 'role changes',
+  }
+  return Object.entries(labels)
+    .filter(([key]) => sources[key] === 'unavailable')
+    .map(([, label]) => label)
+}

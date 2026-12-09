@@ -5,7 +5,7 @@ import { invalidate, useLookup } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 
-const BLANK = { work: '', vertical_id: '', unit_id: '', accepts_requests: false }
+const BLANK = { work: '', unit_id: '', accepts_requests: false }
 
 // Which team does which kind of work. Delivery decides with these rules (the console never
 // works it out itself): the new-task form fills in the team from them, and requests go to the
@@ -21,7 +21,6 @@ export default function RoutingRules({ orgId, names, taskTypes }) {
   const [error, setError] = useState(null)
 
   const units = (names.units || []).filter((u) => u.status !== 'inactive')
-  const verticals = names.verticals || []
   const disciplines = [...new Set([...DISCIPLINE_ORDER, ...taskTypes.map((t) => t.discipline)])].filter((d) => taskTypes.some((t) => t.discipline === d))
   const typeName = (code) => taskTypes.find((t) => t.code === code)?.name || code
   const workLabel = (rule) => (rule.task_type_code ? typeName(rule.task_type_code) : `All ${disciplineLabel(rule.discipline).toLowerCase()} work`)
@@ -53,7 +52,6 @@ export default function RoutingRules({ orgId, names, taskTypes }) {
     const [kind, value] = draft.work.split(':')
     const body = { unit_id: draft.unit_id, accepts_requests: draft.accepts_requests }
     body[kind === 'type' ? 'task_type_code' : 'discipline'] = value
-    if (draft.vertical_id) body.vertical_id = draft.vertical_id
     if (await save('new', () => routingApi.createRule(orgId, body))) setDraft(BLANK)
   }
 
@@ -77,7 +75,7 @@ export default function RoutingRules({ orgId, names, taskTypes }) {
             <li key={rule.id} className={`rr-rule${rule.active ? '' : ' is-off'}`}>
               <div className="rr-work">
                 <strong>{workLabel(rule)}</strong>
-                <span className="muted small">{rule.vertical ? `Only for ${names.verticalName(rule.vertical)}` : 'For every business line'}</span>
+                {rule.vertical && <span className="muted small">Legacy filter: {names.verticalName(rule.vertical)}</span>}
               </div>
               <span className="rr-arrow" aria-hidden="true">→</span>
               <div className="field rr-team">
@@ -124,13 +122,6 @@ export default function RoutingRules({ orgId, names, taskTypes }) {
               {units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
             </select>
           </div>
-          <div className="field">
-            <label htmlFor="rr_line">Only for business line <span className="muted">(optional)</span></label>
-            <select id="rr_line" value={draft.vertical_id} onChange={(e) => setDraft((d) => ({ ...d, vertical_id: e.target.value }))}>
-              <option value="">Every business line</option>
-              {verticals.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
-            </select>
-          </div>
         </div>
         <div className="rr-add-foot">
           <label className="inline-check">
@@ -143,7 +134,7 @@ export default function RoutingRules({ orgId, names, taskTypes }) {
 
       <details className="rr-help">
         <summary>What if two rules fit one task?</summary>
-        <p className="muted small">The rule for one task type wins over the rule for its whole kind of work, and a rule for a business line wins over a rule for every business line.</p>
+        <p className="muted small">The rule for one task type wins over the rule for its whole kind of work.</p>
       </details>
     </div>
   )

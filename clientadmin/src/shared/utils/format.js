@@ -28,3 +28,10 @@ export function daysUntil(iso) {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
   return Math.round((end - today) / 86400000)
 }
+
+export function formatDateTime(iso) {
+  if (!iso) return '—'
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return iso
+  return d.toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+}

@@ -115,6 +115,8 @@ export const quotationsApi = {
   // Kept for older drafts: Send now holds a large discount for approval itself.
   submit: quotationAction('submit'),
   approve: quotationAction('approve'),
+  // { reason }: send a discount-held quotation back to draft for the author to adjust.
+  sendBack: quotationAction('send-back'),
   // Sends it (its PDF stored), or holds it for approval when the discount is over 20%.
   send: quotationAction('send'),
   // The PDF as a Blob: a "Draft" preview until sent, then the copy the customer got.

@@ -1,9 +1,6 @@
 import { CHOICE_TYPES, FIELD_TYPES, SCALAR_FIELD_TYPES, keyFromLabel } from '@/shared/utils/customFields.js'
-import { VERTICAL_INPUT } from '@/features/verticals/forms.js'
-import { blankRow, watchableRowOptions } from '@/features/verticals/utils.js'
+import { blankRow, watchableRowOptions } from '@/features/custom-fields/utils.js'
 
-// A form's custom fields as editable cards: label, key, type and required, the options of a
-// choice list, nested columns for `entries`, help text, and when the field shows.
 export default function FieldRowsEditor({
   rows,
   onChange,
@@ -15,7 +12,6 @@ export default function FieldRowsEditor({
 }) {
   const typeChoices = isSubField ? SCALAR_FIELD_TYPES : FIELD_TYPES
   const update = (rowKey, patch) => onChange(rows.map((r) => (r.rowKey === rowKey ? { ...r, ...patch } : r)))
-  // The key follows the label until the user types a key of their own.
   const setLabel = (row, label) => update(row.rowKey, row.keyEdited ? { label } : { label, key: keyFromLabel(label) })
   const remove = (rowKey) => onChange(rows.filter((r) => r.rowKey !== rowKey))
   const move = (index, by) => {
@@ -34,9 +30,8 @@ export default function FieldRowsEditor({
       }
     }
     const outerWatch = watchableRowOptions(outerRows || [], row.key)
-    const formInputs = inputs.filter((i) => i.key !== VERTICAL_INPUT)
     return {
-      inputs: [...siblingWatch.inputs, ...outerWatch.inputs, ...formInputs],
+      inputs: [...siblingWatch.inputs, ...outerWatch.inputs, ...inputs],
       optionsByInput: { ...optionsByInput, ...siblingWatch.options, ...outerWatch.options },
     }
   }
@@ -176,7 +171,6 @@ export default function FieldRowsEditor({
   )
 }
 
-// When the field shows: always, or only while one input of the form holds a ticked value.
 function RuleEditor({ row, inputs, optionsByInput, onUpdate }) {
   const known = inputs.some((input) => input.key === row.ruleInput)
   const toggle = (value, on) =>
@@ -216,8 +210,6 @@ function RuleEditor({ row, inputs, optionsByInput, onUpdate }) {
   )
 }
 
-// The values a rule can tick: the input's options, plus any value already ticked that the
-// list no longer has (e.g. a deleted category).
 function ruleChoices(row, optionsByInput) {
   const options = optionsByInput[row.ruleInput] || []
   const listed = new Set(options.map((o) => o.value))
