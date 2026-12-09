@@ -29,7 +29,7 @@ function Renewal({ service }) {
 export default function ServicesTable({ services, loading, refreshing = false, customerName, onEdit, onDelete }) {
   const showCustomer = Boolean(customerName)
   const showActions = Boolean(onEdit || onDelete)
-  const columns = 7 + (showCustomer ? 1 : 0) + (showActions ? 1 : 0)
+  const columns = 8 + (showCustomer ? 1 : 0) + (showActions ? 1 : 0)
 
   return (
     <div className={`panel${refreshing ? ' is-refreshing' : ''}`} style={{ padding: 0, overflowX: 'auto' }}>
@@ -42,7 +42,8 @@ export default function ServicesTable({ services, loading, refreshing = false, c
             <th>Category</th>
             <th>Managed</th>
             <th>Renewal</th>
-            <th>Cost</th>
+            <th>Our cost</th>
+            <th>We charge</th>
             <th>Status</th>
             {showActions && <th />}
           </tr>
@@ -71,6 +72,12 @@ export default function ServicesTable({ services, loading, refreshing = false, c
                 <td>
                   {formatMoney(s.cost)}
                   {s.billing_cycle && <div className="muted small">{BILLING_CYCLES[s.billing_cycle] || s.billing_cycle}</div>}
+                </td>
+                <td>
+                  {s.price ? formatMoney(s.price) : <span className="muted">—</span>}
+                  {s.margin && (
+                    <div className={`small ${Number(s.margin.amount) < 0 ? 'field-error' : 'muted'}`}>margin {formatMoney(s.margin)}</div>
+                  )}
                 </td>
                 <td><StatusBadge status={s.status} /></td>
                 {showActions && (

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { categoriesApi, providersApi } from '@/features/customers/api.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
@@ -8,7 +9,7 @@ import { getFieldErrors } from '@/shared/api/errors.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import useServiceCatalog from '@/features/customers/useServiceCatalog.js'
-import { changedFields } from '@/features/customers/utils.js'
+import { changedFields, formatMoney } from '@/features/customers/utils.js'
 
 const PROVIDER_FIELDS = ['name', 'category_id', 'contact_name', 'phone', 'email', 'website', 'notes']
 const providerToForm = (p) => Object.fromEntries(PROVIDER_FIELDS.map((k) => [k, (k === 'category_id' ? p?.category?.id : p?.[k]) || '']))
@@ -17,6 +18,14 @@ const providerFromForm = (f) =>
   Object.fromEntries(PROVIDER_FIELDS.map((k) => [k, f[k].trim() === '' && k !== 'name' ? null : f[k].trim()]))
 
 // Websites are typed by hand ("acme.com"); only http(s) links are rendered as such.
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
+
+// Yearly totals of active recurring services, one per currency (one-time ones are left out).
+function Amounts({ list }) {
+  if (!list?.length) return <span className="muted">—</span>
+  return list.map((m) => <div key={m.currency}>{formatMoney(m)}</div>)
+}
+
 const webHref = (url) => (/^https?:\/\//i.test(url) ? url : `https://${url}`)
 
 function ProviderForm({ provider, categories, onSave, onCancel }) {
@@ -242,14 +251,17 @@ export default function ServiceProviders() {
               <th>Category</th>
               <th>Contact</th>
               <th>Website</th>
+              <th>Used by</th>
+              <th>Yearly cost</th>
+              <th>Yearly charged</th>
               {canManage && <th />}
             </tr>
           </thead>
           <tbody>
             {catalog.loading ? (
-              <TableSkeleton cols={5} />
+              <TableSkeleton cols={8} />
             ) : providers.length === 0 ? (
-              <tr><td colSpan={5} className="center-note">No providers yet.</td></tr>
+              <tr><td colSpan={8} className="center-note">No providers yet.</td></tr>
             ) : (
               providers.map((p) => (
                 <tr key={p.id} style={{ cursor: 'default' }}>
@@ -269,6 +281,17 @@ export default function ServiceProviders() {
                       <span className="muted">—</span>
                     )}
                   </td>
+                  <td>
+                    {p.usage?.active_services ? (
+                      <Link to={`/client-services?provider_id=${p.id}`}>
+                        {plural(p.usage.clients, 'customer')} · {plural(p.usage.active_services, 'service')}
+                      </Link>
+                    ) : (
+                      <span className="muted">Not in use</span>
+                    )}
+                  </td>
+                  <td><Amounts list={p.usage?.yearly_cost} /></td>
+                  <td><Amounts list={p.usage?.yearly_price} /></td>
                   {canManage && (
                     <td style={{ whiteSpace: 'nowrap' }}>
                       <button type="button" className="btn secondary small-btn" onClick={() => setEditing(p)}>Edit</button>{' '}
