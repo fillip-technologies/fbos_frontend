@@ -80,6 +80,8 @@ export const ACCESS = {
   customers: { permissions: ['revenue.client.read'] },
   manageCustomers: { permissions: ['revenue.client.write'] },
   importCustomers: { permissions: ['revenue.client.import'] },
+  tenders: { permissions: ['revenue.tender.read'] },
+  manageTenders: { permissions: ['revenue.tender.write'] },
   clientServices: { permissions: ['revenue.client_service.read'] },
   manageClientServices: { permissions: ['revenue.client_service.write'] },
   // Sales: lead → opportunity → quotation → contract. Qualifying into a new customer also
@@ -129,6 +131,12 @@ export const ACCESS = {
   // workflows. Working your own task (start, submit, tick its checklist, log your time) needs
   // only `tasks`; the backend checks you are the assignee.
   projects: { permissions: ['delivery.work_unit.read'] },
+  support: { permissions: ['delivery.support.read'] },
+  manageSupport: { permissions: ['delivery.support.write'] },
+  softwareDev: { permissions: ['delivery.dev.read'] },
+  manageSoftwareDev: { permissions: ['delivery.dev.write'] },
+  qa: { permissions: ['delivery.qa.read'] },
+  manageQa: { permissions: ['delivery.qa.write'] },
   // Team dashboard: for those who give out, check or hand over a team's work (what they see is still
   // limited by delivery to the tasks they may read).
   // Everyone with tasks may be asked to check one; other approvals appear with their permissions.
@@ -207,6 +215,10 @@ export const ACCESS = {
   disposeAssets: { permissions: ['assets.asset.dispose'] },
   assetsSetup: { permissions: ['assets.setup.manage'] },
   revealAssetCredentials: { permissions: ['assets.credential.reveal'] },
+  itInfra: { anyPermissions: ['assets.infra.read', 'assets.infra.request', 'assets.infra.write'] },
+  readItInfra: { permissions: ['assets.infra.read'] },
+  requestItInfra: { anyPermissions: ['assets.infra.request', 'assets.infra.write'] },
+  manageItInfra: { permissions: ['assets.infra.write'] },
   // People (HCM, ATS, employees, attendance, leaves, payroll)
   people: { permissions: ['people.employee.read'] },
   manageEmployees: { permissions: ['people.employee.manage'] },
@@ -279,4 +291,11 @@ export const ACCESS = {
   reports: { permissions: ['insight.analytics.read'] },
   runReports: { permissions: ['insight.report.run'] },
   manageWebhooks: { userTypes: ['client_admin'] },
+  forecasting: { permissions: ['insight.analytics.read'] },
+  manageAlerts: { permissions: ['insight.alert.manage'] },
+  policies: { permissions: ['insight.policy.read'] },
+  acknowledgePolicies: { permissions: ['insight.policy.acknowledge'] },
+  managePolicies: { permissions: ['insight.policy.manage'] },
+  compliance: { permissions: ['insight.compliance.read'] },
+  manageCompliance: { permissions: ['insight.compliance.manage'] },
 }

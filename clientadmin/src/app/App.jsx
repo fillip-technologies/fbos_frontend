@@ -100,6 +100,14 @@ const RequestCreate = lazy(pages.RequestCreate)
 const Assets = lazy(pages.Assets)
 const Insights = lazy(pages.Insights)
 const Reports = lazy(pages.Reports)
+const Forecasting = lazy(pages.Forecasting)
+const Policies = lazy(pages.Policies)
+const Compliance = lazy(pages.Compliance)
+const Tenders = lazy(pages.Tenders)
+const SupportDesk = lazy(pages.SupportDesk)
+const SoftwareDev = lazy(pages.SoftwareDev)
+const QaTesting = lazy(pages.QaTesting)
+const ItInfra = lazy(pages.ItInfra)
 const Webhooks = lazy(pages.Webhooks)
 const CommandCenter = lazy(pages.CommandCenter)
 const Planning = lazy(pages.Planning)
@@ -181,6 +189,14 @@ export default function App() {
           <Route path="/scorecard" element={<RequireAccess rule={ACCESS.scorecard}><Navigate to="/insights?tab=scorecard" replace /></RequireAccess>} />
           <Route path="/insights" element={<RequireAccess rule={ACCESS.insights}><Insights /></RequireAccess>} />
           <Route path="/reports" element={<RequireAccess rule={ACCESS.reports}><Reports /></RequireAccess>} />
+          <Route path="/forecasting" element={<RequireAccess rule={ACCESS.forecasting}><Forecasting /></RequireAccess>} />
+          <Route path="/policies" element={<RequireAccess rule={ACCESS.policies}><Policies /></RequireAccess>} />
+          <Route path="/compliance" element={<RequireAccess rule={ACCESS.compliance}><Compliance /></RequireAccess>} />
+          <Route path="/tenders" element={<RequireAccess rule={ACCESS.tenders}><Tenders /></RequireAccess>} />
+          <Route path="/support" element={<RequireAccess rule={ACCESS.support}><SupportDesk /></RequireAccess>} />
+          <Route path="/dev" element={<RequireAccess rule={ACCESS.softwareDev}><SoftwareDev /></RequireAccess>} />
+          <Route path="/qa" element={<RequireAccess rule={ACCESS.qa}><QaTesting /></RequireAccess>} />
+          <Route path="/it-infra" element={<RequireAccess rule={ACCESS.itInfra}><ItInfra /></RequireAccess>} />
           <Route path="/ceo" element={<RequireAccess rule={ACCESS.ceoDashboard}><CommandCenter /></RequireAccess>} />
           <Route path="/planning" element={<RequireAccess rule={ACCESS.planning}><Planning /></RequireAccess>} />
           <Route path="/budgets" element={<RequireAccess rule={ACCESS.budgets}><Budgets /></RequireAccess>} />

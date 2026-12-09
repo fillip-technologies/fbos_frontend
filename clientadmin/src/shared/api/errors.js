@@ -359,6 +359,11 @@ const FRIENDLY = {
   SHARE_EXPIRED: 'This share link has expired, been revoked, or reached its download limit.',
   SHARE_PASSWORD_REQUIRED: 'Enter the correct password to access this shared document.',
   WEBHOOK_SUBSCRIPTION_NOT_FOUND: 'This webhook subscription no longer exists.',
+  TENDER_NOT_FOUND: 'This tender no longer exists.',
+  POLICY_NOT_FOUND: 'This policy no longer exists.',
+  SUPPORT_TICKET_NOT_FOUND: 'This support ticket no longer exists.',
+  RISK_NOT_FOUND: 'This risk register entry no longer exists.',
+  IT_TICKET_NOT_FOUND: 'This IT helpdesk ticket no longer exists.',
 
   // ---- Validation / rate limiting ----
   VALIDATION_ERROR: 'Please fix the highlighted fields and try again.',
