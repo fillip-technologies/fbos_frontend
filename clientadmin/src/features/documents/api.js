@@ -26,6 +26,9 @@ export const documentsApi = {
   // Every document the caller may list: the whole company for a client admin, else their uploads.
   list: (orgId, params, { signal } = {}) =>
     api.get(`${DOCUMENTS}/documents?${pageQuery({ limit: 50, sort: '-created_at', ...params })}`, { headers: inOrg(orgId), signal }),
+  // Single document metadata (used to resolve current_version.version_no before downloading).
+  get: (orgId, documentId, { signal } = {}) =>
+    api.get(`${DOCUMENTS}/documents/${encodeURIComponent(documentId)}`, { headers: inOrg(orgId), signal }),
   // { url, expires_at, file_name } — the link works for 60 seconds.
   downloadUrl: (orgId, documentId, versionNo) =>
     api.get(`${DOCUMENTS}/documents/${documentId}/versions/${versionNo}/download`, { headers: inOrg(orgId) }),
