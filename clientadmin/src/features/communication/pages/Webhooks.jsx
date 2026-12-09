@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { WEBHOOK_EVENT_SUGGESTIONS, webhooksApi } from '@/features/communication/webhooksApi.js'
+import { WEBHOOK_EVENTS, webhooksApi } from '@/features/communication/webhooksApi.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
 import { invalidate, useQuery } from '@/shared/api/useQuery.js'
@@ -41,7 +41,7 @@ export default function Webhooks() {
         <div>
           <h1>Webhooks</h1>
           <p className="muted small" style={{ margin: '4px 0 0' }}>
-            Send signed HMAC-SHA256 event payloads to external HTTPS endpoints for {orgId ? 'the selected company' : 'your company'}.
+            Tell another system (Zapier, Make, n8n or your own server) when something happens in {orgId ? 'the selected company' : 'your company'}, such as a lead assigned or a quotation approved. Paste its URL, pick the events, then press Test.
           </p>
         </div>
         <div className="row-actions">
@@ -195,12 +195,14 @@ export default function Webhooks() {
   )
 }
 
+const KNOWN_EVENTS = new Set(WEBHOOK_EVENTS.map((ev) => ev.code))
+
 function WebhookDialog({ orgId, existing, onClose, onSaved }) {
   const [url, setUrl] = useState(existing?.url || '')
   const [description, setDescription] = useState(existing?.description || '')
   const [selected, setSelected] = useState(() => new Set(existing?.event_types || ['*']))
   const [customEvents, setCustomEvents] = useState(() =>
-    (existing?.event_types || []).filter((e) => e !== '*' && !WEBHOOK_EVENT_SUGGESTIONS.includes(e)).join(', '),
+    (existing?.event_types || []).filter((e) => e !== '*' && !KNOWN_EVENTS.has(e)).join(', '),
   )
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
@@ -244,19 +246,31 @@ function WebhookDialog({ orgId, existing, onClose, onSaved }) {
         </div>
         <div className="field">
           <label>Events</label>
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 4 }}>
-            {['*', ...WEBHOOK_EVENT_SUGGESTIONS].map((ev) => (
-              <label key={ev} className="inline-check">
-                <input type="checkbox" checked={selected.has(ev)} onChange={() => toggle(ev)} />
-                <span className="mono small">{ev === '*'? '* (All events)' : ev}</span>
+          <div className="hint">Pick &ldquo;All events&rdquo; to receive everything, including events added later.</div>
+          <div style={{ display: 'grid', gap: 6, marginTop: 6 }}>
+            {[{ code: '*', label: 'All events' }, ...WEBHOOK_EVENTS].map((ev) => (
+              <label key={ev.code} className="inline-check">
+                <input type="checkbox" checked={selected.has(ev.code)} onChange={() => toggle(ev.code)} />
+                <span>{ev.label}</span>
+                {ev.code !== '*' && <span className="mono small muted">{ev.code}</span>}
               </label>
             ))}
           </div>
         </div>
         <div className="field">
-          <label htmlFor="wh-custom">Additional event types (comma-separated, optional)</label>
-          <input id="wh-custom" placeholder="custom.event, billing.overdue" value={customEvents} onChange={(e) => setCustomEvents(e.target.value)} />
+          <label htmlFor="wh-custom">Other event names (comma-separated, optional)</label>
+          <input id="wh-custom" placeholder="Exact event names only" value={customEvents} onChange={(e) => setCustomEvents(e.target.value)} />
         </div>
+        <details className="small">
+          <summary>What your endpoint receives</summary>
+          <p className="muted">
+            A <code>POST</code> with a JSON body <code>{'{ id, event, organization_id, subscription_id, sent_at, data }'}</code> and the
+            headers <code>X-FBOS-Event</code> (the event name), <code>X-FBOS-Delivery</code> (a unique id) and{' '}
+            <code>X-FBOS-Signature</code> (<code>sha256=</code> and the HMAC-SHA256 of the raw body, keyed with this
+            webhook&rsquo;s signing secret). Compute the same HMAC on your side and compare before trusting the body.
+            Answer within 5 seconds with a 2xx status. Use <strong>Test</strong> after saving to send a sample.
+          </p>
+        </details>
         <div className="row-actions">
           <button type="button" className="btn secondary" onClick={onClose}>Cancel</button>
           <button className="btn" disabled={saving}>{saving ? 'Saving…' : existing ? 'Save changes' : 'Create webhook'}</button>
