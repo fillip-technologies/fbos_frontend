@@ -61,6 +61,10 @@ const FRIENDLY = {
   // ---- Finance: operating expenses and investments ----
   SELF_APPROVAL_NOT_ALLOWED: 'Someone else has to approve what you asked for or recorded.',
   NO_APPROVAL_POLICY: 'Nobody has been set to approve this yet. An approval rule has to be created first: ask your administrator.',
+  DELEGATION_OVERLAP: 'You already have an approval delegation covering those dates.',
+  INVALID_CONDITION: 'That approval rule condition uses an unsupported operator.',
+  VERSION_CONFLICT: 'Someone else updated this record in the meantime. Reload and try again.',
+  QUOTATION_CANNOT_SEND_BACK: 'Only quotations waiting for discount approval can be sent back to their author.',
   EXPENSE_NOT_PENDING: 'This expense isn\'t waiting for approval any more. Reload to see where it stands.',
   EXPENSE_NOT_FOUND: 'That expense is no longer there. Reload and try again.',
   EXPENSE_CATEGORY_NOT_FOUND: 'That expense category is no longer there. Reload and pick another.',

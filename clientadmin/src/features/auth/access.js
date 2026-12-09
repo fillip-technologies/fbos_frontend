@@ -133,6 +133,7 @@ export const ACCESS = {
   approvalsPage: { anyPermissions: ['delivery.task.read', 'revenue.quotation.approve', 'people.leave.approve', 'people.role_change.approve', 'finance.expense.approve', 'people.compensation.manage', 'inventory.purchase_order.approve', 'inventory.stock_transfer.approve', 'inventory.repair_order.approve', 'inventory.disposal.approve', 'control.approval.read'] },
   // Deciding the approval requests Control sends to this person.
   decideRequests: { permissions: ['control.approval.read'] },
+  manageApprovalPolicies: { permissions: ['control.approval.manage'] },
   teamDashboard: { anyPermissions: ['delivery.task.write', 'delivery.task.review', 'delivery.handover.write'] },
   // Anyone's and any team's performance figures and activity (a sensitive read; without it, only one's own,
   // and the average of a team one belongs to).

@@ -162,6 +162,12 @@ export const NAV_ITEMS = [
     icon: icon(<><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z" /><path d="M9 12l2 2 4-4" /></>),
   },
   {
+    to: '/approvals/policies',
+    label: 'Approval policies',
+    access: ACCESS.decideRequests,
+    icon: icon(<><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3z" /><path d="M9 12l2 2 4-4" /></>),
+  },
+  {
     to: '/people/org-chart',
     label: 'Org chart',
     access: ACCESS.people,
@@ -479,6 +485,8 @@ const DESCRIPTIONS = {
   '/contracts': 'Won customers being set up: the signed agreement, activation (which starts billing) and the project.',
   '/performance/me': 'How your work is going: what you are on, what is late, and how finished tasks went.',
   '/approvals': 'Everything waiting for your decision: purchase, leave, salary and role, quotation, expense and stock approvals, and task reviews.',
+  '/approvals/delegations': 'Delegate your approvals to a trusted colleague while you are away.',
+  '/approvals/policies': 'Approval thresholds, steps and approver pools across FBOS services.',
   '/team-dashboard': 'Your team at a glance: who has how much, what they are on now, projects, what is due and what is stuck.',
   '/projects': 'Work you deliver for a customer or for the company: milestones, team, risks.',
   '/tasks': 'Your work and your team\'s: to do, in progress, in review, done.',

@@ -13,7 +13,7 @@ export const WORK_TABS = [
 // The sections follow the Fillip enterprise plan: its groups (page 1) and, as sub-headings, its
 // module names. `as` folds a group's pages into one entry.
 export const GOVERNANCE_GROUPS = [
-  { label: 'Corporate Governance', paths: ['/organizations', '/org-units', '/people/org-chart', '/people/approvals'] },
+  { label: 'Corporate Governance', paths: ['/organizations', '/org-units', '/people/org-chart', '/people/approvals', '/approvals/policies'] },
   { label: 'Strategic Planning', paths: ['/planning', '/initiatives', '/roadmap', '/budgets', '/scorecard'] },
   { label: 'Policy & SOP', paths: ['/playbooks'] },
 ]

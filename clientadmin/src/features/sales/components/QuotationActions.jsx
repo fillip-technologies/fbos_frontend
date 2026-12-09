@@ -16,6 +16,7 @@ const ACTIONS = {
   open: { label: 'Edit', kind: 'page' },
   submit: { label: 'Submit', kind: 'run' },
   approve: { label: 'Approve discount', kind: 'run' },
+  sendBack: { label: 'Send back to author…', kind: 'form' },
   email: { label: 'Email to customer', kind: 'page' },
   emailAgain: { label: 'Email again', kind: 'page' },
   send: { label: 'Mark as sent', kind: 'run' },
@@ -34,7 +35,7 @@ const ACTIONS = {
 const BY_STATUS = {
   // One Send: a discount over 20% goes for approval first (the backend decides it).
   draft: ['open', 'email', 'send', 'makeMain', 'rename', 'duplicate', 'withdraw'],
-  pending_approval: ['approve', 'makeMain', 'rename', 'withdraw'],
+  pending_approval: ['approve', 'sendBack', 'makeMain', 'rename', 'withdraw'],
   approved: ['email', 'send', 'makeMain', 'rename', 'duplicate', 'withdraw'],
   sent: ['emailAgain', 'accept', 'changes', 'reject', 'revise', 'validity', 'makeMain', 'rename', 'duplicate', 'withdraw'],
   changes_requested: ['revise', 'emailAgain', 'reject', 'validity', 'makeMain', 'rename', 'withdraw'],
@@ -57,7 +58,7 @@ export function quotationActions(quote, { canManage, canApprove, canCreateContra
     .filter((key) => {
       // Held for its discount: it can't be emailed until approved.
       if (key === 'email' && forApproval) return false
-      if (key === 'approve') return canApprove
+      if (key === 'approve' || key === 'sendBack') return canApprove
       if (key === 'contract') return canCreateContract
       if (key === 'makeMain') return canManage && !quote.is_main && Boolean(quote.opportunity_id)
       if (key === 'duplicate') return canManage && opportunityOpen && Boolean(quote.opportunity_id)
@@ -148,6 +149,7 @@ function inDays(days) {
 
 const SUBMIT_LABELS = {
   accept: 'Mark accepted',
+  sendBack: 'Send back',
   withdraw: 'Withdraw',
   reject: 'Record rejection',
   duplicate: 'Create draft',
@@ -155,6 +157,7 @@ const SUBMIT_LABELS = {
 
 const FORM_TITLES = {
   accept: 'Customer accepted',
+  sendBack: 'Send quotation back for changes',
   changes: 'Customer asked for changes',
   reject: 'Customer rejected',
   validity: 'Extend validity',
@@ -189,6 +192,8 @@ export function QuotationActionForm({ orgId, quote, action, onDone, onCancel }) 
         return quotationsApi.accept(orgId, quote)
       case 'changes':
         return quotationsApi.requestChanges(orgId, quote, { note: note.trim() })
+      case 'sendBack':
+        return quotationsApi.sendBack(orgId, quote, { reason: note.trim() })
       case 'reject':
         return quotationsApi.reject(orgId, quote, { reason: note.trim() })
       case 'validity':
@@ -246,6 +251,14 @@ export function QuotationActionForm({ orgId, quote, action, onDone, onCancel }) 
             </div>
           )}
         </>
+      )}
+
+      {action === 'sendBack' && (
+        <div className="field">
+          <label htmlFor="qa-sendback">What should the author change? *</label>
+          <textarea id="qa-sendback" rows={3} required maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} />
+          <p className="muted small" style={{ margin: '4px 0 0' }}>Returns the quotation to draft so it can be edited and submitted again.</p>
+        </div>
       )}
 
       {action === 'changes' && (
