@@ -796,7 +796,7 @@ export const DEPARTMENT_WORKFLOWS = [
     "code": "social-media-post",
     "name": "Social media post",
     "discipline": "digital_marketing",
-    "summary": "Caption, design and marketing checks, client approval, then scheduled, published and verified.",
+    "summary": "Caption and design, one review, client approval if needed, then scheduled, published and verified.",
     "stages": [
       {
         "code": "requirement",
@@ -811,26 +811,14 @@ export const DEPARTMENT_WORKFLOWS = [
         "status_category": "in_progress"
       },
       {
-        "code": "content_review",
-        "name": "Content review",
-        "stage_type": "normal",
-        "status_category": "in_review"
-      },
-      {
         "code": "design",
         "name": "Graphic design",
         "stage_type": "normal",
         "status_category": "in_progress"
       },
       {
-        "code": "design_review",
-        "name": "Design review",
-        "stage_type": "normal",
-        "status_category": "in_review"
-      },
-      {
-        "code": "marketing_review",
-        "name": "Marketing review",
+        "code": "review",
+        "name": "Review",
         "stage_type": "normal",
         "status_category": "in_review"
       },
@@ -888,54 +876,36 @@ export const DEPARTMENT_WORKFLOWS = [
         "code": "caption_done",
         "name": "Caption ready",
         "from": "caption",
-        "to": "content_review"
-      },
-      {
-        "code": "caption_changes",
-        "name": "Caption needs changes",
-        "from": "content_review",
-        "to": "caption"
-      },
-      {
-        "code": "content_ok",
-        "name": "Content approved",
-        "from": "content_review",
         "to": "design"
       },
       {
         "code": "design_done",
         "name": "Design ready",
         "from": "design",
-        "to": "design_review"
+        "to": "review"
+      },
+      {
+        "code": "caption_changes",
+        "name": "Caption needs changes",
+        "from": "review",
+        "to": "caption"
       },
       {
         "code": "design_changes",
         "name": "Design needs changes",
-        "from": "design_review",
-        "to": "design"
-      },
-      {
-        "code": "design_ok",
-        "name": "Design approved",
-        "from": "design_review",
-        "to": "marketing_review"
-      },
-      {
-        "code": "marketing_changes",
-        "name": "Marketing wants changes",
-        "from": "marketing_review",
+        "from": "review",
         "to": "design"
       },
       {
         "code": "needs_client",
         "name": "Send to client",
-        "from": "marketing_review",
+        "from": "review",
         "to": "client_approval"
       },
       {
         "code": "no_client",
         "name": "No client approval needed",
-        "from": "marketing_review",
+        "from": "review",
         "to": "scheduling"
       },
       {
@@ -977,10 +947,8 @@ export const DEPARTMENT_WORKFLOWS = [
     ],
     "teams": {
       "caption": "Content Writing",
-      "content_review": "Content Writing",
       "design": "Graphic Design",
-      "design_review": "Graphic Design",
-      "marketing_review": "Social Media",
+      "review": "Social Media",
       "scheduling": "Social Media",
       "publishing": "Social Media"
     },

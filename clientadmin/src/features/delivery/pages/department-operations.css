@@ -1,0 +1,20 @@
+/* Department setup: the list stays on the left and an operation opens beside it, like the sidebar
+   toggle; one operation is open at a time and its button turns into Close. Narrow screens stack them. */
+.dept-split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; transition: grid-template-columns 0.3s var(--ease, ease); }
+.dept-split.has-detail { grid-template-columns: minmax(300px, 2fr) minmax(0, 3fr); }
+.dept-split.has-detail .dept-extra { display: none; }
+.dept-split > .panel, .dept-detail > .panel { margin-top: 0; margin-bottom: 0; }
+.dept-detail { min-width: 0; animation: dept-open 0.25s ease; }
+@keyframes dept-open { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
+@media (max-width: 1100px) {
+  .dept-split.has-detail { grid-template-columns: minmax(0, 1fr); }
+  .dept-split.has-detail .dept-extra { display: revert; }
+}
+@media (prefers-reduced-motion: reduce) { .dept-split, .dept-detail { transition: none; animation: none; } }
+
+/* The row that is open is marked, and the open panel says which row it belongs to. */
+.dept-list tr.is-selected td { background: color-mix(in srgb, var(--brand, #0242a2) 8%, transparent); }
+.dept-list tr.is-selected td:first-child { box-shadow: inset 3px 0 0 var(--brand, #0242a2); }
+.dept-operation { border-left: 3px solid var(--brand, #0242a2); }
+.dept-kicker { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; font-size: 12px; font-weight: 600; color: var(--brand, #0242a2); }
+.dept-label { margin: 14px 0 6px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted, #64748b); }

@@ -13,6 +13,7 @@ import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
 import { useQuery, useLookup } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { PanelSkeleton } from '@/shared/components/Skeleton.jsx'
+import './department-operations.css'
 
 // One place to set up how a department works: pick the department, pick an operation (SEO audit,
 // Social media post, Bug…), see what is configured and what is missing, and set it up. The form is the
@@ -112,14 +113,15 @@ export default function DepartmentOperations() {
       </div>
 
       <ErrorBanner error={loadError} />
+      <div className={`dept-split${selected && ready ? ' has-detail' : ''}`}>
       {!ready && !loadError ? (
         <PanelSkeleton />
       ) : (
-        <div className="panel">
+        <div className="panel dept-list">
           <h2 style={{ marginTop: 0, fontSize: 17 }}>{department} operations</h2>
           <table className="table">
             <thead>
-              <tr><th>Operation</th><th>Stages</th><th>Ready?</th><th /></tr>
+              <tr><th>Operation</th><th className="dept-extra">Stages</th><th>Ready?</th><th /></tr>
             </thead>
             <tbody>
               {operations.map((t) => {
@@ -128,14 +130,23 @@ export default function DepartmentOperations() {
                   <tr key={t.code} className={selected?.code === t.code ? 'is-selected' : ''}>
                     <td>
                       <strong>{t.name}</strong>
-                      <div className="muted small">{t.summary}</div>
+                      <div className="muted small dept-extra">{t.summary}</div>
                     </td>
-                    <td className="small">{t.stages.length}</td>
+                    <td className="small dept-extra">{t.stages.length}</td>
                     <td className="small">
                       <span style={{ color: STATUS_COLOR[r.status], fontWeight: 600 }}>{READINESS_LABELS[r.status]}</span>
                       <div className="muted">{r.missing ? `${r.missing} missing` : ''}{r.missing && r.unsupported ? ' · ' : ''}{r.unsupported ? `${r.unsupported} not supported yet` : ''}</div>
                     </td>
-                    <td><button type="button" className="btn secondary small-btn" onClick={() => { setOpening(false); setParams({ dept: department, op: t.code }, { replace: true }) }}>Open</button></td>
+                    <td>
+                      <button
+                        type="button"
+                        className="btn secondary small-btn"
+                        aria-expanded={selected?.code === t.code}
+                        onClick={() => choose(selected?.code === t.code ? { dept: department } : { dept: department, op: t.code })}
+                      >
+                        {selected?.code === t.code ? 'Close' : 'Open'}
+                      </button>
+                    </td>
                   </tr>
                 )
               })}
@@ -145,6 +156,7 @@ export default function DepartmentOperations() {
       )}
 
       {selected && ready && (
+        <div className="dept-detail">
         <Operation
           key={selected.code}
           orgId={orgId}
@@ -156,23 +168,33 @@ export default function DepartmentOperations() {
           canSetUp={canSetUp}
           opening={opening}
           setOpening={setOpening}
+          onClose={() => choose({ dept: department })}
         />
+        </div>
       )}
+      </div>
     </div>
   )
 }
 
-function Operation({ orgId, template, serverTemplate, result, units, types, canSetUp, opening, setOpening }) {
+function Operation({ orgId, template, serverTemplate, result, units, types, canSetUp, opening, setOpening, onClose }) {
   const typeCode = template.code.replace(/-/g, '_')
   return (
-    <div className="panel">
+    <div className="panel dept-operation">
+      <div className="dept-kicker">
+        <span>Opened from the list: {template.home} › {template.name}</span>
+        <button type="button" className="btn secondary small-btn" onClick={onClose}>Close</button>
+      </div>
       <div className="row-actions" style={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
-        <h2 style={{ margin: 0, fontSize: 17 }}>{template.name}</h2>
+        <h2 style={{ margin: 0, fontSize: 19 }}>{template.name}</h2>
         <span style={{ color: STATUS_COLOR[result.status], fontWeight: 600 }}>{READINESS_LABELS[result.status]}</span>
       </div>
-      <div className="chips" style={{ margin: '8px 0' }}>
+      <p className="muted small" style={{ margin: '4px 0 0' }}>{template.summary}</p>
+      <div className="dept-label">Steps this work goes through</div>
+      <div className="chips" style={{ margin: '0 0 12px' }}>
         {template.stages.map((s) => <span key={s.code} className="chip subtle">{s.name}</span>)}
       </div>
+      <div className="dept-label">What must be ready before {template.name} can run</div>
 
       <table className="table" aria-label={`What is set up for ${template.name}`}>
         <tbody>
