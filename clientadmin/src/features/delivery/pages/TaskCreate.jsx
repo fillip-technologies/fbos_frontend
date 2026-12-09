@@ -100,9 +100,11 @@ export default function TaskCreate() {
     { enabled: enabled && Boolean(form.task_type_code) && (!isProjectTask || Boolean(chosenProject)) }
   )
   const routedUnitId = routed?.unit?.id || ''
-  // A chosen team, else the one the rules give this work, else the project's delivering team;
-  // none for a personal task.
-  const owningUnitId = form.personal ? '' : (form.owning_unit_id || routedUnitId || chosenProject?.owning_unit?.id || '')
+  // The signed-in person's own department or branch, when it is one the form can offer.
+  const homeUnitId = (names.units || []).some((u) => u.id === me?.home_unit?.id && u.status !== 'inactive') ? me.home_unit.id : ''
+  // A chosen team, else the one the rules give this work, else the project's delivering team,
+  // else the person's own department; none for a personal task.
+  const owningUnitId = form.personal ? '' : (form.owning_unit_id || routedUnitId || chosenProject?.owning_unit?.id || homeUnitId || '')
   const taskUnitId = isProjectTask ? null : (owningUnitId || null)
   const fields = useTaskFields(orgId, taskType, taskUnitId, taskVerticalId, { ...form, ...values }, { keepHidden: true })
   const createFields = fields.filter((f) => !f.required_on_submit)
@@ -321,6 +323,7 @@ export default function TaskCreate() {
                     ))}
                   </select>
                   {!form.owning_unit_id && routedUnitId && <div className="hint">Filled in from “Who gets the work” for this kind of work.</div>}
+                  {!form.owning_unit_id && !routedUnitId && !chosenProject?.owning_unit?.id && homeUnitId && <div className="hint">Your own department. Pick another team if the work is theirs.</div>}
                 </div>
                 <div className="field">
                   <label htmlFor="assignee_user_id">Which person? <span className="muted">(optional)</span></label>
