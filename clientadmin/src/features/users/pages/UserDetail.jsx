@@ -637,7 +637,7 @@ function DeactivateForm({ orgId, user, candidates, onCancel, onDone }) {
         <div className="field">
           <label htmlFor="d-reassign">Hand their open work to</label>
           <select id="d-reassign" value={reassignTo} onChange={(e) => setReassignTo(e.target.value)}>
-            <option value="">— Back to the team queue —</option>
+            <option value="">— Back to unassigned —</option>
             {candidates.map((c) => (
               <option key={c.id} value={c.id}>{c.name} ({c.email})</option>
             ))}

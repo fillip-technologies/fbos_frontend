@@ -41,6 +41,7 @@ export default function ProjectTemplateBuilder() {
   const all = versions.data ?? []
   // Versions come newest first. Starting from the newest, even a draft, picks up where someone left off.
   const start = all[0] ?? null
+  const counts = start ? planCounts(start.structure) : null
   const typeName = types.find((t) => t.code === template.work_unit_type_code)?.name || template.work_unit_type_code
 
   return (
@@ -51,17 +52,24 @@ export default function ProjectTemplateBuilder() {
             {template.name} {template.status === 'retired' && <StatusBadge status="retired" label="Retired" />}
           </h1>
           <p className="muted small" style={{ margin: '4px 0 0' }}>
-            Project template <span className="mono">{template.code}</span> · for {typeName.toLowerCase()} projects
+            Project template <span className="mono">{template.code}</span> · for {typeName.toLowerCase()}
             {` · kept by ${template.owning_unit ? names.unitName(template.owning_unit) : 'the whole company'}`}
             {template.published_version_no ? ` · version ${template.published_version_no} is in use` : ' · not published yet'}
+            {counts ? ` · ${counts.milestones} milestone${counts.milestones === 1 ? '' : 's'}, ${counts.stages} stage${counts.stages === 1 ? '' : 's'}, ${counts.tasks} task${counts.tasks === 1 ? '' : 's'}` : ''}
           </p>
         </div>
         <Link className="btn secondary" to="/project-templates">Back to templates</Link>
       </div>
+      <p className="muted small" style={{ margin: '-4px 0 12px' }}>
+        How it is used: when a project is handed to this team, its head opens the project and chooses Set up. The milestones, stages and tasks below become that project’s plan.
+      </p>
       {notice && <div className="alert success">{notice}</div>}
       <ErrorBanner error={versions.error} onRetry={versions.reload} />
 
-      <TemplateSettings key={`${template.name}|${template.owning_unit?.id ?? ''}`} orgId={orgId} template={template} names={names} />
+      <details className="tt-more" open={template.status === 'retired'}>
+        <summary>Template settings <small>(name, team, retire)</small></summary>
+        <TemplateSettings key={`${template.name}|${template.owning_unit?.id ?? ''}`} orgId={orgId} template={template} names={names} />
+      </details>
       <TemplatePlanEditor
         key={`${code}-${start?.version_no || 0}`}
         orgId={orgId}

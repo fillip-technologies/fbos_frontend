@@ -38,3 +38,8 @@
   .tov-rows li { grid-template-columns: 28px 1fr auto; }
   .tov-rows .tov-bar { grid-column: 1 / -1; width: 100% !important; order: 5; }
 }
+
+/* My work: links to the rest of what is mine. */
+.mywork-links { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0 4px; }
+.mywork-link { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; min-width: 220px; border: 1px solid var(--line, #e2e8f0); border-radius: var(--r, 8px); background: var(--surface, #fff); color: inherit; text-decoration: none; }
+.mywork-link:hover { border-color: var(--brand, #0242a2); text-decoration: none; }

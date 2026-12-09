@@ -62,7 +62,7 @@ export default function TaskTime({ orgId, task, setTask, names }) {
   return (
     <div className="panel">
       <h2 style={{ marginTop: 0, fontSize: 17 }}>
-        Time <span className="muted small">{seesEveryone ? 'everyone' : 'yours'}</span>
+        Time <span className="muted small">{seesEveryone ? '· everyone’s time' : '· your time'}</span>
       </h2>
       <ErrorBanner error={actionError || error} onRetry={actionError ? undefined : reload} />
       {entries.length > 0 && (

@@ -9,6 +9,7 @@ import TaskFilterBar, { NO_TASK_FILTERS } from '@/features/delivery/components/T
 import TaskTable from '@/features/delivery/components/TaskTable.jsx'
 import Timesheet from '@/features/delivery/components/Timesheet.jsx'
 import WorkQueue from '@/features/delivery/components/WorkQueue.jsx'
+import NewTaskMenu from '@/features/delivery/components/NewTaskMenu.jsx'
 import useDepartment from '@/features/dashboard/useDepartment.js'
 import useDeliveryNames from '@/features/delivery/useDeliveryNames.js'
 import useTaskTypes from '@/features/delivery/useTaskTypes.js'
@@ -23,7 +24,7 @@ import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 // One task engine, three places to start: what is mine, what the team is doing, and the time spent.
 // The team's work can be looked at as a list, a board, a pile to pick up, or work passed over.
 const TABS = [
-  ['mine', 'My tasks'],
+  ['mine', 'My work'],
   ['team', 'All tasks'],
   ['time', 'Time'],
 ]
@@ -64,15 +65,13 @@ export default function Tasks() {
         <div>
           <h1>Tasks</h1>
           <p className="muted small" style={{ margin: '4px 0 0' }}>
-            Everyone's work (All tasks), what is yours to do (My tasks), and the time spent, in {activeOrg ? `“${activeOrg.name}”` : 'this company'}.
+            What is yours to do (My work), everyone's work (All tasks), and the time spent, in {activeOrg ? `“${activeOrg.name}”` : 'this company'}.
           </p>
         </div>
         <div className="row-actions">
           <OrgSwitcher />
-          {hasAccess(me, ACCESS.deliverySetup) && <Link className="btn secondary" to="/task-types">Task types</Link>}
-          {hasAccess(me, ACCESS.requestWork) && <Link className="btn secondary" to="/requests/new">Ask another team</Link>}
-          {hasAccess(me, ACCESS.personalTasks) && <Link className="btn secondary" to="/tasks/new?personal=1">+ Task for me</Link>}
-          {hasAccess(me, ACCESS.manageTasks) && <Link className="btn" to="/tasks/new">+ New task</Link>}
+          {hasAccess(me, ACCESS.deliverySetup) && <Link className="btn secondary" to="/task-types">Work setup</Link>}
+          <NewTaskMenu />
         </div>
       </div>
 
@@ -94,6 +93,8 @@ export default function Tasks() {
       {tab === 'mine' && (
         <>
           <MyStrip key={`strip-${orgId}`} orgId={orgId} />
+          <MyWorkLinks />
+          <ToReview key={`review-${orgId}`} orgId={orgId} names={names} />
           <TaskList key={`mine-${orgId}`} orgId={orgId} names={names} taskTypes={taskTypes} mine />
           <TeamQueue key={`team-queue-${orgId}`} orgId={orgId} names={names} />
         </>
@@ -155,6 +156,47 @@ function MyStrip({ orgId }) {
         </div>
       ))}
     </div>
+  )
+}
+
+// Everything that is mine and lives somewhere else, one click away: work passed to my team and the
+// work I asked other teams for.
+function MyWorkLinks() {
+  const { user: me } = useAuth()
+  const links = [
+    hasAccess(me, ACCESS.handovers) && { to: '/tasks?view=team&show=handovers', title: 'Passed to my team', text: 'Work another team handed over to yours' },
+    hasAccess(me, ACCESS.requestWork) && { to: '/requests', title: 'My requests', text: 'Work you asked other teams for' },
+  ].filter(Boolean)
+  if (!links.length) return null
+  return (
+    <div className="mywork-links" aria-label="More of your work">
+      {links.map((l) => (
+        <Link key={l.to} to={l.to} className="mywork-link">
+          <strong>{l.title}</strong>
+          <span className="muted small">{l.text}</span>
+        </Link>
+      ))}
+    </div>
+  )
+}
+
+// Work I have to check: submitted for my review. Left out when there is none.
+function ToReview({ orgId, names }) {
+  const query = { reviewer: 'me', status: ['submitted', 'in_review'] }
+  const { data, error, loading, refreshing, reload } = useQuery(
+    ['tasks', orgId, { query, size: TEAM_QUEUE_SIZE, kind: 'to-review' }],
+    ({ signal }) => tasksApi.list(orgId, { limit: TEAM_QUEUE_SIZE, ...query }, { signal }),
+    { enabled: Boolean(orgId) }
+  )
+  const tasks = data?.data ?? []
+  if (!loading && !error && tasks.length === 0) return null
+  return (
+    <section style={{ marginTop: 20 }}>
+      <h2 style={{ margin: '0 0 4px', fontSize: 17 }}>Waiting for your review</h2>
+      <p className="muted small" style={{ marginTop: 0 }}>Someone finished these and needs you to check them. Open one to pass it or send it back.</p>
+      <ErrorBanner error={error} onRetry={reload} />
+      <TaskTable orgId={orgId} tasks={tasks} loading={loading} refreshing={refreshing} names={names} empty="Nothing to review." />
+    </section>
   )
 }
 

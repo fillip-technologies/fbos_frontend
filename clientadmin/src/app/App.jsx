@@ -97,6 +97,9 @@ const Assets = lazy(pages.Assets)
 const Scorecard = lazy(pages.Scorecard)
 const Insights = lazy(pages.Insights)
 const CommandCenter = lazy(pages.CommandCenter)
+const PrivateClients = lazy(pages.PrivateClients)
+const InternationalClients = lazy(pages.InternationalClients)
+const GovernmentClients = lazy(pages.GovernmentClients)
 const Planning = lazy(pages.Planning)
 const Budgets = lazy(pages.Budgets)
 const Expenses = lazy(pages.Expenses)
@@ -173,6 +176,9 @@ export default function App() {
           <Route path="/scorecard" element={<RequireAccess rule={ACCESS.scorecard}><Scorecard /></RequireAccess>} />
           <Route path="/insights" element={<RequireAccess rule={ACCESS.insights}><Insights /></RequireAccess>} />
           <Route path="/ceo" element={<RequireAccess rule={ACCESS.ceoDashboard}><CommandCenter /></RequireAccess>} />
+          <Route path="/business/private" element={<RequireAccess rule={ACCESS.ceoDashboard}><PrivateClients /></RequireAccess>} />
+          <Route path="/business/international" element={<RequireAccess rule={ACCESS.ceoDashboard}><InternationalClients /></RequireAccess>} />
+          <Route path="/business/government" element={<RequireAccess rule={ACCESS.ceoDashboard}><GovernmentClients /></RequireAccess>} />
           <Route path="/planning" element={<RequireAccess rule={ACCESS.planning}><Planning /></RequireAccess>} />
           <Route path="/budgets" element={<RequireAccess rule={ACCESS.budgets}><Budgets /></RequireAccess>} />
           <Route path="/budgets/:id" element={<RequireAccess rule={ACCESS.budgets}><BudgetDetail /></RequireAccess>} />

@@ -177,3 +177,7 @@ a.cc-ratio:hover { border-color: var(--line-strong); border-left-color: var(--br
 .cc-support-bar > span { display: block; height: 100%; border-radius: 3px; background: var(--brand); }
 .cc-support-nums { display: flex; flex-direction: column; align-items: flex-end; font-size: 12px; white-space: nowrap; }
 .cc-support-nums small { color: var(--muted); }
+
+/* Client-segment dashboards: the list of things still waiting for the backend. */
+.segment-waiting-list { margin: 8px 0 0; padding-left: 18px; font-size: 13px; color: var(--muted, #64748b); }
+.segment-waiting-list li { padding: 2px 0; }

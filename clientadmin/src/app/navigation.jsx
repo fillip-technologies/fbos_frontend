@@ -1,6 +1,6 @@
 ﻿import { ACCESS } from '@/features/auth/access.js'
 import { inventoryPageOn } from '@/features/inventory/flags.js'
-import { COMMERCIAL_GROUPS, CORPORATE_GROUPS, CUSTOMER_GROUPS, GOVERNANCE_GROUPS, PROJECT_GROUPS, TECHNOLOGY_GROUPS, pathsOf, sectionsFor } from '@/app/settingsMenu.js'
+import { BUSINESS_GROUPS, COMMERCIAL_GROUPS, CORPORATE_GROUPS, CUSTOMER_GROUPS, GOVERNANCE_GROUPS, PROJECT_GROUPS, TECHNOLOGY_GROUPS, pathsOf, sectionsFor } from '@/app/settingsMenu.js'
 
 const icon = (d) => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -28,6 +28,24 @@ export const NAV_ITEMS = [
     label: 'CEO Command Center',
     access: ACCESS.ceoDashboard,
     icon: icon(<><path d="M12 3v3M12 18v3M3 12h3M18 12h3" /><circle cx="12" cy="12" r="6" /><path d="M12 12l3-2" /></>),
+  },
+  {
+    to: '/business/private',
+    label: 'Private Clients',
+    access: ACCESS.ceoDashboard,
+    icon: icon(<><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" /></>),
+  },
+  {
+    to: '/business/international',
+    label: 'International Clients',
+    access: ACCESS.ceoDashboard,
+    icon: icon(<><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" /></>),
+  },
+  {
+    to: '/business/government',
+    label: 'Government Tenders',
+    access: ACCESS.ceoDashboard,
+    icon: icon(<><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" /></>),
   },
   {
     to: '/insights',
@@ -445,6 +463,9 @@ const DESCRIPTIONS = {
   '/': 'Your starting point: what needs you today, and how the company is doing.',
   '/guide': 'How the parts of FBOS fit together, from first enquiry to money in the bank.',
   '/insights': 'Compare branches, departments, teams and people: work, hours, budgets and KPIs.',
+  '/business/private': 'Revenue and clients of private-sector customers, in India and abroad.',
+  '/business/international': 'Revenue and clients outside India, private and government.',
+  '/business/government': 'Government clients. Tenders need their own module, which is not built yet.',
   '/ceo': 'Every company on one screen: revenue, money owed, projects, people, costs and what needs a decision.',
   '/organizations': 'The companies in your account, and switching between them.',
   '/org-units': 'Branches, departments and teams, and who belongs to each.',
@@ -531,6 +552,7 @@ export const SECTIONS = [
   { id: 'delivery', label: 'Project & Delivery', hint: 'The work you deliver, and how it is done', ...grouped(PROJECT_GROUPS) },
   { id: 'company', label: 'Governance & Strategy', openFor: ACCESS.deliverySetup, hint: 'How the company is organised, its goals and procedures', ...grouped(GOVERNANCE_GROUPS) },
   { id: 'sales', label: 'Commercial & Revenue', openFor: ACCESS.manageLeads, hint: 'From enquiry to customer', ...grouped(COMMERCIAL_GROUPS) },
+  { id: 'business', label: 'Business Vertical', hint: 'Private, international and government clients', ...grouped(BUSINESS_GROUPS) },
   { id: 'people', label: 'Corporate Management', hint: 'People, pay, money and purchasing', ...grouped(CORPORATE_GROUPS) },
   { id: 'assets', label: 'Technology & Assurance', openFor: ACCESS.manageAssets, hint: 'Equipment, stock and security', ...grouped(TECHNOLOGY_GROUPS) },
   { id: 'plan', label: 'Customer & Intelligence', hint: 'Support, documents and analysis', ...grouped(CUSTOMER_GROUPS) },

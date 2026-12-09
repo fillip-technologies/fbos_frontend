@@ -222,7 +222,7 @@ export default function TaskAttributes({ orgId, task, setTask, taskType, fields 
       ) : (
         canEdit && (
           <p className="muted small" style={{ margin: '10px 0 0' }}>
-            No extra fields or findings logged yet. Click “+ Add fields / findings” to record structured entries or custom fields.
+            Nothing extra recorded yet. Use “+ Add fields / findings” to add details or notes to this task.
           </p>
         )
       )}

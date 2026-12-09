@@ -42,7 +42,7 @@ export default function CustomerFields({ form, set, setAddress, fieldErrors, own
 
       <div className="grid-2">
         {isCreate ? (
-          <Field id="client_type" label="Type">
+          <Field id="client_type" label="Type" hint="Government customers show under Government Tenders; the others under Private Clients.">
             <select id="client_type" value={form.client_type} onChange={(e) => set('client_type', e.target.value)}>
               {Object.entries(CUSTOMER_TYPES).map(([value, label]) => (
                 <option key={value} value={value}>{label}</option>
@@ -148,7 +148,7 @@ export default function CustomerFields({ form, set, setAddress, fieldErrors, own
         </Field>
       </div>
       <div className="grid-3">
-        <Field id="country" label="Country" error={fieldErrors.country} hint="Two-letter code: IN for India, US, AE, GB… Tells India and international customers apart.">
+        <Field id="country" label="Country" error={fieldErrors.country} hint="Two-letter code: IN for India, US, AE, GB… Decides whether the customer shows under International Clients.">
           <input
             id="country"
             className="mono-input"

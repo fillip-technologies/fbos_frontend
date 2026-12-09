@@ -8,6 +8,7 @@ import {
   Hardware, KeyAlerts, NextSteps, Procurement, SegmentDonut, TrendLine,
 } from '@/features/ceo/components/Cards.jsx'
 import KeyRatios from '@/features/ceo/components/KeyRatios.jsx'
+import BusinessVerticals from '@/features/ceo/components/BusinessVerticals.jsx'
 import { Delta } from '@/features/ceo/components/Parts.jsx'
 import Watchlist from '@/features/ceo/components/Watchlist.jsx'
 import { count, moneyIN, num, periodFor, RANGES, REASON_TEXT } from '@/features/ceo/utils.js'
@@ -88,6 +89,8 @@ function Screen({ screen, names, range, rangeLabel }) {
       )}
       <Headlines kpis={screen.kpis} fmt={fmt} compare={range === 'this_month' ? 'vs. last month' : 'vs. previous period'} />
       <KeyRatios screen={screen} compare={range === 'this_month' ? 'vs. last month' : 'vs. previous period'} />
+
+      <BusinessVerticals screen={screen} fmt={fmt} rangeLabel={rangeLabel} />
 
       <div className="cc-row cols-3">
         <SegmentDonut n={1} screen={screen} fmt={fmt} rangeLabel={rangeLabel} />

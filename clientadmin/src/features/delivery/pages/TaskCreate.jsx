@@ -310,7 +310,7 @@ export default function TaskCreate() {
           )}
 
           {form.personal ? (
-            <p className="muted small" style={{ margin: '8px 0 0' }}>A personal to-do: it is yours, and no team sees it in their queue.</p>
+            <p className="muted small" style={{ margin: '8px 0 0' }}>A personal to-do: it is yours, and no team sees it.</p>
           ) : (
             <>
               <div className="grid-2">
@@ -343,7 +343,7 @@ export default function TaskCreate() {
                     ? <>, and is given to <strong>{names.personName(form.assignee_user_id)}</strong>.</>
                     : givenOut
                       ? <>. Not given to anyone yet: {givenOut}.</>
-                      : <>. Nobody is named, so it waits in the team’s queue until someone takes it.</>}
+                      : <>. Nobody is named, so it stays unassigned in the team until someone takes it.</>}
                 </p>
               )}
             </>

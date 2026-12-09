@@ -174,7 +174,7 @@ export default function ProjectSetup() {
                             </td>
                             <td>
                               <select aria-label={`Who does ${t.title}`} value={t.assignee} disabled={!t.include} onChange={(e) => setTask(m.key, t.key, { assignee: e.target.value })}>
-                                <option value="">— Team’s queue —</option>
+                                <option value="">— Unassigned (the team picks it up) —</option>
                                 {t.assignee && !people.some((x) => x.id === t.assignee) && <option value={t.assignee}>{names.personName(t.assignee)}</option>}
                                 <AssigneeOptions people={people} me={me} />
                               </select>

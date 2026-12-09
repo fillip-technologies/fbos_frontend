@@ -7,7 +7,7 @@ export const WORK_TABS = [
   ['/task-types', 'Task types'],
   ['/playbooks', 'Service checklists'],
   ['/project-templates', 'Project templates'],
-  ['/department-setup', 'What is missing'],
+  ['/department-setup', 'Department setup'],
 ]
 
 // The sections follow the Fillip enterprise plan: its groups (page 1) and, as sub-headings, its
@@ -15,7 +15,6 @@ export const WORK_TABS = [
 export const GOVERNANCE_GROUPS = [
   { label: 'Corporate Governance', paths: ['/organizations', '/org-units', '/people/org-chart', '/people/approvals'] },
   { label: 'Strategic Planning', paths: ['/planning', '/initiatives', '/roadmap', '/budgets', '/scorecard'] },
-  { label: 'Policy & SOP', paths: ['/playbooks'] },
 ]
 
 export const COMMERCIAL_GROUPS = [
@@ -25,10 +24,17 @@ export const COMMERCIAL_GROUPS = [
 ]
 
 export const PROJECT_GROUPS = [
-  { label: 'Project Portfolio & PMO', paths: ['/projects', '/project-templates', '/department-setup'] },
+  { label: 'Project Portfolio & PMO', paths: ['/projects'] },
   // Tasks and requests sit in Employee Self-Service for everyone else; a company leader, whose
   // self-service comes last, finds them here (the first section listing a page takes it).
-  { label: 'Task & Work Management', paths: ['/tasks', '/requests', '/task-types'] },
+  { label: 'Task & Work Management', paths: ['/tasks', '/requests'] },
+  // How work is set up, in one place: what kinds of task there are, their checklists, whole-project
+  // plans, and each department's readiness. The four pages also link to each other as tabs.
+  { label: 'Work setup', paths: ['/task-types', '/playbooks', '/project-templates', '/department-setup'] },
+]
+
+export const BUSINESS_GROUPS = [
+  { label: 'Client segments', paths: ['/business/private', '/business/international', '/business/government'] },
 ]
 
 export const CORPORATE_GROUPS = [
