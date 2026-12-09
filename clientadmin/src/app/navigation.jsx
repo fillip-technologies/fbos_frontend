@@ -72,12 +72,6 @@ export const NAV_ITEMS = [
     icon: icon(<><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" /></>),
   },
   {
-    to: '/scorecard',
-    label: 'Scorecard',
-    access: ACCESS.scorecard,
-    icon: icon(<><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></>),
-  },
-  {
     to: '/planning',
     label: 'Planning',
     access: ACCESS.planning,
@@ -276,22 +270,10 @@ export const NAV_ITEMS = [
     icon: icon(<><path d="M22 2L11 13" /><path d="M22 2l-7 20-4-9-9-4 20-7z" /></>),
   },
   {
-    to: '/department-setup',
-    label: 'Department setup',
-    access: ACCESS.departmentSetup,
-    icon: icon(<><path d="M3 21h18" /><path d="M5 21V8l7-5 7 5v13" /><path d="M9 21v-6h6v6" /><path d="M9 10h.01M15 10h.01" /></>),
-  },
-  {
     to: '/task-types',
     label: 'Task types',
     access: ACCESS.deliverySetup,
     icon: icon(<><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><path d="M14 17.5h7M17.5 14v7" /></>),
-  },
-  {
-    to: '/playbooks',
-    label: 'Service checklists',
-    access: ACCESS.deliverySetup,
-    icon: icon(<><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M8 8l1.5 1.5L12 7M8 13l1.5 1.5L12 12M14 8.5h3M14 13.5h3M8 18h9" /></>),
   },
   {
     to: '/project-templates',
@@ -462,7 +444,7 @@ export const NAV_ITEMS = [
 const DESCRIPTIONS = {
   '/': 'Your starting point: what needs you today, and how the company is doing.',
   '/guide': 'How the parts of FBOS fit together, from first enquiry to money in the bank.',
-  '/insights': 'Compare branches, departments, teams and people: work, hours, budgets and KPIs.',
+  '/insights': 'Compare branches, departments, teams and people: work, hours, budgets, KPIs and the Scorecard.',
   '/ceo': 'Every company on one screen: revenue, money owed, projects, people, costs and what needs a decision.',
   '/organizations': 'The companies in your account, and switching between them.',
   '/org-units': 'Branches, departments and teams, and who belongs to each.',
@@ -566,7 +548,7 @@ export const FLOWS = [
     id: 'work-to-done',
     label: 'How a project\'s work gets done',
     steps: [
-      { to: '/playbooks', label: 'Checklist', hint: 'Steps, written once' },
+      { to: '/task-types', label: 'Task types', hint: 'Kinds of work and routing' },
       { to: '/project-templates', label: 'Project template', hint: 'Stages and tasks' },
       { to: '/offerings', label: 'Offering', hint: 'What you sell, with its template' },
       { to: '/projects', label: 'Project', hint: 'People and dates' },
@@ -617,7 +599,7 @@ export const FLOWS = [
       { to: '/planning', label: 'Plan', hint: 'Years, quarters, goals' },
       { to: '/budgets', label: 'Budget', hint: 'What units may spend' },
       { to: '/capacity', label: 'Staff', hint: 'Who is free to do it' },
-      { to: '/scorecard', label: 'Review', hint: 'KPIs against targets' },
+      { to: '/insights?tab=scorecard', label: 'Review', hint: 'KPIs against targets' },
     ],
   },
   {

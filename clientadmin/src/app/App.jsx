@@ -97,7 +97,6 @@ const WorkflowBuilder = lazy(pages.WorkflowBuilder)
 const Requests = lazy(pages.Requests)
 const RequestCreate = lazy(pages.RequestCreate)
 const Assets = lazy(pages.Assets)
-const Scorecard = lazy(pages.Scorecard)
 const Insights = lazy(pages.Insights)
 const CommandCenter = lazy(pages.CommandCenter)
 const Planning = lazy(pages.Planning)
@@ -176,7 +175,7 @@ export default function App() {
           <Route path="/assets" element={<RequireAccess rule={ACCESS.assets}><Assets /></RequireAccess>} />
           <Route path="/assets/new" element={<RequireAccess rule={ACCESS.manageAssets}><AssetCreate /></RequireAccess>} />
           <Route path="/assets/:id" element={<RequireAccess rule={ACCESS.assets}><AssetDetail /></RequireAccess>} />
-          <Route path="/scorecard" element={<RequireAccess rule={ACCESS.scorecard}><Scorecard /></RequireAccess>} />
+          <Route path="/scorecard" element={<RequireAccess rule={ACCESS.scorecard}><Navigate to="/insights?tab=scorecard" replace /></RequireAccess>} />
           <Route path="/insights" element={<RequireAccess rule={ACCESS.insights}><Insights /></RequireAccess>} />
           <Route path="/ceo" element={<RequireAccess rule={ACCESS.ceoDashboard}><CommandCenter /></RequireAccess>} />
           <Route path="/planning" element={<RequireAccess rule={ACCESS.planning}><Planning /></RequireAccess>} />

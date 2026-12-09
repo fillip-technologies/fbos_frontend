@@ -2,20 +2,17 @@
 // is arranged here: every page keeps its own route, and search, the guide and the home directory
 // still list each one.
 
-// The four places that set up how work is done, shown as tabs on each of those pages.
+// The two places that set up how work is done, shown as tabs on each of those pages.
 export const WORK_TABS = [
   ['/task-types', 'Task types'],
-  ['/playbooks', 'Service checklists'],
   ['/project-templates', 'Project templates'],
-  ['/department-setup', 'What is missing'],
 ]
 
 // The sections follow the Fillip enterprise plan: its groups (page 1) and, as sub-headings, its
 // module names. `as` folds a group's pages into one entry.
 export const GOVERNANCE_GROUPS = [
   { label: 'Corporate Governance', paths: ['/organizations', '/org-units', '/people/org-chart', '/people/approvals', '/approvals/policies'] },
-  { label: 'Strategic Planning', paths: ['/planning', '/initiatives', '/roadmap', '/budgets', '/scorecard'] },
-  { label: 'Policy & SOP', paths: ['/playbooks'] },
+  { label: 'Strategic Planning', paths: ['/planning', '/initiatives', '/roadmap', '/budgets'] },
 ]
 
 export const COMMERCIAL_GROUPS = [
@@ -25,7 +22,7 @@ export const COMMERCIAL_GROUPS = [
 ]
 
 export const PROJECT_GROUPS = [
-  { label: 'Project Portfolio & PMO', paths: ['/projects', '/project-templates', '/department-setup'] },
+  { label: 'Project Portfolio & PMO', paths: ['/projects', '/project-templates'] },
   // Tasks and requests sit in Employee Self-Service for everyone else; a company leader, whose
   // self-service comes last, finds them here (the first section listing a page takes it).
   { label: 'Task & Work Management', paths: ['/tasks', '/requests', '/task-types'] },
