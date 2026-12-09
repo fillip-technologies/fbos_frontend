@@ -358,6 +358,7 @@ const FRIENDLY = {
   DOCUMENT_RESTRICTED: 'Restricted documents cannot be shared externally.',
   SHARE_EXPIRED: 'This share link has expired, been revoked, or reached its download limit.',
   SHARE_PASSWORD_REQUIRED: 'Enter the correct password to access this shared document.',
+  WEBHOOK_SUBSCRIPTION_NOT_FOUND: 'This webhook subscription no longer exists.',
 
   // ---- Validation / rate limiting ----
   VALIDATION_ERROR: 'Please fix the highlighted fields and try again.',

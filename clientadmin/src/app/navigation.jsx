@@ -36,6 +36,12 @@ export const NAV_ITEMS = [
     icon: icon(<><path d="M3 3v18h18" /><path d="M7 15l4-5 3 3 5-7" /><circle cx="19" cy="6" r="1.5" /></>),
   },
   {
+    to: '/reports',
+    label: 'Reports',
+    access: ACCESS.reports,
+    icon: icon(<><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6M8 13h8M8 17h6M8 9h2" /></>),
+  },
+  {
     to: '/organizations',
     label: 'Companies',
     access: ACCESS.organizations,
@@ -214,6 +220,12 @@ export const NAV_ITEMS = [
     label: 'Data import',
     access: ACCESS.dataImport,
     icon: icon(<><path d="M12 3v12M7 10l5 5 5-5" /><path d="M5 20h14" /></>),
+  },
+  {
+    to: '/webhooks',
+    label: 'Webhooks',
+    access: ACCESS.manageWebhooks,
+    icon: icon(<><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></>),
   },
   {
     to: '/leads',
@@ -451,6 +463,7 @@ const DESCRIPTIONS = {
   '/': 'Your starting point: what needs you today, and how the company is doing.',
   '/guide': 'How the parts of FBOS fit together, from first enquiry to money in the bank.',
   '/insights': 'Compare branches, departments, teams and people: work, hours, budgets, KPIs and the Scorecard.',
+  '/reports': 'Analytics report catalog, queued runs and execution history.',
   '/ceo': 'Every company on one screen: revenue, money owed, projects, people, costs and what needs a decision.',
   '/organizations': 'The companies in your account, and switching between them.',
   '/org-units': 'Branches, departments and teams, and who belongs to each.',
@@ -480,6 +493,7 @@ const DESCRIPTIONS = {
   '/custom-fields': 'Add your own fields to forms such as leads, projects and tasks.',
   '/verticals': 'Your business lines (e.g. IT services, solar), kept for leads, opportunities, offerings and reporting.',
   '/data-import': 'Check and import CSV files for org units, leads, customers, projects, milestones, employees, leave balances, salaries and bank details.',
+  '/webhooks': 'Signed outbound HTTPS webhooks for company events, secret rotation and test deliveries.',
   '/leads': 'New enquiries. Claim one, log your calls, then qualify the good ones into opportunities.',
   '/opportunities': 'Sales you are working on: quotations, negotiation, won or lost.',
   '/customers': 'Everyone you sell to: contacts, contracts, invoices and services in one place.',
@@ -545,7 +559,7 @@ export const SECTIONS = [
   { id: 'people', label: 'Corporate Management', hint: 'People, pay, money and purchasing', ...grouped(CORPORATE_GROUPS) },
   { id: 'assets', label: 'Technology & Assurance', openFor: ACCESS.manageAssets, hint: 'Equipment, stock and security', ...grouped(TECHNOLOGY_GROUPS) },
   { id: 'plan', label: 'Customer & Intelligence', hint: 'Support, documents and analysis', ...grouped(CUSTOMER_GROUPS) },
-  { id: 'settings', label: 'Settings', openFor: ACCESS.deliverySetup, hint: 'Set once; change now and then', paths: ['/custom-fields', '/verticals', '/data-import'] },
+  { id: 'settings', label: 'Settings', openFor: ACCESS.deliverySetup, hint: 'Set once; change now and then', paths: ['/custom-fields', '/verticals', '/data-import', '/webhooks'] },
   { id: 'help', label: 'Help', hint: 'How FBOS fits together', paths: ['/guide'] },
 ]
 // The end-to-end flows pages belong to, step by step. A page's intro shows its flow, so a person

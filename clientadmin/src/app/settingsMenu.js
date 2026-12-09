@@ -45,7 +45,7 @@ export const TECHNOLOGY_GROUPS = [
 export const CUSTOMER_GROUPS = [
   { label: 'Support & AMC', paths: ['/inventory/issues', '/inventory/repairs'] },
   { label: 'Documents & Knowledge', paths: ['/documents', '/document-categories'] },
-  { label: 'Business Intelligence', paths: ['/insights', '/inventory/reports'] },
+  { label: 'Business Intelligence', paths: ['/insights', '/reports', '/inventory/reports'] },
 ]
 
 export const pathsOf = (groups) => groups.flatMap((group) => group.paths)

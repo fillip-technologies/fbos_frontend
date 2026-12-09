@@ -89,6 +89,7 @@ export const ENTITY_LABELS = {
   // Insight: the audit trail and analytics.
   audit: 'Audit trail',
   analytics: 'Analytics dashboards & metrics',
+  corrective_action: 'KPI corrective actions',
   // Finance: operating expenses, investments and income outside sales.
   expense: 'Operating expenses (rent, travel, marketing…)',
   investment: 'Investments & other income',

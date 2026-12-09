@@ -241,7 +241,9 @@ export const ACCESS = {
   financeSetup: { permissions: ['finance.setup.manage'] },
   // Management: planning (fiscal years, goals), the scorecard, budgets and capacity. Each reads and
   // manages with its own pair of codes; the sensitive reads (cost rates, targets) are not for members.
-  planning: { anyPermissions: ['management.fiscal_year.read', 'management.goal.read'] },
+  planning: { anyPermissions: ['management.fiscal_year.read', 'management.goal.read', 'management.corrective_action.read'] },
+  correctiveActions: { permissions: ['management.corrective_action.read'] },
+  manageCorrectiveActions: { permissions: ['management.corrective_action.manage'] },
   manageFiscalYears: { permissions: ['management.fiscal_year.manage'] },
   goals: { permissions: ['management.goal.read'] },
   manageGoals: { permissions: ['management.goal.manage'] },
@@ -252,6 +254,7 @@ export const ACCESS = {
   budgets: { permissions: ['management.budget.read'] },
   manageBudgets: { permissions: ['management.budget.manage'] },
   capacity: { anyPermissions: ['management.capacity.read', 'management.resource.read'] },
+  allocations: { permissions: ['management.allocation.read'] },
   // Insights: KPI results of the period covering today (finding it reads fiscal years and periods).
   kpiResults: { permissions: ['management.result.read', 'management.period.read', 'management.fiscal_year.read'] },
   // Everyone's recorded time (with "own records only", just one's own).
@@ -273,4 +276,7 @@ export const ACCESS = {
   viewUserSessions: { permissions: ['identity.session.read'] },
   revokeUserSessions: { permissions: ['identity.session.revoke'] },
   auditLog: { permissions: ['identity.audit_log.read'] },
+  reports: { permissions: ['insight.analytics.read'] },
+  runReports: { permissions: ['insight.report.run'] },
+  manageWebhooks: { userTypes: ['client_admin'] },
 }

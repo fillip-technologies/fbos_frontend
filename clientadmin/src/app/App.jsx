@@ -99,6 +99,8 @@ const Requests = lazy(pages.Requests)
 const RequestCreate = lazy(pages.RequestCreate)
 const Assets = lazy(pages.Assets)
 const Insights = lazy(pages.Insights)
+const Reports = lazy(pages.Reports)
+const Webhooks = lazy(pages.Webhooks)
 const CommandCenter = lazy(pages.CommandCenter)
 const Planning = lazy(pages.Planning)
 const Budgets = lazy(pages.Budgets)
@@ -178,6 +180,7 @@ export default function App() {
           <Route path="/assets/:id" element={<RequireAccess rule={ACCESS.assets}><AssetDetail /></RequireAccess>} />
           <Route path="/scorecard" element={<RequireAccess rule={ACCESS.scorecard}><Navigate to="/insights?tab=scorecard" replace /></RequireAccess>} />
           <Route path="/insights" element={<RequireAccess rule={ACCESS.insights}><Insights /></RequireAccess>} />
+          <Route path="/reports" element={<RequireAccess rule={ACCESS.reports}><Reports /></RequireAccess>} />
           <Route path="/ceo" element={<RequireAccess rule={ACCESS.ceoDashboard}><CommandCenter /></RequireAccess>} />
           <Route path="/planning" element={<RequireAccess rule={ACCESS.planning}><Planning /></RequireAccess>} />
           <Route path="/budgets" element={<RequireAccess rule={ACCESS.budgets}><Budgets /></RequireAccess>} />
@@ -193,6 +196,7 @@ export default function App() {
           <Route path="/custom-fields/:form" element={<RequireAccess rule={ACCESS.customFields}><FormFields /></RequireAccess>} />
           <Route path="/verticals" element={<RequireAccess rule={ACCESS.verticals}><Verticals /></RequireAccess>} />
           <Route path="/data-import" element={<RequireAccess rule={ACCESS.dataImport}><DataImport /></RequireAccess>} />
+          <Route path="/webhooks" element={<RequireAccess rule={ACCESS.manageWebhooks}><Webhooks /></RequireAccess>} />
           {/* Vertical packs were replaced by per-form custom fields and the Verticals page. */}
           <Route path="/vertical-packs/*" element={<Navigate to="/verticals" replace />} />
           <Route path="/leads" element={<RequireAccess rule={ACCESS.leads}><Leads /></RequireAccess>} />

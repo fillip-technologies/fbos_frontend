@@ -16,6 +16,8 @@ const COMMUNICATION_URL = process.env.COMMUNICATION_URL || process.env.API_URL |
 const DELIVERY_URL = process.env.DELIVERY_URL || process.env.API_URL || 'http://localhost:8003'
 // Inventory (devices, stock, transfers, service) is the Fixly backend (Node) on :3000.
 const INVENTORY_URL = process.env.INVENTORY_URL || process.env.API_URL || 'http://localhost:3000'
+// Insight (audit log, analytics, reports, policies, compliance, forecasting) is on :8008.
+const INSIGHT_URL = process.env.INSIGHT_URL || process.env.API_URL || 'http://localhost:8008'
 // Assets (fixed assets, equipment, licenses, custody, lifecycle) is on :8009.
 const ASSETS_URL = process.env.ASSETS_URL || process.env.API_URL || 'http://localhost:8009'
 // People (HCM, ATS, employee directory, attendance, leaves, payroll) is on :8010.
@@ -71,6 +73,10 @@ export default defineConfig({
       },
       '/api/inventory': {
         target: INVENTORY_URL,
+        changeOrigin: true,
+      },
+      '/api/insight': {
+        target: INSIGHT_URL,
         changeOrigin: true,
       },
       '/api/assets': {
