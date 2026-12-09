@@ -23,11 +23,12 @@ const newForm = () => ({ year: new Date().getFullYear(), month: new Date().getMo
 
 export default function PayrollHub() {
   const { user } = useAuth()
+  const canReadComp = hasAccess(user, ACCESS.compensation)
   const canManage = hasAccess(user, ACCESS.manageCompensation)
   const { worker: me, missing } = useMyWorker()
   const [params, setParams] = useSearchParams()
-  // Salaries are for whoever runs payroll: People lets every member read them, so don't show them.
-  const [seesRuns, setSeesRuns] = useState(canManage)
+  // Only payroll managers/readers load company pay runs; every employee still sees their own claims.
+  const [seesRuns, setSeesRuns] = useState(canReadComp)
   const [payslipsOf, setPayslipsOf] = useState(null)
   const [runs, setRuns] = useState([])
   const [reimbursements, setReimbursements] = useState([])
@@ -47,7 +48,7 @@ export default function PayrollHub() {
       // Pay run totals cover everyone, so People refuses them to anyone without company-wide access;
       // their own claims still show.
       const [runRes, claimRes] = await Promise.all([
-        !canManage ? [] : getPayrollRuns().catch((err) => {
+        !canReadComp ? [] : getPayrollRuns().catch((err) => {
           if (err.status !== 403) throw err
           setSeesRuns(false)
           return []

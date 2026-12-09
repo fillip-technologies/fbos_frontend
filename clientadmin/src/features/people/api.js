@@ -21,6 +21,8 @@ export const getWorkers = (params = {}) => api.get(`${PEOPLE}/workers${toQuery(p
 export const getMyWorker = () => api.get(`${PEOPLE}/workers/me`)
 export const getMyOnboarding = () => api.get(`${PEOPLE}/workers/me/onboarding`)
 export const getMyBankAccounts = () => api.get(`${PEOPLE}/workers/me/bank-accounts`)
+export const getMyPayslips = () => api.get(`${PEOPLE}/workers/me/payslips`)
+export const getMySalaryStructure = () => api.get(`${PEOPLE}/workers/me/salary-structure`)
 export const getWorker = (id) => api.get(`${PEOPLE}/workers/${id}`)
 export const createWorker = (data) => api.post(`${PEOPLE}/workers`, data)
 export const updateWorker = (id, data) => api.patch(`${PEOPLE}/workers/${id}`, data)
