@@ -1,8 +1,4 @@
 import { CHOICE_TYPES, KEY_PATTERN } from '@/shared/utils/customFields.js'
-import { VERTICAL_INPUT } from '@/features/verticals/forms.js'
-
-// The field editor's rows. A row keeps a choice list's options as one comma-separated
-// string, and its rule as the input it watches ('' = always shown) plus the values ticked.
 
 let nextRowKey = 1
 export const blankRow = () => ({
@@ -22,29 +18,23 @@ export const blankRow = () => ({
 
 export const splitOptions = (text) => [...new Set(text.split(',').map((o) => o.trim()).filter(Boolean))]
 
-// A field (or sub-field inside an entries field) as Identity answers it -> an editor row.
-export const toRow = (field) => {
-  const byVertical = Array.isArray(field.vertical_ids) && field.vertical_ids.length > 0
-  return {
-    ...blankRow(),
-    key: field.key,
-    keyEdited: true,
-    label: field.label,
-    type: field.type,
-    required: Boolean(field.required),
-    options: (field.options || []).join(', '),
-    help: field.help || '',
-    ruleInput: byVertical ? VERTICAL_INPUT : field.show_when?.input || '',
-    ruleValues: byVertical ? field.vertical_ids : field.show_when?.values || [],
-    allowCustomFields: Boolean(field.allow_custom_fields),
-    subRows: field.type === 'entries' ? (field.fields || []).map(toRow) : [],
-  }
-}
+export const toRow = (field) => ({
+  ...blankRow(),
+  key: field.key,
+  keyEdited: true,
+  label: field.label,
+  type: field.type,
+  required: Boolean(field.required),
+  options: (field.options || []).join(', '),
+  help: field.help || '',
+  ruleInput: field.show_when?.input || '',
+  ruleValues: field.show_when?.values || [],
+  allowCustomFields: Boolean(field.allow_custom_fields),
+  subRows: field.type === 'entries' ? (field.fields || []).map(toRow) : [],
+})
 
-// An editor row -> the field (or entry sub-field) to save.
 export const toField = (row, isSubField = false) => {
-  const byVertical = !isSubField && row.ruleInput === VERTICAL_INPUT
-  const showWhen = row.ruleInput && !byVertical ? { input: row.ruleInput, values: row.ruleValues } : null
+  const showWhen = row.ruleInput ? { input: row.ruleInput, values: row.ruleValues } : null
   const base = {
     key: row.key,
     label: row.label.trim(),
@@ -57,14 +47,11 @@ export const toField = (row, isSubField = false) => {
   if (isSubField) return base
   return {
     ...base,
-    vertical_ids: byVertical ? row.ruleValues : [],
     fields: row.type === 'entries' ? (row.subRows || []).map((sr) => toField(sr, true)) : [],
     allow_custom_fields: row.type === 'entries' ? Boolean(row.allowCustomFields) : false,
   }
 }
 
-// What's wrong with one row given sibling rows, or null. Identity checks the same, plus the
-// keys a form's records already use for something else.
 export function rowError(row, rows, isSubField = false) {
   if (!row.label.trim()) return 'Enter a label.'
   if (!KEY_PATTERN.test(row.key)) return 'The key must start with a letter and use only a–z, 0–9 and _.'
@@ -77,7 +64,6 @@ export function rowError(row, rows, isSubField = false) {
   return null
 }
 
-// Errors across top-level rows and any nested `entries` sub-rows, keyed by `rowKey`.
 export function collectRowErrors(rows) {
   const map = {}
   for (const row of rows) {
@@ -91,7 +77,6 @@ export function collectRowErrors(rows) {
   return map
 }
 
-// Choice and boolean rows can drive "Show only when…" rules for sibling fields.
 export function watchableRowOptions(rows, excludeKey = null) {
   const inputs = []
   const options = {}
@@ -114,7 +99,6 @@ export function watchableRowOptions(rows, excludeKey = null) {
   return { inputs, options }
 }
 
-// Distinct field keys per form among the live lists: { [object_type]: count }.
 export function fieldCounts(definitions) {
   const keys = {}
   for (const definition of definitions) {

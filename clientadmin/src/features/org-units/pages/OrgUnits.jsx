@@ -10,7 +10,6 @@ import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import UnitTree from '@/features/org-units/components/UnitTree.jsx'
-import VerticalChips from '@/features/org-units/components/VerticalChips.jsx'
 import '@/features/org-units/org-units.css'
 import { breadcrumb, childTypesFor, sortedTree, UNIT_TYPE_LABELS } from '@/features/org-units/utils.js'
 
@@ -37,9 +36,6 @@ export default function OrgUnits() {
   const unitsQuery = useLookup(['org-units', orgId, 'all'], ({ signal }) => orgUnitsApi.listAll(orgId, { signal }), {
     enabled: Boolean(orgId),
   })
-  const verticalsQuery = useLookup(['verticals', orgId, 'options'], ({ signal }) =>
-    orgUnitsApi.verticalOptions(orgId, { signal }).catch(() => []), { enabled: Boolean(orgId) }
-  )
   const units = useMemo(() => unitsQuery.data ?? [], [unitsQuery.data])
   // The people to draw on the chart; without permission to read users there are none.
   const peopleQuery = useLookup(['users', orgId, 'structure'], ({ signal }) => orgUnitsApi.listPeople(orgId, { signal }), {
@@ -47,11 +43,6 @@ export default function OrgUnits() {
   })
   const people = useMemo(() => peopleQuery.data ?? [], [peopleQuery.data])
   const [showPeople, setShowPeople] = useState(true)
-  // Archived verticals no longer apply anywhere, so they aren't shown.
-  const verticalNames = useMemo(
-    () => Object.fromEntries((verticalsQuery.data ?? []).filter((v) => v.status === 'active').map((v) => [v.id, v.name])),
-    [verticalsQuery.data]
-  )
   const { loading, error, reload } = unitsQuery
   const [showInactive, setShowInactive] = useState(false)
   const [q, setQ] = useState('')
@@ -152,7 +143,6 @@ export default function OrgUnits() {
             <UnitTree
               units={showInactive ? units : units.filter((u) => u.status === 'active')}
               unitsById={unitsById}
-              verticalNames={verticalNames}
               canCreate={canCreate}
               term={term}
               loading={loading}
@@ -169,16 +159,15 @@ export default function OrgUnits() {
                   <th>Code</th>
                   <th>Type</th>
                   <th>Head</th>
-                  <th>Verticals</th>
                   <th>Status</th>
                   {canCreate && <th />}
                 </tr>
               </thead>
               <tbody>
                 {loading ? (
-                  <TableSkeleton cols={7} />
+                  <TableSkeleton cols={6} />
                 ) : rows.length === 0 ? (
-                  <tr><td colSpan={7} className="center-note">Nothing matches.</td></tr>
+                  <tr><td colSpan={6} className="center-note">Nothing matches.</td></tr>
                 ) : (
                   rows.map((u) => {
                     const childTypes = u.status === 'active' ? childTypesFor(u.unit_type) : []
@@ -196,7 +185,6 @@ export default function OrgUnits() {
                         <td className="mono">{u.code}</td>
                         <td><span className={`ou-pill ou-${u.unit_type}`}>{UNIT_TYPE_LABELS[u.unit_type] || u.unit_type}</span></td>
                         <td>{u.head_user?.name || <span className="muted">—</span>}</td>
-                        <td><VerticalChips unit={u} unitsById={unitsById} names={verticalNames} /></td>
                         <td><StatusBadge status={u.status} /></td>
                         {canCreate && (
                           <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>

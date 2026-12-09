@@ -5,7 +5,7 @@ import { lookupsApi, projectsApi, routingApi, setupApi, tasksApi } from '@/featu
 import AssigneeOptions from '@/features/delivery/components/AssigneeOptions.jsx'
 import CustomFieldInputs from '@/shared/components/CustomFieldInputs.jsx'
 import { CustomFieldsEditor } from '@/shared/components/DynamicFieldsEditors.jsx'
-import { CustomizeFormLink } from '@/features/verticals/components/CustomFieldsSection.jsx'
+import { CustomizeFormLink } from '@/features/custom-fields/components/CustomFieldsSection.jsx'
 import { DISCIPLINE_ORDER, attributeErrors, disciplineLabel, formatTarget } from '@/features/delivery/taskFields.js'
 import {
   checkCustomFields,

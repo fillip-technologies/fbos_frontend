@@ -4,8 +4,8 @@ import { getFieldErrors } from '@/shared/api/errors.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { checkFields, replacedAttributes, toFormValues } from '@/shared/utils/customFields.js'
 import { todayIso } from '@/shared/utils/dates.js'
-import CustomFieldsSection from '@/features/verticals/components/CustomFieldsSection.jsx'
-import useFormFields from '@/features/verticals/useFormFields.js'
+import CustomFieldsSection from '@/features/custom-fields/components/CustomFieldsSection.jsx'
+import useFormFields from '@/features/custom-fields/useFormFields.js'
 import {
   BILLING_CYCLES,
   MANAGED_BY,

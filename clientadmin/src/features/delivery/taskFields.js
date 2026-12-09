@@ -1,7 +1,7 @@
 import { isEmpty, isShown } from '@/shared/utils/customFields.js'
 // A task's fields come from two places, shown as one form:
 //   - its task type (delivery): [{ key, label, type, required, required_on_submit, options, help, show_on_card }]
-//   - the company's custom fields for tasks (Identity; read by features/verticals/useFormFields.js)
+//   - the company's custom fields for tasks (Identity; read by features/custom-fields/useFormFields.js)
 // Both have the same shape; a key the task type defines wins over a custom field.
 
 export const DISCIPLINES = {

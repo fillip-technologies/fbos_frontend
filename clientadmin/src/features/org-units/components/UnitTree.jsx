@@ -1,7 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import TypeIcon from '@/features/org-units/components/TypeIcon.jsx'
-import VerticalChips from '@/features/org-units/components/VerticalChips.jsx'
 import { breadcrumb, childTypesFor, UNIT_TYPE_LABELS } from '@/features/org-units/utils.js'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 
@@ -75,7 +74,7 @@ function Node({ unit, ctx }) {
 }
 
 // What is known about the unit picked on the chart, and what can be done with it.
-function Details({ unit, unitsById, verticalNames, canCreate, navigate, onClose }) {
+function Details({ unit, unitsById, canCreate, navigate, onClose }) {
   const above = breadcrumb(unit, unitsById)
   const add = canCreate && unit.status === 'active' ? childTypesFor(unit.unit_type) : []
   return (
@@ -102,7 +101,6 @@ function Details({ unit, unitsById, verticalNames, canCreate, navigate, onClose 
           </dd>
         </div>
         {above.length > 0 && <div><dt>Sits under</dt><dd>{above.map((a) => a.name).join(' › ')}</dd></div>}
-        <div><dt>Verticals</dt><dd><VerticalChips unit={unit} unitsById={unitsById} names={verticalNames} /></dd></div>
       </dl>
       <div className="hz-actions">
         <button type="button" className="btn" onClick={() => navigate(`/org-units/${unit.id}`)}>Open page</button>
@@ -119,7 +117,7 @@ function Details({ unit, unitsById, verticalNames, canCreate, navigate, onClose 
 // The structure as a tree that grows to the right: the company at the left, then branches,
 // departments and teams, each joined to the one before it, with the people who work in each.
 // A box picks a unit; its details open at the side. On a phone the tree grows downwards instead.
-export default function UnitTree({ units, unitsById, verticalNames, canCreate, term, loading, companyName, people = [], showPeople = true }) {
+export default function UnitTree({ units, unitsById, canCreate, term, loading, companyName, people = [], showPeople = true }) {
   const navigate = useNavigate()
   const [folded, setFolded] = useState(() => new Set())
   const [selectedId, setSelectedId] = useState(null)
@@ -242,7 +240,7 @@ export default function UnitTree({ units, unitsById, verticalNames, canCreate, t
           </div>
         </div>
         {selected && (
-          <Details unit={selected} unitsById={unitsById} verticalNames={verticalNames} canCreate={canCreate} navigate={navigate}
+          <Details unit={selected} unitsById={unitsById} canCreate={canCreate} navigate={navigate}
             onClose={() => setSelectedId(null)} />
         )}
       </div>

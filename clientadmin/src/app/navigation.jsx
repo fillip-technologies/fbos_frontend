@@ -211,7 +211,7 @@ export const NAV_ITEMS = [
   },
   {
     to: '/verticals',
-    label: 'Verticals',
+    label: 'Business lines',
     access: ACCESS.verticals,
     icon: icon(<><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" /><path d="M4 7.5l8 4.5 8-4.5M12 12v9" /></>),
   },
@@ -490,7 +490,7 @@ const DESCRIPTIONS = {
   '/people/offboarding': 'People leaving the company: notice, handover and final settlement.',
   '/calendars': 'Working days, hours and holidays for the company and its teams.',
   '/custom-fields': 'Add your own fields to forms such as leads, projects and tasks.',
-  '/verticals': 'Your business lines (e.g. IT services, solar), used to tailor forms and routing.',
+  '/verticals': 'Your business lines (e.g. IT services, solar), kept for leads, opportunities, offerings and reporting.',
   '/leads': 'New enquiries. Claim one, log your calls, then qualify the good ones into opportunities.',
   '/opportunities': 'Sales you are working on: quotations, negotiation, won or lost.',
   '/customers': 'Everyone you sell to: contacts, contracts, invoices and services in one place.',

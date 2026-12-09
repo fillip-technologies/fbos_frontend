@@ -10,8 +10,8 @@ import useLeadPeople from '@/features/sales/useLeadPeople.js'
 import useVerticals from '@/features/sales/useVerticals.js'
 import { CONSENT_CHANNELS, DEFAULT_CONSENT_TEXT, LEAD_SOURCES, OUTREACH_LABEL } from '@/features/sales/utils.js'
 import { invalidate } from '@/shared/api/useQuery.js'
-import CustomFieldsSection from '@/features/verticals/components/CustomFieldsSection.jsx'
-import useFormFields from '@/features/verticals/useFormFields.js'
+import CustomFieldsSection from '@/features/custom-fields/components/CustomFieldsSection.jsx'
+import useFormFields from '@/features/custom-fields/useFormFields.js'
 import { checkFields, toAttributes } from '@/shared/utils/customFields.js'
 
 export default function LeadCreate() {
@@ -121,14 +121,14 @@ export default function LeadCreate() {
         </div>
         <div className="grid-3">
           <div className="field">
-            <label htmlFor="vertical_id">Vertical</label>
+            <label htmlFor="vertical_id">Business line</label>
             <select id="vertical_id" value={form.vertical_id} onChange={(e) => set('vertical_id', e.target.value)}>
               <option value="">— None —</option>
               {verticals.map((v) => (
                 <option key={v.id} value={v.id}>{v.name}</option>
               ))}
             </select>
-            {verticals.length === 0 && <div className="hint">No verticals yet. Add them on the Verticals page.</div>}
+            {verticals.length === 0 && <div className="hint">No business lines yet. Add them on the Business lines page.</div>}
           </div>
           <div className="field">
             <label htmlFor="source">Source</label>
