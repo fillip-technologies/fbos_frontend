@@ -231,8 +231,8 @@ export const ACCESS = {
   approveExpenses: { permissions: ['finance.expense.approve'] },
   investments: { permissions: ['finance.investment.read'] },
   manageInvestments: { permissions: ['finance.investment.write'] },
-  // The setup page shows the approval limit and categories (read with expense access).
-  financeSetupPage: { permissions: ['finance.expense.read'] },
+  // The setup page combines Finance expense settings/categories and Revenue billing settings.
+  financeSetupPage: { anyPermissions: ['finance.expense.read', 'finance.setup.manage', 'revenue.tax.read', 'revenue.tax.manage'] },
   financeSetup: { permissions: ['finance.setup.manage'] },
   // Management: planning (fiscal years, goals), the scorecard, budgets and capacity. Each reads and
   // manages with its own pair of codes; the sensitive reads (cost rates, targets) are not for members.

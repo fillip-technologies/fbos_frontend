@@ -3,6 +3,7 @@ import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { expenseCategoriesApi, financeSettingsApi } from '@/features/finance/api.js'
 import { amountOrNull, money } from '@/features/finance/utils.js'
+import BillingSettings from '@/features/tax/components/BillingSettings.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
 import { getFieldErrors } from '@/shared/api/errors.js'
@@ -11,22 +12,28 @@ import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { PanelSkeleton, TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 
-// The expense approval limit, the company's currency for finance records, and expense categories.
+// Billing settings (Revenue) and expense settings/categories (Finance) in one setup hub.
 export default function FinanceSetup() {
   const { user } = useAuth()
   const { orgId } = useActiveOrg()
-  const canManage = hasAccess(user, ACCESS.financeSetup)
+  const canReadExpenses = hasAccess(user, ACCESS.expenses) || hasAccess(user, ACCESS.financeSetup)
+  const canManageExpense = hasAccess(user, ACCESS.financeSetup)
+  const canReadBilling = hasAccess(user, ACCESS.taxSetup)
+  const canManageBilling = hasAccess(user, ACCESS.manageTax)
   return (
     <div>
       <div className="page-head">
         <div>
-          <h1>Expense setup</h1>
-          <p className="muted small" style={{ margin: '4px 0 0' }}>When expenses need approval, and the categories people file them under.</p>
+          <h1>Finance setup</h1>
+          <p className="muted small" style={{ margin: '4px 0 0' }}>
+            Billing settings, quotation discount thresholds, expense approval limits, and expense categories.
+          </p>
         </div>
         <div className="row-actions"><OrgSwitcher /></div>
       </div>
-      <SettingsPanel key={`s-${orgId}`} orgId={orgId} canManage={canManage} />
-      <CategoriesPanel orgId={orgId} canManage={canManage} />
+      {canReadExpenses && <SettingsPanel key={`s-${orgId}`} orgId={orgId} canManage={canManageExpense} />}
+      {canReadBilling && <BillingSettings key={`b-${orgId}`} orgId={orgId} canManage={canManageBilling} />}
+      {canReadExpenses && <CategoriesPanel orgId={orgId} canManage={canManageExpense} />}
     </div>
   )
 }

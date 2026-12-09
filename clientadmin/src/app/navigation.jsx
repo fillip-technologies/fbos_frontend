@@ -67,7 +67,7 @@ export const NAV_ITEMS = [
   },
   {
     to: '/finance-setup',
-    label: 'Expense setup',
+    label: 'Finance setup',
     access: ACCESS.financeSetupPage,
     icon: icon(<><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" /></>),
   },
@@ -473,7 +473,7 @@ const DESCRIPTIONS = {
   '/capacity': 'Who is busy and who is free: hours available against hours booked.',
   '/expenses': 'Running costs such as rent, travel and marketing, with bills attached and approval above a limit.',
   '/investments': 'Fixed deposits, funds, shares and property, and income such as interest, dividends and rent.',
-  '/finance-setup': 'When expenses need approval, and the categories they are filed under.',
+  '/finance-setup': 'Billing settings, quotation discount thresholds, expense approval limits and categories.',
   '/people/jobs': 'Open positions, candidates and where each one is in hiring.',
   '/people/interviews': 'Interviews you are on the panel for, and their feedback.',
   '/people/attendance': 'Who is in today, late or away.',
