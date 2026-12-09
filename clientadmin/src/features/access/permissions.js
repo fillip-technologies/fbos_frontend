@@ -30,6 +30,7 @@ export const ENTITY_LABELS = {
   audit_log: 'Security audit log',
   // People (HR)
   employee: 'Employees',
+  worker: 'Employees',
   recruitment: 'Recruitment',
   attendance: 'Attendance',
   leave: 'Leaves',

@@ -55,6 +55,7 @@ export default function Customers() {
         </div>
         <div className="row-actions">
           <OrgSwitcher onChange={resetPaging} />
+          {hasAccess(me, ACCESS.importCustomers) && <Link className="btn secondary" to="/data-import?type=clients">Import from CSV</Link>}
           {hasAccess(me, ACCESS.manageCustomers) && <Link className="btn" to="/customers/new">+ New customer</Link>}
         </div>
       </div>

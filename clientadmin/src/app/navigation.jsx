@@ -210,6 +210,12 @@ export const NAV_ITEMS = [
     icon: icon(<><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" /><path d="M4 7.5l8 4.5 8-4.5M12 12v9" /></>),
   },
   {
+    to: '/data-import',
+    label: 'Data import',
+    access: ACCESS.dataImport,
+    icon: icon(<><path d="M12 3v12M7 10l5 5 5-5" /><path d="M5 20h14" /></>),
+  },
+  {
     to: '/leads',
     label: 'Leads',
     access: ACCESS.leads,
@@ -473,6 +479,7 @@ const DESCRIPTIONS = {
   '/calendars': 'Working days, hours and holidays for the company and its teams.',
   '/custom-fields': 'Add your own fields to forms such as leads, projects and tasks.',
   '/verticals': 'Your business lines (e.g. IT services, solar), kept for leads, opportunities, offerings and reporting.',
+  '/data-import': 'Check and import CSV files for org units, leads, customers, projects, milestones, employees, leave balances, salaries and bank details.',
   '/leads': 'New enquiries. Claim one, log your calls, then qualify the good ones into opportunities.',
   '/opportunities': 'Sales you are working on: quotations, negotiation, won or lost.',
   '/customers': 'Everyone you sell to: contacts, contracts, invoices and services in one place.',
@@ -538,7 +545,7 @@ export const SECTIONS = [
   { id: 'people', label: 'Corporate Management', hint: 'People, pay, money and purchasing', ...grouped(CORPORATE_GROUPS) },
   { id: 'assets', label: 'Technology & Assurance', openFor: ACCESS.manageAssets, hint: 'Equipment, stock and security', ...grouped(TECHNOLOGY_GROUPS) },
   { id: 'plan', label: 'Customer & Intelligence', hint: 'Support, documents and analysis', ...grouped(CUSTOMER_GROUPS) },
-  { id: 'settings', label: 'Settings', openFor: ACCESS.deliverySetup, hint: 'Set once; change now and then', paths: ['/custom-fields', '/verticals'] },
+  { id: 'settings', label: 'Settings', openFor: ACCESS.deliverySetup, hint: 'Set once; change now and then', paths: ['/custom-fields', '/verticals', '/data-import'] },
   { id: 'help', label: 'Help', hint: 'How FBOS fits together', paths: ['/guide'] },
 ]
 // The end-to-end flows pages belong to, step by step. A page's intro shows its flow, so a person

@@ -90,6 +90,7 @@ export default function OrgUnits() {
         </div>
         <div className="row-actions">
           <OrgSwitcher />
+          {hasAccess(user, ACCESS.importOrgUnits) && <Link className="btn secondary" to="/data-import?type=org_units">Import from CSV</Link>}
         </div>
       </div>
 

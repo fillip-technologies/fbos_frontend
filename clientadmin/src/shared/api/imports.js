@@ -1,0 +1,274 @@
+import { ACCESS } from '@/features/auth/access.js'
+import { leadImportsApi } from '@/features/sales/api.js'
+import { api } from '@/shared/api/http.js'
+import { DELIVERY, IDENTITY, PEOPLE, REVENUE } from '@/shared/api/paths.js'
+import { inOrg } from '@/shared/api/query.js'
+
+function makeImportApi(base, path, kind = null) {
+  const q = kind ? `?kind=${encodeURIComponent(kind)}` : ''
+  const amp = kind ? `&kind=${encodeURIComponent(kind)}` : ''
+  return {
+    format: (orgId, { signal } = {}) => api.get(`${base}${path}/format${q}`, { headers: inOrg(orgId), signal }),
+    list: (orgId, { signal } = {}) => api.get(`${base}${path}?limit=10${amp}`, { headers: inOrg(orgId), signal }),
+    listAllKinds: (orgId, { signal } = {}) => api.get(`${base}${path}?limit=20`, { headers: inOrg(orgId), signal }),
+    start: (orgId, body) => api.post(`${base}${path}`, kind ? { kind, ...body } : body, { headers: inOrg(orgId) }),
+    check: (orgId, id, rows) => api.post(`${base}${path}/${id}/rows`, { rows }, { headers: inOrg(orgId) }),
+    run: (orgId, id, skipErrors) => api.post(`${base}${path}/${id}/run`, { skip_errors: skipErrors }, { headers: inOrg(orgId) }),
+  }
+}
+
+export function leadsMappingCheck(byKey, problems) {
+  if (!byKey.contact_name) problems.push('Match a column to contact_name: every lead needs a name.')
+  if (!byKey.contact_email && !byKey.contact_phone) {
+    problems.push('Match a column to contact_email or contact_phone: every lead needs one of them.')
+  }
+}
+
+export function workerRefMappingCheck(byKey, problems) {
+  if (!byKey.worker_code && !byKey.work_email) {
+    problems.push('Match a column to worker_code or work_email so each row matches an employee.')
+  }
+}
+
+const orgUnitsImportApi = makeImportApi(IDENTITY, '/org-unit-imports')
+const clientImportsApi = makeImportApi(REVENUE, '/client-imports')
+const projectImportsApi = makeImportApi(DELIVERY, '/project-imports', 'projects')
+const milestoneImportsApi = makeImportApi(DELIVERY, '/project-imports', 'milestones')
+const peopleImportsApi = makeImportApi(PEOPLE, '/worker-imports', 'people')
+const leaveBalanceImportsApi = makeImportApi(PEOPLE, '/worker-imports', 'leave_balances')
+const salaryImportsApi = makeImportApi(PEOPLE, '/worker-imports', 'salary_structures')
+const bankImportsApi = makeImportApi(PEOPLE, '/worker-imports', 'bank_details')
+
+const refLabel = (row) => ({
+  title: row.display_name || row.name || row.contact_name || row.summary || '',
+  ref: row.worker_code || row.code || row.external_ref || '',
+})
+
+export const IMPORT_SPECS = [
+  {
+    key: 'org_units',
+    group: 'Company setup',
+    label: 'Company structure',
+    plural: 'units',
+    singular: 'unit',
+    access: ACCESS.importOrgUnits,
+    sourceKey: 'identity.org_unit',
+    templateFileName: 'org-units-import-template.csv',
+    backTo: '/org-units',
+    backLabel: 'Back to company structure',
+    doneTo: '/org-units',
+    doneLabel: 'See company structure',
+    responseJobKey: 'org_unit_import',
+    failedCode: 'ORG_UNIT_IMPORT_FAILED',
+    allowExtra: false,
+    updateLabel: 'Update name and head of units matching an existing code instead of skipping them.',
+    doneNote: 'Parent units are linked across the file; inactive units are preserved.',
+    api: orgUnitsImportApi,
+    invalidateKeys: (orgId) => [['org-units', orgId], ['names', orgId], ['import-history', orgId]],
+    labelOf: refLabel,
+  },
+  {
+    key: 'leads',
+    group: 'Sales & CRM',
+    label: 'Leads',
+    plural: 'leads',
+    singular: 'lead',
+    access: ACCESS.importLeads,
+    sourceKey: 'revenue.lead',
+    templateFileName: 'lead-import-template.csv',
+    backTo: '/leads',
+    backLabel: 'Back to leads',
+    doneTo: '/leads?tab=all',
+    doneLabel: 'See the leads',
+    responseJobKey: 'lead_import',
+    failedCode: 'LEAD_IMPORT_FAILED',
+    allowExtra: true,
+    keepLabel: "Keep with the lead's imported details",
+    updateLabel: 'Update leads already imported (same external_ref): their contact details and follow-up date. Unticked, they are skipped.',
+    doneNote: 'Imported leads keep the date they first came in and start their history with one entry saying where they came from.',
+    api: leadImportsApi,
+    invalidateKeys: (orgId) => [['leads', orgId], ['lead-imports', orgId], ['import-history', orgId]],
+    extraMappingCheck: leadsMappingCheck,
+    labelOf: (row) => ({ title: row.contact_name || '', ref: row.external_ref || '' }),
+  },
+  {
+    key: 'clients',
+    group: 'Sales & CRM',
+    label: 'Customers',
+    plural: 'customers',
+    singular: 'customer',
+    access: ACCESS.importCustomers,
+    sourceKey: 'revenue.client',
+    templateFileName: 'customers-import-template.csv',
+    backTo: '/customers',
+    backLabel: 'Back to customers',
+    doneTo: '/customers',
+    doneLabel: 'See the customers',
+    responseJobKey: 'client_import',
+    failedCode: 'CLIENT_IMPORT_FAILED',
+    allowExtra: false,
+    updateLabel: 'Update details and contacts of customers matching an existing external_ref instead of skipping.',
+    doneNote: 'Primary contacts, addresses and GSTIN/PAN details from valid rows have been saved.',
+    api: clientImportsApi,
+    invalidateKeys: (orgId) => [['customers', orgId], ['names', orgId], ['import-history', orgId]],
+    labelOf: refLabel,
+  },
+  {
+    key: 'projects',
+    group: 'Projects & Delivery',
+    label: 'Projects',
+    plural: 'projects',
+    singular: 'project',
+    access: ACCESS.importProjects,
+    sourceKey: 'delivery.work_unit',
+    templateFileName: 'projects-import-template.csv',
+    backTo: '/projects',
+    backLabel: 'Back to projects',
+    doneTo: '/projects',
+    doneLabel: 'See the projects',
+    responseJobKey: 'project_import',
+    failedCode: 'PROJECT_IMPORT_FAILED',
+    allowExtra: false,
+    updateLabel: 'Update existing imported projects matching external_ref or code instead of skipping.',
+    doneNote: 'Imported projects keep their codes, planned dates and customer links.',
+    api: projectImportsApi,
+    invalidateKeys: (orgId) => [['projects', orgId], ['names', orgId], ['import-history', orgId]],
+    labelOf: refLabel,
+  },
+  {
+    key: 'milestones',
+    group: 'Projects & Delivery',
+    label: 'Milestones',
+    plural: 'milestones',
+    singular: 'milestone',
+    access: ACCESS.importProjects,
+    sourceKey: 'delivery.work_unit',
+    templateFileName: 'milestones-import-template.csv',
+    backTo: '/projects',
+    backLabel: 'Back to projects',
+    doneTo: '/projects',
+    doneLabel: 'See the projects',
+    responseJobKey: 'project_import',
+    failedCode: 'PROJECT_IMPORT_FAILED',
+    allowExtra: false,
+    updateLabel: 'Update existing milestones matching external_ref or project+code instead of skipping.',
+    doneNote: 'Milestones are attached to their projects by project_code.',
+    api: milestoneImportsApi,
+    invalidateKeys: (orgId) => [['projects', orgId], ['import-history', orgId]],
+    labelOf: refLabel,
+  },
+  {
+    key: 'people',
+    group: 'People & Payroll',
+    label: 'Employees',
+    plural: 'employees',
+    singular: 'employee',
+    access: ACCESS.importWorkers,
+    sourceKey: 'people.worker',
+    templateFileName: 'employees-import-template.csv',
+    backTo: '/users',
+    backLabel: 'Back to users & employees',
+    doneTo: '/users',
+    doneLabel: 'See users & employees',
+    responseJobKey: 'worker_import',
+    failedCode: 'WORKER_IMPORT_FAILED',
+    allowExtra: false,
+    updateLabel: 'Update employees imported previously matching external_ref instead of skipping.',
+    doneNote: 'Reporting managers resolved automatically; invitation emails were not sent.',
+    api: peopleImportsApi,
+    invalidateKeys: (orgId) => [['workers'], ['users', orgId], ['import-history', orgId]],
+    labelOf: refLabel,
+  },
+  {
+    key: 'leave_balances',
+    group: 'People & Payroll',
+    label: 'Leave balances',
+    plural: 'leave balances',
+    singular: 'leave balance',
+    access: ACCESS.importWorkers,
+    sourceKey: 'people.worker',
+    templateFileName: 'leave-balances-import-template.csv',
+    backTo: '/people/leaves',
+    backLabel: 'Back to leaves',
+    doneTo: '/people/leaves',
+    doneLabel: 'See leaves',
+    responseJobKey: 'worker_import',
+    failedCode: 'WORKER_IMPORT_FAILED',
+    allowExtra: false,
+    updateLabel: 'Update matching existing opening balance entries where supported instead of skipping.',
+    doneNote: 'Opening balances have been posted to the leave accrual ledger.',
+    api: leaveBalanceImportsApi,
+    extraMappingCheck: workerRefMappingCheck,
+    invalidateKeys: (orgId) => [['leave-balances'], ['import-history', orgId]],
+    labelOf: refLabel,
+  },
+  {
+    key: 'salary_structures',
+    group: 'People & Payroll',
+    label: 'Salary structures',
+    plural: 'salary structures',
+    singular: 'salary structure',
+    access: ACCESS.importWorkers,
+    sourceKey: 'people.worker',
+    templateFileName: 'salary-structures-import-template.csv',
+    backTo: '/people/payroll',
+    backLabel: 'Back to payroll',
+    doneTo: '/people/payroll',
+    doneLabel: 'See payroll',
+    responseJobKey: 'worker_import',
+    failedCode: 'WORKER_IMPORT_FAILED',
+    allowExtra: false,
+    updateLabel: 'Update matching existing salary structures instead of skipping.',
+    doneNote: 'Salary structures and effective dates are updated without affecting closed payroll runs.',
+    api: salaryImportsApi,
+    extraMappingCheck: workerRefMappingCheck,
+    invalidateKeys: (orgId) => [['workers'], ['import-history', orgId]],
+    labelOf: refLabel,
+  },
+  {
+    key: 'bank_details',
+    group: 'People & Payroll',
+    label: 'Bank details',
+    plural: 'bank accounts',
+    singular: 'bank account',
+    access: ACCESS.importWorkers,
+    sourceKey: 'people.worker',
+    templateFileName: 'bank-details-import-template.csv',
+    backTo: '/people/payroll',
+    backLabel: 'Back to payroll',
+    doneTo: '/people/payroll',
+    doneLabel: 'See payroll',
+    responseJobKey: 'worker_import',
+    failedCode: 'WORKER_IMPORT_FAILED',
+    allowExtra: false,
+    updateLabel: 'Update matching bank account records instead of skipping.',
+    doneNote: 'Bank account numbers are encrypted immediately and displayed only in masked form (••••).',
+    api: bankImportsApi,
+    extraMappingCheck: workerRefMappingCheck,
+    invalidateKeys: (orgId) => [['workers'], ['import-history', orgId]],
+    labelOf: refLabel,
+  },
+]
+
+export const IMPORT_SPEC_BY_KEY = Object.fromEntries(IMPORT_SPECS.map((s) => [s.key, s]))
+
+// Distinct recent-jobs feed endpoints (project-imports & worker-imports accept no kind param to list all kinds).
+export const HISTORY_SOURCES = [
+  { key: 'org_units', area: 'Company structure', access: ACCESS.importOrgUnits, fetch: (orgId, o) => orgUnitsImportApi.listAllKinds(orgId, o), kindLabel: () => 'Org units' },
+  { key: 'leads', area: 'Leads', access: ACCESS.importLeads, fetch: (orgId, o) => leadImportsApi.list(orgId, o), kindLabel: () => 'Leads' },
+  { key: 'clients', area: 'Customers', access: ACCESS.importCustomers, fetch: (orgId, o) => clientImportsApi.listAllKinds(orgId, o), kindLabel: () => 'Customers' },
+  {
+    key: 'projects',
+    area: 'Projects & Delivery',
+    access: ACCESS.importProjects,
+    fetch: (orgId, o) => projectImportsApi.listAllKinds(orgId, o),
+    kindLabel: (j) => (j.kind === 'milestones' ? 'Milestones' : 'Projects'),
+  },
+  {
+    key: 'workers',
+    area: 'People & Payroll',
+    access: ACCESS.importWorkers,
+    fetch: (orgId, o) => peopleImportsApi.listAllKinds(orgId, o),
+    kindLabel: (j) => IMPORT_SPEC_BY_KEY[j.kind]?.label || j.kind || 'Employees',
+  },
+]

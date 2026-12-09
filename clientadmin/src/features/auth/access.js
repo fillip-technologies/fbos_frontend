@@ -66,6 +66,7 @@ export const ACCESS = {
   createOrgUnit: { permissions: ['identity.org_unit.create'] },
   updateOrgUnit: { permissions: ['identity.org_unit.update'] },
   moveOrgUnit: { permissions: ['identity.org_unit.move'] },
+  importOrgUnits: { permissions: ['identity.org_unit.import'] },
   calendars: { permissions: ['identity.calendar.read'] },
   createCalendar: { permissions: ['identity.calendar.create'] },
   updateCalendar: { permissions: ['identity.calendar.update'] },
@@ -78,6 +79,7 @@ export const ACCESS = {
   // Customers (revenue). Their outside services, providers and categories have their own pair.
   customers: { permissions: ['revenue.client.read'] },
   manageCustomers: { permissions: ['revenue.client.write'] },
+  importCustomers: { permissions: ['revenue.client.import'] },
   clientServices: { permissions: ['revenue.client_service.read'] },
   manageClientServices: { permissions: ['revenue.client_service.write'] },
   // Sales: lead → opportunity → quotation → contract. Qualifying into a new customer also
@@ -139,6 +141,7 @@ export const ACCESS = {
   // and the average of a team one belongs to).
   performance: { permissions: ['delivery.performance.read'] },
   manageProjects: { permissions: ['delivery.work_unit.write'] },
+  importProjects: { permissions: ['delivery.work_unit.import'] },
   // Set a project up from its team's template (the backend also wants the team's head or the project's manager).
   setUpProjects: { permissions: ['delivery.work_unit.install_template', 'delivery.work_unit.read'] },
   decideChangeRequests: { permissions: ['delivery.change_request.approve'] },
@@ -207,6 +210,8 @@ export const ACCESS = {
   // People (HCM, ATS, employees, attendance, leaves, payroll)
   people: { permissions: ['people.employee.read'] },
   manageEmployees: { permissions: ['people.employee.manage'] },
+  importWorkers: { permissions: ['people.worker.import'] },
+  dataImport: { anyPermissions: ['identity.org_unit.import', 'revenue.lead.import', 'revenue.client.import', 'delivery.work_unit.import', 'people.worker.import'] },
   recruitment: { permissions: ['people.recruitment.read'] },
   manageRecruitment: { permissions: ['people.recruitment.manage'] },
   interviews: { anyPermissions: ['people.recruitment.interview', 'people.recruitment.manage'] },

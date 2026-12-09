@@ -84,6 +84,7 @@ function UsersAndEmployees() {
         </div>
         <div className="row-actions">
           <OrgSwitcher onChange={resetPaging} />
+          {hasAccess(me, ACCESS.importWorkers) && <Link className="btn secondary" to="/data-import?type=people">Import from CSV</Link>}
           {view === 'logins' && canManageEmployees && (
             <button type="button" className="btn secondary" onClick={() => setImportOpen(true)}>Make employees</button>
           )}

@@ -28,6 +28,7 @@ const Calendars = lazy(pages.Calendars)
 const CustomFields = lazy(pages.CustomFields)
 const FormFields = lazy(pages.FormFields)
 const Verticals = lazy(pages.Verticals)
+const DataImport = lazy(pages.DataImport)
 const AuditLog = lazy(pages.AuditLog)
 const Profile = lazy(pages.Profile)
 const Notifications = lazy(pages.Notifications)
@@ -191,6 +192,7 @@ export default function App() {
           <Route path="/custom-fields" element={<RequireAccess rule={ACCESS.customFields}><CustomFields /></RequireAccess>} />
           <Route path="/custom-fields/:form" element={<RequireAccess rule={ACCESS.customFields}><FormFields /></RequireAccess>} />
           <Route path="/verticals" element={<RequireAccess rule={ACCESS.verticals}><Verticals /></RequireAccess>} />
+          <Route path="/data-import" element={<RequireAccess rule={ACCESS.dataImport}><DataImport /></RequireAccess>} />
           {/* Vertical packs were replaced by per-form custom fields and the Verticals page. */}
           <Route path="/vertical-packs/*" element={<Navigate to="/verticals" replace />} />
           <Route path="/leads" element={<RequireAccess rule={ACCESS.leads}><Leads /></RequireAccess>} />
