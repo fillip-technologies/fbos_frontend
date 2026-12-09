@@ -76,7 +76,7 @@ function Editor({ orgId, proposal, onSaved, onCancel }) {
       ))}
       <div className="field">
         <div className="detail-label">Services and estimate</div>
-        <QuotationItemsEditor rows={rows} setRows={setRows} offerings={offerings} forProposal />
+        <QuotationItemsEditor rows={rows} setRows={setRows} offerings={offerings} orgId={orgId} forProposal />
         <div className="hint">Prices are before tax. The quotation made from the accepted proposal copies these lines and adds the taxes.</div>
       </div>
       <div className="row-actions">

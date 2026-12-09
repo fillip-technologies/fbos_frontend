@@ -109,6 +109,7 @@ const FRIENDLY = {
   CLIENT_SERVICE_NOT_FOUND: 'This service record no longer exists.',
   DUPLICATE_NAME: 'That name is already in use. Choose a different one.',
   INVALID_DATE_RANGE: 'The end date must be on or after the start date.',
+  CURRENCY_MISMATCH: 'Our cost and the amount we charge must be in the same currency.',
   PROVIDER_IN_USE: 'This provider is used by client services, so it can\'t be deleted.',
   VERSION_CONFLICT: 'Someone else changed this in the meantime. Reload the page and try again.',
   PRECONDITION_REQUIRED: 'This change needs the latest version. Reload the page and try again.',

@@ -107,7 +107,9 @@ export function serviceToForm(s, defaultCurrency = 'INR') {
     renewal_date: s?.renewal_date || '',
     auto_renew: Boolean(s?.auto_renew),
     cost_amount: s?.cost ? String(Number(s.cost.amount)) : '',
-    cost_currency: s?.cost?.currency || defaultCurrency,
+    price_amount: s?.price ? String(Number(s.price.amount)) : '',
+    // Cost and price share one currency.
+    cost_currency: s?.cost?.currency || s?.price?.currency || defaultCurrency,
     billing_cycle: s?.billing_cycle || '',
     status: s?.status || 'active',
     notes: s?.notes || '',
@@ -129,6 +131,7 @@ export function serviceFromForm(f) {
     renewal_date: f.renewal_date || null,
     auto_renew: f.auto_renew,
     cost: f.cost_amount === '' ? null : { amount: Number(f.cost_amount), currency: f.cost_currency.trim().toUpperCase() },
+    price: f.price_amount === '' ? null : { amount: Number(f.price_amount), currency: f.cost_currency.trim().toUpperCase() },
     billing_cycle: f.billing_cycle || null,
     status: f.status,
     notes: blankToNull(f.notes),

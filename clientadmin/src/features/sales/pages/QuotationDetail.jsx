@@ -213,7 +213,7 @@ export default function QuotationDetail() {
 
       <div className="panel">
         {editing ? (
-          <QuotationItemsEditor rows={rows} setRows={setRows} offerings={offerings} />
+          <QuotationItemsEditor rows={rows} setRows={setRows} offerings={offerings} orgId={orgId} />
         ) : (
           <div style={{ overflowX: 'auto' }}>
             <table>

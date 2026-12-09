@@ -417,3 +417,10 @@ Frontend for growth-fbos PR #112 (deploy that first: Identity → Delivery → R
 
 - `/initiatives` (`management/pages/Initiatives.jsx`: initiatives under a goal, with milestones and updates) and `/roadmap` (`Roadmap.jsx`), under Strategic Planning; `management.initiative.read` / `.manage`. Add and list only.
 - Left out on purpose, backend incomplete: Control approval policies and delegations (a step's only approver is the requester, who may not approve, so **create no policy on live**), audit trail and SLA (nothing feeds them), report runs and audit exports (no worker), notification preferences (not read when sending), document share links (placeholder address), KPI results / corrective actions / scenarios / skills.
+
+## Goal scope, webhook events, optional offering tax, client service margins (2026-12-09)
+
+- Goals are set for the whole company or one org unit (`scope.unit_id`: a branch, department or team) and may sit under a parent goal (`parent_goal_id`); Planning filters the list with `GET /goals?unit_id=`.
+- Webhooks: `WEBHOOK_EVENTS` (`features/communication/webhooksApi.js`) lists the exact event names the backend sends (subscriptions match exactly). Add a name there whenever a service starts raising a new notification event.
+- Offerings: the tax category is an optional default (editable from the list). Quotation lines send their own `tax_category_code` (blank: offering default, else the company default from Billing settings); invoice lines already did. Proposals carry no tax.
+- Client services have `price` (what the customer is charged, same currency as `cost`) and a computed `margin`; providers carry `usage` (customers, services, yearly cost and charge per currency). Renewal reminders are sent by revenue (`SERVICE_RENEWAL_REMINDER_DAYS`), not by the console.
