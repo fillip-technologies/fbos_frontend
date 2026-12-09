@@ -8,8 +8,12 @@ const icon = (d) => (
   </svg>
 )
 
+// Pages kept (routes still work) but left out of the menu, search and guide for now.
+// Remove a path from here to show it again.
+const HIDDEN_FOR_NOW = new Set(['/dev', '/qa'])
+
 // Sidebar entries, in display order. An item is shown only if hasAccess(user, item.access).
-export const NAV_ITEMS = [
+const ALL_NAV_ITEMS = [
   {
     to: '/',
     label: 'Dashboard',
@@ -522,6 +526,8 @@ export const NAV_ITEMS = [
     icon: icon(<path d="M3 12h4l3-8 4 16 3-8h4" />),
   },
 ]
+
+export const NAV_ITEMS = ALL_NAV_ITEMS.filter((item) => !HIDDEN_FOR_NOW.has(item.to))
 
 // What each page is for, in a sentence a new person understands. Shown in the sidebar's
 // tooltip, the command palette, the home directory and the page's own intro.
