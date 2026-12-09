@@ -110,7 +110,7 @@ function NewQuotation({ orgId, opportunityId, onCreated, onCancel }) {
               onChange={(e) => setName(e.target.value)}
             />
           </div>
-          <QuotationItemsEditor rows={rows} setRows={setRows} offerings={offerings} />
+          <QuotationItemsEditor rows={rows} setRows={setRows} offerings={offerings} orgId={orgId} />
           <div className="grid-2" style={{ marginTop: 10 }}>
             <div className="field">
               <label htmlFor="q-valid">Valid until *</label>

@@ -52,7 +52,7 @@ function OfferingForm({ orgId, verticals, defaultCurrency, onCreated, onCancel }
         name: form.name.trim(),
         vertical_id: form.vertical_id,
         ...(form.sac_code.trim() && { sac_code: form.sac_code.trim() }),
-        tax_category_code: form.tax_category_code,
+        ...(form.tax_category_code && { tax_category_code: form.tax_category_code }),
         unit: form.unit,
         billing_model: form.billing_model,
         fulfilment: form.fulfilment,
@@ -165,9 +165,18 @@ function OfferingForm({ orgId, verticals, defaultCurrency, onCreated, onCancel }
       <div className="grid-2">
         {field('sac_code', 'SAC code', { maxLength: 20, className: 'mono-input' }, 'GST services code, e.g. 998313. Optional.')}
         <div className="field">
-          <label htmlFor="off-category">Tax category *</label>
-          <TaxCategorySelect id="off-category" required categories={categories} value={form.tax_category_code} onChange={(v) => set('tax_category_code', v)} />
-          <div className="hint">Decides its GST rate, by date: a change of rate is made once in Tax setup.</div>
+          <label htmlFor="off-category">Default tax (optional)</label>
+          <TaxCategorySelect
+            id="off-category"
+            blankLabel="None: decided when billing"
+            categories={categories}
+            value={form.tax_category_code}
+            onChange={(v) => set('tax_category_code', v)}
+          />
+          <div className="hint">
+            Only a starting point. Each quotation or invoice line can choose its own tax; with none here or there,
+            the company default from Billing settings is used.
+          </div>
           {fieldErrors.tax_category_code && <div className="field-error">{fieldErrors.tax_category_code}</div>}
         </div>
       </div>
@@ -185,6 +194,7 @@ export default function Offerings() {
   const { orgId, activeOrg } = useActiveOrg()
   const { verticals, verticalName } = useVerticals(orgId)
   const canManage = hasAccess(me, ACCESS.manageOfferings)
+  const { categories } = useTaxCategories(orgId)
   const { data, error, loading, reload } = useLookup(['offerings', orgId, 'all'], ({ signal }) => offeringsApi.listAll(orgId, { signal }), {
     enabled: Boolean(orgId),
   })
@@ -216,8 +226,8 @@ export default function Offerings() {
         <div>
           <h1>Offerings</h1>
           <p className="muted small" style={{ margin: '4px 0 0' }}>
-            What {activeOrg ? `“${activeOrg.name}”` : 'this company'} sells, with list prices and GST. Quotations are built
-            from these.
+            What {activeOrg ? `“${activeOrg.name}”` : 'this company'} sells, with list prices. Quotations are built from
+            these; tax is chosen when quoting and billing.
           </p>
         </div>
         <div className="row-actions">
@@ -247,7 +257,7 @@ export default function Offerings() {
               <th>Offering</th>
               <th>Vertical</th>
               <th>List price</th>
-              <th>GST</th>
+              <th>Default tax</th>
               <th>Billing</th>
               <th>Product line</th>
               <th>Once won</th>
@@ -271,8 +281,23 @@ export default function Offerings() {
                     {formatMoney(o.list_price)} <span className="muted small">/ {OFFERING_UNITS[o.unit] || o.unit}</span>
                   </td>
                   <td>
-                    {o.gst_rate != null ? `${o.gst_rate}%` : '—'}
-                    {o.tax_category_code && <span className="muted small"> · {o.tax_category_code}</span>}
+                    {canManage ? (
+                      <TaxCategorySelect
+                        aria-label={`Default tax of ${o.name}`}
+                        blankLabel="None"
+                        categories={categories}
+                        value={o.tax_category_code || ''}
+                        disabled={savingId === o.id}
+                        onChange={(v) => saveOffering(o, { tax_category_code: v || null })}
+                      />
+                    ) : o.gst_rate != null ? (
+                      `${o.gst_rate}%`
+                    ) : (
+                      <span className="muted">None</span>
+                    )}
+                    {canManage && !o.tax_category_code && o.gst_rate != null && (
+                      <div className="muted small">Older {o.gst_rate}% rate in use</div>
+                    )}
                     {o.sac_code && <div className="muted small mono">SAC {o.sac_code}</div>}
                   </td>
                   <td>{BILLING_MODELS[o.billing_model] || o.billing_model}</td>
