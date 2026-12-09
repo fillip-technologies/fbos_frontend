@@ -58,6 +58,7 @@ export default function Projects() {
         <div className="row-actions">
           <OrgSwitcher onChange={resetPaging} />
           {hasAccess(me, ACCESS.projectTemplates) && <Link className="btn secondary" to="/project-templates">Templates</Link>}
+          {hasAccess(me, ACCESS.importProjects) && <Link className="btn secondary" to="/data-import?type=projects">Import from CSV</Link>}
           {hasAccess(me, ACCESS.manageProjects) && <Link className="btn" to="/projects/new">+ New project</Link>}
         </div>
       </div>

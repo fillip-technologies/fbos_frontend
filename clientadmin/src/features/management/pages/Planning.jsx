@@ -1,8 +1,11 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { planningApi } from '@/features/management/api.js'
 import { CheckInDialog, RagBadge } from '@/features/management/components.jsx'
+import CorrectiveActionsPanel from '@/features/management/CorrectiveActionsPanel.jsx'
+import PlanTreePanel from '@/features/management/PlanTreePanel.jsx'
 import { byStart, PRIORITY_LABELS } from '@/features/management/utils.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
@@ -21,7 +24,18 @@ export default function Planning() {
   const { orgId } = useActiveOrg()
   const canYears = hasAccess(user, ACCESS.manageFiscalYears)
   const canGoals = hasAccess(user, ACCESS.manageGoals)
+  const canReadGoals = hasAccess(user, ACCESS.goals)
+  const canReadActions = hasAccess(user, ACCESS.correctiveActions)
   const canCheckIn = hasAccess(user, ACCESS.checkIn)
+  const [params, setParams] = useSearchParams()
+  const tabs = [
+    ['goals', 'Goals & years'],
+    ...(canReadGoals ? [['plan', 'Plan tree']] : []),
+    ...(canReadActions ? [['actions', 'Corrective actions']] : []),
+  ]
+  const wantedTab = params.get('tab')
+  const tab = tabs.some(([k]) => k === wantedTab) ? wantedTab : 'goals'
+  const setTab = (next) => setParams(next === 'goals' ? {} : { tab: next }, { replace: true })
   const [dialog, setDialog] = useState(null) // 'year' | 'goal'
   const [checkingIn, setCheckingIn] = useState(null)
 
@@ -46,12 +60,28 @@ export default function Planning() {
         </div>
         <div className="row-actions">
           <OrgSwitcher />
-          {canYears && <button className="btn secondary" onClick={() => setDialog('year')}>+ Fiscal year</button>}
-          {canGoals && <button className="btn" onClick={() => setDialog('goal')}>+ Goal</button>}
+          {tab === 'goals' && canYears && <button className="btn secondary" onClick={() => setDialog('year')}>+ Fiscal year</button>}
+          {tab === 'goals' && canGoals && <button className="btn" onClick={() => setDialog('goal')}>+ Goal</button>}
         </div>
       </div>
 
-      <ErrorBanner error={years.error || goals.error} />
+      {tabs.length > 1 && (
+        <div className="version-tabs" role="tablist" aria-label="Planning views" style={{ marginBottom: 16 }}>
+          {tabs.map(([key, label]) => (
+            <button key={key} type="button" role="tab" aria-selected={tab === key} className={`version-tab${tab === key ? ' active' : ''}`} onClick={() => setTab(key)}>
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {tab === 'plan' ? (
+        <PlanTreePanel orgId={orgId} years={years.data ?? []} />
+      ) : tab === 'actions' ? (
+        <CorrectiveActionsPanel orgId={orgId} user={user} years={years.data ?? []} />
+      ) : (
+        <>
+          <ErrorBanner error={years.error || goals.error} />
 
       {hasAccess(user, { permissions: ['management.fiscal_year.read'] }) && (
         <div className="panel" style={{ padding: 0, overflowX: 'auto' }}>
@@ -101,6 +131,8 @@ export default function Planning() {
             </tbody>
           </table>
         </div>
+      )}
+        </>
       )}
 
       {dialog === 'year' && <FiscalYearDialog orgId={orgId} onClose={() => setDialog(null)} onSaved={() => { setDialog(null); reload() }} />}

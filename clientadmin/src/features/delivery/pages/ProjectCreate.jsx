@@ -5,9 +5,8 @@ import useSaleTemplate from '@/features/journey/useSaleTemplate.js'
 import { DOCUMENT_SUBJECTS, documentsApi } from '@/features/documents/api.js'
 import useDeliveryNames from '@/features/delivery/useDeliveryNames.js'
 import { PROJECT_PRIORITY_LABELS } from '@/features/delivery/utils.js'
-import { orgUnitsApi } from '@/features/org-units/api.js'
-import CustomFieldsSection from '@/features/verticals/components/CustomFieldsSection.jsx'
-import useFormFields from '@/features/verticals/useFormFields.js'
+import CustomFieldsSection from '@/features/custom-fields/components/CustomFieldsSection.jsx'
+import useFormFields from '@/features/custom-fields/useFormFields.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
@@ -96,18 +95,8 @@ export default function ProjectCreate() {
     setForm((f) => ({ ...f, template_code: code }))
   }
 
-  async function handleUnitChange(unitId) {
+  function handleUnitChange(unitId) {
     set('owning_unit_id', unitId)
-    if (!unitId) return
-    try {
-      const res = await orgUnitsApi.verticals(orgId, unitId)
-      const effective = res?.effective || []
-      if (effective.length > 0 && !form.vertical_id) {
-        set('vertical_id', effective[0].id)
-      }
-    } catch {
-      // ignore
-    }
   }
 
   async function handleSubmit(e) {

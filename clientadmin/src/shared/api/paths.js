@@ -12,6 +12,8 @@ export const DELIVERY = '/api/delivery/v1'
 export const INVENTORY = '/api/inventory/v1'
 // Base path of the Assets service: company fixed assets, hardware, licenses, custody, lifecycle.
 export const ASSETS = '/api/assets/v1'
+// Base path of the Insight service: analytics reports, policies, compliance/risk, alert rules & forecasting.
+export const INSIGHT = '/api/insight/v1'
 // Base path of the People service: HCM, ATS, employees, attendance, leaves, payroll.
 export const PEOPLE = '/api/people/v1'
 // Base path of the Management service: fiscal years, goals, KPIs and scorecards, budgets, capacity.

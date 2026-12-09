@@ -1,21 +1,19 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { customFieldsApi } from '@/features/verticals/api.js'
-import { FORM_GROUPS, FORMS } from '@/features/verticals/forms.js'
-import { fieldCounts } from '@/features/verticals/utils.js'
+import { customFieldsApi } from '@/features/custom-fields/api.js'
+import { FORM_GROUPS, FORMS } from '@/features/custom-fields/forms.js'
+import { fieldCounts } from '@/features/custom-fields/utils.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
 import { useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 
-// Custom fields: every form that can take extra fields. Pick one to set its fields; they
-// show on the form as soon as they're saved.
 export default function CustomFields() {
   const { orgId, activeOrg } = useActiveOrg()
   const live = useQuery(
     ['custom-fields', orgId, 'live'],
     ({ signal }) => customFieldsApi.list(orgId, { status: 'published' }, { signal }),
-    { enabled: Boolean(orgId) }
+    { enabled: Boolean(orgId) },
   )
   const counts = useMemo(() => fieldCounts(live.data ?? []), [live.data])
 

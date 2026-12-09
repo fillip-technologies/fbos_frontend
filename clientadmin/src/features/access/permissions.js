@@ -30,6 +30,7 @@ export const ENTITY_LABELS = {
   audit_log: 'Security audit log',
   // People (HR)
   employee: 'Employees',
+  worker: 'Employees',
   recruitment: 'Recruitment',
   attendance: 'Attendance',
   leave: 'Leaves',
@@ -52,6 +53,7 @@ export const ENTITY_LABELS = {
   billing_schedule: 'Billing schedules',
   tds_receivable: 'TDS withheld by customers',
   deal: 'Deals',
+  tender: 'Tenders & bids',
   // Delivery: the backend's "work units" are projects.
   work_unit: 'Projects',
   change_request: 'Change requests',
@@ -61,6 +63,9 @@ export const ENTITY_LABELS = {
   handover: 'Handovers',
   template: 'Project & task setup',
   workflow: 'Workflows',
+  support: 'Support desk & SLA',
+  dev: 'Software development',
+  qa: 'QA & testing',
   // Control.
   approval: 'Approvals',
   sla: 'SLAs',
@@ -88,6 +93,11 @@ export const ENTITY_LABELS = {
   // Insight: the audit trail and analytics.
   audit: 'Audit trail',
   analytics: 'Analytics dashboards & metrics',
+  alert: 'Metric alerts',
+  policy: 'Policies & SOPs',
+  compliance: 'Risk, compliance & audit',
+  infra: 'IT infrastructure & helpdesk',
+  corrective_action: 'KPI corrective actions',
   // Finance: operating expenses, investments and income outside sales.
   expense: 'Operating expenses (rent, travel, marketing…)',
   investment: 'Investments & other income',

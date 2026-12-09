@@ -69,7 +69,7 @@ export default function TaskTypes() {
   const [params, setParams] = useSearchParams()
   const tabs = [
     ['types', 'Task types'],
-    ...(canManage ? [['routing', 'Who gets the work']] : []),
+    ...(canManage ? [['routing', 'Routing']] : []),
     ...(canManage && hasAccess(me, ACCESS.workflows) ? [['workflows', 'Stages (workflows)']] : []),
     ...(canManage ? [['settings', 'Rules']] : []),
   ]

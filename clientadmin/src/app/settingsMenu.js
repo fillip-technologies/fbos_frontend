@@ -2,30 +2,29 @@
 // is arranged here: every page keeps its own route, and search, the guide and the home directory
 // still list each one.
 
-// The four places that set up how work is done, shown as tabs on each of those pages.
+// The two places that set up how work is done, shown as tabs on each of those pages.
 export const WORK_TABS = [
   ['/task-types', 'Task types'],
-  ['/playbooks', 'Service checklists'],
   ['/project-templates', 'Project templates'],
-  ['/department-setup', 'What is missing'],
 ]
 
 // The sections follow the Fillip enterprise plan: its groups (page 1) and, as sub-headings, its
 // module names. `as` folds a group's pages into one entry.
 export const GOVERNANCE_GROUPS = [
-  { label: 'Corporate Governance', paths: ['/organizations', '/org-units', '/people/org-chart', '/people/approvals'] },
-  { label: 'Strategic Planning', paths: ['/planning', '/initiatives', '/roadmap', '/budgets', '/scorecard'] },
-  { label: 'Policy & SOP', paths: ['/playbooks'] },
+  { label: 'Corporate Governance', paths: ['/organizations', '/org-units', '/people/org-chart', '/people/approvals', '/approvals/policies'] },
+  { label: 'Strategic Planning', paths: ['/planning', '/initiatives', '/roadmap', '/budgets'] },
+  { label: 'Policy & SOP', paths: ['/policies'] },
+  { label: 'Enterprise Risk & Compliance', paths: ['/compliance'] },
 ]
 
 export const COMMERCIAL_GROUPS = [
   { label: 'CRM & Leads', paths: ['/leads'] },
-  { label: 'Sales & Revenue', paths: ['/opportunities', '/offerings'] },
+  { label: 'Sales & Revenue', paths: ['/opportunities', '/offerings', '/tenders'] },
   { label: 'Customers & Accounts', paths: ['/customers', '/contracts'] },
 ]
 
 export const PROJECT_GROUPS = [
-  { label: 'Project Portfolio & PMO', paths: ['/projects', '/project-templates', '/department-setup'] },
+  { label: 'Project Portfolio & PMO', paths: ['/projects', '/project-templates', '/dev', '/qa'] },
   // Tasks and requests sit in Employee Self-Service for everyone else; a company leader, whose
   // self-service comes last, finds them here (the first section listing a page takes it).
   { label: 'Task & Work Management', paths: ['/tasks', '/requests', '/task-types'] },
@@ -41,14 +40,14 @@ export const CORPORATE_GROUPS = [
 
 export const TECHNOLOGY_GROUPS = [
   { label: 'Inventory & Assets', paths: ['/assets', '/inventory/stock', '/inventory/devices', '/inventory/transfers', '/inventory/disposals'] },
-  { label: 'IT Infrastructure & DevOps', paths: ['/client-services'] },
+  { label: 'IT Infrastructure & DevOps', paths: ['/client-services', '/it-infra'] },
   { label: 'Security & Compliance', paths: ['/roles', '/audit-log'] },
 ]
 
 export const CUSTOMER_GROUPS = [
-  { label: 'Support & AMC', paths: ['/inventory/issues', '/inventory/repairs'] },
+  { label: 'Support & AMC', paths: ['/support', '/inventory/issues', '/inventory/repairs'] },
   { label: 'Documents & Knowledge', paths: ['/documents', '/document-categories'] },
-  { label: 'Business Intelligence', paths: ['/insights', '/inventory/reports'] },
+  { label: 'Business Intelligence', paths: ['/insights', '/reports', '/forecasting', '/inventory/reports'] },
 ]
 
 export const pathsOf = (groups) => groups.flatMap((group) => group.paths)

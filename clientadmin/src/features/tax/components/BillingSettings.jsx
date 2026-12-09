@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { financeSettingsApi } from '@/features/tax/api.js'
+import { billingSettingsApi } from '@/features/tax/api.js'
 import TaxCategorySelect from '@/features/tax/components/TaxCategorySelect.jsx'
 import { useTaxCategories, useTaxEntries } from '@/features/tax/useTaxConfig.js'
 import { BILLING_MODES, DEADLINE_MODES } from '@/features/tax/utils.js'
@@ -16,13 +16,14 @@ const toForm = (settings) => ({
   fiscal_year_start: settings.fiscal_year_start || '',
   default_tax_category: settings.default_tax_category || '',
   deductee_type: settings.deductee_type || '',
+  quotation_approval_discount_pct: String(settings.quotation_approval_discount_pct ?? 10),
 })
 
 // How the company runs billing. Every setting starts at its default (version 0) until saved.
 export default function BillingSettings({ orgId, canManage }) {
   const { data: settings, error: loadError, loading, reload, setData } = useQuery(
-    ['finance-settings', orgId],
-    ({ signal }) => financeSettingsApi.get(orgId, { signal }),
+    ['billing-settings', orgId],
+    ({ signal }) => billingSettingsApi.get(orgId, { signal }),
     { enabled: Boolean(orgId) }
   )
   const { categories } = useTaxCategories(orgId)
@@ -50,11 +51,11 @@ export default function BillingSettings({ orgId, canManage }) {
       const changes = {}
       for (const [k, v] of Object.entries(current)) {
         if (v === base[k]) continue
-        if (k === 'default_payment_terms_days') changes[k] = Number(v)
+        if (k === 'default_payment_terms_days' || k === 'quotation_approval_discount_pct') changes[k] = Number(v)
         else if (typeof v === 'string') changes[k] = v === '' ? null : v
         else changes[k] = v
       }
-      setData(await financeSettingsApi.update(orgId, settings, changes))
+      setData(await billingSettingsApi.update(orgId, settings, changes))
       invalidate(['invoices', orgId])
       setForm(null)
       setSaved(true)
@@ -101,6 +102,10 @@ export default function BillingSettings({ orgId, canManage }) {
         <div className="field">
           <label htmlFor="fs-terms">Days to pay, when an invoice doesn’t say</label>
           <input id="fs-terms" type="number" min="0" max="365" disabled={disabled} value={current.default_payment_terms_days} onChange={(e) => set('default_payment_terms_days', e.target.value)} />
+        </div>
+        <div className="field">
+          <label htmlFor="fs-disc">Quotations above this discount (%) need approval</label>
+          <input id="fs-disc" type="number" min="0" max="100" step="0.5" disabled={disabled} value={current.quotation_approval_discount_pct} onChange={(e) => set('quotation_approval_discount_pct', e.target.value)} />
         </div>
       </div>
       <label className="inline-check">

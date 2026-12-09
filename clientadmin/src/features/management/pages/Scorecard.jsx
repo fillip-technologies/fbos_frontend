@@ -15,7 +15,7 @@ import { formatDate } from '@/shared/utils/format.js'
 
 // Goals with their KPIs for one period: the computed score next to the owner's own confidence.
 // When the two disagree, that disagreement is the thing to look at.
-export default function Scorecard() {
+export default function Scorecard({ embedded = false } = {}) {
   const { user } = useAuth()
   const { orgId } = useActiveOrg()
   const canCheckIn = hasAccess(user, ACCESS.checkIn)
@@ -51,15 +51,17 @@ export default function Scorecard() {
 
   return (
     <div>
-      <div className="page-head">
-        <div>
-          <h1>Scorecard</h1>
-          <p className="muted small" style={{ margin: '4px 0 0' }}>
-            What was achieved against each goal, and how confident its owner is.
-          </p>
+      {!embedded && (
+        <div className="page-head">
+          <div>
+            <h1>Scorecard</h1>
+            <p className="muted small" style={{ margin: '4px 0 0' }}>
+              What was achieved against each goal, and how confident its owner is.
+            </p>
+          </div>
+          <div className="row-actions"><OrgSwitcher /></div>
         </div>
-        <div className="row-actions"><OrgSwitcher /></div>
-      </div>
+      )}
 
       <div className="toolbar" style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
         <select value={yearId} onChange={(e) => { setYearId(e.target.value); setPeriodId('') }} aria-label="Fiscal year">

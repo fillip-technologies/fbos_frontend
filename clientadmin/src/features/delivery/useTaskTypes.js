@@ -1,6 +1,6 @@
 import { setupApi } from '@/features/delivery/api.js'
 import { mergeFields, taskFieldContext } from '@/features/delivery/taskFields.js'
-import useFormFields from '@/features/verticals/useFormFields.js'
+import useFormFields from '@/features/custom-fields/useFormFields.js'
 import { useLookup } from '@/shared/api/useQuery.js'
 
 // The task types (built-in and own, archived included so old tasks still find theirs), with

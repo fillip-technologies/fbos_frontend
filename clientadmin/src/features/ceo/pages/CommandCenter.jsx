@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import '@/features/ceo/ceo.css'
 import { Link } from 'react-router-dom'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
+import useApprovals from '@/features/approvals/useApprovals.js'
 import { ceoApi } from '@/features/ceo/api.js'
 import {
   Amc, AssociatesTable, ClientDonut, CompaniesTable, ExpenseShares, FieldTeam, FinanceIncome, Freelancers, Geography,
@@ -35,6 +36,7 @@ export default function CommandCenter() {
     { keepPrevious: true }
   )
   const names = useNames(orgId)
+  const approvals = useApprovals()
   const screen = query.data
   const busy = query.refreshing || query.fetching
   // When the figures on screen were loaded: shown on the page and on the printout.
@@ -65,7 +67,7 @@ export default function CommandCenter() {
 
       {query.error && !screen && <ErrorBanner error={query.error} onRetry={query.reload} />}
       {query.loading && !screen && <PanelSkeleton panels={4} />}
-      {screen && <Screen screen={screen} names={names} range={range} rangeLabel={rangeLabel} />}
+      {screen && <Screen screen={screen} names={names} range={range} rangeLabel={rangeLabel} approvals={approvals} />}
     </div>
   )
 }
@@ -79,14 +81,14 @@ function useNames(orgId) {
 }
 
 // The fifteen cards of the reference screen, in its order: rows of three, three, four and five.
-function Screen({ screen, names, range, rangeLabel }) {
+function Screen({ screen, names, range, rangeLabel, approvals }) {
   const fmt = (v) => moneyIN(v, screen.currency)
   return (
     <>
       {screen.mixed_currencies && (
         <div className="alert warn">Some records use another currency; their amounts are added as they are, in {screen.currency}.</div>
       )}
-      <Headlines kpis={screen.kpis} fmt={fmt} compare={range === 'this_month' ? 'vs. last month' : 'vs. previous period'} />
+      <Headlines kpis={screen.kpis} fmt={fmt} compare={range === 'this_month' ? 'vs. last month' : 'vs. previous period'} approvals={approvals} />
       <KeyRatios screen={screen} compare={range === 'this_month' ? 'vs. last month' : 'vs. previous period'} />
 
       <div className="cc-row cols-3">
@@ -109,8 +111,8 @@ function Screen({ screen, names, range, rangeLabel }) {
         <FinanceIncome n={11} screen={screen} fmt={fmt} rangeLabel={rangeLabel} />
         <ExpenseShares n={12} screen={screen} fmt={fmt} rangeLabel={rangeLabel} />
         <Freelancers n={13} screen={screen} rangeLabel={rangeLabel} />
-        <KeyAlerts n={14} screen={screen} fmt={fmt} />
-        <NextSteps n={15} screen={screen} fmt={fmt} />
+        <KeyAlerts n={14} screen={screen} fmt={fmt} approvals={approvals} />
+        <NextSteps n={15} screen={screen} fmt={fmt} approvals={approvals} />
       </div>
 
       <Watchlist />
@@ -128,9 +130,10 @@ const TILE_ICONS = {
   clients: ['M16 11a3 3 0 100-6 3 3 0 000 6zM8 12a3 3 0 100-6 3 3 0 000 6zM2 20c0-3 3-5 6-5s6 2 6 5M14 15c3 0 8 1 8 5', '#db2777'],
   employees: ['M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-7 8-7s8 3 8 7', '#6366f1'],
   expenses: ['M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6', '#f59e0b'],
+  approvals: ['M9 12l2 2 4-4M5 4h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2z', '#0ea5e9'],
 }
 
-function Headlines({ kpis, fmt, compare }) {
+function Headlines({ kpis, fmt, compare, approvals }) {
   const tiles = [
     { key: 'revenue', title: 'Total Revenue', metric: kpis.total_revenue, format: fmt, to: '/invoices' },
     { key: 'profit', title: 'Total Profit', metric: kpis.total_profit, format: fmt },
@@ -141,9 +144,23 @@ function Headlines({ kpis, fmt, compare }) {
     { key: 'employees', title: 'Total Employees', metric: kpis.total_employees, format: count, to: '/users' },
     { key: 'expenses', title: 'Total Expenses', metric: kpis.total_expenses, format: fmt, to: '/budgets', higherIsBetter: false },
   ]
+  const inboxReady = Boolean(approvals?.inbox)
+  const approvalsLabel = approvals?.loading && !inboxReady
+    ? '…'
+    : `${approvals?.total ?? 0}${approvals?.more ? '+' : ''}`
   return (
     <div className="cc-kpis">
       {tiles.map(({ key, ...tile }) => <Kpi key={key} icon={key} compare={compare} {...tile} />)}
+      <Link to="/approvals" className="kpi">
+        <span className="kpi-icon" style={{ '--tile': TILE_ICONS.approvals[1] }} aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={TILE_ICONS.approvals[0]} /></svg>
+        </span>
+        <div className="kpi-text">
+          <div className="kpi-label">Approvals Inbox</div>
+          <div className="kpi-value">{approvalsLabel}</div>
+          <div className="kpi-sub">Waiting for your decision</div>
+        </div>
+      </Link>
     </div>
   )
 }

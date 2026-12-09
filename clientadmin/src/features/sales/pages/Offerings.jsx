@@ -84,7 +84,7 @@ function OfferingForm({ orgId, verticals, defaultCurrency, onCreated, onCancel }
         {field('name', 'Name *', { required: true, maxLength: 255 })}
         {field('code', 'Code *', { required: true, maxLength: 100, className: 'mono-input' }, 'A short unique SKU.')}
         <div className="field">
-          <label htmlFor="off-vertical">Vertical *</label>
+          <label htmlFor="off-vertical">Business line *</label>
           <select id="off-vertical" required value={form.vertical_id} onChange={(e) => set('vertical_id', e.target.value)}>
             <option value="">— Choose —</option>
             {verticals.map((v) => (

@@ -339,7 +339,7 @@ export default function Layout() {
                   <NavLink key={to} to={to} className={`version-tab${current.to === to ? ' active' : ''}`}>{label}</NavLink>
                 ))}
               </div>
-              <p className="muted small">Work that repeats (SEO, SMM): task types and checklists. A whole project (website, app): a project template.</p>
+              <p className="muted small">Work that repeats (like SEO or design): task types and routing. A whole project (website, app): a project template.</p>
             </div>
           )}
           {current && !subPage && current.to !== '/' && current.to !== '/team-dashboard' && current.to !== '/performance/me' && (

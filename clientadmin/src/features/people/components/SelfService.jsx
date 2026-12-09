@@ -18,7 +18,7 @@ export default function SelfService({ links = true, onChecked }) {
   const { worker, missing, error: workerError } = useMyWorker()
   const canCheck = hasAccess(user, ACCESS.attendance)
   const canLeave = links && hasAccess(user, ACCESS.leaves)
-  const canClaim = links && hasAccess(user, ACCESS.compensation)
+  const canClaim = links
   const day = attendanceDay()
   const today = useQuery(
     ['my-attendance', worker?.id, day],
@@ -85,6 +85,8 @@ export default function SelfService({ links = true, onChecked }) {
           )}
           {canLeave && <Link className="btn secondary" to="/people/leaves?apply=1">Apply for leave</Link>}
           {canClaim && <Link className="btn secondary" to="/people/payroll?claim=1">Reimbursement claim</Link>}
+          {links && <Link className="btn secondary" to="/people/my-payslips">My payslips</Link>}
+          {links && <Link className="btn secondary" to="/people/my-salary">My salary</Link>}
         </div>
       </div>
       <ErrorBanner error={error || today.error} />

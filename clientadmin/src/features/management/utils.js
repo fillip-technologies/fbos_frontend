@@ -12,6 +12,8 @@ export const BUDGET_STATUS_LABELS = {
   rejected: 'Rejected',
 }
 export const PRIORITY_LABELS = { low: 'Low', medium: 'Medium', high: 'High', critical: 'Critical' }
+export const CORRECTIVE_ACTION_STATUS = { open: 'Open', in_progress: 'In progress', done: 'Done', cancelled: 'Cancelled' }
+export const ALLOCATION_STATUS = { proposed: 'Proposed', confirmed: 'Confirmed', active: 'Active', completed: 'Completed', cancelled: 'Cancelled' }
 
 // The API counts capacity in minutes; people read hours.
 export function hours(minutes) {

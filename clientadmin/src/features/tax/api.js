@@ -45,11 +45,12 @@ export const taxRegistrationsApi = {
 }
 
 // ---------- Billing settings (finance_settings): version 0 until first saved ----------
-export const financeSettingsApi = {
+export const billingSettingsApi = {
   get: (orgId, { signal } = {}) => api.get(`${REVENUE}/finance-settings`, { headers: inOrg(orgId), signal }),
   update: (orgId, settings, body) =>
     api.patch(`${REVENUE}/finance-settings`, body, { headers: ifMatch(orgId, settings.version) }),
 }
+export const financeSettingsApi = billingSettingsApi
 
 // ---------- Receivables: TDS customers withheld, and GST owed vs cash collected ----------
 export const taxReportsApi = {
