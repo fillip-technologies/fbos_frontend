@@ -49,6 +49,7 @@ export const pages = {
   TaxReports: () => import('@/features/tax/pages/TaxReports.jsx'),
   DocumentLibrary: () => import('@/features/documents/pages/DocumentLibrary.jsx'),
   DocumentCategories: () => import('@/features/documents/pages/DocumentCategories.jsx'),
+  PublicShare: () => import('@/features/documents/pages/PublicShare.jsx'),
   Scorecard: () => import('@/features/management/pages/Scorecard.jsx'),
   Insights: () => import('@/features/insights/pages/Insights.jsx'),
   CommandCenter: () => import('@/features/ceo/pages/CommandCenter.jsx'),

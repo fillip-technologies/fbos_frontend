@@ -59,6 +59,7 @@ const TaxSettings = lazy(pages.TaxSettings)
 const TaxReports = lazy(pages.TaxReports)
 const DocumentLibrary = lazy(pages.DocumentLibrary)
 const DocumentCategories = lazy(pages.DocumentCategories)
+const PublicShare = lazy(pages.PublicShare)
 const Devices = lazy(pages.Devices)
 const DeviceDetail = lazy(pages.DeviceDetail)
 const StockLocations = lazy(pages.StockLocations)
@@ -150,6 +151,7 @@ export default function App() {
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/accept-invitation" element={<SetPassword mode="invite" />} />
         <Route path="/reset-password" element={<SetPassword mode="reset" />} />
+        <Route path="/share/:token" element={<PublicShare />} />
         <Route
           element={
             <RequireAuth>

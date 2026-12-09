@@ -35,6 +35,16 @@ export const documentsApi = {
     api.post(`${DOCUMENTS}/document-link-copies`, { source, target }, { headers: inOrg(orgId) }),
   startUpload: (orgId, body) => api.post(`${DOCUMENTS}/uploads`, body, { headers: inOrg(orgId) }),
   completeUpload: (orgId, uploadId) => api.post(`${DOCUMENTS}/uploads/${uploadId}/complete`, undefined, { headers: inOrg(orgId) }),
+  createShare: (orgId, documentId, body) =>
+    api.post(`${DOCUMENTS}/documents/${documentId}/shares`, body, { headers: inOrg(orgId) }),
+  revokeShare: (orgId, shareId) =>
+    api.del(`${DOCUMENTS}/shares/${shareId}`, { headers: inOrg(orgId) }),
+  openPublicShare: (token, password, { signal } = {}) =>
+    api.get(`${DOCUMENTS}/public/shares/${encodeURIComponent(token)}`, {
+      auth: false,
+      headers: password ? { 'X-Share-Password': password } : {},
+      signal,
+    }),
 }
 
 export const documentCategoriesApi = {

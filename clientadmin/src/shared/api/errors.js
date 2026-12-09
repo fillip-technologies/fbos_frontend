@@ -331,6 +331,10 @@ const FRIENDLY = {
   PROJECT_WORKFLOWS_REMOVED: 'Projects don’t run workflows any more: a project’s milestones, stages and tasks come from its template.',
   RRULE_INVALID: 'That repeat pattern isn\'t valid.',
 
+  DOCUMENT_RESTRICTED: 'Restricted documents cannot be shared externally.',
+  SHARE_EXPIRED: 'This share link has expired, been revoked, or reached its download limit.',
+  SHARE_PASSWORD_REQUIRED: 'Enter the correct password to access this shared document.',
+
   // ---- Validation / rate limiting ----
   VALIDATION_ERROR: 'Please fix the highlighted fields and try again.',
   RATE_LIMIT_EXCEEDED: 'Too many requests. Please wait a moment and try again.',
