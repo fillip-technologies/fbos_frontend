@@ -146,8 +146,8 @@ export default function CreateAssetTypeModal({ orgId, onClose, onCreated }) {
             </div>
 
             {showAddCategory && (
-              <div style={{ marginTop: 10, background: '#f8fafc', padding: 12, borderRadius: 8, border: '1px solid var(--border)' }}>
-                <div style={{ fontSize: 12, fontWeight: 600, color: '#475569', marginBottom: 6 }}>Create New Category</div>
+              <div style={{ marginTop: 10, background: 'var(--surface-2)', padding: 12, borderRadius: 8, border: '1px solid var(--border)' }}>
+                <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-2)', marginBottom: 6 }}>Create New Category</div>
                 <ErrorBanner error={catError} />
                 <div className="field-action-group">
                   <input

@@ -47,6 +47,18 @@
   --orange-bg: #ffedd5; --orange-fg: #9a3412;
   --gray-bg: #eef2f7;  --gray-fg: #475569;
 
+  /* Team dashboard, project home and approvals palette (dark values in theme-dark.css) */
+  --td-ink: #0b1d6b; --td-ink-2: #14234b; --td-muted: #4a5a85;
+  --td-line: #e6ebf5; --td-line-soft: #eef2f9; --td-sunken: #f2f5fc; --td-hover: #f6f9ff; --td-canvas: #f4f6fb;
+  --td-blue-bg: #e8f1fe;  --td-blue-fg: #1d63c9;
+  --td-red-bg: #fde8e9;   --td-red-fg: #c4262e;
+  --td-amber-bg: #fef0dd; --td-amber-fg: #b96a08;
+  --td-green-bg: #e3f6ea; --td-green-fg: #127a43;
+  --td-gray-bg: #eef1f6;  --td-gray-fg: #566079;
+  --td-gold-bg: #fff6e0;  --td-bad: #d92d35;
+  --ou-line: #c3cddb;
+  --selection: #bae6fd;
+
   /* Legacy names the pages' inline styles read */
   --bg: var(--night);
   --panel: var(--surface);
@@ -94,7 +106,7 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-::selection { background: #bae6fd; color: var(--ink); }
+::selection { background: var(--selection); color: var(--ink); }
 
 h1, h2, h3, h4 { color: var(--ink); line-height: 1.2; }
 h2 { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }

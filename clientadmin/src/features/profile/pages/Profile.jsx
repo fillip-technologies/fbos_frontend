@@ -6,12 +6,44 @@ import { useAuth } from '@/features/auth/AuthContext.jsx'
 import MyEmployeeRecord from '../components/MyEmployeeRecord.jsx'
 import MySessions from '@/features/sessions/components/MySessions.jsx'
 import { formatDateTime, USER_TYPE_LABELS } from '@/features/users/utils.js'
+import { useTheme } from '@/shared/utils/theme.js'
 
 function Detail({ label, children }) {
   return (
     <div className="detail">
       <div className="detail-label">{label}</div>
       <div className="detail-value">{children || <span className="muted">—</span>}</div>
+    </div>
+  )
+}
+
+const THEME_OPTIONS = [
+  ['light', 'Light'],
+  ['dark', 'Dark'],
+  ['system', 'Same as this computer'],
+]
+
+// Light or dark, kept in this browser.
+function Appearance() {
+  const { choice, setTheme } = useTheme()
+  return (
+    <div className="panel form-section">
+      <h2>Appearance</h2>
+      <p className="muted small" style={{ marginTop: 0 }}>How FBOS looks in this browser.</p>
+      <div className="segmented" role="radiogroup" aria-label="Theme">
+        {THEME_OPTIONS.map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            role="radio"
+            aria-checked={choice === value}
+            className={choice === value ? 'active' : undefined}
+            onClick={() => setTheme(value)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
     </div>
   )
 }
@@ -45,6 +77,8 @@ export default function Profile() {
       </div>
 
       <MyEmployeeRecord />
+
+      <Appearance />
 
       <PasswordSection user={user} />
       <TwoFactorSection />
