@@ -43,7 +43,7 @@ export default function CandidateDialog({ onClose, onCreated }) {
         <Field label="First name" required error={fieldErrors.first_name}>
           <input type="text" value={form.first_name} onChange={set('first_name')} autoFocus />
         </Field>
-        <Field label="Last name" required error={fieldErrors.last_name}>
+        <Field label="Last name" error={fieldErrors.last_name}>
           <input type="text" value={form.last_name} onChange={set('last_name')} />
         </Field>
         <Field label="Email" required error={fieldErrors.email}>
