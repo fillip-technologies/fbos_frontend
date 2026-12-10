@@ -1,5 +1,8 @@
+import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { tasksApi } from '@/features/delivery/api.js'
+import { recurringApi, tasksApi } from '@/features/delivery/api.js'
+import RepeatPicker from '@/features/delivery/components/RepeatPicker.jsx'
+import { buildRepeatPayload, defaultRepeatConfig } from '@/features/delivery/repeatRules.js'
 import SlaBadge from '@/features/delivery/components/SlaBadge.jsx'
 import TaskFlow from '@/features/delivery/components/TaskFlow.jsx'
 import TaskActions from '@/features/delivery/components/TaskActions.jsx'
@@ -56,6 +59,10 @@ export default function TaskDetail() {
     ({ signal }) => tasksApi.get(orgId, id, { signal }),
     { enabled: Boolean(orgId) }
   )
+  const [makeRepeatOpen, setMakeRepeatOpen] = useState(false)
+  const [repeatCfg, setRepeatCfg] = useState(() => defaultRepeatConfig())
+  const [repeatBusy, setRepeatBusy] = useState(false)
+  const [repeatErr, setRepeatErr] = useState(null)
   const { typeOf } = useTaskTypes(orgId)
   const taskType = task ? typeOf(task.task_type) : null
   const fields = useEffectiveTaskFields(orgId, task, taskType)
@@ -84,6 +91,50 @@ export default function TaskDetail() {
   const aboutPath = subjectPath(task.subject)
   const projectPath = projectTasksPath(task.work_unit_id)
   const points = task.task_type.estimation_unit === 'points' ? task.attributes?.story_points : null
+  const canMakeRepeat =
+    !task.recurring_rule_id &&
+    task.status !== 'cancelled' &&
+    (hasAccess(me, ACCESS.manageTasks) || (!task.owning_unit && task.created_by?.id === me?.id))
+
+  async function submitMakeRepeat(e) {
+    e.preventDefault()
+    setRepeatBusy(true)
+    setRepeatErr(null)
+    try {
+      const sched = buildRepeatPayload(repeatCfg)
+      const rule = await recurringApi.create(orgId, {
+        blueprint: {
+          title: task.title,
+          task_type_code: task.task_type.code,
+          priority: task.priority,
+          checklist: (task.checklist || []).map((c) => ({ text: c.text, mandatory: c.mandatory !== false })),
+          labels: task.labels || [],
+          ...(task.description ? { description: task.description } : {}),
+          ...(task.attributes && Object.keys(task.attributes).length ? { attributes: task.attributes } : {}),
+          ...(task.estimate_minutes ? { estimate_minutes: task.estimate_minutes } : {}),
+        },
+        ...(task.subject ? { subject: task.subject } : {}),
+        ...(task.owning_unit?.id ? { owning_unit_id: task.owning_unit.id } : {}),
+        ...(task.assignee?.id ? { assignee_user_id: task.assignee.id } : {}),
+        ...(task.reviewer?.id ? { reviewer_user_id: task.reviewer.id } : {}),
+        rrule: sched.rrule,
+        rdates: sched.rdates,
+        timezone: sched.timezone,
+        starts_at: sched.starts_at,
+        ...(sched.ends_at ? { ends_at: sched.ends_at } : {}),
+        on_non_working_day: sched.on_non_working_day,
+        mode: sched.mode,
+        skip_short_months: sched.skip_short_months,
+        ...(sched.due_in_days != null ? { due_in_days: sched.due_in_days } : {}),
+      })
+      invalidate(['recurring-rules', orgId])
+      navigate(`/tasks?view=repeating&rule=${rule.id}`)
+    } catch (err) {
+      setRepeatErr(err)
+    } finally {
+      setRepeatBusy(false)
+    }
+  }
   return (
     <div>
       <div className="page-head">
@@ -108,6 +159,20 @@ export default function TaskDetail() {
                 {aboutPath ? <Link to={aboutPath}>Open {subjectLabel(task.subject).toLowerCase()}</Link> : subjectLabel(task.subject)}
               </>
             )}
+            {(task.recurring_summary || task.recurring_rule_id) && (
+              <>
+                {' · '}
+                <span>
+                  Repeats: <strong>{task.recurring_summary || 'Scheduled'}</strong>
+                  {task.recurring_rule_id && (
+                    <>
+                      {' · '}
+                      <Link to={`/tasks?view=repeating&rule=${task.recurring_rule_id}`}>see series</Link>
+                    </>
+                  )}
+                </span>
+              </>
+            )}
           </p>
           {(task.sla || task.response_sla) && (
             <div className="row-actions" style={{ marginTop: 8, flexWrap: 'wrap' }}>
@@ -116,8 +181,34 @@ export default function TaskDetail() {
             </div>
           )}
         </div>
-        <button className="btn secondary" onClick={() => navigate(-1)}>← Back</button>
+        <div className="row-actions">
+          {canMakeRepeat && (
+            <button type="button" className="btn secondary" onClick={() => setMakeRepeatOpen((v) => !v)}>
+              {makeRepeatOpen ? 'Close repeat' : 'Make this repeat'}
+            </button>
+          )}
+          <button className="btn secondary" onClick={() => navigate(-1)}>← Back</button>
+        </div>
       </div>
+
+      {makeRepeatOpen && (
+        <form className="panel" onSubmit={submitMakeRepeat} style={{ marginBottom: 14 }}>
+          <h3 style={{ marginTop: 0 }}>Repeat this task</h3>
+          <ErrorBanner error={repeatErr} />
+          <RepeatPicker
+            orgId={orgId}
+            owningUnitId={task.owning_unit?.id || null}
+            value={repeatCfg}
+            onChange={setRepeatCfg}
+            includeDueInDays
+            idPrefix="td_rep"
+          />
+          <div className="row-actions" style={{ marginTop: 10 }}>
+            <button type="submit" className="btn" disabled={repeatBusy} aria-busy={repeatBusy}>Save repeating schedule</button>
+            <button type="button" className="btn secondary" disabled={repeatBusy} onClick={() => setMakeRepeatOpen(false)}>Cancel</button>
+          </div>
+        </form>
+      )}
 
       <TaskFlow orgId={orgId} task={task} taskType={taskType} names={names} />
       <ReviewFeedback orgId={orgId} task={task} names={names} />

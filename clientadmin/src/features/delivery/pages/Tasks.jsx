@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { tasksApi } from '@/features/delivery/api.js'
 import Handovers from '@/features/delivery/components/Handovers.jsx'
+import RepeatingWorkList from '@/features/delivery/components/RepeatingWorkList.jsx'
 import TeamOverview from '@/features/delivery/components/TeamOverview.jsx'
 import TaskBoard from '@/features/delivery/components/TaskBoard.jsx'
 import TaskFilterBar, { NO_TASK_FILTERS } from '@/features/delivery/components/TaskFilterBar.jsx'
@@ -26,6 +27,7 @@ import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 const TABS = [
   ['mine', 'My work'],
   ['team', 'All tasks'],
+  ['repeating', 'Repeating work'],
   ['time', 'Time'],
 ]
 const TEAM_VIEWS = [
@@ -131,6 +133,7 @@ export default function Tasks() {
           {show === 'handovers' && <Handovers key={orgId} orgId={orgId} names={names} />}
         </>
       )}
+      {tab === 'repeating' && <RepeatingWorkList key={`rep-${orgId}`} orgId={orgId} names={names} />}
       {tab === 'time' && <Timesheet orgId={orgId} names={names} />}
     </div>
   )

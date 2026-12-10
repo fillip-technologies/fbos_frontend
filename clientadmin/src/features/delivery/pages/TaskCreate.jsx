@@ -1,8 +1,10 @@
 import '@/features/delivery/task-types.css'
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { lookupsApi, projectsApi, routingApi, setupApi, tasksApi } from '@/features/delivery/api.js'
+import { lookupsApi, projectsApi, recurringApi, routingApi, setupApi, tasksApi } from '@/features/delivery/api.js'
 import AssigneeOptions from '@/features/delivery/components/AssigneeOptions.jsx'
+import RepeatPicker from '@/features/delivery/components/RepeatPicker.jsx'
+import { buildRepeatPayload, defaultRepeatConfig } from '@/features/delivery/repeatRules.js'
 import CustomFieldInputs from '@/shared/components/CustomFieldInputs.jsx'
 import { CustomFieldsEditor } from '@/shared/components/DynamicFieldsEditors.jsx'
 import { CustomizeFormLink } from '@/features/custom-fields/components/CustomFieldsSection.jsx'
@@ -69,6 +71,8 @@ export default function TaskCreate() {
   const typeChecklist = matching.length === 1 ? matching[0] : null
   const [checklistEdited, setChecklistEdited] = useState(false)
   const fromChecklist = typeChecklist && !checklistEdited
+  const [repeats, setRepeats] = useState(false)
+  const [repeatCfg, setRepeatCfg] = useState(() => defaultRepeatConfig())
   const [values, setValues] = useState({})
   const [customFields, setCustomFields] = useState([])
   const [problems, setProblems] = useState({})
@@ -183,8 +187,42 @@ export default function TaskCreate() {
         if (form.assignee_user_id) body.assignee_user_id = form.assignee_user_id
       }
       if (form.reviewer_user_id) body.reviewer_user_id = form.reviewer_user_id
-      if (form.due_date) body.due_at = dueAtFromDate(form.due_date)
       if (usesTime && estimateMinutes) body.estimate_minutes = estimateMinutes
+
+      if (repeats) {
+        const sched = buildRepeatPayload(repeatCfg)
+        const ruleBody = {
+          blueprint: {
+            title: body.title,
+            task_type_code: body.task_type_code,
+            priority: body.priority,
+            checklist: body.checklist,
+            labels: body.labels,
+            ...(body.description ? { description: body.description } : {}),
+            ...(body.attributes ? { attributes: body.attributes } : {}),
+            ...(body.estimate_minutes ? { estimate_minutes: body.estimate_minutes } : {}),
+          },
+          ...(subject ? { subject } : {}),
+          ...(!form.personal && owningUnitId ? { owning_unit_id: owningUnitId } : {}),
+          ...(!form.personal && form.assignee_user_id ? { assignee_user_id: form.assignee_user_id } : {}),
+          ...(form.reviewer_user_id ? { reviewer_user_id: form.reviewer_user_id } : {}),
+          rrule: sched.rrule,
+          rdates: sched.rdates,
+          timezone: sched.timezone,
+          starts_at: sched.starts_at,
+          ...(sched.ends_at ? { ends_at: sched.ends_at } : {}),
+          on_non_working_day: sched.on_non_working_day,
+          mode: sched.mode,
+          skip_short_months: sched.skip_short_months,
+          ...(sched.due_in_days != null ? { due_in_days: sched.due_in_days } : {}),
+        }
+        const createdRule = await recurringApi.create(orgId, ruleBody)
+        invalidate(['recurring-rules', orgId])
+        navigate(`/tasks?view=repeating&rule=${createdRule.id}`, { replace: true })
+        return
+      }
+
+      if (form.due_date) body.due_at = dueAtFromDate(form.due_date)
       const created = await tasksApi.create(orgId, body)
       invalidate(['tasks', orgId])
       if (created.work_unit_id) invalidate(['project', orgId, created.work_unit_id])
@@ -356,8 +394,8 @@ export default function TaskCreate() {
           <div className="grid-3">
             <div className="field">
               <label htmlFor="due_date">Due date</label>
-              <input id="due_date" type="date" value={form.due_date} onChange={(e) => set('due_date', e.target.value)} />
-              {resolution && !form.due_date && <div className="hint">Left empty: due when the {formatTarget(resolution)} time limit runs out.</div>}
+              <input id="due_date" type="date" disabled={repeats} value={form.due_date} onChange={(e) => set('due_date', e.target.value)} />
+              {resolution && !form.due_date && !repeats && <div className="hint">Left empty: due when the {formatTarget(resolution)} time limit runs out.</div>}
             </div>
             <div className="field">
               <label htmlFor="priority">How urgent</label>
@@ -406,6 +444,28 @@ export default function TaskCreate() {
               {chosenLead && <div className="hint">{[chosenLead.contact_email, chosenLead.contact_phone].filter(Boolean).join(' · ')}</div>}
             </div>
           )}
+
+          <div style={{ marginTop: 10 }}>
+            <label className="small" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontWeight: 600 }}>
+              <input type="checkbox" checked={repeats} onChange={(e) => setRepeats(e.target.checked)} />
+              Make this task repeat
+            </label>
+            {repeats && (
+              <>
+                <p className="hint" style={{ marginTop: 4 }}>
+                  Optional title placeholders: <code>{'{date}'}</code>, <code>{'{month}'}</code>, <code>{'{month_name}'}</code>, <code>{'{year}'}</code>.
+                </p>
+                <RepeatPicker
+                  orgId={orgId}
+                  owningUnitId={!form.personal ? owningUnitId || null : null}
+                  value={repeatCfg}
+                  onChange={setRepeatCfg}
+                  includeDueInDays
+                  idPrefix="tc_rep"
+                />
+              </>
+            )}
+          </div>
         </section>
 
         {/* ---------------- How it is checked: shown up front, so nobody has to know to look for it ---------------- */}
@@ -503,7 +563,9 @@ export default function TaskCreate() {
         </details>
 
         <div className="row-actions tt-save">
-          <button className="btn" type="submit" disabled={submitting || !taskType} aria-busy={submitting}>Create task</button>
+          <button className="btn" type="submit" disabled={submitting || !taskType} aria-busy={submitting}>
+            {repeats ? 'Save repeating task' : 'Create task'}
+          </button>
           <button className="btn secondary" type="button" onClick={() => navigate(-1)}>Cancel</button>
         </div>
       </form>
