@@ -40,7 +40,7 @@ export default function OrganizationFields({ form, set, fieldErrors, isCreate })
           {fieldErrors.code ? (
             <div className="field-error">{fieldErrors.code}</div>
           ) : (
-            <div className="hint">{isCreate ? 'Unique slug used to identify the company.' : 'Cannot be changed.'}</div>
+            <div className="hint">{isCreate ? 'Filled in from the name and unique. You can change it.' : 'Cannot be changed.'}</div>
           )}
         </div>
       </div>

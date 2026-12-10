@@ -6,6 +6,7 @@ import { friendlyMessage, getFieldErrors } from '@/shared/api/errors.js'
 import { invalidate, useLookup } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
+import { followName, suggestCode } from '@/shared/utils/codes.js'
 
 const CLASSIFICATIONS = {
   public: 'Public',
@@ -35,14 +36,17 @@ function toBody(form, creating) {
   return creating ? { code: form.code.trim(), ...body } : body
 }
 
-function CategoryForm({ orgId, category, onSaved, onCancel }) {
+function CategoryForm({ orgId, category, takenCodes = [], onSaved, onCancel }) {
   const creating = !category
   const [form, setForm] = useState(() => toForm(category))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
   const fieldErrors = getFieldErrors(error)
   if (error?.code === 'CATEGORY_CODE_EXISTS') fieldErrors.code = friendlyMessage(error)
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  // A new category's code follows its name ("Signed contracts" -> "signed-contracts") until typed by hand.
+  const codeFor = (name) => suggestCode(name, takenCodes, { style: 'lowerDash' })
+  const set = (k, v) =>
+    setForm((f) => (creating && k === 'name' ? { ...f, name: v, code: followName(f.code, f.name, v, codeFor) } : { ...f, [k]: v }))
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -81,7 +85,7 @@ function CategoryForm({ orgId, category, onSaved, onCancel }) {
             value={form.code}
             onChange={(e) => set('code', e.target.value.toLowerCase())}
           />
-          <div className="hint">{creating ? 'Lowercase letters, digits, - and _. Can’t change later.' : 'Can’t change.'}</div>
+          <div className="hint">{creating ? 'Filled in from the name and unique. You can change it now, not later.' : 'Can’t change.'}</div>
           {fieldErrors.code && <div className="field-error">{fieldErrors.code}</div>}
         </div>
         <div className="field">
@@ -170,6 +174,7 @@ export default function DocumentCategories() {
           key={editing === 'new' ? 'new' : editing.id}
           orgId={orgId}
           category={editing === 'new' ? null : editing}
+          takenCodes={categories.map((c) => c.code)}
           onSaved={saved}
           onCancel={() => setEditing(null)}
         />

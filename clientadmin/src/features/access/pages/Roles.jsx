@@ -12,6 +12,7 @@ import useAccessCatalog from '@/features/access/useAccessCatalog.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { PanelSkeleton } from '@/shared/components/Skeleton.jsx'
 import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
+import { suggestCode } from '@/shared/utils/codes.js'
 
 // Roles are presets: applying one copies its permissions onto a user. Changing a role
 // later affects only users it is applied to from then on.
@@ -63,7 +64,7 @@ export default function Roles() {
       <ErrorBanner error={error} onRetry={reload} />
 
       {view === 'roles' && editing === 'new' && (
-        <RoleForm orgId={orgId} catalog={catalog} onCancel={() => setEditing(null)} onSaved={(r) => saved(`Role “${r.name}” created.`)} />
+        <RoleForm orgId={orgId} catalog={catalog} takenCodes={roles.map((r) => r.code)} onCancel={() => setEditing(null)} onSaved={(r) => saved(`Role “${r.name}” created.`)} />
       )}
 
       {view !== 'roles' ? null : loading ? (
@@ -105,13 +106,14 @@ export default function Roles() {
   )
 }
 
-function RoleForm({ orgId, catalog, role, onCancel, onSaved }) {
+function RoleForm({ orgId, catalog, role, takenCodes = [], onCancel, onSaved }) {
   const isNew = !role
   const [code, setCode] = useState('')
   const [name, setName] = useState('')
   const [search, setSearch] = useState('')
-  const slug = (text) => text.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '')
-  const finalCode = code.trim() || slug(name)
+  // "Team lead" -> "team_lead", or "team_lead_2" when the company already has one.
+  const suggested = suggestCode(name, takenCodes, { style: 'lowerSnake' })
+  const finalCode = code.trim() || suggested
   const [selected, setSelected] = useState(() => new Set(role?.permissions || []))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
@@ -185,10 +187,10 @@ function RoleForm({ orgId, catalog, role, onCancel, onSaved }) {
             {fieldErrors.name && <div className="field-error">{fieldErrors.name}</div>}
           </div>
         </div>
-        <details className="ae-code" open={!slug(name) && name.length > 0 || Boolean(fieldErrors.code)}>
+        <details className="ae-code" open={!suggested && name.length > 0 || Boolean(fieldErrors.code)}>
           <summary>Short code (made from the name; you can skip this)</summary>
           <div className="field" style={{ maxWidth: 360 }}>
-            <input id="r-code" value={code} onChange={(e) => setCode(e.target.value)} required={!slug(name)} pattern="[A-Za-z0-9_\-]+" placeholder={slug(name) || 'team_lead'} aria-label="Short code" />
+            <input id="r-code" value={code} onChange={(e) => setCode(e.target.value)} required={!suggested} pattern="[A-Za-z0-9_\-]+" placeholder={suggested || 'team_lead'} aria-label="Short code" />
             <div className="hint">Letters, digits, “_” and “-”. Unique in this company.</div>
             {fieldErrors.code && <div className="field-error">{fieldErrors.code}</div>}
           </div>

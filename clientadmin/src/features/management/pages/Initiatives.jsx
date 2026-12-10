@@ -13,6 +13,7 @@ import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import { formatDate } from '@/shared/utils/format.js'
+import { followName, suggestCode } from '@/shared/utils/codes.js'
 
 const EMPTY = { goal_id: '', code: '', name: '', start_date: '', end_date: '', status: 'planned' }
 
@@ -35,7 +36,12 @@ export default function Initiatives() {
   const goalList = goals.data?.data ?? []
   const goalName = (id) => goalList.find((g) => g.id === id)?.name ?? '—'
   const open = rows.find((r) => r.id === openId)
-  const set = (name) => (e) => setForm({ ...form, [name]: e.target.value })
+  // The code follows the name ("Enter Pune market" -> "ENTER-PUNE-MARKET") until typed by hand.
+  const codeFor = (name) => suggestCode(name, rows.map((r) => r.code))
+  const set = (name) => (e) => {
+    const value = e.target.value
+    setForm(name === 'name' ? { ...form, name: value, code: followName(form.code, form.name, value, codeFor) } : { ...form, [name]: value })
+  }
 
   const submit = async (e) => {
     e.preventDefault()

@@ -11,6 +11,7 @@ import FormDialog from '../components/FormDialog.jsx'
 import Field from '../components/Field.jsx'
 import LeaveApplyDialog from '../components/LeaveApplyDialog.jsx'
 import useMyWorker from '../useMyWorker.js'
+import { followName, suggestCode } from '@/shared/utils/codes.js'
 
 const EMPTY_FORM = {
   code: '',
@@ -82,6 +83,8 @@ export default function LeaveManager() {
   const applying = Boolean(me) && params.get('apply') === '1'
   const setApplying = (open) => setParams(open ? { apply: '1' } : {}, { replace: true })
 
+  // "Sick leave" -> "SICK_LEAVE", or "SICK_LEAVE_2" when a plan already has it.
+  const planCodeFor = (name) => suggestCode(name, plans.map((p) => p.code), { style: 'upperSnake', maxLength: 32 })
   const openForm = () => {
     setForm(EMPTY_FORM)
     setError(null)
@@ -267,22 +270,23 @@ export default function LeaveManager() {
           error={error}
         >
           <div className="grid-2">
-            <Field label="Code" required error={fieldErrors.code} hint="Short and unique, e.g. SICK_LEAVE">
-              <input
-                type="text"
-                className="upper"
-                value={form.code}
-                onChange={(e) => setForm({ ...form, code: e.target.value })}
-                placeholder="SICK_LEAVE"
-                autoFocus
-              />
-            </Field>
             <Field label="Name" required error={fieldErrors.name}>
               <input
                 type="text"
                 value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                onChange={(e) => setForm({ ...form, name: e.target.value, code: followName(form.code, form.name, e.target.value, planCodeFor) })}
                 placeholder="e.g. Sick and medical leave"
+                autoFocus
+              />
+            </Field>
+            <Field label="Code" required error={fieldErrors.code} hint="Filled in from the name and unique. You can change it.">
+              <input
+                type="text"
+                className="upper"
+                maxLength={32}
+                value={form.code}
+                onChange={(e) => setForm({ ...form, code: e.target.value })}
+                placeholder="SICK_LEAVE"
               />
             </Field>
             <Field label="Days per year" required error={fieldErrors.annual_quota}>
