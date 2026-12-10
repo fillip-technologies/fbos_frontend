@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert'
 
-import { buildWorkerUpdateBody, workerDisplayName, workerToEditForm } from '../src/features/people/utils.js'
+import { buildWorkerUpdateBody, identitySyncBadge, workerDisplayName, workerToEditForm } from '../src/features/people/utils.js'
 
 describe('workerDisplayName', () => {
   it('prefers worker.name and joins first and last name without trailing space when last_name is empty', () => {
@@ -42,5 +42,39 @@ describe('buildWorkerUpdateBody', () => {
       worker_code: '',
       phone: null,
     })
+  })
+
+  it('sends unit_id and manager_id null when cleared, and optional completion flags when confirmed', () => {
+    const worker = {
+      first_name: 'Asha',
+      last_name: 'Rao',
+      work_email: 'asha@company.com',
+      unit_id: 'u-1',
+      manager_id: 'm-1',
+      employment_type: 'full_time',
+      date_of_joining: '2024-01-01',
+      joining_date_needs_check: true,
+      needs_completion: true,
+    }
+    const form = { ...workerToEditForm(worker), unit_id: '', manager_id: '' }
+    assert.deepStrictEqual(
+      buildWorkerUpdateBody(worker, form, { confirmJoiningDate: true, markComplete: true }),
+      {
+        unit_id: null,
+        manager_id: null,
+        joining_date_needs_check: false,
+        needs_completion: false,
+      },
+    )
+  })
+})
+
+describe('identitySyncBadge', () => {
+  it('maps backend sync states to user-facing status badges without service names', () => {
+    assert.deepStrictEqual(identitySyncBadge('pending'), { status: 'pending', label: 'Update waiting' })
+    assert.deepStrictEqual(identitySyncBadge('failed'), { status: 'failed', label: 'Not accepted' })
+    assert.deepStrictEqual(identitySyncBadge('drift'), { status: 'amber', label: 'Differs' })
+    assert.equal(identitySyncBadge('in_sync'), null)
+    assert.equal(identitySyncBadge('not_linked'), null)
   })
 })

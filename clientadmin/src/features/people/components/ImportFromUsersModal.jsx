@@ -63,7 +63,7 @@ export default function ImportFromUsersModal({ onClose, onImported }) {
         const { [user.user_id]: _removed, ...rest } = prev
         return rest
       }
-      return { ...prev, [user.user_id]: { date_of_joining: todayISO() } }
+      return { ...prev, [user.user_id]: { date_of_joining: user.date_of_joining || todayISO() } }
     })
 
   const setField = (userId, field, value) =>

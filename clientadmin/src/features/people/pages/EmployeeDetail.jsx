@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useParams, Link, Navigate } from 'react-router-dom'
 import {
   getWorker,
+  updateWorker,
   getWorkerBalances,
   getLeavePlans,
   adjustLeaveBalance,
@@ -19,7 +20,7 @@ import {
   getOnboarding,
   getWorkerRoleChanges,
 } from '../api.js'
-import { formatCurrency, formatDate, formatDateTime, statusLabel, toItem, toList, todayISO, workerDisplayName } from '../utils.js'
+import { formatCurrency, formatDate, formatDateTime, identitySyncBadge, statusLabel, toItem, toList, todayISO, workerDisplayName } from '../utils.js'
 import { getFieldErrors } from '@/shared/api/errors.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
@@ -136,7 +137,16 @@ const Detail = ({ label, children }) => (
 
 // The employee record. It is its own page only for people without a login: anyone with one is kept on their
 // user page (Users and employees), which shows this with `embedded` under its Employee tab.
-export default function EmployeeDetail({ workerId, embedded = false, openRoleChange = false, onRoleChangeOpened, loginDeactivated = false }) {
+export default function EmployeeDetail({
+  workerId,
+  embedded = false,
+  openRoleChange = false,
+  onRoleChangeOpened,
+  openEdit = false,
+  onEditOpened,
+  onSaved,
+  loginDeactivated = false,
+}) {
   const params = useParams()
   const id = workerId ?? params.id
   const { user } = useAuth()
@@ -272,6 +282,27 @@ export default function EmployeeDetail({ workerId, embedded = false, openRoleCha
     setRoleDialogOpen(true)
     onRoleChangeOpened?.()
   }, [openRoleChange, canManage])
+
+  useEffect(() => {
+    if (!openEdit || !canManage || !worker) return
+    setEditOpen(true)
+    onEditOpened?.()
+  }, [openEdit, canManage, worker])
+
+  const markComplete = async () => {
+    try {
+      setSaving(true)
+      setError(null)
+      await updateWorker(id, { needs_completion: false, joining_date_needs_check: false })
+      await loadWorker()
+      onSaved?.()
+      setNotice('Employee record marked complete.')
+    } catch (err) {
+      setTabError(err)
+    } finally {
+      setSaving(false)
+    }
+  }
 
   // A form may be opened from any tab, so fetch what it needs when it opens.
   useEffect(() => {
@@ -432,6 +463,7 @@ export default function EmployeeDetail({ workerId, embedded = false, openRoleCha
   const canEdit = canManage && !closed
   const canEditPay = canManagePay && !closed
   const exitOpen = separations.some((sep) => !['exited', 'withdrawn'].includes(sep.status)) || worker.status === 'noticed'
+  const syncBadge = identitySyncBadge(worker.identity_sync_status)
 
   return (
     <div>
@@ -441,12 +473,29 @@ export default function EmployeeDetail({ workerId, embedded = false, openRoleCha
         </p>
       )}
 
+      {(worker.needs_completion || worker.joining_date_needs_check) && (
+        <div className="alert warning" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 16 }}>
+          <div>
+            <strong>New employee to complete</strong>
+            {worker.completion_note && <div className="small">{worker.completion_note}</div>}
+          </div>
+          {canEdit && (
+            <div className="row-actions">
+              <button type="button" className="btn secondary" onClick={() => setEditOpen(true)}>Complete details</button>
+              <button type="button" className="btn" onClick={markComplete} disabled={saving}>Mark complete</button>
+            </div>
+          )}
+        </div>
+      )}
+
       <div className="panel profile-head">
         <div className="profile-id">
           <div className="avatar">{`${worker.first_name?.[0] || ''}${worker.last_name?.[0] || ''}`}</div>
           <div>
             <h1>
-              {displayName} <StatusBadge status={worker.status} label={statusLabel(worker.status)} />
+              {displayName}{' '}
+              <StatusBadge status={worker.status} label={statusLabel(worker.status)} />{' '}
+              {syncBadge && <StatusBadge status={syncBadge.status} label={syncBadge.label} />}
             </h1>
             <div>
               {worker.designation}
@@ -499,6 +548,7 @@ export default function EmployeeDetail({ workerId, embedded = false, openRoleCha
             <dl className="detail-list">
               <Detail label="Employment type"><span style={{ textTransform: 'capitalize' }}>{statusLabel(worker.employment_type)}</span></Detail>
               <Detail label="Job title">{worker.job_title || worker.designation}</Detail>
+              <Detail label="Works in">{worker.unit_id && (unitNames[worker.unit_id] || worker.unit_id)}</Detail>
               <Detail label="Manager">{worker.manager?.name || 'Top level'}</Detail>
               <Detail label="Direct reports">{String(worker.direct_reports_count || 0)}</Detail>
               <Detail label="Other posts">{worker.extra_post_count > 0 ? (
@@ -806,10 +856,12 @@ export default function EmployeeDetail({ workerId, embedded = false, openRoleCha
       {editOpen && (
         <EmployeeEditDialog
           worker={worker}
+          units={units}
           onClose={() => setEditOpen(false)}
           onSaved={() => {
             setEditOpen(false)
             loadWorker()
+            onSaved?.()
           }}
         />
       )}
