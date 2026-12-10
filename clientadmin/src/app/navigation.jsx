@@ -364,6 +364,12 @@ const ALL_NAV_ITEMS = [
     icon: icon(<><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><path d="M14 17.5h7M17.5 14v7" /></>),
   },
   {
+    to: '/automatic-tasks',
+    label: 'Automatic tasks',
+    access: ACCESS.deliverySetup,
+    icon: icon(<><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>),
+  },
+  {
     to: '/project-templates',
     label: 'Project templates',
     access: ACCESS.projectTemplates,
@@ -593,6 +599,7 @@ const DESCRIPTIONS = {
   '/requests': 'Work you asked other teams to do, and where it stands.',
   '/department-setup': 'Pick a department and an operation (SEO audit, Social media post, Bug…), see what is set up and what is missing, and set it up.',
   '/task-types': 'Kinds of task, how work is routed to teams, and delivery settings.',
+  '/automatic-tasks': 'Switch automatic follow-up tasks on or off, set due offsets, and choose default owners.',
   '/playbooks': 'A checklist for each service you give clients (SMM, SEO, Ads). Start it for a client and the team ticks it off.',
   '/project-templates': 'Ready-made project plans: phases, milestones and workflows.',
   '/inventory/devices': 'Every device you track, where it is installed and its history.',
@@ -643,7 +650,7 @@ export const SECTIONS = [
   { id: 'people', label: 'Corporate Management', hint: 'People, pay, money and purchasing', ...grouped(CORPORATE_GROUPS) },
   { id: 'assets', label: 'Technology & Assurance', openFor: ACCESS.manageAssets, hint: 'Equipment, stock and security', ...grouped(TECHNOLOGY_GROUPS) },
   { id: 'plan', label: 'Customer & Intelligence', hint: 'Support, documents and analysis', ...grouped(CUSTOMER_GROUPS) },
-  { id: 'settings', label: 'Settings', openFor: ACCESS.deliverySetup, hint: 'Set once; change now and then', paths: ['/custom-fields', '/verticals', '/data-import', '/webhooks'] },
+  { id: 'settings', label: 'Settings', openFor: ACCESS.deliverySetup, hint: 'Set once; change now and then', paths: ['/custom-fields', '/verticals', '/data-import', '/webhooks', '/automatic-tasks'] },
   { id: 'help', label: 'Help', hint: 'How FBOS fits together', paths: ['/guide'] },
 ]
 // The end-to-end flows pages belong to, step by step. A page's intro shows its flow, so a person

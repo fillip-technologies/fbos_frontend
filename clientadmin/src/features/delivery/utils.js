@@ -80,19 +80,38 @@ export const SUBJECT_LABELS = {
   'work.work_unit': 'Project',
   'task.task': 'Task',
   'revenue.lead': 'Lead',
+  'revenue.opportunity': 'Opportunity',
+  'revenue.quotation': 'Quotation',
   'revenue.deal': 'Deal',
   'revenue.contract': 'Contract',
+  'revenue.campaign': 'Campaign',
+  'revenue.ad_campaign': 'Campaign',
   'billing.invoice': 'Invoice',
+  'people.requisition': 'Job opening',
+  'people.interview': 'Interview',
+  'people.offer': 'Offer',
+  'people.worker': 'Employee',
 }
 // The console page of a task's subject, when it has one (other services' records link by route).
 const SUBJECT_ROUTES = {
   'work.work_unit': '/projects/',
   'task.task': '/tasks/',
   'revenue.lead': '/leads/',
+  'revenue.opportunity': '/opportunities/',
+  'revenue.quotation': '/quotations/',
   'revenue.contract': '/contracts/',
+  'revenue.campaign': '/marketing/campaigns/',
+  'revenue.ad_campaign': '/marketing/campaigns/',
   'billing.invoice': '/invoices/',
+  'people.requisition': '/people/jobs/',
+  'people.worker': '/people/employees/',
 }
-export const subjectPath = (subject) => (subject && SUBJECT_ROUTES[subject.type] ? `${SUBJECT_ROUTES[subject.type]}${subject.id}` : null)
+export const subjectPath = (subject) => {
+  if (!subject) return null
+  if (subject.type === 'people.interview') return '/people/interviews'
+  if (subject.type === 'people.offer') return '/people/jobs'
+  return SUBJECT_ROUTES[subject.type] ? `${SUBJECT_ROUTES[subject.type]}${subject.id}` : null
+}
 export const subjectLabel = (subject) => (subject ? SUBJECT_LABELS[subject.type] || subject.type : null)
 
 // 90 -> "1h 30m", 45 -> "45m", 0/null -> "0m".

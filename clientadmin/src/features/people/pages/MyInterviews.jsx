@@ -3,6 +3,10 @@ import { getMyInterviews, submitInterviewFeedback } from '../api.js'
 import { formatDateTime, statusLabel, toList } from '../utils.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
+import { ACCESS, hasAccess } from '@/features/auth/access.js'
+import { useAuth } from '@/features/auth/AuthContext.jsx'
+import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
+import RecordTasks from '@/features/sales/components/RecordTasks.jsx'
 import { getFieldErrors } from '@/shared/api/errors.js'
 import FormDialog from '../components/FormDialog.jsx'
 import Field from '../components/Field.jsx'
@@ -11,6 +15,8 @@ const RECOMMENDATIONS = ['strong_yes', 'yes', 'neutral', 'no', 'strong_no']
 
 // The interviews assigned to the signed-in employee, and the feedback form for each.
 export default function MyInterviews() {
+  const { user } = useAuth()
+  const { orgId } = useActiveOrg()
   const [interviews, setInterviews] = useState([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(null)
@@ -104,6 +110,16 @@ export default function MyInterviews() {
       {table(upcoming, true)}
       <h2 style={{ fontSize: 16 }}>Done or cancelled</h2>
       {table(past, false)}
+      {hasAccess(user, ACCESS.tasks) && orgId && (
+        <RecordTasks
+          orgId={orgId}
+          subjectType="people.interview"
+          openOnly
+          mineOnly
+          title="Open interview tasks"
+          emptyText="No open interview follow-up tasks right now."
+        />
+      )}
 
       {giving && (
         <FormDialog

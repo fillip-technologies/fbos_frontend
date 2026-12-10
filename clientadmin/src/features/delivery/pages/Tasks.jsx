@@ -11,6 +11,7 @@ import TaskTable from '@/features/delivery/components/TaskTable.jsx'
 import Timesheet from '@/features/delivery/components/Timesheet.jsx'
 import WorkQueue from '@/features/delivery/components/WorkQueue.jsx'
 import NewTaskMenu from '@/features/delivery/components/NewTaskMenu.jsx'
+import MyWorkUnified from '@/features/delivery/components/MyWorkUnified.jsx'
 import useDepartment from '@/features/dashboard/useDepartment.js'
 import useDeliveryNames from '@/features/delivery/useDeliveryNames.js'
 import useTaskTypes from '@/features/delivery/useTaskTypes.js'
@@ -98,9 +99,16 @@ export default function Tasks() {
         <>
           <MyStrip key={`strip-${orgId}`} orgId={orgId} />
           <MyWorkLinks />
-          <ToReview key={`review-${orgId}`} orgId={orgId} names={names} />
-          <TaskList key={`mine-${orgId}`} orgId={orgId} names={names} taskTypes={taskTypes} mine />
-          <TeamQueue key={`team-queue-${orgId}`} orgId={orgId} names={names} />
+          <MyWorkUnified key={`unified-${orgId}`} orgId={orgId} />
+          <details style={{ marginTop: 22 }}>
+            <summary className="muted small" style={{ cursor: 'pointer', fontWeight: 600 }}>
+              Search all my tasks (including finished and team unassigned queue)
+            </summary>
+            <div style={{ marginTop: 12 }}>
+              <TaskList key={`mine-${orgId}`} orgId={orgId} names={names} taskTypes={taskTypes} mine />
+              <TeamQueue key={`team-queue-${orgId}`} orgId={orgId} names={names} />
+            </div>
+          </details>
         </>
       )}
       {tab === 'my_team' && (
@@ -205,26 +213,6 @@ function MyWorkLinks() {
         </Link>
       ))}
     </div>
-  )
-}
-
-// Work I have to check: submitted for my review. Left out when there is none.
-function ToReview({ orgId, names }) {
-  const query = { reviewer: 'me', status: ['submitted', 'in_review'] }
-  const { data, error, loading, refreshing, reload } = useQuery(
-    ['tasks', orgId, { query, size: TEAM_QUEUE_SIZE, kind: 'to-review' }],
-    ({ signal }) => tasksApi.list(orgId, { limit: TEAM_QUEUE_SIZE, ...query }, { signal }),
-    { enabled: Boolean(orgId) }
-  )
-  const tasks = data?.data ?? []
-  if (!loading && !error && tasks.length === 0) return null
-  return (
-    <section style={{ marginTop: 20 }}>
-      <h2 style={{ margin: '0 0 4px', fontSize: 17 }}>Waiting for your review</h2>
-      <p className="muted small" style={{ marginTop: 0 }}>Someone finished these and needs you to check them. Open one to pass it or send it back.</p>
-      <ErrorBanner error={error} onRetry={reload} />
-      <TaskTable orgId={orgId} tasks={tasks} loading={loading} refreshing={refreshing} names={names} empty="Nothing to review." />
-    </section>
   )
 }
 

@@ -27,6 +27,7 @@ import TaxTotals, { LineTaxes, TaxNotes } from '@/features/tax/components/TaxTot
 import { SUPPLY_TYPES } from '@/features/tax/utils.js'
 import DocumentPanel from '@/features/documents/components/DocumentPanel.jsx'
 import { DOCUMENT_SUBJECTS } from '@/features/documents/api.js'
+import RecordTasks from '@/features/sales/components/RecordTasks.jsx'
 
 // What happens next, by status.
 const NEXT_STEP = {
@@ -314,6 +315,17 @@ export default function QuotationDetail() {
           </div>
         )}
       </div>
+
+      {hasAccess(me, ACCESS.tasks) && (
+        <RecordTasks
+          orgId={orgId}
+          subjectType="revenue.quotation"
+          subjectId={quote.id}
+          openOnly
+          title="Open tasks"
+          emptyText="No open tasks linked to this quotation."
+        />
+      )}
 
       {hasAccess(me, ACCESS.documents) && (
         <DocumentPanel
