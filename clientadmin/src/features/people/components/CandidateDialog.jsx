@@ -5,7 +5,7 @@ import FormDialog from './FormDialog.jsx'
 import Field from './Field.jsx'
 
 const EMPTY = { first_name: '', last_name: '', email: '', phone: '', linkedin_url: '', source: 'career_site', tags: '' }
-export const SOURCES = ['career_site', 'referral', 'linkedin', 'agency', 'walk_in', 'other']
+export const SOURCES = ['career_site', 'referral', 'linkedin', 'indeed', 'agency', 'walk_in', 'other']
 
 // Adds a candidate to the talent pool. `onCreated(candidate)` runs after it is saved.
 export default function CandidateDialog({ onClose, onCreated }) {
