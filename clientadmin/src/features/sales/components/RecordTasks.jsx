@@ -52,7 +52,7 @@ export default function RecordTasks({
               <tr key={t.id} style={{ cursor: 'default' }}>
                 <td>
                   <Link to={`/tasks/${t.id}`}>{t.code} · {t.title}</Link>
-                  {!t.owning_unit && <span className="muted small"> · personal</span>}
+                  {(t.personal ?? !t.owning_unit) && <span className="muted small"> · personal</span>}
                 </td>
                 <td className="small">{TASK_STATUS_LABELS[t.status] || t.status}</td>
                 <td className="muted small">{t.assignee?.id ? personName?.(t.assignee.id) || t.assignee.name || 'Someone' : 'Unassigned'}</td>

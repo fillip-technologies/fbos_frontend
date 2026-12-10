@@ -157,7 +157,7 @@ export const ACCESS = {
   decideChangeRequests: { permissions: ['delivery.change_request.approve'] },
   tasks: { permissions: ['delivery.task.read'] },
   manageTasks: { permissions: ['delivery.task.write'] },
-  // Keep your own tasks with no team (a personal to-do list); members have it.
+  // Keep your own tasks (a personal to-do list, filed under your home team); members have it.
   personalTasks: { permissions: ['delivery.task.personal'] },
   // The New task form: task managers, or anyone adding a personal task.
   createTasks: { anyPermissions: ['delivery.task.write', 'delivery.task.personal'] },
