@@ -1,4 +1,4 @@
-import { toIsoDate } from '@/shared/utils/dates.js'
+import { toDisplayDateTime, toIsoDate } from '@/shared/utils/dates.js'
 import { departmentUnitParams, OPEN_TASK_STATUSES } from './projectTasks.js'
 
 // Labels for delivery's statuses and priorities. Badges take their colour from the status
@@ -137,10 +137,10 @@ export function parseDuration(text) {
 export const toUpperCode = (text) =>
   text.trim().toUpperCase().replace(/[^A-Z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 100)
 
-// ISO date-time -> local date, or "—".
+// ISO date-time -> local "06-10-2026 10:15 am", or "—".
 export function formatDateTime(iso) {
   if (!iso) return '—'
-  return new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+  return toDisplayDateTime(iso) ?? iso
 }
 
 export function isOverdue(task) {
@@ -157,7 +157,7 @@ export function toDateInput(iso) {
   return iso ? toIsoDate(new Date(iso)) : ''
 }
 
-// ISO date-time -> "6 Oct", or "—".
+// ISO date-time -> "6 Oct" (day first, whatever the browser's locale), or "—".
 export function formatDay(iso) {
-  return iso ? new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '—'
+  return iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '—'
 }

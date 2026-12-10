@@ -5,8 +5,9 @@ import { eventLabel } from '@/features/inventory/utils.js'
 import { useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { PanelSkeleton } from '@/shared/components/Skeleton.jsx'
+import { toDisplayDateTime } from '@/shared/utils/dates.js'
 
-const when = (iso) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+const when = (iso) => toDisplayDateTime(iso) ?? iso
 
 // The device's whole life, newest first, from the append-only lifecycle log.
 export default function DeviceTimeline({ orgId, deviceId }) {

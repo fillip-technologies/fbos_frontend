@@ -1,3 +1,5 @@
+import { toDisplayDateTime } from '../../shared/utils/dates.js'
+
 export const LEAD_STATUSES = ['new', 'contacted', 'qualified', 'converted', 'disqualified']
 // Still being worked; converted (a quotation accepted) and disqualified are closed.
 export const OPEN_LEAD_STATUSES = ['new', 'contacted', 'qualified']
@@ -217,5 +219,5 @@ export function nowLocalInput() {
 
 export function formatDateTime(iso) {
   if (!iso) return '—'
-  return new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+  return toDisplayDateTime(iso) ?? iso
 }

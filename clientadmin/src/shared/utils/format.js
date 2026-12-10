@@ -1,3 +1,5 @@
+import { toDisplayDate, toDisplayDateTime } from './dates.js'
+
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
 // Fiscal year start is stored as DD-MM ("01-04" = 1 April).
@@ -11,13 +13,11 @@ export function formatFiscalYearStart(value) {
   return month ? `${Number(m[1])} ${month}` : value
 }
 
-// YYYY-MM-DD -> "31 Mar 2027" (parsed as local date so there is no timezone shift).
+// YYYY-MM-DD -> "31-03-2027" (parsed as local date so there is no timezone shift).
 // A full timestamp shows the day it falls on here.
 export function formatDate(iso) {
   if (!iso) return '—'
-  const [y, m, d] = iso.split('-').map(Number)
-  const date = iso.includes('T') ? new Date(iso) : new Date(y, m - 1, d)
-  return date.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+  return toDisplayDate(iso) ?? String(iso)
 }
 
 export function daysUntil(iso) {
@@ -31,7 +31,5 @@ export function daysUntil(iso) {
 
 export function formatDateTime(iso) {
   if (!iso) return '—'
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return iso
-  return d.toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+  return toDisplayDateTime(iso) ?? String(iso)
 }

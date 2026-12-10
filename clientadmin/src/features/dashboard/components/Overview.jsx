@@ -42,7 +42,7 @@ const money = (amount, currency = 'INR', compact = true) => {
 }
 const monthShort = new Intl.DateTimeFormat(undefined, { month: 'short' })
 const monthLong = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' })
-const dayShort = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' })
+const dayShort = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' })
 const monthOf = (key) => new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, 1)
 const pct = (part, whole) => (whole > 0 ? Math.round((part / whole) * 100) : 0)
 

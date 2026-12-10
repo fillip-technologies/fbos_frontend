@@ -3,9 +3,10 @@ import { documentCategoriesApi, documentsApi, formatFileSize, uploadDocument } f
 import { invalidate, useLookup, useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { PanelSkeleton } from '@/shared/components/Skeleton.jsx'
+import { toDisplayDateTime } from '@/shared/utils/dates.js'
 
 const formatUploadedAt = (iso) =>
-  new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+  toDisplayDateTime(iso) ?? iso
 
 export function getFileTypeBadge(fileName = '', mimeType = '') {
   const ext = fileName.split('.').pop()?.toLowerCase() || ''

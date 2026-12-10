@@ -1,3 +1,5 @@
+import { toDisplayDate, toDisplayDateTime } from '../../shared/utils/dates.js'
+
 // Amounts with no currency of their own (pay run totals) are in the company's, rupees.
 export function formatCurrency(amount, currency = 'INR') {
   if (amount == null || amount === '') return '-'
@@ -18,34 +20,12 @@ export function formatCurrency(amount, currency = 'INR') {
 
 export function formatDate(val) {
   if (!val) return '-'
-  try {
-    const d = new Date(val)
-    if (Number.isNaN(d.getTime())) return String(val)
-    return d.toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-    })
-  } catch {
-    return String(val)
-  }
+  return toDisplayDate(val) ?? String(val)
 }
 
 export function formatDateTime(val) {
   if (!val) return '-'
-  try {
-    const d = new Date(val)
-    if (Number.isNaN(d.getTime())) return String(val)
-    return d.toLocaleString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    })
-  } catch {
-    return String(val)
-  }
+  return toDisplayDateTime(val) ?? String(val)
 }
 
 export function toList(res) {

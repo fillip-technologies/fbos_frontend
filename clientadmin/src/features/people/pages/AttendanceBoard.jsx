@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from 'react'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { getAttendance, recordAttendance, getWorkers, getWorkerImports } from '../api.js'
-import { formatDateTime, statusLabel, toList, todayISO } from '../utils.js'
+import { formatDate, formatDateTime, statusLabel, toList, todayISO } from '../utils.js'
 import { getFieldErrors } from '@/shared/api/errors.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
@@ -143,7 +143,7 @@ export default function AttendanceBoard() {
             ) : (
               records.map((r) => (
                 <tr key={r.id}>
-                  <td className="mono">{r.work_date}</td>
+                  <td className="mono">{formatDate(r.work_date)}</td>
                   <td>{workerNames[r.worker_id] || <span className="mono muted">{r.worker_id}</span>}</td>
                   <td>{formatDateTime(asUtc(r.clock_in_time))}</td>
                   <td>{formatDateTime(asUtc(r.clock_out_time))}</td>

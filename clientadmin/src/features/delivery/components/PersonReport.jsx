@@ -26,7 +26,7 @@ import { PanelSkeleton } from '@/shared/components/Skeleton.jsx'
 const PERIODS = [[30, 'Last 30 days'], [90, 'Last 90 days'], [365, 'Last 12 months']]
 const pad = (n) => String(n).padStart(2, '0')
 const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-const dayShort = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' })
+const dayShort = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' })
 
 // Their own report is anyone's; someone else's is for people who run work (the team dashboard's rule).
 export const canSeeReport = (me, userId) => userId === me?.id || hasAccess(me, ACCESS.teamDashboard)

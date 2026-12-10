@@ -40,7 +40,7 @@ import { PanelSkeleton } from '@/shared/components/Skeleton.jsx'
 
 const monthShort = new Intl.DateTimeFormat(undefined, { month: 'short' })
 const monthLong = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' })
-const dayShort = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' })
+const dayShort = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' })
 const monthOf = (key) => new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, 1)
 
 // Everything grouped by branch, department, team or person: who has what work, how far the

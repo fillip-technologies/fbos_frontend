@@ -5,6 +5,31 @@ export function toIsoDate(d) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
 
+// Anything date-like -> a Date, or null. A plain "YYYY-MM-DD" is read as that day here
+// (no timezone shift); a timestamp is shown in the viewer's local time.
+export function parseDate(value) {
+  if (value == null || value === '') return null
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value
+  const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value))
+  const d = day ? new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3])) : new Date(value)
+  return Number.isNaN(d.getTime()) ? null : d
+}
+
+// Every date shown in the console reads DD-MM-YYYY ("31-03-2027"), whatever the browser's locale.
+export function toDisplayDate(value) {
+  const d = parseDate(value)
+  if (!d) return null
+  const pad = (n) => String(n).padStart(2, '0')
+  return `${pad(d.getDate())}-${pad(d.getMonth() + 1)}-${d.getFullYear()}`
+}
+
+// "31-03-2027 10:15 am": the date as above, the time in the viewer's own style.
+export function toDisplayDateTime(value) {
+  const d = parseDate(value)
+  if (!d) return null
+  return `${toDisplayDate(d)} ${d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`
+}
+
 export function todayIso() {
   return toIsoDate(new Date())
 }
