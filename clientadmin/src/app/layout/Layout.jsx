@@ -83,7 +83,7 @@ function subPageLabel(pathname, item) {
   return pathname.endsWith('/new') ? 'New' : 'Details'
 }
 
-const today = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
+const today = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
 
 // The console's frame with placeholders, shown while the session is restored on load
 // (a token refresh that can take a few seconds) so the page never sits blank.

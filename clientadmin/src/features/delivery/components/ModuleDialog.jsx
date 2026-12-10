@@ -5,6 +5,7 @@ import { estimateHours, hoursToMinutes, parseLabels } from '@/features/delivery/
 import Dialog from '@/features/delivery/components/Dialog.jsx'
 import { projectTasksQuery } from '@/features/delivery/projectTasks.js'
 import { TASK_PRIORITY_LABELS, TASK_STATUS_LABELS } from '@/features/delivery/utils.js'
+import { formatDate } from '@/shared/utils/format.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useQuery } from '@/shared/api/useQuery.js'
@@ -154,7 +155,7 @@ function ModuleSummary({ module, names }) {
       <p className="muted small">
         {module.owner ? `Owner: ${names.personName(module.owner)}` : 'No owner'}
         {estimate && ` · Estimate: ${estimate}`}
-        {module.due_on && ` · Due ${module.due_on}`}
+        {module.due_on && ` · Due ${formatDate(module.due_on)}`}
         {` · ${TASK_PRIORITY_LABELS[module.priority]}`}
         {module.labels.length > 0 && ` · ${module.labels.join(', ')}`}
       </p>

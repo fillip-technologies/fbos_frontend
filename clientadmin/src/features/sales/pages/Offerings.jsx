@@ -14,6 +14,7 @@ import TaxCategorySelect from '@/features/tax/components/TaxCategorySelect.jsx'
 import { useTaxCategories } from '@/features/tax/useTaxConfig.js'
 import useVerticals from '@/features/sales/useVerticals.js'
 import { journeyApi } from '@/features/journey/api.js'
+import { followName, suggestCode } from '@/shared/utils/codes.js'
 import { BILLING_MODELS, FULFILMENTS, OFFERING_UNITS, PRODUCT_LINES } from '@/features/sales/utils.js'
 
 const EMPTY = (currency) => ({
@@ -31,14 +32,17 @@ const EMPTY = (currency) => ({
   currency,
 })
 
-function OfferingForm({ orgId, verticals, defaultCurrency, onCreated, onCancel }) {
+function OfferingForm({ orgId, verticals, takenCodes = [], defaultCurrency, onCreated, onCancel }) {
   const [form, setForm] = useState(() => EMPTY(defaultCurrency))
   const { categories } = useTaxCategories(orgId)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
   const fieldErrors = getFieldErrors(error)
   if (error?.code === 'DUPLICATE_CODE') fieldErrors.code = friendlyMessage(error)
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  // The code follows the name ("Website design" -> "WEBSITE-DESIGN") until it is typed by hand.
+  const codeFor = (name) => suggestCode(name, takenCodes)
+  const set = (k, v) =>
+    setForm((f) => (k === 'name' ? { ...f, name: v, code: followName(f.code, f.name, v, codeFor) } : { ...f, [k]: v }))
   // Without access to project templates the choice is simply left empty.
   const { data: templates } = useLookup(['project-templates', orgId], ({ signal }) => journeyApi.projectTemplates(orgId, { signal }), { enabled: Boolean(orgId) })
 
@@ -82,7 +86,7 @@ function OfferingForm({ orgId, verticals, defaultCurrency, onCreated, onCancel }
       {error && Object.keys(fieldErrors).length === 0 && <ErrorBanner error={error} />}
       <div className="grid-3">
         {field('name', 'Name *', { required: true, maxLength: 255 })}
-        {field('code', 'Code *', { required: true, maxLength: 100, className: 'mono-input' }, 'A short unique SKU.')}
+        {field('code', 'Code *', { required: true, maxLength: 100, className: 'mono-input' }, 'Filled in from the name and unique. You can change it.')}
         <div className="field">
           <label htmlFor="off-vertical">Business line *</label>
           <select id="off-vertical" required value={form.vertical_id} onChange={(e) => set('vertical_id', e.target.value)}>
@@ -242,6 +246,7 @@ export default function Offerings() {
         <OfferingForm
           orgId={orgId}
           verticals={verticals}
+          takenCodes={offerings.map((o) => o.code)}
           defaultCurrency={activeOrg?.base_currency || 'INR'}
           onCreated={() => {
             setAdding(false)

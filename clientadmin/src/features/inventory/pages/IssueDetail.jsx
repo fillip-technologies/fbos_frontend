@@ -14,8 +14,9 @@ import { invalidate, useLookup, useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { DetailSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
+import { toDisplayDateTime } from '@/shared/utils/dates.js'
 
-const when = (iso) => (iso ? new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '—')
+const when = (iso) => (iso ? toDisplayDateTime(iso) ?? iso : '—')
 
 export default function IssueDetail() {
   const { id } = useParams()

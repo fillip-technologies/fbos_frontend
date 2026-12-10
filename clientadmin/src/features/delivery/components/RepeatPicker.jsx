@@ -12,6 +12,7 @@ import {
   todayLocalDate,
 } from '@/features/delivery/repeatRules.js'
 import { formatDay } from '@/features/delivery/utils.js'
+import { formatDate } from '@/shared/utils/format.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 
 const KIND_OPTIONS = [
@@ -493,11 +494,11 @@ export default function RepeatPicker({
               <span className="muted small">Next dates: </span>
               <span className="small" style={{ display: 'inline-flex', flexWrap: 'wrap', gap: 6 }}>
                 {preview.dates.map((occ, idx) => (
-                  <span key={`${occ.scheduled_at}-${idx}`} className="badge" title={occ.moved_from ? `Moved from ${occ.moved_from}` : undefined}>
+                  <span key={`${occ.scheduled_at}-${idx}`} className="badge" title={occ.moved_from ? `Moved from ${formatDate(occ.moved_from)}` : undefined}>
                     {formatDay(occ.scheduled_at)}
                     {occ.moved_from && (
                       <span className="muted">
-                        {' '}(moved from {occ.moved_from} · {occ.non_working_reason === 'holiday' ? 'holiday' : 'off day'})
+                        {' '}(moved from {formatDate(occ.moved_from)} · {occ.non_working_reason === 'holiday' ? 'holiday' : 'off day'})
                       </span>
                     )}
                     {occ.was_kept && (

@@ -666,7 +666,7 @@ export default function EmployeeDetail({
               ) : (
                 attendance.map((att) => (
                   <tr key={att.id}>
-                    <td className="mono">{att.work_date}</td>
+                    <td className="mono">{formatDate(att.work_date)}</td>
                     <td>{formatDateTime(att.clock_in_time)}</td>
                     <td>{formatDateTime(att.clock_out_time)}</td>
                     <td>{att.working_minutes > 0 ? `${Math.floor(att.working_minutes / 60)}h ${att.working_minutes % 60}m` : '—'}</td>
@@ -730,7 +730,7 @@ export default function EmployeeDetail({
                   ) : (
                     revisions.map((r) => (
                       <tr key={r.id}>
-                        <td className="mono">{r.effective_date}</td>
+                        <td className="mono">{formatDate(r.effective_date)}</td>
                         <td style={{ textTransform: 'capitalize' }}>{statusLabel(r.revision_type)}</td>
                         <td>{formatCurrency(r.previous_annual_ctc, salaryStruct?.currency)}</td>
                         <td className="amount-pos">+{r.increment_pct}%</td>

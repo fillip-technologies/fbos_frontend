@@ -1,3 +1,5 @@
+import { toDisplayDate, toDisplayDateTime } from './dates.js'
+
 // Custom fields: the extra fields a company adds to a form (one kind of record: leads,
 // projects, tasks…). Identity keeps them; features/verticals edits a form's fields as one
 // list, and record forms show them. This is the shared part: the field types, reading what
@@ -170,8 +172,8 @@ export function formatFieldValue(field, value) {
   if (field?.type === 'boolean') return value ? 'Yes' : 'No'
   if (field?.type === 'multi_choice' && Array.isArray(value)) return value.join(', ')
   if (field?.type === 'entries' && Array.isArray(value)) return `${value.length} ${value.length === 1 ? 'item' : 'items'}`
-  if (field?.type === 'datetime') return new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
-  if (field?.type === 'date') return new Date(`${value}T00:00:00`).toLocaleDateString(undefined, { dateStyle: 'medium' })
+  if (field?.type === 'datetime') return toDisplayDateTime(value) ?? String(value)
+  if (field?.type === 'date') return toDisplayDate(value) ?? String(value)
   if (Array.isArray(value)) {
     if (value.every((v) => v && typeof v === 'object')) return `${value.length} ${value.length === 1 ? 'item' : 'items'}`
     return value.join(', ')

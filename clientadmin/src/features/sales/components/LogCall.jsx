@@ -4,6 +4,7 @@ import ActivityTaskChoice, { taskChoiceBody, taskChoiceDefaults } from '@/featur
 import { getFieldErrors } from '@/shared/api/errors.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { SUBJECTS, nowLocalInput } from '@/features/sales/utils.js'
+import { formatDate } from '@/shared/utils/format.js'
 
 const EMPTY = (canRecord) => ({
   occurred_at: nowLocalInput(), summary: '', requirements: '', expectations: '', next_action: '', follow_up_on: '',
@@ -82,7 +83,7 @@ export default function LogCall({ orgId, lead, canRecord = false, canSeeTasks = 
         form={form}
         set={set}
         setForm={setForm}
-        followUp={form.follow_up_on ? `for ${form.follow_up_on}${form.next_action.trim() ? `: “${form.next_action.trim()}”` : ''}` : null}
+        followUp={form.follow_up_on ? `for ${formatDate(form.follow_up_on)}${form.next_action.trim() ? `: “${form.next_action.trim()}”` : ''}` : null}
       />
       <div className="row-actions">
         <button className="btn" type="submit" disabled={saving} aria-busy={saving}>Log call</button>

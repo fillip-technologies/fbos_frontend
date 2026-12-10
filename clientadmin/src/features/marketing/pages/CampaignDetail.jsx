@@ -85,11 +85,11 @@ function SpendVsLeadsChart({ daily, currency }) {
           return (
             <g key={pt.date}>
               <rect x={bx} y={by} width={barW} height={bh} rx="3" fill="#93c5fd">
-                <title>{`${pt.date}: ${formatMoney(pt.spend, currency)} · ${pt.leads} lead(s) reported`}</title>
+                <title>{`${formatDate(pt.date)}: ${formatMoney(pt.spend, currency)} · ${pt.leads} lead(s) reported`}</title>
               </rect>
               {showLabel && (
                 <text x={bx + barW / 2} y={height - 8} textAnchor="middle" fontSize="10" fill="#64748b">
-                  {String(pt.date).slice(5)}
+                  {formatDate(pt.date).slice(0, 5)}
                 </text>
               )}
             </g>
@@ -103,7 +103,7 @@ function SpendVsLeadsChart({ daily, currency }) {
           const cy = padTop + chartH - pt.leadsRatio * chartH
           return (
             <circle key={`dot-${pt.date}`} cx={cx} cy={cy} r="3.5" fill="#1d4ed8">
-              <title>{`${pt.date}: ${pt.leads} lead(s)`}</title>
+              <title>{`${formatDate(pt.date)}: ${pt.leads} lead(s)`}</title>
             </circle>
           )
         })}

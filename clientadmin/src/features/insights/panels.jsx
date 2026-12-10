@@ -23,7 +23,7 @@ import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 // The insight panels on a unit's, a person's and a project's own page. Each reads the same
 // summaries as the Insights page, narrowed to that one record, and shows only what the user may read.
 
-const dayShort = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' })
+const dayShort = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' })
 const weekCats = (weeks) =>
   weeks.map((w) => {
     const d = new Date(`${w.week_start}T00:00:00`)
