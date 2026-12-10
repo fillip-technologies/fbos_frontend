@@ -158,6 +158,11 @@ kbd {
 .panel > table:first-child thead th:first-child { border-top-left-radius: var(--r-lg); }
 .panel > table:first-child thead th:last-child { border-top-right-radius: var(--r-lg); }
 .panel + .panel, .panel + .form-section, .form-section + .panel { margin-top: 16px; }
+/* That margin is for panels stacked down the page. Panels side by side in a grid or a flex row are
+   spaced by the row's gap; with the margin too, every panel after the first sat 16px lower. */
+:is(.cards, .two-col, .overview-grid, .stat-row, .guide-areas, .guide-tips, .cc-row, .cc-kpis,
+  [style*="display: grid"][style*="gap"], [style*="display: flex"][style*="gap"])
+  > :is(.panel, .form-section) + :is(.panel, .form-section) { margin-top: 0; }
 
 .page-head {
   display: flex; align-items: flex-end; justify-content: space-between;
@@ -421,7 +426,6 @@ td.center-note { font-size: 13.5px; }
 
 /* ---------- Stat cards ---------- */
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-bottom: 16px; }
-.cards > .panel + .panel { margin-top: 0; }
 .stat-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.09em; color: var(--muted); font-weight: 600; }
 .stat-value {
   font-family: var(--font-display); font-weight: 700;
@@ -1199,7 +1203,6 @@ th.right, td.right { text-align: right; }
 .timeline li:first-child::before { background: var(--signal); }
 .timeline .when { font-size: 12px; color: var(--muted); }
 .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-.two-col > .panel + .panel { margin-top: 0; }
 @media (max-width: 800px) { .two-col, .grid-2 { grid-template-columns: 1fr; } }
 .progress { height: 6px; border-radius: 999px; background: var(--sunken); overflow: hidden; margin-top: 10px; }
 .progress > span { display: block; height: 100%; border-radius: inherit; background: var(--brand); transform-origin: left; animation: grow 0.9s var(--ease) both; }
@@ -1389,7 +1392,6 @@ a.kpi:hover { transform: translateY(-2px); box-shadow: var(--shadow-2); border-c
 
 /* Chart cards */
 .overview-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); grid-auto-flow: dense; gap: 16px; align-items: start; }
-.overview-grid > .panel + .panel { margin-top: 0; }
 .chart-card { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 20px 20px 18px; }
 .chart-card.wide { grid-column: 1 / -1; }
 .chart-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
