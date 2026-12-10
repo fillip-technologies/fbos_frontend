@@ -25,6 +25,12 @@ export const projectsApi = {
   // { template_code | work_unit_type_code, name, owning_unit_id, manager_user_id, planned_start, planned_end, ... }
   create: (orgId, body) => api.post(`${DELIVERY}/work-units`, body, { headers: inOrg(orgId) }),
   update: (orgId, id, version, body) => api.patch(`${DELIVERY}/work-units/${id}`, body, { headers: ifMatch(orgId, version) }),
+  updateCategoryAttributes: (orgId, id, version, categoryKey, values) =>
+    api.patch(
+      `${DELIVERY}/work-units/${id}/attribute-categories/${encodeURIComponent(categoryKey)}`,
+      { values },
+      { headers: ifMatch(orgId, version) },
+    ),
   // { to_status, reason, effective_on? }
   changeStatus: (orgId, project, body) =>
     api.post(`${DELIVERY}/work-units/${project.id}/status`, body, { headers: ifMatch(orgId, project.version) }),

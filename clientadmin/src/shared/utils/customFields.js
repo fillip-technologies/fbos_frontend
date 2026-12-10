@@ -116,6 +116,7 @@ function fieldFrom(key, prop, uiOptions, required, isSubField = false) {
     show_when: rule?.input && rule.values?.length ? { input: rule.input, values: rule.values.map(String) } : null,
   }
   if (!isSubField) {
+    field.category = uiOptions['ui:category'] || null
     field.fields = type === 'entries' ? entrySubFieldsFrom(prop, uiOptions) : []
     field.allow_custom_fields = type === 'entries' ? Boolean(uiOptions['ui:allow_custom_fields']) : false
   }
@@ -418,4 +419,93 @@ export function replacedAttributes(fields, values, stored = {}, context = null) 
   const shown = new Set(fields.map((field) => field.key))
   const kept = Object.fromEntries(Object.entries(stored || {}).filter(([key]) => !shown.has(key)))
   return { ...kept, ...toAttributes(fields, values, context) }
+}
+
+// ---------- Form categories (PD-1 / PD-3) ----------
+
+export const DEFAULT_CATEGORY_KEY = 'more_details'
+export const DEFAULT_CATEGORY_LABEL = 'More details'
+
+export function categoriesFromDefinitions(definitions = []) {
+  const ordered = [...definitions].sort(
+    (a, b) => Number(Boolean(a.vertical_id)) - Number(Boolean(b.vertical_id)) || b.version_no - a.version_no
+  )
+  const categories = []
+  const seen = new Set()
+  for (const definition of ordered) {
+    const raw = definition?.ui_schema?.['ui:categories']
+    if (!Array.isArray(raw)) continue
+    for (const item of raw) {
+      if (!item || typeof item !== 'object') continue
+      const key = String(item.key || '').trim()
+      const label = String(item.label || '').trim()
+      if (!key || !label || seen.has(key)) continue
+      seen.add(key)
+      categories.push({
+        key,
+        label,
+        description: item.description ? String(item.description).trim() : null,
+        show_for_kinds: Array.isArray(item.show_for_kinds) ? item.show_for_kinds.filter(Boolean).map(String) : [],
+        team_unit_id: item.team_unit_id || null,
+      })
+    }
+  }
+  return categories
+}
+
+export function groupFieldsByCategories({
+  categories = [],
+  fields = [],
+  kindCode = null,
+  attributes = {},
+} = {}) {
+  const countCard = (cat, catFields) => {
+    const filledCount = catFields.filter((f) => !isEmpty(attributes?.[f.key])).length
+    return {
+      ...cat,
+      fields: catFields,
+      filledCount,
+      totalCount: catFields.length,
+    }
+  }
+
+  if (!categories || categories.length === 0) {
+    if (!fields.length) return []
+    return [
+      countCard(
+        { key: DEFAULT_CATEGORY_KEY, label: DEFAULT_CATEGORY_LABEL, description: null, show_for_kinds: [], team_unit_id: null },
+        fields
+      ),
+    ]
+  }
+
+  const declaredKeys = new Set(categories.map((c) => c.key))
+  const visibleCats = categories.filter((c) => {
+    const kinds = Array.isArray(c.show_for_kinds) ? c.show_for_kinds : []
+    return !kinds.length || !kindCode || kinds.includes(kindCode)
+  })
+
+  const cards = visibleCats
+    .map((cat) => countCard(cat, fields.filter((f) => f.category === cat.key)))
+    .filter((card) => card.totalCount > 0)
+
+  const uncategorized = fields.filter((f) => !f.category || !declaredKeys.has(f.category))
+  if (uncategorized.length > 0 && !declaredKeys.has(DEFAULT_CATEGORY_KEY)) {
+    cards.push(
+      countCard(
+        { key: DEFAULT_CATEGORY_KEY, label: DEFAULT_CATEGORY_LABEL, description: null, show_for_kinds: [], team_unit_id: null },
+        uncategorized
+      )
+    )
+  }
+  return cards
+}
+
+export function buildCategoryValuesPatch(categoryFields, formValues, context = null) {
+  const next = toAttributes(categoryFields, formValues, context)
+  const out = {}
+  for (const field of categoryFields) {
+    out[field.key] = Object.prototype.hasOwnProperty.call(next, field.key) ? next[field.key] : null
+  }
+  return out
 }

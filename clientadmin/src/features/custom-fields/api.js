@@ -11,8 +11,8 @@ const formPath = (code) => `${IDENTITY}/field-definitions/forms/${encodeURICompo
 
 export const formFieldsApi = {
   get: (orgId, code, { signal } = {}) => api.get(formPath(code), { headers: inOrg(orgId), signal }),
-  save: (orgId, code, revision, fields) =>
-    api.put(formPath(code), { fields }, { headers: inOrg(orgId, { 'If-Match': `"${revision}"` }) }),
+  save: (orgId, code, revision, fields, categories = []) =>
+    api.put(formPath(code), { categories, fields }, { headers: inOrg(orgId, { 'If-Match': `"${revision}"` }) }),
   // Keyed per form (C1.5): all published custom fields for `object_type` apply company-wide.
   forRecord: (orgId, code, _scope = {}, { signal } = {}) =>
     listAll(

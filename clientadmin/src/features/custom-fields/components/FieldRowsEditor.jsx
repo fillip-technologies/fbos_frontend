@@ -7,6 +7,7 @@ export default function FieldRowsEditor({
   errors = {},
   inputs = [],
   optionsByInput = {},
+  categories = [],
   isSubField = false,
   outerRows = null,
 }) {
@@ -123,6 +124,18 @@ export default function FieldRowsEditor({
                   maxLength={500}
                   aria-label="Help text"
                 />
+                {!isSubField && categories.length > 0 && (
+                  <select
+                    value={row.category || ''}
+                    onChange={(e) => update(row.rowKey, { category: e.target.value })}
+                    aria-label="Field category"
+                  >
+                    <option value="">Category: More details</option>
+                    {categories.filter((c) => c.key).map((c) => (
+                      <option key={c.catKey || c.key} value={c.key}>{c.label || c.key}</option>
+                    ))}
+                  </select>
+                )}
                 <RuleEditor
                   row={row}
                   inputs={ruleProps.inputs}
