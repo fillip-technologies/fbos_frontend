@@ -503,6 +503,7 @@ export default function EmployeeDetail({
             </div>
             <div className="muted small">
               {worker.worker_code && <span className="mono">{worker.worker_code} · </span>}
+              {worker.attendance_code && <span className="mono">Machine {worker.attendance_code} · </span>}
               {worker.work_email} · Joined {formatDate(worker.date_of_joining)}
             </div>
             {onboarding && (

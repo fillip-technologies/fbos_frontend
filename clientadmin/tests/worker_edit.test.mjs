@@ -26,20 +26,22 @@ describe('buildWorkerUpdateBody', () => {
     assert.deepStrictEqual(buildWorkerUpdateBody(worker, form), { phone: '+919876543210' })
   })
 
-  it('sends empty string rather than null when clearing last_name or worker_code, and null for optional fields', () => {
+  it('sends empty string rather than null when clearing last_name, worker_code, or attendance_code, and null for optional fields', () => {
     const worker = {
       first_name: 'Asha',
       last_name: 'Rao',
       work_email: 'asha@company.com',
       phone: '999',
       worker_code: 'EMP-1',
+      attendance_code: '12',
       employment_type: 'full_time',
       date_of_joining: '2024-01-01',
     }
-    const form = { ...workerToEditForm(worker), last_name: '   ', worker_code: '  ', phone: '' }
+    const form = { ...workerToEditForm(worker), last_name: '   ', worker_code: '  ', attendance_code: '', phone: '' }
     assert.deepStrictEqual(buildWorkerUpdateBody(worker, form), {
       last_name: '',
       worker_code: '',
+      attendance_code: '',
       phone: null,
     })
   })

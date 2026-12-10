@@ -105,11 +105,11 @@ export const WORKER_EDIT_FIELDS = [
   'first_name', 'last_name', 'work_email', 'personal_email', 'phone', 'date_of_birth', 'gender', 'blood_group',
   'residential_address', 'emergency_contact_name', 'emergency_contact_relation', 'emergency_contact_phone',
   'job_title', 'employment_type', 'date_of_joining', 'probation_end_date', 'confirmation_date',
-  'worker_code', 'unit_id', 'manager_id',
+  'worker_code', 'attendance_code', 'unit_id', 'manager_id',
 ]
 
-// Empty string clears worker_code on the backend and keeps optional last_name as "" rather than null.
-const BLANK_STRING_FIELDS = new Set(['worker_code', 'last_name'])
+// Empty string clears worker_code / attendance_code on the backend and keeps optional last_name as "" rather than null.
+const BLANK_STRING_FIELDS = new Set(['worker_code', 'attendance_code', 'last_name'])
 
 export const workerToEditForm = (worker) =>
   Object.fromEntries(WORKER_EDIT_FIELDS.map((f) => [f, worker?.[f] ?? '']))

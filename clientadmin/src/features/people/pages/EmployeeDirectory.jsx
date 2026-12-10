@@ -26,6 +26,7 @@ const newForm = () => ({
   status: 'active',
   date_of_joining: todayISO(),
   custom_worker_code: '',
+  attendance_code: '',
 })
 
 // The employee directory. On its own (`/people/employees`) it is for someone who may read employees but not
@@ -100,6 +101,7 @@ export default function EmployeeDirectory({ embedded = false, hasLogin, needsCom
         phone: form.phone.trim() || null,
         designation: form.designation.trim(),
         custom_worker_code: form.custom_worker_code.trim() || null,
+        attendance_code: form.attendance_code.trim() || null,
       })
       setModalOpen(false)
       loadData()
@@ -318,6 +320,18 @@ export default function EmployeeDirectory({ embedded = false, hasLogin, needsCom
                 value={form.custom_worker_code}
                 onChange={(e) => setForm({ ...form, custom_worker_code: e.target.value })}
                 placeholder="e.g. EMP-2020-0042"
+              />
+            </Field>
+            <Field
+              label="Machine code"
+              hint="Optional attendance machine ID."
+              error={fieldErrors.attendance_code}
+            >
+              <input
+                type="text"
+                value={form.attendance_code}
+                onChange={(e) => setForm({ ...form, attendance_code: e.target.value })}
+                placeholder="e.g. 12"
               />
             </Field>
           </div>

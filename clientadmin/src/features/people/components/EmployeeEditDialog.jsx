@@ -90,6 +90,7 @@ export default function EmployeeEditDialog({ worker, units: providedUnits, onClo
         {input('designation', 'Designation', { disabled: true, value: worker.designation }, { hint: 'Change it with Change role, so it is approved and recorded.' })}
         {input('job_title', 'Job title')}
         {input('worker_code', 'Employee code', {}, { hint: 'Optional. Must be unique.' })}
+        {input('attendance_code', 'Machine code', {}, { hint: 'Optional attendance machine ID. Must be unique.' })}
         <Field label="Works in" error={fieldErrors.unit_id}>
           <UnitSelect units={units} value={form.unit_id || null} emptyLabel="— Not placed yet —" onChange={(id) => setForm((prev) => ({ ...prev, unit_id: id || '' }))} />
         </Field>
