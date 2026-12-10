@@ -290,15 +290,6 @@ export default function Layout() {
             </span>
           </NavLink>
           <NotificationBell />
-          <button
-            type="button"
-            className="sidebar-signout sidebar-theme"
-            onClick={toggleTheme}
-            title={`Switch to ${nextTheme} theme`}
-            aria-label={`Switch to ${nextTheme} theme`}
-          >
-            {theme === 'dark' ? ICONS.sun : ICONS.moon}
-          </button>
           <button className="sidebar-signout" onClick={handleLogout} title="Sign out" aria-label="Sign out">
             {ICONS.signOut}
           </button>
@@ -341,6 +332,15 @@ export default function Layout() {
             {ICONS.search}
             <span>Search</span>
             <kbd>{shortcutLabel}</kbd>
+          </button>
+          <button
+            type="button"
+            className="pagebar-theme"
+            onClick={toggleTheme}
+            title={`Switch to ${nextTheme} theme`}
+            aria-label={`Switch to ${nextTheme} theme`}
+          >
+            {theme === 'dark' ? ICONS.sun : ICONS.moon}
           </button>
           <span className="pagebar-bell">
             <NotificationLink />
