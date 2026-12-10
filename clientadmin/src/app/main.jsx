@@ -5,6 +5,7 @@ import App from '@/app/App.jsx'
 import { AuthProvider } from '@/features/auth/AuthContext.jsx'
 import '@/app/styles.css'
 import '@/app/mobile.css'
+import '@/app/theme-dark.css'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

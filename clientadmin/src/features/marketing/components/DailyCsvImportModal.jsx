@@ -169,10 +169,10 @@ export default function DailyCsvImportModal({
                     <td>
                       <StatusBadge status={r.action === 'error' ? 'failed' : r.action === 'skip' ? 'inactive' : 'active'} label={r.action} />
                       {r.errors?.map((e, i) => (
-                        <div key={`e-${i}`} className="small" style={{ color: '#b91c1c' }}>{e.message}</div>
+                        <div key={`e-${i}`} className="small" style={{ color: 'var(--red-fg)' }}>{e.message}</div>
                       ))}
                       {r.warnings?.map((w, i) => (
-                        <div key={`w-${i}`} className="small" style={{ color: '#92400e' }}>{w.message}</div>
+                        <div key={`w-${i}`} className="small" style={{ color: 'var(--amber-fg)' }}>{w.message}</div>
                       ))}
                     </td>
                   </tr>

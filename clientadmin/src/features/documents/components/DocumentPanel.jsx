@@ -12,21 +12,21 @@ export function getFileTypeBadge(fileName = '', mimeType = '') {
   const ext = fileName.split('.').pop()?.toLowerCase() || ''
   const mime = (mimeType || '').toLowerCase()
   if (mime.includes('pdf') || ext === 'pdf') {
-    return { label: 'PDF', icon: '📄', isPreviewable: true, style: { background: '#fee2e2', color: '#991b1b' } }
+    return { label: 'PDF', icon: '📄', isPreviewable: true, style: { background: 'var(--red-bg)', color: 'var(--red-fg)' } }
   }
   if (mime.includes('word') || ['doc', 'docx'].includes(ext)) {
-    return { label: 'DOCX', icon: '📝', isPreviewable: false, style: { background: '#dbeafe', color: '#1e40af' } }
+    return { label: 'DOCX', icon: '📝', isPreviewable: false, style: { background: 'var(--blue-bg)', color: 'var(--blue-fg)' } }
   }
   if (mime.includes('excel') || mime.includes('spreadsheet') || ['xls', 'xlsx', 'csv'].includes(ext)) {
-    return { label: 'EXCEL', icon: '📊', isPreviewable: false, style: { background: '#dcfce7', color: '#166534' } }
+    return { label: 'EXCEL', icon: '📊', isPreviewable: false, style: { background: 'var(--green-bg)', color: 'var(--green-fg)' } }
   }
   if (mime.startsWith('image/') || ['png', 'jpg', 'jpeg', 'webp', 'svg', 'gif'].includes(ext)) {
-    return { label: 'IMAGE', icon: '🖼️', isPreviewable: true, isImage: true, style: { background: '#f3e8ff', color: '#6b21a8' } }
+    return { label: 'IMAGE', icon: '🖼️', isPreviewable: true, isImage: true, style: { background: 'var(--violet-bg)', color: 'var(--violet-fg)' } }
   }
   if (mime.includes('zip') || mime.includes('compressed') || ['zip', 'rar', '7z', 'tar', 'gz'].includes(ext)) {
-    return { label: 'ZIP', icon: '📦', isPreviewable: false, style: { background: '#fef3c7', color: '#92400e' } }
+    return { label: 'ZIP', icon: '📦', isPreviewable: false, style: { background: 'var(--amber-bg)', color: 'var(--amber-fg)' } }
   }
-  return { label: ext ? ext.toUpperCase() : 'FILE', icon: '📁', isPreviewable: false, style: { background: '#f1f5f9', color: '#475569' } }
+  return { label: ext ? ext.toUpperCase() : 'FILE', icon: '📁', isPreviewable: false, style: { background: 'var(--gray-bg)', color: 'var(--gray-fg)' } }
 }
 
 // Files attached to one record (project, contract, quotation, ...), with bulk upload, download and view.

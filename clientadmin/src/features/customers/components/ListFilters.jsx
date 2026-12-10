@@ -23,7 +23,7 @@ export function SearchBox({ value, onChange, placeholder }) {
     const timer = setTimeout(() => latest.current(wanted), 300)
     return () => clearTimeout(timer)
   }, [text, value])
-  return <input type="search" aria-label="Search" placeholder={placeholder} value={text} onChange={(e) => setText(e.target.value)} style={{ minWidth: 220 }} />
+  return <input type="search" aria-label="Search" placeholder={placeholder} value={text} onChange={(e) => setText(e.target.value)} style={{ minWidth: 300 }} />
 }
 
 export default function ListFilters({ orgId, value, onChange, owners = null, dateLabel = null, search = null, children = null }) {

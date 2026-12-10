@@ -40,9 +40,9 @@ export default function AssigneeRolePicker({
 
   return (
     <div className="field">
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', marginBottom: 6 }}>
-        <label htmlFor={`${idPrefix}_picker`} style={{ margin: 0 }}>{label}</label>
-        <div className="segmented" role="group" aria-label="Assignment mode">
+      <div className="field-label-row">
+        <label htmlFor={`${idPrefix}_picker`}>{label}</label>
+        <div className="segmented compact" role="group" aria-label="Assignment mode">
           <button
             type="button"
             className={mode === ASSIGN_MODES.person ? 'active' : ''}

@@ -90,7 +90,7 @@ export default function Timesheet({ orgId, names }) {
                 const dayEntries = byDay[day]
                 const dayTotal = dayEntries.reduce((sum, e) => sum + e.minutes, 0)
                 const heading = (
-                  <tr key={day} style={{ cursor: 'default', background: '#f8fafc' }}>
+                  <tr key={day} style={{ cursor: 'default', background: 'var(--surface-2)' }}>
                     <td colSpan={3}><strong>{formatDate(day)}</strong></td>
                     <td><strong>{dayTotal ? formatMinutes(dayTotal) : <span className="muted">—</span>}</strong></td>
                     <td />
