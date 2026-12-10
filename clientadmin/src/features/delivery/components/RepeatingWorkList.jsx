@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { recurringApi } from '@/features/delivery/api.js'
-import AssigneeOptions from '@/features/delivery/components/AssigneeOptions.jsx'
+import { buildAssigneeFields, defaultAssigneeConfig, describeAssigneeRule, isAssigneeConfigValid } from '@/features/delivery/assigneeRules.js'
+import AssigneeRolePicker from '@/features/delivery/components/AssigneeRolePicker.jsx'
 import RepeatPicker from '@/features/delivery/components/RepeatPicker.jsx'
 import { buildRepeatPayload, parseRepeatConfig } from '@/features/delivery/repeatRules.js'
 import useAssignablePeople from '@/features/delivery/useAssignablePeople.js'
@@ -88,7 +89,13 @@ function RepeatingRuleCard({ orgId, rule, names, me, canManage, highlighted, onC
 
   const [repeatCfg, setRepeatCfg] = useState(() => parseRepeatConfig(rule))
   const [teamId, setTeamId] = useState(rule.owning_unit?.id ?? '')
-  const [assigneeId, setAssigneeId] = useState(rule.assignee?.id ?? '')
+  const [assigneeCfg, setAssigneeCfg] = useState(() =>
+    defaultAssigneeConfig({
+      personId: rule.assignee?.id ?? '',
+      rule: rule.assignee_rule ?? null,
+      owningUnitId: rule.owning_unit?.id ?? '',
+    })
+  )
   const [reviewerId, setReviewerId] = useState(rule.reviewer?.id ?? '')
 
   const assignable = useAssignablePeople(orgId, teamId)
@@ -130,7 +137,7 @@ function RepeatingRuleCard({ orgId, rule, names, me, canManage, highlighted, onC
     }
     if (!isPersonal || canManage) {
       body.owning_unit_id = teamId || null
-      body.assignee_user_id = assigneeId || null
+      Object.assign(body, buildAssigneeFields(assigneeCfg, { fallbackUnitId: teamId, includeClearRule: true }))
     }
     applyUpdate(body)
   }
@@ -152,7 +159,11 @@ function RepeatingRuleCard({ orgId, rule, names, me, canManage, highlighted, onC
           </div>
           <div className="muted small" style={{ marginTop: 4 }}>
             {rule.owning_unit ? `Team: ${names.unitName(rule.owning_unit)}` : 'Personal'}
-            {rule.assignee ? ` · Given to ${names.personName(rule.assignee)}` : ''}
+            {rule.assignee_rule
+              ? ` · Rule: ${describeAssigneeRule(rule.assignee_rule, { unitName: (id) => names.unitName({ id }) })}`
+              : rule.assignee
+                ? ` · Given to ${names.personName(rule.assignee)}`
+                : ''}
             {rule.reviewer ? ` · Checked by ${names.personName(rule.reviewer)}` : ''}
             {rule.status === 'active' && rule.next_run_at ? ` · Next: ${day(rule.next_run_at)}` : ''}
             {rule.last_run_at ? ` · Last made: ${day(rule.last_run_at)}` : ''}
@@ -177,6 +188,15 @@ function RepeatingRuleCard({ orgId, rule, names, me, canManage, highlighted, onC
                 disabled={busy}
                 onClick={() => {
                   setRepeatCfg(parseRepeatConfig(rule))
+                  setTeamId(rule.owning_unit?.id ?? '')
+                  setAssigneeCfg(
+                    defaultAssigneeConfig({
+                      personId: rule.assignee?.id ?? '',
+                      rule: rule.assignee_rule ?? null,
+                      owningUnitId: rule.owning_unit?.id ?? '',
+                    })
+                  )
+                  setReviewerId(rule.reviewer?.id ?? '')
                   setEditing(true)
                 }}
               >
@@ -214,21 +234,28 @@ function RepeatingRuleCard({ orgId, rule, names, me, canManage, highlighted, onC
                   value={teamId}
                   disabled={Boolean(rule.template_code)}
                   onChange={(e) => {
-                    setTeamId(e.target.value)
-                    setAssigneeId('')
+                    const nextTeam = e.target.value
+                    setTeamId(nextTeam)
+                    setAssigneeCfg((cfg) => ({ ...cfg, personId: '', unitId: cfg.unitId || nextTeam }))
                   }}
                 >
                   {!rule.template_code && <option value="">Personal (just me)</option>}
                   {units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
                 </select>
               </div>
-              <div className="field">
-                <label htmlFor={`rr_${rule.id}_assignee`}>Given to</label>
-                <select id={`rr_${rule.id}_assignee`} value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)}>
-                  <option value="">{teamId ? 'Team queue' : 'Creator'}</option>
-                  <AssigneeOptions people={teamId ? assignable.people : people} me={me} />
-                </select>
-              </div>
+              <AssigneeRolePicker
+                orgId={orgId}
+                owningUnitId={teamId}
+                names={names}
+                assignablePeople={teamId ? assignable.people : people}
+                assignableMeta={{ teamOnly: assignable.teamOnly, error: assignable.error }}
+                me={me}
+                value={assigneeCfg}
+                onChange={setAssigneeCfg}
+                emptyPersonLabel={teamId ? 'Team queue' : 'Creator'}
+                label="Given to"
+                idPrefix={`rr_${rule.id}_assignee`}
+              />
               <div className="field">
                 <label htmlFor={`rr_${rule.id}_reviewer`}>Checked by</label>
                 <select id={`rr_${rule.id}_reviewer`} value={reviewerId} onChange={(e) => setReviewerId(e.target.value)}>
@@ -242,7 +269,7 @@ function RepeatingRuleCard({ orgId, rule, names, me, canManage, highlighted, onC
           <RepeatPicker orgId={orgId} owningUnitId={teamId || null} value={repeatCfg} onChange={setRepeatCfg} includeDueInDays idPrefix={`rr_${rule.id}`} />
 
           <div className="row-actions" style={{ marginTop: 10 }}>
-            <button type="submit" className="btn" disabled={busy} aria-busy={busy}>Save changes</button>
+            <button type="submit" className="btn" disabled={busy || (( !isPersonal || canManage ) && !isAssigneeConfigValid(assigneeCfg, teamId))} aria-busy={busy}>Save changes</button>
             <button type="button" className="btn secondary" disabled={busy} onClick={() => setEditing(false)}>Cancel</button>
           </div>
         </form>

@@ -26,6 +26,7 @@ import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 // The team's work can be looked at as a list, a board, a pile to pick up, or work passed over.
 const TABS = [
   ['mine', 'My work'],
+  ['my_team', 'My team'],
   ['team', 'All tasks'],
   ['repeating', 'Repeating work'],
   ['time', 'Time'],
@@ -59,6 +60,7 @@ export default function Tasks() {
   const dept = useDepartment(orgId)
   const runsCompany = hasAccess(me, ACCESS.deliverySetup) || hasAccess(me, ACCESS.ceoDashboard)
   const [scope, setScope] = useState(runsCompany ? 'company' : 'team')
+  const [myTeamView, setMyTeamView] = useState('list')
   const unitId = dept && scope === 'team' ? dept.unit.id : ''
 
   return (
@@ -99,6 +101,29 @@ export default function Tasks() {
           <ToReview key={`review-${orgId}`} orgId={orgId} names={names} />
           <TaskList key={`mine-${orgId}`} orgId={orgId} names={names} taskTypes={taskTypes} mine />
           <TeamQueue key={`team-queue-${orgId}`} orgId={orgId} names={names} />
+        </>
+      )}
+      {tab === 'my_team' && (
+        <>
+          <div className="panel" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+            <div>
+              <h3 style={{ margin: 0 }}>My team</h3>
+              <p className="muted small" style={{ margin: '4px 0 0' }}>
+                Tasks assigned to or created by anyone reporting to you directly or indirectly.
+              </p>
+            </div>
+            <div className="segmented" role="group" aria-label="Look at my team's work as">
+              <button type="button" className={myTeamView === 'list' ? 'active' : ''} aria-pressed={myTeamView === 'list'} onClick={() => setMyTeamView('list')}>
+                List
+              </button>
+              <button type="button" className={myTeamView === 'board' ? 'active' : ''} aria-pressed={myTeamView === 'board'} onClick={() => setMyTeamView('board')}>
+                Board
+              </button>
+            </div>
+          </div>
+          {myTeamView === 'list'
+            ? <TaskList key={`my-team-${orgId}`} orgId={orgId} names={names} taskTypes={taskTypes} myTeam />
+            : <TaskBoard key={`my-team-board-${orgId}`} orgId={orgId} names={names} taskTypes={taskTypes} myTeam />}
         </>
       )}
       {tab === 'team' && (
@@ -240,20 +265,20 @@ function TeamQueue({ orgId, names }) {
   )
 }
 
-function TaskList({ orgId, names, taskTypes, mine = false, unitId = '' }) {
+function TaskList({ orgId, names, taskTypes, mine = false, myTeam = false, unitId = '' }) {
   const [filters, setFilters] = useState({ ...NO_TASK_FILTERS, status: '', overdue: false, personal: false, due_from: '', due_to: '' })
   const [showFinished, setShowFinished] = useState(false)
   const [cursor, setCursor] = useState(undefined)
   const [stack, setStack] = useState([])
 
-  // My tasks: what's still to do unless asked otherwise. All tasks: as filtered.
+  // My tasks: what's still to do unless asked otherwise. My team / All tasks: as filtered.
   const status = filters.status || (mine && !showFinished ? OPEN_TASK_STATUSES : '')
   const query = {
     ...filters,
     status,
     overdue: filters.overdue || '',
     personal: filters.personal || '',
-    ...(mine ? { assignee: 'me' } : departmentUnitParams(filters, unitId)),
+    ...(mine ? { assignee: 'me' } : myTeam ? { my_team: true } : departmentUnitParams(filters, unitId)),
   }
   const { data, error, loading, refreshing, reload } = useQuery(
     ['tasks', orgId, { cursor, query }],

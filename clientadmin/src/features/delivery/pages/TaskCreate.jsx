@@ -2,7 +2,8 @@ import '@/features/delivery/task-types.css'
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { lookupsApi, projectsApi, recurringApi, routingApi, setupApi, tasksApi } from '@/features/delivery/api.js'
-import AssigneeOptions from '@/features/delivery/components/AssigneeOptions.jsx'
+import AssigneeRolePicker from '@/features/delivery/components/AssigneeRolePicker.jsx'
+import { buildAssigneeFields, defaultAssigneeConfig, describeAssigneeRule, isAssigneeConfigValid } from '@/features/delivery/assigneeRules.js'
 import RepeatPicker from '@/features/delivery/components/RepeatPicker.jsx'
 import { buildRepeatPayload, defaultRepeatConfig } from '@/features/delivery/repeatRules.js'
 import CustomFieldInputs from '@/shared/components/CustomFieldInputs.jsx'
@@ -73,6 +74,7 @@ export default function TaskCreate() {
   const fromChecklist = typeChecklist && !checklistEdited
   const [repeats, setRepeats] = useState(false)
   const [repeatCfg, setRepeatCfg] = useState(() => defaultRepeatConfig())
+  const [assigneeCfg, setAssigneeCfg] = useState(() => defaultAssigneeConfig())
   const [values, setValues] = useState({})
   const [customFields, setCustomFields] = useState([])
   const [problems, setProblems] = useState({})
@@ -184,7 +186,7 @@ export default function TaskCreate() {
       // A personal task has no team: delivery makes it the creator's own, reviewed by whoever is named.
       if (!form.personal) {
         body.owning_unit_id = owningUnitId
-        if (form.assignee_user_id) body.assignee_user_id = form.assignee_user_id
+        Object.assign(body, buildAssigneeFields(assigneeCfg, { fallbackUnitId: owningUnitId }))
       }
       if (form.reviewer_user_id) body.reviewer_user_id = form.reviewer_user_id
       if (usesTime && estimateMinutes) body.estimate_minutes = estimateMinutes
@@ -204,7 +206,7 @@ export default function TaskCreate() {
           },
           ...(subject ? { subject } : {}),
           ...(!form.personal && owningUnitId ? { owning_unit_id: owningUnitId } : {}),
-          ...(!form.personal && form.assignee_user_id ? { assignee_user_id: form.assignee_user_id } : {}),
+          ...(!form.personal ? buildAssigneeFields(assigneeCfg, { fallbackUnitId: owningUnitId }) : {}),
           ...(form.reviewer_user_id ? { reviewer_user_id: form.reviewer_user_id } : {}),
           rrule: sched.rrule,
           rdates: sched.rdates,
@@ -342,8 +344,28 @@ export default function TaskCreate() {
           <h3><span className="tt-step-no">2</span> Who does it?</h3>
           {canManage && (
             <div className="segmented tc-who" role="group" aria-label="Who is it for">
-              <button type="button" className={!form.personal ? 'active' : ''} aria-pressed={!form.personal} onClick={() => setForm((f) => ({ ...f, personal: false, assignee_user_id: '' }))}>A team</button>
-              <button type="button" className={form.personal ? 'active' : ''} aria-pressed={form.personal} onClick={() => setForm((f) => ({ ...f, personal: true, owning_unit_id: '', assignee_user_id: '' }))}>Just me</button>
+              <button
+                type="button"
+                className={!form.personal ? 'active' : ''}
+                aria-pressed={!form.personal}
+                onClick={() => {
+                  setForm((f) => ({ ...f, personal: false, assignee_user_id: '' }))
+                  setAssigneeCfg(defaultAssigneeConfig())
+                }}
+              >
+                A team
+              </button>
+              <button
+                type="button"
+                className={form.personal ? 'active' : ''}
+                aria-pressed={form.personal}
+                onClick={() => {
+                  setForm((f) => ({ ...f, personal: true, owning_unit_id: '', assignee_user_id: '' }))
+                  setAssigneeCfg(defaultAssigneeConfig())
+                }}
+              >
+                Just me
+              </button>
             </div>
           )}
 
@@ -354,7 +376,16 @@ export default function TaskCreate() {
               <div className="grid-2">
                 <div className="field">
                   <label htmlFor="owning_unit_id">Which team? *</label>
-                  <select id="owning_unit_id" required value={owningUnitId} onChange={(e) => setForm((f) => ({ ...f, owning_unit_id: e.target.value, assignee_user_id: '' }))}>
+                  <select
+                    id="owning_unit_id"
+                    required
+                    value={owningUnitId}
+                    onChange={(e) => {
+                      const nextUnit = e.target.value
+                      setForm((f) => ({ ...f, owning_unit_id: nextUnit, assignee_user_id: '' }))
+                      setAssigneeCfg((cfg) => ({ ...cfg, personId: '', unitId: cfg.unitId || nextUnit }))
+                    }}
+                  >
                     <option value="">Choose the team…</option>
                     {(names.units || []).filter((u) => u.status !== 'inactive').map((u) => (
                       <option key={u.id} value={u.id}>{u.name}</option>
@@ -363,25 +394,30 @@ export default function TaskCreate() {
                   {!form.owning_unit_id && routedUnitId && <div className="hint">Filled in from “Who gets the work” for this kind of work.</div>}
                   {!form.owning_unit_id && !routedUnitId && !chosenProject?.owning_unit?.id && homeUnitId && <div className="hint">Your own department. Pick another team if the work is theirs.</div>}
                 </div>
-                <div className="field">
-                  <label htmlFor="assignee_user_id">Which person? <span className="muted">(optional)</span></label>
-                  <select id="assignee_user_id" value={form.assignee_user_id} onChange={(e) => set('assignee_user_id', e.target.value)}>
-                    <option value="">{givenOut ? 'Let the team give it out' : 'Leave it for the team to pick up'}</option>
-                    <AssigneeOptions people={assignable.people} me={me} />
-                  </select>
-                  {!owningUnitId && <div className="hint">Choose the team first to see its people.</div>}
-                  {assignable.teamOnly && <div className="hint">Only people in this team can be given its tasks.</div>}
-                  {assignable.error && <div className="hint">The team’s people couldn’t be loaded, so only you are offered. Try again shortly.</div>}
-                </div>
+                <AssigneeRolePicker
+                  orgId={orgId}
+                  owningUnitId={owningUnitId}
+                  names={names}
+                  assignablePeople={assignable.people}
+                  assignableMeta={{ teamOnly: assignable.teamOnly, error: assignable.error }}
+                  me={me}
+                  value={assigneeCfg}
+                  onChange={setAssigneeCfg}
+                  emptyPersonLabel={givenOut ? 'Let the team give it out' : 'Leave it for the team to pick up'}
+                  label="Who does it?"
+                  idPrefix="tc_assignee"
+                />
               </div>
               {owningUnitId && (
                 <p className="tc-summary">
                   Goes to <strong>{names.unitName(owningUnitId)}</strong>
-                  {form.assignee_user_id
-                    ? <>, and is given to <strong>{names.personName(form.assignee_user_id)}</strong>.</>
-                    : givenOut
-                      ? <>. Not given to anyone yet: {givenOut}.</>
-                      : <>. Nobody is named, so it stays unassigned in the team until someone takes it.</>}
+                  {assigneeCfg.mode === 'role' && isAssigneeConfigValid(assigneeCfg, owningUnitId)
+                    ? <>, assigned by role (<strong>{describeAssigneeRule(buildAssigneeFields(assigneeCfg, { fallbackUnitId: owningUnitId }).assignee_rule, { unitName: (id) => names.unitName({ id }) })}</strong>).</>
+                    : assigneeCfg.personId
+                      ? <>, and is given to <strong>{names.personName(assigneeCfg.personId)}</strong>.</>
+                      : givenOut
+                        ? <>. Not given to anyone yet: {givenOut}.</>
+                        : <>. Nobody is named, so it stays unassigned in the team until someone takes it.</>}
                 </p>
               )}
             </>

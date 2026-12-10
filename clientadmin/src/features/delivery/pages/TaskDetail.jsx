@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { recurringApi, tasksApi } from '@/features/delivery/api.js'
+import { describeAssigneeRule } from '@/features/delivery/assigneeRules.js'
 import RepeatPicker from '@/features/delivery/components/RepeatPicker.jsx'
 import { buildRepeatPayload, defaultRepeatConfig } from '@/features/delivery/repeatRules.js'
 import SlaBadge from '@/features/delivery/components/SlaBadge.jsx'
@@ -115,7 +116,7 @@ export default function TaskDetail() {
         },
         ...(task.subject ? { subject: task.subject } : {}),
         ...(task.owning_unit?.id ? { owning_unit_id: task.owning_unit.id } : {}),
-        ...(task.assignee?.id ? { assignee_user_id: task.assignee.id } : {}),
+        ...(task.assignee_rule ? { assignee_rule: task.assignee_rule } : task.assignee?.id ? { assignee_user_id: task.assignee.id } : {}),
         ...(task.reviewer?.id ? { reviewer_user_id: task.reviewer.id } : {}),
         rrule: sched.rrule,
         rdates: sched.rdates,
@@ -220,7 +221,14 @@ export default function TaskDetail() {
 
       <div className="panel">
         <div className="details-grid">
-          <Detail label="Given to">{task.assignee ? names.personName(task.assignee) : 'Nobody yet'}</Detail>
+          <Detail label="Given to">
+            {task.assignee ? names.personName(task.assignee) : 'Nobody yet'}
+            {task.assignee_rule && (
+              <span className="badge" style={{ marginLeft: 8 }}>
+                {describeAssigneeRule(task.assignee_rule, { unitName: (id) => names.unitName({ id }) })}
+              </span>
+            )}
+          </Detail>
           <Detail label="Checked by">{task.reviewer && names.personName(task.reviewer)}</Detail>
           <Detail label="Team">{names.unitName(task.owning_unit)}</Detail>
           {task.origin_unit && task.origin_unit.id !== task.owning_unit?.id && (

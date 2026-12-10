@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { recurringApi, routingApi, setupApi, tasksApi } from '@/features/delivery/api.js'
+import { buildAssigneeFields, defaultAssigneeConfig, describeAssigneeRule, isAssigneeConfigValid } from '@/features/delivery/assigneeRules.js'
 import AssigneeOptions from '@/features/delivery/components/AssigneeOptions.jsx'
+import AssigneeRolePicker from '@/features/delivery/components/AssigneeRolePicker.jsx'
 import RepeatPicker from '@/features/delivery/components/RepeatPicker.jsx'
 import { buildRepeatPayload, defaultRepeatConfig, parseRepeatConfig } from '@/features/delivery/repeatRules.js'
 import { PLAYBOOK_LABEL, fillTitle } from '@/features/delivery/playbooks.js'
@@ -169,7 +171,11 @@ function RuleRow({ orgId, project, rule, title, names, canChange, latest }) {
       </div>
       <div className="muted small">
         {rule.summary || rule.rrule} · {names.unitName(rule.owning_unit)}
-        {rule.assignee ? ` · given to ${names.personName(rule.assignee)}` : ''}
+        {rule.assignee_rule
+          ? ` · ${describeAssigneeRule(rule.assignee_rule, { unitName: (id) => names.unitName({ id }) })}`
+          : rule.assignee
+            ? ` · given to ${names.personName(rule.assignee)}`
+            : ''}
         {rule.reviewer ? ` · checked by ${names.personName(rule.reviewer)}` : ''}
         {rule.due_in_days != null ? ` · due ${rule.due_in_days} day${rule.due_in_days === 1 ? '' : 's'} later` : ''}
         {!paused && rule.next_run_at ? ` · next: ${day(rule.next_run_at)}` : ''}
@@ -190,7 +196,8 @@ function RuleRow({ orgId, project, rule, title, names, canChange, latest }) {
   )
 }
 
-const sameDoerAndChecker = (value) => Boolean(value.assignee) && value.assignee === value.reviewer
+const sameDoerAndChecker = (value) =>
+  value.assigneeCfg?.mode !== 'role' && Boolean(value.assigneeCfg?.personId) && value.assigneeCfg.personId === value.reviewer
 
 // Who does and checks each task a rule makes, when it is due and its tags: shared by adding and changing.
 function TaskPeopleFields({ orgId, teamId, names, value, onChange, idPrefix }) {
@@ -202,13 +209,19 @@ function TaskPeopleFields({ orgId, teamId, names, value, onChange, idPrefix }) {
   return (
     <>
       <div className="grid-3">
-        <div className="field">
-          <label htmlFor={`${idPrefix}_assignee`}>Who does it?</label>
-          <select id={`${idPrefix}_assignee`} value={value.assignee} onChange={(e) => set('assignee', e.target.value)}>
-            <option value="">The team (its usual way of giving out work)</option>
-            <AssigneeOptions people={assignable.people} me={me} />
-          </select>
-        </div>
+        <AssigneeRolePicker
+          orgId={orgId}
+          owningUnitId={teamId}
+          names={names}
+          assignablePeople={assignable.people}
+          assignableMeta={{ teamOnly: assignable.teamOnly, error: assignable.error }}
+          me={me}
+          value={value.assigneeCfg}
+          onChange={(cfg) => set('assigneeCfg', cfg)}
+          emptyPersonLabel="The team (its usual way of giving out work)"
+          label="Who does it?"
+          idPrefix={`${idPrefix}_assignee`}
+        />
         <div className="field">
           <label htmlFor={`${idPrefix}_reviewer`}>Who checks it?</label>
           <select id={`${idPrefix}_reviewer`} value={value.reviewer} onChange={(e) => set('reviewer', e.target.value)}>
@@ -236,23 +249,27 @@ function TaskPeopleFields({ orgId, teamId, names, value, onChange, idPrefix }) {
 }
 
 const peopleFrom = (rule) => ({
-  assignee: rule?.assignee?.id ?? '',
+  assigneeCfg: defaultAssigneeConfig({
+    personId: rule?.assignee?.id ?? '',
+    rule: rule?.assignee_rule ?? null,
+    owningUnitId: rule?.owning_unit?.id ?? '',
+  }),
   reviewer: rule?.reviewer?.id ?? '',
   dueInDays: rule?.due_in_days ?? '',
   labels: (rule?.labels ?? []).join(', '),
 })
 
 // The API's fields for TaskPeopleFields' values, for a change: null clears one.
-const peopleBody = (value) => ({
-  assignee_user_id: value.assignee || null,
+const peopleBody = (value, teamId) => ({
+  ...buildAssigneeFields(value.assigneeCfg, { fallbackUnitId: teamId, includeClearRule: true }),
   reviewer_user_id: value.reviewer || null,
   due_in_days: value.dueInDays === '' ? null : Number(value.dueInDays),
   labels: labelList(value.labels),
 })
 
 // The same for a new rule: only what was filled in.
-const newRuleFields = (value) =>
-  Object.fromEntries(Object.entries(peopleBody(value)).filter(([, v]) => v !== null && !(Array.isArray(v) && v.length === 0)))
+const newRuleFields = (value, teamId) =>
+  Object.fromEntries(Object.entries(peopleBody(value, teamId)).filter(([, v]) => v !== null && !(Array.isArray(v) && v.length === 0)))
 
 function EditRule({ orgId, rule, names, busy, onSave, onCancel }) {
   const [teamId, setTeamId] = useState(rule.owning_unit?.id ?? '')
@@ -262,9 +279,10 @@ function EditRule({ orgId, rule, names, busy, onSave, onCancel }) {
 
   function save(e) {
     e.preventDefault()
+    if (!isAssigneeConfigValid(people.assigneeCfg, teamId)) return
     const sched = buildRepeatPayload(repeatCfg)
     const body = {
-      ...peopleBody(people),
+      ...peopleBody(people, teamId),
       rrule: sched.rrule,
       rdates: sched.rdates,
       timezone: sched.timezone,
@@ -289,7 +307,7 @@ function EditRule({ orgId, rule, names, busy, onSave, onCancel }) {
       <RepeatPicker orgId={orgId} owningUnitId={teamId || null} value={repeatCfg} onChange={setRepeatCfg} compact idPrefix={`rule_${rule.id}`} />
       <TaskPeopleFields orgId={orgId} teamId={teamId} names={names} value={people} onChange={setPeople} idPrefix={`rule_${rule.id}`} />
       <div className="row-actions">
-        <button className="btn" type="submit" disabled={busy || sameDoerAndChecker(people)} aria-busy={busy}>Save</button>
+        <button className="btn" type="submit" disabled={busy || sameDoerAndChecker(people) || !isAssigneeConfigValid(people.assigneeCfg, teamId)} aria-busy={busy}>Save</button>
         <button className="btn secondary" type="button" onClick={onCancel}>Cancel</button>
       </div>
     </form>
@@ -345,7 +363,7 @@ function AddService({ orgId, project, names, templates, onClose, onDone }) {
 
   async function save(e) {
     e.preventDefault()
-    if (!template || !team || sameDoerAndChecker(ruleFields)) return
+    if (!template || !team || sameDoerAndChecker(ruleFields) || (repeats && !isAssigneeConfigValid(ruleFields.assigneeCfg, team))) return
     setError(null)
     setBusy(true)
     try {
@@ -381,7 +399,7 @@ function AddService({ orgId, project, names, templates, onClose, onDone }) {
           on_non_working_day: sched.on_non_working_day,
           mode: sched.mode,
           skip_short_months: sched.skip_short_months,
-          ...newRuleFields(ruleFields),
+          ...newRuleFields(ruleFields, team),
         })
         invalidate(['recurring-rules', orgId, project.id])
         onDone({ text: `“${template.title_template}” will repeat automatically. The first one is on ${day(rule.next_run_at)}.` })
@@ -463,7 +481,7 @@ function AddService({ orgId, project, names, templates, onClose, onDone }) {
           : assigneeId ? 'One task with every item to tick, given to that person.' : 'The team gets one task with every item to tick, in its queue.'}
       </p>
       <div className="row-actions">
-        <button className="btn" type="submit" disabled={busy || !template || !team || sameDoerAndChecker(ruleFields)} aria-busy={busy}>
+        <button className="btn" type="submit" disabled={busy || !template || !team || sameDoerAndChecker(ruleFields) || (repeats && !isAssigneeConfigValid(ruleFields.assigneeCfg, team))} aria-busy={busy}>
           {repeats ? 'Save repeating service' : 'Start it now'}
         </button>
         <button className="btn secondary" type="button" onClick={onClose}>Cancel</button>
