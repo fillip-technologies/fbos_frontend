@@ -268,6 +268,12 @@ const ALL_NAV_ITEMS = [
     icon: icon(<><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></>),
   },
   {
+    to: '/marketing/campaigns',
+    label: 'Campaigns',
+    access: ACCESS.campaigns,
+    icon: icon(<><path d="M3 11l14-6v14L3 13v-2z" /><path d="M7 14v5a2 2 0 0 0 2 2h1" /></>),
+  },
+  {
     to: '/leads',
     label: 'Leads',
     access: ACCESS.leads,
@@ -548,6 +554,7 @@ const DESCRIPTIONS = {
   '/forecasting': 'Linear trend forecasts and threshold metric alert rules.',
   '/policies': 'Controlled company policies & SOPs with versions and employee acknowledgements.',
   '/compliance': 'Enterprise risk register, compliance frameworks with evidence, and internal audits.',
+  '/marketing/campaigns': 'Marketing & ad campaigns: budgets, daily results, CSV imports, linked leads and ROAS.',
   '/tenders': 'Tender & bid management: go/no-bid checklists, EMD tracking and outcomes.',
   '/support': 'Support desk tickets, SLA response/resolution tracking, and customer surveys.',
   '/dev': 'Software requirements, sprint planning, Git PR links and releases.',

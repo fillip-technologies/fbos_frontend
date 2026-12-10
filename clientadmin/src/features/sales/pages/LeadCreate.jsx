@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { leadsApi } from '@/features/sales/api.js'
+import { campaignsApi } from '@/features/marketing/api.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
@@ -9,7 +10,7 @@ import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import useLeadPeople from '@/features/sales/useLeadPeople.js'
 import useVerticals from '@/features/sales/useVerticals.js'
 import { CONSENT_CHANNELS, DEFAULT_CONSENT_TEXT, LEAD_SOURCES, OUTREACH_LABEL } from '@/features/sales/utils.js'
-import { invalidate } from '@/shared/api/useQuery.js'
+import { invalidate, useLookup } from '@/shared/api/useQuery.js'
 import CustomFieldsSection from '@/features/custom-fields/components/CustomFieldsSection.jsx'
 import useFormFields from '@/features/custom-fields/useFormFields.js'
 import { checkFields, toAttributes } from '@/shared/utils/customFields.js'
@@ -27,6 +28,7 @@ export default function LeadCreate() {
     contact_phone: '',
     company_name: '',
     campaign_ref: '',
+    campaign_id: '',
     owner_user_id: me?.id || '',
     consent_given: false,
     consent_text: DEFAULT_CONSENT_TEXT,
@@ -42,6 +44,13 @@ export default function LeadCreate() {
   const { people } = useLeadPeople(orgId)
   const canAssign = hasAccess(me, ACCESS.assignLeads)
   const ownerChoices = canAssign && people.length ? people : [me].filter(Boolean)
+  const canReadCampaigns = hasAccess(me, ACCESS.campaigns)
+  const { data: campaignPage } = useLookup(
+    ['campaigns-options', orgId],
+    ({ signal }) => campaignsApi.list(orgId, { limit: 100 }, { signal }).catch(() => ({ data: [] })),
+    { enabled: Boolean(orgId && canReadCampaigns) },
+  )
+  const campaigns = campaignPage?.data ?? []
   // The company's custom fields for leads of this vertical; rules see the form's values (source).
   const customFields = useFormFields(orgId, 'revenue.lead', { verticalId: form.vertical_id, values: form })
 
@@ -63,6 +72,7 @@ export default function LeadCreate() {
       }
       if (form.owner_user_id) body.owner_user_id = form.owner_user_id
       if (form.vertical_id) body.vertical_id = form.vertical_id
+      if (form.campaign_id) body.campaign_id = form.campaign_id
       const attributes = toAttributes(customFields, customValues)
       if (Object.keys(attributes).length > 0) body.attributes = attributes
       const created = await leadsApi.create(orgId, body)
@@ -148,10 +158,23 @@ export default function LeadCreate() {
             </select>
           </div>
         </div>
-        {form.source === 'campaign' && (
-          <div className="field">
-            <label htmlFor="campaign_ref">Campaign</label>
-            <input id="campaign_ref" value={form.campaign_ref} onChange={(e) => set('campaign_ref', e.target.value)} />
+        {(campaigns.length > 0 || form.source === 'campaign') && (
+          <div className="grid-2">
+            {campaigns.length > 0 && (
+              <div className="field">
+                <label htmlFor="campaign_id">Marketing campaign</label>
+                <select id="campaign_id" value={form.campaign_id} onChange={(e) => set('campaign_id', e.target.value)}>
+                  <option value="">— None —</option>
+                  {campaigns.map((c) => (
+                    <option key={c.id} value={c.id}>{c.campaign_no} · {c.name}</option>
+                  ))}
+                </select>
+              </div>
+            )}
+            <div className="field">
+              <label htmlFor="campaign_ref">Campaign / UTM tag</label>
+              <input id="campaign_ref" value={form.campaign_ref} onChange={(e) => set('campaign_ref', e.target.value)} placeholder="Optional UTM or reference text" />
+            </div>
           </div>
         )}
 

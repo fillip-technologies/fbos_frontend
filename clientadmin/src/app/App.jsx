@@ -38,6 +38,8 @@ const CustomerDetail = lazy(pages.CustomerDetail)
 const ClientServices = lazy(pages.ClientServices)
 const ServiceProviders = lazy(pages.ServiceProviders)
 const Leads = lazy(pages.Leads)
+const Campaigns = lazy(pages.Campaigns)
+const CampaignDetail = lazy(pages.CampaignDetail)
 const LeadCreate = lazy(pages.LeadCreate)
 const LeadDetail = lazy(pages.LeadDetail)
 const LeadImport = lazy(pages.LeadImport)
@@ -222,6 +224,8 @@ export default function App() {
           <Route path="/webhooks" element={<RequireAccess rule={ACCESS.manageWebhooks}><Webhooks /></RequireAccess>} />
           {/* Vertical packs were replaced by per-form custom fields and the Verticals page. */}
           <Route path="/vertical-packs/*" element={<Navigate to="/verticals" replace />} />
+          <Route path="/marketing/campaigns" element={<RequireAccess rule={ACCESS.campaigns}><Campaigns /></RequireAccess>} />
+          <Route path="/marketing/campaigns/:id" element={<RequireAccess rule={ACCESS.campaigns}><CampaignDetail /></RequireAccess>} />
           <Route path="/leads" element={<RequireAccess rule={ACCESS.leads}><Leads /></RequireAccess>} />
           <Route path="/leads/new" element={<RequireAccess rule={ACCESS.manageLeads}><LeadCreate /></RequireAccess>} />
           <Route path="/leads/import" element={<RequireAccess rule={ACCESS.importLeads}><LeadImport /></RequireAccess>} />

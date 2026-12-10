@@ -323,6 +323,7 @@ export const ABILITIES = [
   { key: 'performance', label: 'See anyone’s performance figures and activity', codes: ['delivery.performance.read'] },
   { key: 'setup', label: 'Set up departments, task types and workflows', codes: ['delivery.template.manage', 'delivery.workflow.manage', 'delivery.workflow.operate'] },
   { key: 'sales', label: 'Work enquiries, deals and customers', codes: ['revenue.lead.write', 'revenue.opportunity.write', 'revenue.client.write', 'revenue.contract.write'] },
+  { key: 'campaigns', label: 'Create, launch, pause and manage ad campaigns', codes: ['revenue.campaign.read', 'revenue.campaign.manage'] },
   { key: 'quotes', label: 'Approve quotations', codes: ['revenue.quotation.approve'] },
   { key: 'billing', label: 'Send invoices and record payments', codes: ['revenue.invoice.write', 'revenue.payment.write', 'revenue.collection.write'] },
   { key: 'people', label: 'Hire and manage employees', codes: ['people.employee.manage', 'people.recruitment.manage', 'people.attendance.manage'] },

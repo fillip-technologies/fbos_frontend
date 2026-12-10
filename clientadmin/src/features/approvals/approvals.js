@@ -35,6 +35,8 @@ export function inboxSectionKey(row) {
   switch (row.kind) {
     case 'revenue.quotation':
       return 'quotations'
+    case 'revenue.ad_campaign':
+      return 'campaigns'
     case 'people.leave_request':
       return 'leave'
     case 'people.role_change':
@@ -53,7 +55,7 @@ export function inboxSectionKey(row) {
 }
 
 export function groupInboxRows(rows = []) {
-  const groups = { quotations: [], leave: [], roles: [], expenses: [], tasks: [], budgets: [], targets: [], steps: [] }
+  const groups = { quotations: [], campaigns: [], leave: [], roles: [], expenses: [], tasks: [], budgets: [], targets: [], steps: [] }
   for (const row of rows) {
     groups[inboxSectionKey(row)].push(row)
   }

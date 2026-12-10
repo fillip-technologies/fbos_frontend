@@ -299,7 +299,7 @@ td a:hover { text-decoration-color: currentColor; }
 .badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: 0.85; flex: none; }
 
 /* green */
-.badge.active, .badge.published, .badge.converted, .badge.won, .badge.accepted, .badge.completed,
+.badge.active, .badge.live, .badge.published, .badge.converted, .badge.won, .badge.accepted, .badge.completed,
 .badge.paid, .badge.resolved, .badge.done, .badge.green, .badge.in_stock, .badge.invoiced,
 .badge.present, .badge.cleared, .badge.disbursed, .badge.applied, .badge.promotion, .badge.unlimited { --tone-bg: var(--green-bg); --tone-fg: var(--green-fg); }
 /* amber */
@@ -323,7 +323,7 @@ td a:hover { text-decoration-color: currentColor; }
 /* orange */
 .badge.high { --tone-bg: var(--orange-bg); --tone-fg: var(--orange-fg); }
 /* neutral (also the default) */
-.badge.inactive, .badge.archived, .badge.deactivated, .badge.retired, .badge.cancelled, .badge.superseded,
+.badge.inactive, .badge.ended, .badge.archived, .badge.deactivated, .badge.retired, .badge.cancelled, .badge.superseded,
 .badge.withdrawn, .badge.not_chosen, .badge.written_off, .badge.refunded, .badge.closed, .badge.p4,
 .badge.disposed, .badge.low, .badge.planned, .badge.exited, .badge.holiday, .badge.weekly_off, .badge.exit_finalized,
 .badge.missing, .badge.correction { --tone-bg: var(--gray-bg); --tone-fg: var(--gray-fg); }

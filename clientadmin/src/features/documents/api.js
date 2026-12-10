@@ -5,6 +5,7 @@ import { inOrg, pageQuery } from '@/shared/api/query.js'
 // Record types documents attach to: `<service>.<entity>`. The documents service asks the
 // owning service whether the user may see / attach to the record.
 export const DOCUMENT_SUBJECTS = {
+  campaign: 'revenue.ad_campaign',
   proposal: 'revenue.proposal',
   quotation: 'revenue.quotation',
   contract: 'revenue.contract',
