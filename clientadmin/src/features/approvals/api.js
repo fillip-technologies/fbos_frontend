@@ -8,6 +8,12 @@ export const approvalsInboxApi = {
     api.get(`${BFF}/approvals/inbox?${pageQuery({ limit: 100, ...opts })}`, { headers: inOrg(orgId), signal }),
 }
 
+// Gateway unified My Work list: combines open tasks + live approvals/role-changes/reviews.
+export const myWorkApi = {
+  list: (orgId, opts = {}, { signal } = {}) =>
+    api.get(`${BFF}/my-work?${pageQuery({ limit: 100, ...opts })}`, { headers: inOrg(orgId), signal }),
+}
+
 // Control keeps the approval requests other services raise (budgets, KPI targets, workflow steps).
 export const approvalRequestsApi = {
   open: (orgId, { signal } = {}) =>

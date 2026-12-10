@@ -38,6 +38,8 @@ const CustomerDetail = lazy(pages.CustomerDetail)
 const ClientServices = lazy(pages.ClientServices)
 const ServiceProviders = lazy(pages.ServiceProviders)
 const Leads = lazy(pages.Leads)
+const Campaigns = lazy(pages.Campaigns)
+const CampaignDetail = lazy(pages.CampaignDetail)
 const LeadCreate = lazy(pages.LeadCreate)
 const LeadDetail = lazy(pages.LeadDetail)
 const LeadImport = lazy(pages.LeadImport)
@@ -88,6 +90,7 @@ const Tasks = lazy(pages.Tasks)
 const TaskCreate = lazy(pages.TaskCreate)
 const TaskDetail = lazy(pages.TaskDetail)
 const TaskTypes = lazy(pages.TaskTypes)
+const AutomaticTasks = lazy(pages.AutomaticTasks)
 const TeamDashboard = lazy(pages.TeamDashboard)
 const PersonPerformance = lazy(pages.PersonPerformance)
 const Approvals = lazy(pages.Approvals)
@@ -221,6 +224,8 @@ export default function App() {
           <Route path="/webhooks" element={<RequireAccess rule={ACCESS.manageWebhooks}><Webhooks /></RequireAccess>} />
           {/* Vertical packs were replaced by per-form custom fields and the Verticals page. */}
           <Route path="/vertical-packs/*" element={<Navigate to="/verticals" replace />} />
+          <Route path="/marketing/campaigns" element={<RequireAccess rule={ACCESS.campaigns}><Campaigns /></RequireAccess>} />
+          <Route path="/marketing/campaigns/:id" element={<RequireAccess rule={ACCESS.campaigns}><CampaignDetail /></RequireAccess>} />
           <Route path="/leads" element={<RequireAccess rule={ACCESS.leads}><Leads /></RequireAccess>} />
           <Route path="/leads/new" element={<RequireAccess rule={ACCESS.manageLeads}><LeadCreate /></RequireAccess>} />
           <Route path="/leads/import" element={<RequireAccess rule={ACCESS.importLeads}><LeadImport /></RequireAccess>} />
@@ -294,6 +299,7 @@ export default function App() {
           <Route path="/team-dashboard" element={<RequireAccess rule={ACCESS.teamDashboard}><TeamDashboard /></RequireAccess>} />
           <Route path="/tasks/:id" element={<RequireAccess rule={ACCESS.tasks}><TaskDetail /></RequireAccess>} />
           <Route path="/task-types" element={<RequireAccess rule={ACCESS.tasks}><TaskTypes /></RequireAccess>} />
+          <Route path="/automatic-tasks" element={<RequireAccess rule={ACCESS.deliverySetup}><AutomaticTasks /></RequireAccess>} />
           <Route path="/department-setup" element={<RequireAccess rule={ACCESS.departmentSetup}><DepartmentSetup /></RequireAccess>} />
           <Route path="/task-workflows/:code" element={<RequireAccess rule={ACCESS.designWorkflows}><WorkflowBuilder /></RequireAccess>} />
           <Route path="/requests" element={<RequireAccess rule={ACCESS.requestWork}><Requests /></RequireAccess>} />

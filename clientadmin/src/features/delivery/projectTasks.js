@@ -22,6 +22,19 @@ export function projectTasksQuery(workUnitId, { limit = 100, cursor, openOnly = 
 }
 
 /**
+ * Unit scoping params for the Tasks page and boards: picking an explicit team in the filter bar
+ * keeps an exact match on that unit; otherwise the Department toggle (`unitId`) includes all sub-units.
+ */
+export function departmentUnitParams(filters, unitId = '') {
+  const chosenUnit = filters?.owning_unit_id || ''
+  const resolvedUnit = chosenUnit || unitId || ''
+  return {
+    owning_unit_id: resolvedUnit,
+    ...(unitId && !chosenUnit ? { include_sub_units: true } : {}),
+  }
+}
+
+/**
  * Route path from a task detail page back to its project's Tasks tab.
  */
 export function projectTasksPath(workUnitId) {

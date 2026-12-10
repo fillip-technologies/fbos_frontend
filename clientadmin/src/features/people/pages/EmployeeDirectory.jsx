@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { getWorkers, createWorker } from '../api.js'
-import { formatDate, statusLabel, toList, todayISO, workerDisplayName } from '../utils.js'
+import { formatDate, identitySyncBadge, statusLabel, toList, todayISO, workerDisplayName } from '../utils.js'
 import { getFieldErrors } from '@/shared/api/errors.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
@@ -26,11 +26,12 @@ const newForm = () => ({
   status: 'active',
   date_of_joining: todayISO(),
   custom_worker_code: '',
+  attendance_code: '',
 })
 
 // The employee directory. On its own (`/people/employees`) it is for someone who may read employees but not
 // users. The Users and employees page shows it `embedded` with `hasLogin={false}`: the people without a login.
-export default function EmployeeDirectory({ embedded = false, hasLogin } = {}) {
+export default function EmployeeDirectory({ embedded = false, hasLogin, needsCompletion } = {}) {
   const { orgId } = useActiveOrg()
   const { user } = useAuth()
   const canManage = hasAccess(user, ACCESS.manageEmployees)
@@ -45,12 +46,15 @@ export default function EmployeeDirectory({ embedded = false, hasLogin } = {}) {
   const [loadError, setLoadError] = useState(null)
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
+  const [onlyToComplete, setOnlyToComplete] = useState(Boolean(needsCompletion))
   const [modalOpen, setModalOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
   const [form, setForm] = useState(newForm)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
   const fieldErrors = getFieldErrors(error)
+
+  const showOnlyIncomplete = needsCompletion !== undefined ? Boolean(needsCompletion) : onlyToComplete
 
   const loadData = async (cursor = null) => {
     const append = Boolean(cursor)
@@ -61,6 +65,7 @@ export default function EmployeeDirectory({ embedded = false, hasLogin } = {}) {
       if (search) params.search = search
       if (statusFilter) params.status = statusFilter
       if (hasLogin !== undefined) params.has_login = hasLogin
+      if (showOnlyIncomplete) params.needs_completion = true
       if (cursor) params.cursor = cursor
       const res = await getWorkers(params)
       setWorkers((prev) => (append ? [...prev, ...toList(res)] : toList(res)))
@@ -75,7 +80,7 @@ export default function EmployeeDirectory({ embedded = false, hasLogin } = {}) {
   useEffect(() => {
     const timer = setTimeout(() => loadData(), SEARCH_DELAY_MS)
     return () => clearTimeout(timer)
-  }, [search, statusFilter, hasLogin])
+  }, [search, statusFilter, hasLogin, showOnlyIncomplete])
 
   const openForm = () => {
     setForm(newForm())
@@ -96,6 +101,7 @@ export default function EmployeeDirectory({ embedded = false, hasLogin } = {}) {
         phone: form.phone.trim() || null,
         designation: form.designation.trim(),
         custom_worker_code: form.custom_worker_code.trim() || null,
+        attendance_code: form.attendance_code.trim() || null,
       })
       setModalOpen(false)
       loadData()
@@ -111,9 +117,11 @@ export default function EmployeeDirectory({ embedded = false, hasLogin } = {}) {
       {embedded ? (
         <div className="row-actions" style={{ justifyContent: 'space-between', marginBottom: 12 }}>
           <p className="muted small" style={{ margin: 0 }}>
-            Employees who have no login. Anyone who signs in is on the With a login tab, with their employee record on their page.
+            {needsCompletion
+              ? 'Employee records created from logins that still need checking or missing details filled in.'
+              : 'Employees who have no login. Anyone who signs in is on the With a login tab, with their employee record on their page.'}
           </p>
-          {canManage && <button type="button" className="btn" onClick={openForm}>+ Add employee</button>}
+          {canManage && !needsCompletion && <button type="button" className="btn" onClick={openForm}>+ Add employee</button>}
         </div>
       ) : (
         <div className="page-head">
@@ -154,6 +162,12 @@ export default function EmployeeDirectory({ embedded = false, hasLogin } = {}) {
           <option value="noticed">Serving notice</option>
           <option value="exited">Exited</option>
         </select>
+        {needsCompletion === undefined && (
+          <label className="small" style={{ display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}>
+            <input type="checkbox" checked={onlyToComplete} onChange={(e) => setOnlyToComplete(e.target.checked)} />
+            To complete
+          </label>
+        )}
       </div>
 
       <div className="panel" style={{ padding: 0, overflowX: 'auto' }}>
@@ -183,9 +197,18 @@ export default function EmployeeDirectory({ embedded = false, hasLogin } = {}) {
                   </td>
                   <td>{w.designation}{w.extra_post_count > 0 && <span className="muted small"> +{w.extra_post_count} more</span>}</td>
                   <td>{formatDate(w.date_of_joining)}</td>
-                  <td><StatusBadge status={w.status} label={statusLabel(w.status)} /></td>
+                  <td>
+                    <div className="row-actions wrap" style={{ gap: 4 }}>
+                      <StatusBadge status={w.status} label={statusLabel(w.status)} />
+                      {w.needs_completion && <StatusBadge status="pending" label="To complete" />}
+                      {(() => {
+                        const syncBadge = identitySyncBadge(w.identity_sync_status)
+                        return syncBadge ? <StatusBadge status={syncBadge.status} label={syncBadge.label} /> : null
+                      })()}
+                    </div>
+                  </td>
                   <td className="right">
-                    <Link to={`/people/employees/${w.id}`}>Open →</Link>
+                    <Link to={w.user_id ? `/users/${w.user_id}?tab=employee` : `/people/employees/${w.id}`}>Open →</Link>
                   </td>
                 </tr>
               ))
@@ -297,6 +320,18 @@ export default function EmployeeDirectory({ embedded = false, hasLogin } = {}) {
                 value={form.custom_worker_code}
                 onChange={(e) => setForm({ ...form, custom_worker_code: e.target.value })}
                 placeholder="e.g. EMP-2020-0042"
+              />
+            </Field>
+            <Field
+              label="Machine code"
+              hint="Optional attendance machine ID."
+              error={fieldErrors.attendance_code}
+            >
+              <input
+                type="text"
+                value={form.attendance_code}
+                onChange={(e) => setForm({ ...form, attendance_code: e.target.value })}
+                placeholder="e.g. 12"
               />
             </Field>
           </div>

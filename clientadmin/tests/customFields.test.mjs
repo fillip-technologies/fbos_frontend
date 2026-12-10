@@ -1,16 +1,27 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import {
+  buildCategoryValuesPatch,
+  categoriesFromDefinitions,
   changedAttributes,
   checkCustomEntries,
   checkCustomFields,
   checkFields,
   fieldsFromDefinitions,
   formatFieldValue,
+  groupFieldsByCategories,
   isShown,
   toAttributes,
   toFormValues,
 } from '../src/shared/utils/customFields.js'
+import {
+  blankCategoryRow,
+  categoryError,
+  toCategoryPayload,
+  toCategoryRow,
+  toField,
+  toRow,
+} from '../src/features/custom-fields/utils.js'
 import { SEO_AUDIT_STARTER_FIELDS, starterFieldsForType } from '../src/features/delivery/departmentSetup.js'
 
 describe('customFields dynamic & repeatable entries helpers', () => {
@@ -153,5 +164,87 @@ describe('isShown number rules', () => {
     const field = { key: 'note', show_when: { input: 'weight', values: ['1'] } }
     assert.equal(isShown(field, { weight: '1.0' }), false)
     assert.equal(isShown(field, { weight: '1' }), true)
+  })
+})
+
+describe('PD-3 form categories and project card helpers', () => {
+  it('parses ui:categories, filters by project kind, falls back to More details, and counts filled fields', () => {
+    const teamId = '11111111-1111-4111-8111-111111111111'
+    const definitions = [
+      {
+        version_no: 2,
+        json_schema: {
+          type: 'object',
+          properties: {
+            ga4_id: { title: 'GA4 ID', type: 'string' },
+            gsc_ok: { title: 'Search Console', type: 'boolean' },
+            ad_account: { title: 'Ad account', type: 'string' },
+            kickoff_note: { title: 'Kickoff note', type: 'string' },
+          },
+        },
+        ui_schema: {
+          'ui:order': ['ga4_id', 'gsc_ok', 'ad_account', 'kickoff_note'],
+          'ui:categories': [
+            { key: 'seo', label: 'SEO access', description: 'Analytics', show_for_kinds: ['seo_retainer'], team_unit_id: teamId },
+            { key: 'ads', label: 'Ad accounts', show_for_kinds: ['ppc'] },
+          ],
+          ga4_id: { 'ui:category': 'seo' },
+          gsc_ok: { 'ui:category': 'seo' },
+          ad_account: { 'ui:category': 'ads' },
+        },
+      },
+    ]
+
+    const cats = categoriesFromDefinitions(definitions)
+    assert.equal(cats.length, 2)
+    assert.equal(cats[0].team_unit_id, teamId)
+
+    const fields = fieldsFromDefinitions(definitions)
+    assert.deepEqual(fields.map((f) => f.category), ['seo', 'seo', 'ads', null])
+
+    const cards = groupFieldsByCategories({
+      categories: cats,
+      fields,
+      kindCode: 'seo_retainer',
+      attributes: { ga4_id: 'G-999' },
+    })
+    // 'ads' hidden because kindCode is 'seo_retainer'; leftover 'kickoff_note' lands in More details.
+    assert.deepEqual(cards.map((c) => [c.key, c.filledCount, c.totalCount]), [
+      ['seo', 1, 2],
+      ['more_details', 0, 1],
+    ])
+
+    // Uncategorized form becomes one "More details" card.
+    const uncatCards = groupFieldsByCategories({
+      categories: [],
+      fields: [{ key: 'legacy', label: 'Legacy', type: 'text' }],
+      attributes: { legacy: 'yes' },
+    })
+    assert.deepEqual(uncatCards.map((c) => [c.key, c.label, c.filledCount, c.totalCount]), [
+      ['more_details', 'More details', 1, 1],
+    ])
+  })
+
+  it('builds partial category patches and round-trips category rows cleanly', () => {
+    const catFields = [
+      { key: 'ga4_id', label: 'GA4', type: 'text' },
+      { key: 'port', label: 'Port', type: 'integer' },
+      { key: 'cleared_note', label: 'Cleared', type: 'text' },
+    ]
+    const patch = buildCategoryValuesPatch(catFields, { ga4_id: 'G-1', port: '443', cleared_note: '' })
+    assert.deepEqual(patch, { ga4_id: 'G-1', port: 443, cleared_note: null })
+
+    const row = toCategoryRow({ key: 'seo', label: 'SEO access', show_for_kinds: ['seo'], team_unit_id: '' })
+    assert.deepEqual(toCategoryPayload(row), {
+      key: 'seo',
+      label: 'SEO access',
+      description: null,
+      show_for_kinds: ['seo'],
+      team_unit_id: null,
+    })
+
+    const bad = blankCategoryRow()
+    assert.equal(categoryError(bad, [bad]), 'Enter a category label.')
+    assert.equal(toField({ ...toRow({ key: 'ga4_id', label: 'GA4', type: 'text', category: 'seo' }) }).category, 'seo')
   })
 })

@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import '@/features/delivery/task-types.css'
 import { setupApi, workflowsApi } from '@/features/delivery/api.js'
 import AssignmentPolicies from '@/features/delivery/components/AssignmentPolicies.jsx'
+import AutomaticTasksSettings from '@/features/delivery/components/AutomaticTasksSettings.jsx'
 import DeliverySettings from '@/features/delivery/components/DeliverySettings.jsx'
 import RoutingRules from '@/features/delivery/components/RoutingRules.jsx'
 import TaskWorkflows from '@/features/delivery/components/TaskWorkflows.jsx'
@@ -71,6 +72,7 @@ export default function TaskTypes() {
     ['types', 'Task types'],
     ...(canManage ? [['routing', 'Routing']] : []),
     ...(canManage && hasAccess(me, ACCESS.workflows) ? [['workflows', 'Stages (workflows)']] : []),
+    ...(canManage ? [['automatic', 'Automatic tasks']] : []),
     ...(canManage ? [['settings', 'Rules']] : []),
   ]
   const wantedTab = params.get('tab')
@@ -135,6 +137,9 @@ export default function TaskTypes() {
           <p className="muted small tt-lead">Stages are the steps a task moves through, for example Brief → Design → Review → Done.</p>
           <TaskWorkflows orgId={orgId} types={types} installed={ownTaskWorkflows} canDesign={hasAccess(me, ACCESS.designWorkflows)} />
         </>
+      )}
+      {tab === 'automatic' && (
+        <AutomaticTasksSettings orgId={orgId} names={names} canManage={canManage} />
       )}
       {tab === 'settings' && (
         <>

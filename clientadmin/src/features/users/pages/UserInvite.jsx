@@ -12,6 +12,7 @@ import { toRequestAccess } from '@/features/access/permissions.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
 import { formatDateTime, INVITABLE_USER_TYPES } from '@/features/users/utils.js'
+import { todayIso } from '@/shared/utils/dates.js'
 import { invalidate } from '@/shared/api/useQuery.js'
 
 const EMPTY_PROFILE = {
@@ -20,6 +21,7 @@ const EMPTY_PROFILE = {
   phone: '',
   employee_code: '',
   user_type: 'employee',
+  date_of_joining: todayIso(),
   home_unit_id: null,
   manager_user_id: '',
 }
@@ -72,6 +74,7 @@ export default function UserInvite() {
         phone: blankToNull(profile.phone),
         employee_code: blankToNull(profile.employee_code),
         user_type: profile.user_type,
+        ...(profile.user_type === 'employee' ? { date_of_joining: profile.date_of_joining || null } : {}),
         home_unit_id: profile.home_unit_id || null,
         manager_user_id: profile.manager_user_id || null,
         ...(canGrantAccess ? toRequestAccess(access) : {}),
@@ -92,7 +95,7 @@ export default function UserInvite() {
 
   const inputClass = (field) => (fieldErrors[field] ? 'invalid' : '')
   const fieldError = (field) => fieldErrors[field] && <div className="field-error">{fieldErrors[field]}</div>
-  const hasProfileErrors = ['name', 'email', 'phone', 'employee_code', 'user_type', 'home_unit_id', 'manager_user_id'].some(
+  const hasProfileErrors = ['name', 'email', 'phone', 'employee_code', 'user_type', 'date_of_joining', 'home_unit_id', 'manager_user_id'].some(
     (f) => fieldErrors[f]
   )
 
@@ -154,6 +157,23 @@ export default function UserInvite() {
               </label>
             ))}
           </div>
+          {profile.user_type === 'employee' && (
+            <div className="grid-2" style={{ marginTop: 14 }}>
+              <div className="field">
+                <label htmlFor="date_of_joining">Date of joining *</label>
+                <input
+                  id="date_of_joining"
+                  type="date"
+                  className={inputClass('date_of_joining')}
+                  value={profile.date_of_joining}
+                  required
+                  onChange={(e) => set('date_of_joining', e.target.value)}
+                />
+                <div className="hint">Copied to their employee record when they activate their login.</div>
+                {fieldError('date_of_joining')}
+              </div>
+            </div>
+          )}
           <div className="grid-2" style={{ marginTop: 14 }}>
             <div className="field">
               <label htmlFor="home_unit">Works in</label>

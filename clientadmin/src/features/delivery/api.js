@@ -25,6 +25,12 @@ export const projectsApi = {
   // { template_code | work_unit_type_code, name, owning_unit_id, manager_user_id, planned_start, planned_end, ... }
   create: (orgId, body) => api.post(`${DELIVERY}/work-units`, body, { headers: inOrg(orgId) }),
   update: (orgId, id, version, body) => api.patch(`${DELIVERY}/work-units/${id}`, body, { headers: ifMatch(orgId, version) }),
+  updateCategoryAttributes: (orgId, id, version, categoryKey, values) =>
+    api.patch(
+      `${DELIVERY}/work-units/${id}/attribute-categories/${encodeURIComponent(categoryKey)}`,
+      { values },
+      { headers: ifMatch(orgId, version) },
+    ),
   // { to_status, reason, effective_on? }
   changeStatus: (orgId, project, body) =>
     api.post(`${DELIVERY}/work-units/${project.id}/status`, body, { headers: ifMatch(orgId, project.version) }),
@@ -90,9 +96,9 @@ export const tasksApi = {
   // Company-wide counts by stage, with people and teams (the Dashboard's summary).
   // `unitId`: only the work a team owns (a department's view).
   // `compare: true` adds `previous` ({ open, completed, overdue }, each null when history can't tell).
-  stats: (orgId, weeks, { signal, unitId, doneDays = 30, compare = false } = {}) =>
+  stats: (orgId, weeks, { signal, unitId, doneDays = 30, compare = false, includeSubUnits = false } = {}) =>
     api.get(
-      `${DELIVERY}/tasks/stats?weeks=${weeks}&done_within_days=${doneDays}${unitId ? `&owning_unit_id=${unitId}` : ''}${compare ? '&compare=previous_period' : ''}`,
+      `${DELIVERY}/tasks/stats?weeks=${weeks}&done_within_days=${doneDays}${unitId ? `&owning_unit_id=${unitId}` : ''}${unitId && includeSubUnits ? '&include_sub_units=true' : ''}${compare ? '&compare=previous_period' : ''}`,
       { headers: inOrg(orgId), signal },
     ),
   // How finished work went for a person (assignee: 'me' | user id) or a team (owning_unit_id), from..to
@@ -297,15 +303,21 @@ export const setupApi = {
 // A rule makes one task per occurrence for a project and team, titled from the checklist's title
 // ({date}, {month}, {month_name}, {year} filled in; else the day after it).
 export const recurringApi = {
-  // Rules of one project: { data: [{ id, template_code, subject, owning_unit, rrule, timezone, next_run_at, ends_at,
-  // status, last_run_at, assignee, reviewer, due_in_days, labels, version }] }.
+  // Rules of one project: { data: [{ id, template_code, blueprint, subject, owning_unit, rrule, rdates, timezone, next_run_at, ends_at,
+  // status, last_run_at, assignee, reviewer, assignee_rule, on_non_working_day, mode, due_in_days, labels, summary, version }] }.
   list: (orgId, projectId, { signal } = {}) =>
     api.get(`${DELIVERY}/recurring-task-rules?${pageQuery({ subject_id: projectId, limit: 100 })}`, { headers: inOrg(orgId), signal }),
-  // { template_code, subject: { type, id }, owning_unit_id, rrule, timezone, starts_at, ends_at?,
-  //   assignee_user_id?, reviewer_user_id?, due_in_days?, labels? }
+  listAll: (orgId, params = {}, { signal } = {}) =>
+    api.get(`${DELIVERY}/recurring-task-rules?${pageQuery({ limit: 100, ...params })}`, { headers: inOrg(orgId), signal }),
+  get: (orgId, ruleId, { signal } = {}) =>
+    api.get(`${DELIVERY}/recurring-task-rules/${ruleId}`, { headers: inOrg(orgId), signal }),
+  preview: (orgId, body, { signal } = {}) =>
+    api.post(`${DELIVERY}/recurring-task-rules/preview`, body, { headers: inOrg(orgId), signal }),
+  // { template_code | blueprint, subject?, owning_unit_id?, rrule?, rdates?, timezone, starts_at, ends_at?,
+  //   assignee_user_id?, reviewer_user_id?, on_non_working_day?, mode?, skip_short_months?, due_in_days?, labels? }
   create: (orgId, body) => api.post(`${DELIVERY}/recurring-task-rules`, body, { headers: inOrg(orgId) }),
   // Only the fields sent change (null clears one). status: 'active' | 'paused' | 'ended' (for good).
-  // A new rrule or timezone starts the series again from now; resuming skips what was missed.
+  // A new rrule, rdates, or timezone starts the series again from now; resuming skips what was missed.
   update: (orgId, rule, body) =>
     api.patch(`${DELIVERY}/recurring-task-rules/${rule.id}`, body, { headers: ifMatch(orgId, rule.version ?? 1) }),
 }

@@ -2,7 +2,8 @@ import { useState } from 'react'
 import '@/features/delivery/task-flow.css'
 import { tasksApi } from '@/features/delivery/api.js'
 import { goesForReview, useReviewRules } from '@/features/delivery/useTaskReviewers.js'
-import AssigneeOptions from '@/features/delivery/components/AssigneeOptions.jsx'
+import { buildAssigneeFields, defaultAssigneeConfig, isAssigneeConfigValid } from '@/features/delivery/assigneeRules.js'
+import AssigneeRolePicker from '@/features/delivery/components/AssigneeRolePicker.jsx'
 import SlaBadge from '@/features/delivery/components/SlaBadge.jsx'
 import { ReasonForm, ReviewForm, SubmitForm } from '@/features/delivery/components/TaskForms.jsx'
 import useAssignablePeople from '@/features/delivery/useAssignablePeople.js'
@@ -301,31 +302,51 @@ function checkerText(checker, names) {
 
 function AssignForm({ orgId, task, names, busy, error, onCancel, onSubmit }) {
   const { user: me } = useAuth()
-  const [assignee, setAssignee] = useState(task.assignee?.id || '')
+  const [assigneeCfg, setAssigneeCfg] = useState(() =>
+    defaultAssigneeConfig({
+      personId: task.assignee?.id || '',
+      rule: task.assignee_rule || null,
+      owningUnitId: task.owning_unit?.id || '',
+    })
+  )
   const [reviewer, setReviewer] = useState(task.reviewer?.id || '')
   const [note, setNote] = useState('')
-  // Reviewers may be anyone; the assignee is someone the task's team may give its work to.
+  // Reviewers may be anyone; the assignee is someone the task's team may give its work to (or a role/place).
   const people = names.people || [me].filter(Boolean)
   const assignable = useAssignablePeople(orgId, task.owning_unit?.id)
+  const hasAssigneeChoice =
+    assigneeCfg.mode === 'role'
+      ? isAssigneeConfigValid(assigneeCfg, task.owning_unit?.id)
+      : Boolean(assigneeCfg.personId)
   return (
     <form
       style={{ marginTop: 14 }}
       onSubmit={(e) => {
         e.preventDefault()
-        onSubmit({ assignee_user_id: assignee, ...(reviewer ? { reviewer_user_id: reviewer } : {}), ...(note.trim() ? { note: note.trim() } : {}) })
+        if (!hasAssigneeChoice) return
+        const targetFields = buildAssigneeFields(assigneeCfg, { fallbackUnitId: task.owning_unit?.id || '' })
+        onSubmit({
+          ...targetFields,
+          ...(reviewer ? { reviewer_user_id: reviewer } : {}),
+          ...(note.trim() ? { note: note.trim() } : {}),
+        })
       }}
     >
       <ErrorBanner error={error} />
       <div className="grid-3">
-        <div className="field">
-          <label htmlFor="assign_to">Assign to *</label>
-          <select id="assign_to" required value={assignee} onChange={(e) => setAssignee(e.target.value)}>
-            <option value="">— Choose —</option>
-            <AssigneeOptions people={assignable.people} me={me} />
-          </select>
-          {assignable.teamOnly && <div className="hint">Only people in this team can be given its tasks.</div>}
-          {assignable.error && <div className="hint">The team’s people couldn’t be loaded, so only you are offered. Try again shortly.</div>}
-        </div>
+        <AssigneeRolePicker
+          orgId={orgId}
+          owningUnitId={task.owning_unit?.id || ''}
+          names={names}
+          assignablePeople={assignable.people}
+          assignableMeta={{ teamOnly: assignable.teamOnly, error: assignable.error }}
+          me={me}
+          value={assigneeCfg}
+          onChange={setAssigneeCfg}
+          emptyPersonLabel="— Choose —"
+          label="Assign to *"
+          idPrefix={`assign_${task.id}`}
+        />
         <div className="field">
           <label htmlFor="review_by">Reviewer</label>
           <select id="review_by" value={reviewer} onChange={(e) => setReviewer(e.target.value)}>
@@ -341,7 +362,7 @@ function AssignForm({ orgId, task, names, busy, error, onCancel, onSubmit }) {
         </div>
       </div>
       <div className="row-actions">
-        <button className="btn" type="submit" disabled={busy} aria-busy={busy}>Assign</button>
+        <button className="btn" type="submit" disabled={busy || !hasAssigneeChoice} aria-busy={busy}>Assign</button>
         <button className="btn secondary" type="button" onClick={onCancel}>Close</button>
       </div>
     </form>

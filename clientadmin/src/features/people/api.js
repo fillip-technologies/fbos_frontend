@@ -103,6 +103,11 @@ export const getAttendance = (params = {}) => api.get(`${PEOPLE}/attendance${toQ
 export const clockIn = (data) => api.post(`${PEOPLE}/attendance/clock-in`, data)
 export const clockOut = (data) => api.post(`${PEOPLE}/attendance/clock-out`, data)
 export const recordAttendance = (data) => api.post(`${PEOPLE}/attendance/record`, data)
+export const getAttendanceImportDefaults = (params = {}) =>
+  api.get(`${PEOPLE}/worker-imports/attendance/defaults${toQuery(params)}`)
+export const checkAttendanceImport = (data) => api.post(`${PEOPLE}/worker-imports/attendance/check`, data)
+export const runWorkerImport = (id, data = {}) => api.post(`${PEOPLE}/worker-imports/${id}/run`, data)
+export const getWorkerImports = (params = {}) => api.get(`${PEOPLE}/worker-imports${toQuery(params)}`)
 
 export const claimOvertime = (data) => api.post(`${PEOPLE}/overtime/claims`, data)
 export const approveOvertime = (id, approved = true) => api.patch(`${PEOPLE}/overtime/claims/${id}/approve?approved=${approved}`)

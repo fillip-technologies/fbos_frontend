@@ -87,6 +87,7 @@ const FRIENDLY = {
   DELEGATION_OVERLAP: 'You already have a delegation in that period.',
   ACCESS_APPROVER_MISSING: 'This gives a role you could not grant yourself. Name the access approver under Approvals first.',
   ROLE_MANAGED_BY_PEOPLE: 'This role comes from the person’s post in People. Change it with a role change there.',
+  USER_MANAGED_BY_PEOPLE: 'Change this on the employee’s record.',
 
   // ---- Org units ----
   ORG_UNIT_HIERARCHY_INVALID: 'That can\'t sit there. Branches sit directly under the company; departments go under a branch or another department; teams under a department.',

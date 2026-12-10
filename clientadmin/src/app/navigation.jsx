@@ -268,6 +268,12 @@ const ALL_NAV_ITEMS = [
     icon: icon(<><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></>),
   },
   {
+    to: '/marketing/campaigns',
+    label: 'Campaigns',
+    access: ACCESS.campaigns,
+    icon: icon(<><path d="M3 11l14-6v14L3 13v-2z" /><path d="M7 14v5a2 2 0 0 0 2 2h1" /></>),
+  },
+  {
     to: '/leads',
     label: 'Leads',
     access: ACCESS.leads,
@@ -362,6 +368,12 @@ const ALL_NAV_ITEMS = [
     label: 'Task types',
     access: ACCESS.deliverySetup,
     icon: icon(<><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><path d="M14 17.5h7M17.5 14v7" /></>),
+  },
+  {
+    to: '/automatic-tasks',
+    label: 'Automatic tasks',
+    access: ACCESS.deliverySetup,
+    icon: icon(<><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>),
   },
   {
     to: '/project-templates',
@@ -542,6 +554,7 @@ const DESCRIPTIONS = {
   '/forecasting': 'Linear trend forecasts and threshold metric alert rules.',
   '/policies': 'Controlled company policies & SOPs with versions and employee acknowledgements.',
   '/compliance': 'Enterprise risk register, compliance frameworks with evidence, and internal audits.',
+  '/marketing/campaigns': 'Marketing & ad campaigns: budgets, daily results, CSV imports, linked leads and ROAS.',
   '/tenders': 'Tender & bid management: go/no-bid checklists, EMD tracking and outcomes.',
   '/support': 'Support desk tickets, SLA response/resolution tracking, and customer surveys.',
   '/dev': 'Software requirements, sprint planning, Git PR links and releases.',
@@ -593,6 +606,7 @@ const DESCRIPTIONS = {
   '/requests': 'Work you asked other teams to do, and where it stands.',
   '/department-setup': 'Pick a department and an operation (SEO audit, Social media post, Bug…), see what is set up and what is missing, and set it up.',
   '/task-types': 'Kinds of task, how work is routed to teams, and delivery settings.',
+  '/automatic-tasks': 'Switch automatic follow-up tasks on or off, set due offsets, and choose default owners.',
   '/playbooks': 'A checklist for each service you give clients (SMM, SEO, Ads). Start it for a client and the team ticks it off.',
   '/project-templates': 'Ready-made project plans: phases, milestones and workflows.',
   '/inventory/devices': 'Every device you track, where it is installed and its history.',
@@ -643,7 +657,7 @@ export const SECTIONS = [
   { id: 'people', label: 'Corporate Management', hint: 'People, pay, money and purchasing', ...grouped(CORPORATE_GROUPS) },
   { id: 'assets', label: 'Technology & Assurance', openFor: ACCESS.manageAssets, hint: 'Equipment, stock and security', ...grouped(TECHNOLOGY_GROUPS) },
   { id: 'plan', label: 'Customer & Intelligence', hint: 'Support, documents and analysis', ...grouped(CUSTOMER_GROUPS) },
-  { id: 'settings', label: 'Settings', openFor: ACCESS.deliverySetup, hint: 'Set once; change now and then', paths: ['/custom-fields', '/verticals', '/data-import', '/webhooks'] },
+  { id: 'settings', label: 'Settings', openFor: ACCESS.deliverySetup, hint: 'Set once; change now and then', paths: ['/custom-fields', '/verticals', '/data-import', '/webhooks', '/automatic-tasks'] },
   { id: 'help', label: 'Help', hint: 'How FBOS fits together', paths: ['/guide'] },
 ]
 // The end-to-end flows pages belong to, step by step. A page's intro shows its flow, so a person

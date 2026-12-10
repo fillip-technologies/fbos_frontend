@@ -7,6 +7,8 @@ import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
+import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
+import RecordTasks from '@/features/sales/components/RecordTasks.jsx'
 import ApplicationDialog, { STAGES } from '../components/ApplicationDialog.jsx'
 import CandidateDialog from '../components/CandidateDialog.jsx'
 import FormDialog from '../components/FormDialog.jsx'
@@ -16,6 +18,7 @@ import Field from '../components/Field.jsx'
 export default function RequisitionDetail() {
   const { id } = useParams()
   const { user } = useAuth()
+  const { orgId } = useActiveOrg()
   const canManage = hasAccess(user, ACCESS.manageRecruitment)
   const [requisition, setRequisition] = useState(null)
   const [applications, setApplications] = useState([])
@@ -130,6 +133,19 @@ export default function RequisitionDetail() {
               </div>
             )
           })}
+        </div>
+      )}
+
+      {!loading && requisition && hasAccess(user, ACCESS.tasks) && orgId && (
+        <div style={{ marginTop: 16 }}>
+          <RecordTasks
+            orgId={orgId}
+            subjectType="people.requisition"
+            subjectId={requisition.id}
+            openOnly
+            title="Open tasks"
+            emptyText="No open tasks linked to this job opening."
+          />
         </div>
       )}
 

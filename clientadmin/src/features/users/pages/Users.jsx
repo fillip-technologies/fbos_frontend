@@ -13,7 +13,7 @@ import UnitSelect from '@/features/access/components/UnitSelect.jsx'
 import useAccessCatalog from '@/features/access/useAccessCatalog.js'
 import { formatDate, formatDateTime, USER_TYPE_LABELS } from '@/features/users/utils.js'
 import { getWorkersByUsers } from '@/features/people/api.js'
-import { statusLabel } from '@/features/people/utils.js'
+import { identitySyncBadge, statusLabel } from '@/features/people/utils.js'
 import EmployeeDirectory from '@/features/people/pages/EmployeeDirectory.jsx'
 import ImportFromUsersModal from '@/features/people/components/ImportFromUsersModal.jsx'
 
@@ -36,7 +36,8 @@ function UsersAndEmployees() {
   const canSeeEmployees = hasAccess(me, ACCESS.people)
   const canManageEmployees = hasAccess(me, ACCESS.manageEmployees)
   const [searchParams, setSearchParams] = useSearchParams()
-  const view = canSeeEmployees && searchParams.get('view') === 'no-login' ? 'no-login' : 'logins'
+  const viewParam = searchParams.get('view')
+  const view = canSeeEmployees && (viewParam === 'no-login' || viewParam === 'to-complete') ? viewParam : 'logins'
   const [importOpen, setImportOpen] = useState(false)
   const { roles, units } = useAccessCatalog(orgId)
 
@@ -96,14 +97,14 @@ function UsersAndEmployees() {
 
       {canSeeEmployees && (
         <div className="tab-bar" role="tablist">
-          {[['logins', 'With a login'], ['no-login', 'Employees without a login']].map(([key, label]) => (
+          {[['logins', 'With a login'], ['to-complete', 'To complete'], ['no-login', 'Employees without a login']].map(([key, label]) => (
             <button
               key={key}
               type="button"
               role="tab"
               aria-selected={view === key}
               className={view === key ? 'active' : ''}
-              onClick={() => setSearchParams(key === 'no-login' ? { view: key } : {}, { replace: true })}
+              onClick={() => setSearchParams(key === 'logins' ? {} : { view: key }, { replace: true })}
             >
               {label}
             </button>
@@ -113,6 +114,8 @@ function UsersAndEmployees() {
 
       {view === 'no-login' ? (
         <EmployeeDirectory embedded hasLogin={false} />
+      ) : view === 'to-complete' ? (
+        <EmployeeDirectory embedded needsCompletion />
       ) : (<>
 
       <div className="toolbar">
@@ -181,12 +184,19 @@ function UsersAndEmployees() {
                   </td>
                   {canSeeEmployees && (
                     <td>
-                      {workerOf[u.id] ? (
-                        <>
-                          <div>{workerOf[u.id].designation}</div>
-                          <StatusBadge status={workerOf[u.id].status} label={statusLabel(workerOf[u.id].status)} />
-                        </>
-                      ) : workersQuery.loading || workersQuery.refreshing ? (
+                      {workerOf[u.id] ? (() => {
+                        const w = workerOf[u.id]
+                        const syncBadge = identitySyncBadge(w.identity_sync_status)
+                        return (
+                          <>
+                            <div>{w.designation}</div>
+                            <div className="row-actions wrap" style={{ gap: 4 }}>
+                              <StatusBadge status={w.status} label={statusLabel(w.status)} />
+                              {syncBadge && <StatusBadge status={syncBadge.status} label={syncBadge.label} />}
+                            </div>
+                          </>
+                        )
+                      })() : workersQuery.loading || workersQuery.refreshing ? (
                         <span className="muted small">…</span>
                       ) : (
                         <span className="muted small">Not an employee</span>

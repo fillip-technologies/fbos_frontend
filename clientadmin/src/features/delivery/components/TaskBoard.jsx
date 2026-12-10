@@ -7,7 +7,7 @@ import TaskRow from '@/features/delivery/components/TaskRow.jsx'
 import TaskFilterBar, { NO_TASK_FILTERS } from '@/features/delivery/components/TaskFilterBar.jsx'
 import { ReasonForm, ReviewForm, SubmitForm } from '@/features/delivery/components/TaskForms.jsx'
 import { useEffectiveTaskFields } from '@/features/delivery/useTaskTypes.js'
-import { TASK_PRIORITY_LABELS } from '@/features/delivery/utils.js'
+import { departmentUnitParams, TASK_PRIORITY_LABELS } from '@/features/delivery/utils.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { invalidate, prefetch, useQuery } from '@/shared/api/useQuery.js'
@@ -55,7 +55,7 @@ export function movesFor(task, { me, canManage, canReview }) {
 // The tasks as columns. Grouped by status, cards move between columns by dragging or with
 // their "Move" menu; each move is the task's real next step (start, submit, review, block),
 // shown at once and undone if the backend refuses it.
-export default function TaskBoard({ orgId, names, taskTypes, unitId = '' }) {
+export default function TaskBoard({ orgId, names, taskTypes, unitId = '', myTeam = false }) {
   const { user: me } = useAuth()
   const navigate = useNavigate()
   const ctx = { me, canManage: hasAccess(me, ACCESS.manageTasks), canReview: hasAccess(me, ACCESS.reviewTasks) }
@@ -78,8 +78,8 @@ export default function TaskBoard({ orgId, names, taskTypes, unitId = '' }) {
   const [busy, setBusy] = useState(false)
   const [moveError, setMoveError] = useState(null)
 
-  // `unitId`: the department the page is showing (the switch above). A team picked in the filter wins.
-  const params = { ...filters, owning_unit_id: filters.owning_unit_id || unitId || '', group_by: groupBy, per_column: 50 }
+  // `unitId`: the department the page is showing (the switch above, with sub-units). `myTeam`: reporting line.
+  const params = { ...filters, ...(myTeam ? { my_team: true } : departmentUnitParams(filters, unitId)), group_by: groupBy, per_column: 50 }
   const { data, error, loading, refreshing, reload } = useQuery(
     ['tasks', orgId, 'board', params],
     ({ signal }) => tasksApi.board(orgId, params, { signal }),
@@ -156,7 +156,7 @@ export default function TaskBoard({ orgId, names, taskTypes, unitId = '' }) {
           </label>
         )}
       </TaskFilterBar>
-      {byStage && <StageBoard orgId={orgId} names={names} filters={filters} unitId={unitId} workflow={workflow} />}
+      {byStage && <StageBoard orgId={orgId} names={names} filters={filters} unitId={unitId} workflow={workflow} myTeam={myTeam} />}
       {!byStage && !dialog && <ErrorBanner error={moveError || error} onRetry={moveError ? undefined : reload} />}
       {byStatus && <p className="muted small" style={{ margin: '-4px 0 10px' }}>Drag a row to its next step, or use its Move menu. Done shows the last 14 days.</p>}
 

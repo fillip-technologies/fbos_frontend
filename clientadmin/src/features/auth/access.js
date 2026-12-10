@@ -96,6 +96,8 @@ export const ACCESS = {
   opportunities: { permissions: ['revenue.opportunity.read'] },
   manageOpportunities: { permissions: ['revenue.opportunity.write'] },
   approveQuotations: { permissions: ['revenue.quotation.approve'] },
+  campaigns: { permissions: ['revenue.campaign.read'] },
+  manageCampaigns: { permissions: ['revenue.campaign.manage'] },
   contracts: { permissions: ['revenue.contract.read'] },
   manageContracts: { permissions: ['revenue.contract.write'] },
   offerings: { permissions: ['revenue.offering.read'] },
@@ -140,7 +142,7 @@ export const ACCESS = {
   // Team dashboard: for those who give out, check or hand over a team's work (what they see is still
   // limited by delivery to the tasks they may read).
   // Everyone with tasks may be asked to check one; other approvals appear with their permissions.
-  approvalsPage: { anyPermissions: ['delivery.task.read', 'revenue.quotation.approve', 'people.leave.approve', 'people.role_change.approve', 'finance.expense.approve', 'people.compensation.manage', 'inventory.purchase_order.approve', 'inventory.stock_transfer.approve', 'inventory.repair_order.approve', 'inventory.disposal.approve', 'control.approval.read'] },
+  approvalsPage: { anyPermissions: ['delivery.task.read', 'revenue.quotation.approve', 'revenue.campaign.manage', 'people.leave.approve', 'people.role_change.approve', 'finance.expense.approve', 'people.compensation.manage', 'inventory.purchase_order.approve', 'inventory.stock_transfer.approve', 'inventory.repair_order.approve', 'inventory.disposal.approve', 'control.approval.read'] },
   // Deciding the approval requests Control sends to this person.
   decideRequests: { permissions: ['control.approval.read'] },
   manageApprovalPolicies: { permissions: ['control.approval.manage'] },

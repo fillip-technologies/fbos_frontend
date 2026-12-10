@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { projectsApi } from '@/features/delivery/api.js'
 import HandOver from '@/features/delivery/components/HandOver.jsx'
+import ProjectCategoryCards from '@/features/delivery/components/ProjectCategoryCards.jsx'
 import {
   PROJECT_NEXT_STATUSES,
   PROJECT_PRIORITY_LABELS,
@@ -12,15 +13,14 @@ import {
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
-import CustomFieldsSection, { CustomizeFormLink } from '@/features/custom-fields/components/CustomFieldsSection.jsx'
+import CustomFieldsSection from '@/features/custom-fields/components/CustomFieldsSection.jsx'
 import useFormFields from '@/features/custom-fields/useFormFields.js'
 import { changedFields, formatMoney } from '@/features/customers/utils.js'
 import { getFieldErrors } from '@/shared/api/errors.js'
 import { useQuery } from '@/shared/api/useQuery.js'
-import CustomFieldValues from '@/shared/components/CustomFieldValues.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { PanelSkeleton } from '@/shared/components/Skeleton.jsx'
-import { changedAttributes, checkFields, isEmpty, toFormValues } from '@/shared/utils/customFields.js'
+import { changedAttributes, checkFields, toFormValues } from '@/shared/utils/customFields.js'
 import { formatDate } from '@/shared/utils/format.js'
 import { useRecordForm } from '@/shared/utils/useRecordForm.js'
 
@@ -62,7 +62,6 @@ function useProjectFields(orgId, project, priority = project.priority) {
 export default function ProjectOverview({ orgId, project, setProject, names }) {
   const { user: me } = useAuth()
   const canManage = hasAccess(me, ACCESS.manageProjects)
-  const customFields = useProjectFields(orgId, project)
   const { data: summary, loading: summaryLoading } = useQuery(
     ['project', orgId, project.id, 'summary'],
     ({ signal }) => projectsApi.summary(orgId, project.id, { signal }),
@@ -95,15 +94,13 @@ export default function ProjectOverview({ orgId, project, setProject, names }) {
         {project.objective && <p style={{ marginBottom: 0 }}>{project.objective}</p>}
       </div>
 
-      {customFields.some((field) => !isEmpty(project.attributes?.[field.key])) && (
-        <div className="panel">
-          <div className="section-head">
-            <h2 style={{ fontSize: 15, margin: 0, fontWeight: 600 }}>More details</h2>
-            <CustomizeFormLink formCode="work.work_unit" />
-          </div>
-          <CustomFieldValues fields={customFields} attributes={project.attributes} />
-        </div>
-      )}
+      <ProjectCategoryCards
+        orgId={orgId}
+        project={project}
+        setProject={setProject}
+        names={names}
+        canManage={canManage}
+      />
 
       {summaryLoading ? <PanelSkeleton /> : summary && <ProjectCounts summary={summary} />}
       <HandOver

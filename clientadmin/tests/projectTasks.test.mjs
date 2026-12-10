@@ -6,6 +6,7 @@ import assert from 'node:assert'
 import {
   FINISHED_TASK_STATUSES,
   OPEN_TASK_STATUSES,
+  departmentUnitParams,
   isFinishedTaskStatus,
   projectTasksPath,
   projectTasksQuery,
@@ -63,5 +64,20 @@ describe('projectTasksPath', () => {
   it('returns null when the task does not belong to a project', () => {
     assert.strictEqual(projectTasksPath(null), null)
     assert.strictEqual(projectTasksPath(''), null)
+  })
+})
+
+describe('departmentUnitParams', () => {
+  it('requests sub-units for the department toggle unless an explicit team filter overrides it', () => {
+    assert.deepStrictEqual(departmentUnitParams({ owning_unit_id: '' }, 'dept-1'), {
+      owning_unit_id: 'dept-1',
+      include_sub_units: true,
+    })
+    assert.deepStrictEqual(departmentUnitParams({ owning_unit_id: 'team-2' }, 'dept-1'), {
+      owning_unit_id: 'team-2',
+    })
+    assert.deepStrictEqual(departmentUnitParams({ owning_unit_id: '' }, ''), {
+      owning_unit_id: '',
+    })
   })
 })

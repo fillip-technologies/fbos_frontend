@@ -18,8 +18,8 @@ const openOf = (row) => STAGES.reduce((sum, s) => sum + num(row[s.key]), 0)
 // Dashboard reads; people are named from the console's lookups.
 export default function TeamOverview({ orgId, names, unitId = '' }) {
   // With the period before (`previous`), so each tile says how it moved; its own cache entry.
-  const key = ['overview', orgId, 'tasks', WEEKS, unitId || 'all', 'compare']
-  const { data } = useQuery(key, ({ signal }) => tasksApi.stats(orgId, WEEKS, { signal, unitId, compare: true }), {
+  const key = ['overview', orgId, 'tasks', WEEKS, unitId || 'all', Boolean(unitId), 'compare']
+  const { data } = useQuery(key, ({ signal }) => tasksApi.stats(orgId, WEEKS, { signal, unitId, includeSubUnits: Boolean(unitId), compare: true }), {
     enabled: Boolean(orgId),
     keepPrevious: true,
   })

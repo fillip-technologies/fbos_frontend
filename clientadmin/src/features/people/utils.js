@@ -94,26 +94,39 @@ export const formatShare = (share) => (share == null || share === '' ? '' : `${N
 export const workerDisplayName = (w) =>
   w?.name || [w?.first_name, w?.last_name].filter(Boolean).join(' ')
 
+export function identitySyncBadge(status) {
+  if (status === 'pending') return { status: 'pending', label: 'Update waiting' }
+  if (status === 'failed') return { status: 'failed', label: 'Not accepted' }
+  if (status === 'drift') return { status: 'amber', label: 'Differs' }
+  return null
+}
+
 export const WORKER_EDIT_FIELDS = [
   'first_name', 'last_name', 'work_email', 'personal_email', 'phone', 'date_of_birth', 'gender', 'blood_group',
   'residential_address', 'emergency_contact_name', 'emergency_contact_relation', 'emergency_contact_phone',
   'job_title', 'employment_type', 'date_of_joining', 'probation_end_date', 'confirmation_date',
-  'worker_code',
+  'worker_code', 'attendance_code', 'unit_id', 'manager_id',
 ]
 
-// Empty string clears worker_code on the backend and keeps optional last_name as "" rather than null.
-const BLANK_STRING_FIELDS = new Set(['worker_code', 'last_name'])
+// Empty string clears worker_code / attendance_code on the backend and keeps optional last_name as "" rather than null.
+const BLANK_STRING_FIELDS = new Set(['worker_code', 'attendance_code', 'last_name'])
 
 export const workerToEditForm = (worker) =>
   Object.fromEntries(WORKER_EDIT_FIELDS.map((f) => [f, worker?.[f] ?? '']))
 
-export function buildWorkerUpdateBody(worker, form) {
+export function buildWorkerUpdateBody(worker, form, { markComplete = false, confirmJoiningDate = false } = {}) {
   const original = workerToEditForm(worker)
   const body = {}
   for (const field of WORKER_EDIT_FIELDS) {
     if (form[field] === original[field]) continue
     const isBlank = typeof form[field] === 'string' && form[field].trim() === ''
     body[field] = isBlank ? (BLANK_STRING_FIELDS.has(field) ? '' : null) : form[field]
+  }
+  if (confirmJoiningDate && worker?.joining_date_needs_check && !('joining_date_needs_check' in body)) {
+    body.joining_date_needs_check = false
+  }
+  if (markComplete && worker?.needs_completion) {
+    body.needs_completion = false
   }
   return body
 }

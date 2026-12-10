@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { leadsApi, opportunitiesApi } from '@/features/sales/api.js'
+import { campaignsApi } from '@/features/marketing/api.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import useOwners from '@/features/customers/useOwners.js'
-import { invalidate, useQuery } from '@/shared/api/useQuery.js'
+import { invalidate, useLookup, useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import JourneyPath from '@/features/journey/components/JourneyPath.jsx'
 import { DetailSkeleton } from '@/shared/components/Skeleton.jsx'
@@ -98,12 +99,21 @@ export default function LeadDetail() {
   const { verticalName } = useVerticals(orgId)
 
   const canWorkLeads = hasAccess(me, ACCESS.manageLeads)
+  const canReadCampaigns = hasAccess(me, ACCESS.campaigns)
   const canAssign = canWorkLeads && hasAccess(me, ACCESS.assignLeads)
   const canMakeCustomer = hasAccess(me, ACCESS.manageCustomers) || hasAccess(me, ACCESS.customers)
 
   const [opportunity, setOpportunity] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
+  const [editingCampaign, setEditingCampaign] = useState(false)
+  const [campaignDraft, setCampaignDraft] = useState('')
+  const { data: campaignPage } = useLookup(
+    ['campaigns-options', orgId],
+    ({ signal }) => campaignsApi.list(orgId, { limit: 100 }, { signal }).catch(() => ({ data: [] })),
+    { enabled: Boolean(orgId && canWorkLeads && canReadCampaigns) },
+  )
+  const campaignOptions = campaignPage?.data ?? []
   // null | 'call' | 'qualify' | 'transfer' | 'disqualify'
   const [panel, setPanel] = useState(null)
   const [disqualify, setDisqualify] = useState({ reason: 'no_need', note: '' })
@@ -205,6 +215,59 @@ export default function LeadDetail() {
           <Detail label="Source">
             {LEAD_SOURCES[lead.source] || lead.source}
             {lead.campaign_ref && ` · ${lead.campaign_ref}`}
+          </Detail>
+          <Detail label="Campaign">
+            {editingCampaign ? (
+              <div className="row-actions" style={{ margin: 0, gap: 6 }}>
+                <select value={campaignDraft} onChange={(e) => setCampaignDraft(e.target.value)} disabled={busy}>
+                  <option value="">— None —</option>
+                  {campaignOptions.map((c) => (
+                    <option key={c.id} value={c.id}>{c.campaign_no} · {c.name}</option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  className="btn small-btn"
+                  disabled={busy}
+                  onClick={async () => {
+                    await run(() => leadsApi.update(orgId, lead.id, lead.version, { campaign_id: campaignDraft || null }))
+                    invalidate(['campaigns', orgId])
+                    invalidate(['campaigns-summary', orgId])
+                    setEditingCampaign(false)
+                  }}
+                >
+                  Save
+                </button>
+                <button type="button" className="btn secondary small-btn" disabled={busy} onClick={() => setEditingCampaign(false)}>
+                  Cancel
+                </button>
+              </div>
+            ) : (
+              <>
+                {lead.campaign ? (
+                  <Link to={`/marketing/campaigns/${lead.campaign.id}`}>
+                    {lead.campaign.campaign_no} · {lead.campaign.name}
+                  </Link>
+                ) : (
+                  lead.campaign_ref || <span className="muted">—</span>
+                )}
+                {canWorkLeads && canReadCampaigns && campaignOptions.length > 0 && (
+                  <>
+                    {' '}
+                    <button
+                      type="button"
+                      className="btn secondary small-btn"
+                      onClick={() => {
+                        setCampaignDraft(lead.campaign_id || '')
+                        setEditingCampaign(true)
+                      }}
+                    >
+                      {lead.campaign ? 'Change' : 'Link'}
+                    </button>
+                  </>
+                )}
+              </>
+            )}
           </Detail>
           <Detail label="Next follow-up">{open && lead.next_follow_up_on && formatDate(lead.next_follow_up_on)}</Detail>
           <Detail label="Score">{lead.score ?? null}</Detail>
