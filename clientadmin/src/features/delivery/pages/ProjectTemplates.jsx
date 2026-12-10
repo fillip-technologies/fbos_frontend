@@ -154,7 +154,7 @@ function NewTemplate({ orgId, types, units, takenCodes = [], example, onClose })
             maxLength={255}
             placeholder="e.g. Website build"
             value={form.name}
-            onChange={(e) => setForm((f) => ({ ...f, name: e.target.value, ...(f.codeEdited ? {} : { code: codeFor(e.target.value) }) }))}
+            onChange={(e) => setForm((f) => ({ ...f, name: e.target.value, ...(f.codeEdited && f.code ? {} : { code: codeFor(e.target.value), codeEdited: false }) }))}
           />
           {fieldErrors.name && <div className="field-error">{fieldErrors.name}</div>}
         </div>
@@ -165,11 +165,13 @@ function NewTemplate({ orgId, types, units, takenCodes = [], example, onClose })
             className="mono-input"
             required
             maxLength={100}
+            placeholder={codeFor(form.name) || 'e.g. WEBSITE-BUILD'}
             value={form.code}
-            onChange={(e) => setForm((f) => ({ ...f, code: e.target.value, codeEdited: true }))}
+            onChange={(e) => setForm((f) => ({ ...f, code: e.target.value, codeEdited: e.target.value !== '' }))}
+            onBlur={() => setForm((f) => (f.code.trim() ? f : { ...f, code: codeFor(f.name), codeEdited: false }))}
           />
           {(codeProblem || fieldErrors.code) && <div className="field-error">{codeProblem || fieldErrors.code}</div>}
-          <div className="hint">Filled in from the name and unique. You can change it now, not later.</div>
+          <div className="hint">Filled in from the name as you type it, and unique. You can change it now, not later. Clear it to fill it in from the name again.</div>
         </div>
       </div>
       <div className="grid-2">
