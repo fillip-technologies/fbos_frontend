@@ -53,7 +53,7 @@ export default function ProjectDetail() {
     invalidate(['project', orgId, id, 'summary'])
   }
 
-  if (loading) return <DetailSkeleton />
+  if (loading) return <div className="project-page"><DetailSkeleton /></div>
   if (!project)
     return (
       <div>
@@ -72,7 +72,7 @@ export default function ProjectDetail() {
     </button>
   )
   return (
-    <div>
+    <div className="project-page">
       <div className="page-head">
         <div>
           <h1>

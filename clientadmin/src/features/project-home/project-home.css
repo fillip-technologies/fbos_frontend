@@ -1,5 +1,6 @@
 /* The project's Overview (ProjectHome.jsx); the boxes and tables are the team dashboard's. */
-.container:has(.project-home) { max-width: none; }
+/* A project uses the full width on every tab, not only on its overview, so switching tabs never resizes the page. */
+.container:has(.project-page, .project-home) { max-width: none; }
 .td-cards.ph-cards { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .ph-cards .td-card strong { font-size: 19px; overflow-wrap: anywhere; }
 .td-row.ph-two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
