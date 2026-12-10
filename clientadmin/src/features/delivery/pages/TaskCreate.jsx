@@ -39,7 +39,7 @@ export default function TaskCreate() {
   const [params] = useSearchParams()
   const { user: me } = useAuth()
   const { orgId, activeOrg } = useActiveOrg()
-  // Task managers give work to teams and people; anyone else adds personal tasks (no team, just them).
+  // Task managers give work to teams and people; anyone else adds personal tasks (just them; the server files them under their home team).
   const canManage = hasAccess(me, ACCESS.manageTasks)
   const names = useDeliveryNames(orgId)
   const enabled = Boolean(orgId)
@@ -109,7 +109,7 @@ export default function TaskCreate() {
   // The signed-in person's own department or branch, when it is one the form can offer.
   const homeUnitId = (names.units || []).some((u) => u.id === me?.home_unit?.id && u.status !== 'inactive') ? me.home_unit.id : ''
   // A chosen team, else the one the rules give this work, else the project's delivering team,
-  // else the person's own department; none for a personal task.
+  // else the person's own department; none sent for a personal task (the server gives it their home team).
   const owningUnitId = form.personal ? '' : (form.owning_unit_id || routedUnitId || chosenProject?.owning_unit?.id || homeUnitId || '')
   const taskUnitId = isProjectTask ? null : (owningUnitId || null)
   const fields = useTaskFields(orgId, taskType, taskUnitId, taskVerticalId, { ...form, ...values }, { keepHidden: true })
@@ -183,7 +183,7 @@ export default function TaskCreate() {
       }
       if (Object.keys(attributes).length) body.attributes = attributes
       if (form.description.trim()) body.description = form.description.trim()
-      // A personal task has no team: delivery makes it the creator's own, reviewed by whoever is named.
+      // A personal task is sent with no team: delivery makes it the creator's own, under their home team, reviewed by whoever is named.
       if (!form.personal) {
         body.owning_unit_id = owningUnitId
         Object.assign(body, buildAssigneeFields(assigneeCfg, { fallbackUnitId: owningUnitId }))
@@ -370,7 +370,7 @@ export default function TaskCreate() {
           )}
 
           {form.personal ? (
-            <p className="muted small" style={{ margin: '8px 0 0' }}>A personal to-do: it is yours, and no team sees it.</p>
+            <p className="muted small" style={{ margin: '8px 0 0' }}>A personal to-do: it is yours, filed under your team.</p>
           ) : (
             <>
               <div className="grid-2">

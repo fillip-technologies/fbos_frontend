@@ -424,3 +424,7 @@ Frontend for growth-fbos PR #112 (deploy that first: Identity → Delivery → R
 - Webhooks: `WEBHOOK_EVENTS` (`features/communication/webhooksApi.js`) lists the exact event names the backend sends (subscriptions match exactly). Add a name there whenever a service starts raising a new notification event.
 - Offerings: the tax category is an optional default (editable from the list). Quotation lines send their own `tax_category_code` (blank: offering default, else the company default from Billing settings); invoice lines already did. Proposals carry no tax.
 - Client services have `price` (what the customer is charged, same currency as `cost`) and a computed `margin`; providers carry `usage` (customers, services, yearly cost and charge per currency). Renewal reminders are sent by revenue (`SERVICE_RENEWAL_REMINDER_DAYS`), not by the console.
+
+## Personal tasks carry a team (2026-12-10)
+
+- Delivery now files every task without a team under its assignee's home team, self-made tasks and logged calls included, so the Team column is filled. A personal task is told apart by the task's `personal` field, never by "no team": use `isPersonalTask` (`features/delivery/useTaskReviewers.js`), which falls back to "no team" only for a server without the field.

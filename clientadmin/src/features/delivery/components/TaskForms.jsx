@@ -44,7 +44,7 @@ export function ReasonForm({ label, action, busy, error, onCancel, onSubmit, wit
 
 // Submitting: how it went (the type's outcomes), the fields it needs before submitting, a
 // note, and when to follow up. An outcome that schedules a follow-up proposes its date.
-// Your own task (no team) may name its reviewer here; one is needed when its kind goes for review.
+// Your own personal task may name its reviewer here; one is needed when its kind goes for review.
 export function SubmitForm({ orgId, task, taskType, fields, busy, error, onCancel, onSubmit }) {
   const outcomes = taskType?.outcomes ?? []
   const choosesReviewer = isPersonalTask(task) && !task.reviewer
