@@ -13,7 +13,7 @@ import NewTaskMenu from '@/features/delivery/components/NewTaskMenu.jsx'
 import useDepartment from '@/features/dashboard/useDepartment.js'
 import useDeliveryNames from '@/features/delivery/useDeliveryNames.js'
 import useTaskTypes from '@/features/delivery/useTaskTypes.js'
-import { OPEN_TASK_STATUSES, TASK_STATUS_LABELS } from '@/features/delivery/utils.js'
+import { departmentUnitParams, OPEN_TASK_STATUSES, TASK_STATUS_LABELS } from '@/features/delivery/utils.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
@@ -250,7 +250,7 @@ function TaskList({ orgId, names, taskTypes, mine = false, unitId = '' }) {
     status,
     overdue: filters.overdue || '',
     personal: filters.personal || '',
-    ...(mine ? { assignee: 'me' } : { owning_unit_id: filters.owning_unit_id || unitId }),
+    ...(mine ? { assignee: 'me' } : departmentUnitParams(filters, unitId)),
   }
   const { data, error, loading, refreshing, reload } = useQuery(
     ['tasks', orgId, { cursor, query }],

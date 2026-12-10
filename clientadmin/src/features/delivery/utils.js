@@ -1,5 +1,5 @@
 import { toIsoDate } from '@/shared/utils/dates.js'
-import { OPEN_TASK_STATUSES } from './projectTasks.js'
+import { departmentUnitParams, OPEN_TASK_STATUSES } from './projectTasks.js'
 
 // Labels for delivery's statuses and priorities. Badges take their colour from the status
 // code itself (`.badge.<code>` in styles.css), so these maps only carry the words.
@@ -38,7 +38,7 @@ export const TASK_STATUS_LABELS = {
   done: 'Done',
   cancelled: 'Cancelled',
 }
-export { OPEN_TASK_STATUSES }
+export { departmentUnitParams, OPEN_TASK_STATUSES }
 export const TASK_PRIORITY_LABELS = { p1: 'Urgent', p2: 'High', p3: 'Normal', p4: 'Low' }
 
 export const MILESTONE_STATUS_LABELS = {

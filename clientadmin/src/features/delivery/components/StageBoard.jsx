@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { tasksApi } from '@/features/delivery/api.js'
+import { departmentUnitParams } from '@/features/delivery/utils.js'
 import Dialog from '@/features/delivery/components/Dialog.jsx'
 import { ReasonForm } from '@/features/delivery/components/TaskForms.jsx'
 import TaskRow from '@/features/delivery/components/TaskRow.jsx'
@@ -24,7 +25,7 @@ export default function StageBoard({ orgId, names, filters, unitId, workflow }) 
   const [moveError, setMoveError] = useState(null)
 
   const params = {
-    ...filters, owning_unit_id: filters.owning_unit_id || unitId || '', group_by: 'stage', workflow, per_column: 50,
+    ...filters, ...departmentUnitParams(filters, unitId), group_by: 'stage', workflow, per_column: 50,
   }
   const { data, error, loading, refreshing, reload } = useQuery(
     ['tasks', orgId, 'board', params],

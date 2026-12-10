@@ -7,7 +7,7 @@ import TaskRow from '@/features/delivery/components/TaskRow.jsx'
 import TaskFilterBar, { NO_TASK_FILTERS } from '@/features/delivery/components/TaskFilterBar.jsx'
 import { ReasonForm, ReviewForm, SubmitForm } from '@/features/delivery/components/TaskForms.jsx'
 import { useEffectiveTaskFields } from '@/features/delivery/useTaskTypes.js'
-import { TASK_PRIORITY_LABELS } from '@/features/delivery/utils.js'
+import { departmentUnitParams, TASK_PRIORITY_LABELS } from '@/features/delivery/utils.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { invalidate, prefetch, useQuery } from '@/shared/api/useQuery.js'
@@ -78,8 +78,8 @@ export default function TaskBoard({ orgId, names, taskTypes, unitId = '' }) {
   const [busy, setBusy] = useState(false)
   const [moveError, setMoveError] = useState(null)
 
-  // `unitId`: the department the page is showing (the switch above). A team picked in the filter wins.
-  const params = { ...filters, owning_unit_id: filters.owning_unit_id || unitId || '', group_by: groupBy, per_column: 50 }
+  // `unitId`: the department the page is showing (the switch above, with sub-units). A team picked in the filter wins.
+  const params = { ...filters, ...departmentUnitParams(filters, unitId), group_by: groupBy, per_column: 50 }
   const { data, error, loading, refreshing, reload } = useQuery(
     ['tasks', orgId, 'board', params],
     ({ signal }) => tasksApi.board(orgId, params, { signal }),

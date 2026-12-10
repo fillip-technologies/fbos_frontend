@@ -90,9 +90,9 @@ export const tasksApi = {
   // Company-wide counts by stage, with people and teams (the Dashboard's summary).
   // `unitId`: only the work a team owns (a department's view).
   // `compare: true` adds `previous` ({ open, completed, overdue }, each null when history can't tell).
-  stats: (orgId, weeks, { signal, unitId, doneDays = 30, compare = false } = {}) =>
+  stats: (orgId, weeks, { signal, unitId, doneDays = 30, compare = false, includeSubUnits = false } = {}) =>
     api.get(
-      `${DELIVERY}/tasks/stats?weeks=${weeks}&done_within_days=${doneDays}${unitId ? `&owning_unit_id=${unitId}` : ''}${compare ? '&compare=previous_period' : ''}`,
+      `${DELIVERY}/tasks/stats?weeks=${weeks}&done_within_days=${doneDays}${unitId ? `&owning_unit_id=${unitId}` : ''}${unitId && includeSubUnits ? '&include_sub_units=true' : ''}${compare ? '&compare=previous_period' : ''}`,
       { headers: inOrg(orgId), signal },
     ),
   // How finished work went for a person (assignee: 'me' | user id) or a team (owning_unit_id), from..to
