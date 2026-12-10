@@ -6,6 +6,8 @@ import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { DEFAULT_FISCAL_YEAR_START } from '@/shared/utils/format.js'
 import OrganizationFields from '@/features/organizations/components/OrganizationForm.jsx'
 import { invalidate } from '@/shared/api/useQuery.js'
+import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
+import { followName, suggestCode } from '@/shared/utils/codes.js'
 
 export default function OrganizationCreate() {
   const navigate = useNavigate()
@@ -27,7 +29,11 @@ export default function OrganizationCreate() {
   if (error && (error.code === 'ORGANIZATION_CODE_EXISTS' || error.code === 'DUPLICATE_CODE')) {
     fieldErrors.code = friendlyMessage(error)
   }
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  const { orgs } = useActiveOrg()
+  // The code follows the name ("Acme India" -> "ACME-INDIA") until it is typed by hand.
+  const codeFor = (name) => suggestCode(name, orgs.map((o) => o.code))
+  const set = (k, v) =>
+    setForm((f) => (k === 'name' ? { ...f, name: v, code: followName(f.code, f.name, v, codeFor) } : { ...f, [k]: v }))
 
   async function handleSubmit(e) {
     e.preventDefault()

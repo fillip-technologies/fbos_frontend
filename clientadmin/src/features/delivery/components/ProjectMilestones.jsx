@@ -10,6 +10,7 @@ import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import { todayIso } from '@/shared/utils/dates.js'
 import { formatDate } from '@/shared/utils/format.js'
+import { nextSequenceCode } from '@/shared/utils/codes.js'
 
 const SUBMITTABLE = ['pending', 'in_progress', 'rejected']
 
@@ -130,7 +131,7 @@ export default function ProjectMilestones({ orgId, project }) {
           }
         />
       )}
-      {canManage && <AddMilestone orgId={orgId} project={project} onAdded={(m) => setData((list) => [...(list ?? []), m])} />}
+      {canManage && <AddMilestone orgId={orgId} project={project} takenCodes={milestones.map((m) => m.code)} onAdded={(m) => setData((list) => [...(list ?? []), m])} />}
     </>
   )
 }
@@ -176,21 +177,23 @@ function DecisionForm({ acting, busy, onCancel, onSubmit }) {
   )
 }
 
-const NEW_MILESTONE = { code: '', name: '', planned_date: '', is_billing_milestone: false, requires_client_acceptance: false }
+// code null = use the next free number (M1, M2, ...), shown in the box and editable.
+const NEW_MILESTONE = { code: null, name: '', planned_date: '', is_billing_milestone: false, requires_client_acceptance: false }
 
-function AddMilestone({ orgId, project, onAdded }) {
+function AddMilestone({ orgId, project, takenCodes = [], onAdded }) {
   const [form, setForm] = useState(NEW_MILESTONE)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const fieldErrors = getFieldErrors(error)
   const set = (key, value) => setForm((f) => ({ ...f, [key]: value }))
+  const code = form.code ?? nextSequenceCode('M', takenCodes)
 
   async function handleSubmit(e) {
     e.preventDefault()
     setError(null)
     setBusy(true)
     try {
-      onAdded(await projectsApi.addMilestone(orgId, project.id, { ...form, code: form.code.trim(), name: form.name.trim() }))
+      onAdded(await projectsApi.addMilestone(orgId, project.id, { ...form, code: code.trim(), name: form.name.trim() }))
       invalidate(['project', orgId, project.id, 'summary'])
       setForm(NEW_MILESTONE)
     } catch (err) {
@@ -207,7 +210,7 @@ function AddMilestone({ orgId, project, onAdded }) {
       <div className="grid-3">
         <div className="field">
           <label htmlFor="ms_code">Code *</label>
-          <input id="ms_code" required maxLength={100} placeholder="M1" value={form.code} onChange={(e) => set('code', e.target.value)} />
+          <input id="ms_code" required maxLength={100} placeholder="M1" value={code} onChange={(e) => set('code', e.target.value)} />
         </div>
         <div className="field">
           <label htmlFor="ms_name">Name *</label>

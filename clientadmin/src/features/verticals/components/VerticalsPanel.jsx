@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { verticalsApi } from '@/features/verticals/api.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 
-const codeFromName = (name) => name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 100)
+import { suggestCode } from '@/shared/utils/codes.js'
 
 // The client's own verticals (industries). Nothing is predefined and no other client sees
 // them. Branches and departments say which ones they work in (Company structure).
@@ -36,6 +36,7 @@ export default function VerticalsPanel({ orgId, verticals, canManage, onChanged 
 
       {adding && (
         <VerticalForm
+          takenCodes={verticals.map((v) => v.code)}
           onCancel={() => setAdding(false)}
           onSubmit={(body) => run(() => verticalsApi.create(orgId, body)).then((ok) => ok && setAdding(false))}
         />
@@ -82,7 +83,7 @@ export default function VerticalsPanel({ orgId, verticals, canManage, onChanged 
   )
 }
 
-function VerticalForm({ onSubmit, onCancel }) {
+function VerticalForm({ takenCodes = [], onSubmit, onCancel }) {
   const [name, setName] = useState('')
   const [code, setCode] = useState('')
   const [codeEdited, setCodeEdited] = useState(false)
@@ -100,7 +101,7 @@ function VerticalForm({ onSubmit, onCancel }) {
       <div className="field">
         <label htmlFor="v-name">Name *</label>
         <input id="v-name" value={name} required maxLength={255} placeholder="Construction"
-          onChange={(e) => { setName(e.target.value); if (!codeEdited) setCode(codeFromName(e.target.value)) }} />
+          onChange={(e) => { setName(e.target.value); if (!codeEdited) setCode(suggestCode(e.target.value, takenCodes, { style: 'lowerDash' })) }} />
       </div>
       <div className="field">
         <label htmlFor="v-code">Code *</label>

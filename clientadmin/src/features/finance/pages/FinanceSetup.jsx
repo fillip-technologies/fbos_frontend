@@ -11,6 +11,7 @@ import { invalidate, useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { PanelSkeleton, TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
+import { followName, suggestCode } from '@/shared/utils/codes.js'
 
 // Billing settings (Revenue) and expense settings/categories (Finance) in one setup hub.
 export default function FinanceSetup() {
@@ -135,6 +136,8 @@ function CategoriesPanel({ orgId, canManage }) {
   }
 
   const rows = query.data ?? []
+  // "Office rent" -> "office_rent" (unique among the categories, built-in ones too), until typed by hand.
+  const codeFor = (name) => suggestCode(name, rows.map((c) => c.code), { style: 'lowerSnake', maxLength: 50 })
   return (
     <div className="panel" style={{ padding: 0, overflowX: 'auto' }}>
       <h2 style={{ padding: '14px 16px 0', margin: 0, fontSize: 16 }}>Expense categories</h2>
@@ -170,7 +173,7 @@ function CategoriesPanel({ orgId, canManage }) {
           <div className="grid-3">
             <div className="field">
               <label htmlFor="c-name">New category</label>
-              <input id="c-name" value={adding.name} onChange={(e) => setAdding({ ...adding, name: e.target.value })} maxLength={120} required placeholder="e.g. Events" />
+              <input id="c-name" value={adding.name} onChange={(e) => setAdding({ ...adding, name: e.target.value, code: followName(adding.code, adding.name, e.target.value, codeFor) })} maxLength={120} required placeholder="e.g. Events" />
             </div>
             <div className="field">
               <label htmlFor="c-code">Code</label>
