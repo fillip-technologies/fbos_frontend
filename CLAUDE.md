@@ -368,7 +368,8 @@ Plan: `../KANBAN_BOARD_PLAN.md`, changed by the user's decisions: a project's bo
 
 ## One flow of work (2026-12-07)
 
-- `FLOWS` `work-to-done`: Checklist → Project template → Offering → Project → Tasks (also on the project's Plan tab, which shows `ProjectServices` too).
+- `FLOWS` `work-to-done`: Checklist → Project template → Offering → Project → Tasks (also on the project's Plan tab).
+- Saved checklists (`/playbooks`) are named **Tasks checklist** in the sidebar (2026-12-11). The project's "Services for this client" section (`ProjectServices`) was removed: a checklist is picked on New task ("Fill from a saved checklist", which wins over the one matched by kind of work) and repeats with "Make this task repeat". Rules made earlier stay under Tasks → Repeating. With "Make this task repeat" ticked, New task shows **the plan**: one row per preview date (made on, title, due, who does it, who checks it, steps), built by `repeatPlan` / `repeatPlanEnd` in `delivery/repeatRules.js` with delivery's title and due-date rules (`tests/repeat_plan.test.mjs`); `RepeatPicker`'s optional `onPreview` gives it the dates.
 - An offering's `default_work_template_code` (set on create only; `PATCH /offerings` refuses it) is chosen on New project opened from its sale (`journey/useSaleTemplate`). A template task can bring in a saved service checklist.
 
 - A running project's Overview and Plan show `ProjectReadiness` (rules in `delivery/readiness.js`, `tests/readiness.test.mjs`): template, set up, checklists, people. It replaced the Plan tab's general flow strip.

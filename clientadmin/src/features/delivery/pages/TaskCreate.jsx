@@ -5,7 +5,7 @@ import { lookupsApi, projectsApi, recurringApi, routingApi, setupApi, tasksApi }
 import AssigneeRolePicker from '@/features/delivery/components/AssigneeRolePicker.jsx'
 import { buildAssigneeFields, defaultAssigneeConfig, describeAssigneeRule, isAssigneeConfigValid } from '@/features/delivery/assigneeRules.js'
 import RepeatPicker from '@/features/delivery/components/RepeatPicker.jsx'
-import { buildRepeatPayload, defaultRepeatConfig } from '@/features/delivery/repeatRules.js'
+import { buildRepeatPayload, defaultRepeatConfig, repeatPlan, repeatPlanEnd } from '@/features/delivery/repeatRules.js'
 import CustomFieldInputs from '@/shared/components/CustomFieldInputs.jsx'
 import { CustomFieldsEditor } from '@/shared/components/DynamicFieldsEditors.jsx'
 import { CustomizeFormLink } from '@/features/custom-fields/components/CustomFieldsSection.jsx'
@@ -30,6 +30,7 @@ import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import { getFieldErrors } from '@/shared/api/errors.js'
 import { invalidate, useLookup, useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
+import { formatDate } from '@/shared/utils/format.js'
 
 // A lead's contact details fill a sales touch's matching fields.
 const FROM_LEAD = { phone: 'contact_phone', email_address: 'contact_email', contact_name: 'contact_name' }
@@ -64,16 +65,21 @@ export default function TaskCreate() {
     checklist: '',
     labels: '',
   })
-  // A kind of work can have one saved checklist (Service checklists). A new task of that kind starts with
+  // A kind of work can have one saved checklist (Tasks checklist). A new task of that kind starts with
   // its steps, so the person given it sees what must be done without anyone retyping it. If two saved
   // checklists share a kind of work there is no telling which one is meant, so nothing is filled in.
+  // Any saved checklist can also be picked by hand ("Fill from a saved checklist"), which wins.
   const { data: savedChecklists } = useLookup(['task-templates', orgId], ({ signal }) => setupApi.taskTemplates(orgId, { signal }), { enabled: enabled && canManage })
-  const matching = (savedChecklists ?? []).filter((t) => t.task_type?.code === form.task_type_code && (t.checklist?.length ?? 0) > 0)
-  const typeChecklist = matching.length === 1 ? matching[0] : null
+  const withSteps = (savedChecklists ?? []).filter((t) => (t.checklist?.length ?? 0) > 0)
+  const matching = withSteps.filter((t) => t.task_type?.code === form.task_type_code)
+  const [pickedChecklistCode, setPickedChecklistCode] = useState('')
+  const pickedChecklist = withSteps.find((t) => t.code === pickedChecklistCode) ?? null
+  const typeChecklist = pickedChecklist ?? (matching.length === 1 ? matching[0] : null)
   const [checklistEdited, setChecklistEdited] = useState(false)
   const fromChecklist = typeChecklist && !checklistEdited
   const [repeats, setRepeats] = useState(false)
   const [repeatCfg, setRepeatCfg] = useState(() => defaultRepeatConfig())
+  const [planDates, setPlanDates] = useState([]) // the repeat preview's next dates, for the plan
   const [assigneeCfg, setAssigneeCfg] = useState(() => defaultAssigneeConfig())
   const [values, setValues] = useState({})
   const [customFields, setCustomFields] = useState([])
@@ -241,6 +247,21 @@ export default function TaskCreate() {
   const offeredTypes = myTypes.some((t) => t.code === form.task_type_code) || !taskType ? myTypes : [...myTypes, taskType]
   const disciplines = [...new Set([...DISCIPLINE_ORDER, ...offeredTypes.map((t) => t.discipline)])].filter((d) => offeredTypes.some((t) => t.discipline === d))
   const resolution = taskType?.resolution_sla_minutes?.[form.priority]
+
+  // The plan of a repeating task: who does and checks each one, and its steps, as it will be saved.
+  const planSteps = fromChecklist
+    ? typeChecklist.checklist.map((i) => i.text)
+    : form.checklist.split('\n').map((line) => line.trim()).filter(Boolean)
+  const planDoer = form.personal
+    ? 'You'
+    : assigneeCfg.mode === 'role' && isAssigneeConfigValid(assigneeCfg, owningUnitId)
+      ? `By role: ${describeAssigneeRule(buildAssigneeFields(assigneeCfg, { fallbackUnitId: owningUnitId }).assignee_rule, { unitName: (id) => names.unitName({ id }) })}`
+      : assigneeCfg.personId
+        ? names.personName(assigneeCfg.personId)
+        : owningUnitId ? `${names.unitName(owningUnitId)}’s queue` : 'The team’s queue'
+  const planChecker = form.reviewer_user_id
+    ? names.personName(form.reviewer_user_id)
+    : form.personal ? 'No one' : 'Anyone allowed to review'
   const response = taskType?.response_sla_minutes?.[form.priority]
 
   return (
@@ -498,6 +519,14 @@ export default function TaskCreate() {
                   onChange={setRepeatCfg}
                   includeDueInDays
                   idPrefix="tc_rep"
+                  onPreview={setPlanDates}
+                />
+                <RepeatPlan
+                  rows={repeatPlan(planDates, { title: form.title.trim() || 'Untitled task', dueInDays: repeatCfg.dueInDays, steps: planSteps.length })}
+                  end={repeatPlanEnd(repeatCfg, planDates.length)}
+                  doer={planDoer}
+                  checker={planChecker}
+                  steps={planSteps}
                 />
               </>
             )}
@@ -553,6 +582,26 @@ export default function TaskCreate() {
           </div>
           <div className="field">
             <label htmlFor="checklist">Steps to tick</label>
+            {withSteps.length > 0 && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
+                <select
+                  id="checklist_from"
+                  aria-label="Fill from a saved checklist"
+                  value=""
+                  onChange={(e) => {
+                    if (!e.target.value) return
+                    setPickedChecklistCode(e.target.value)
+                    setChecklistEdited(false)
+                  }}
+                >
+                  <option value="">Fill from a saved checklist…</option>
+                  {withSteps.map((t) => (
+                    <option key={t.code} value={t.code}>{t.title_template} ({t.checklist.length} steps)</option>
+                  ))}
+                </select>
+                {hasAccess(me, ACCESS.deliverySetup) && <Link className="small" to="/playbooks">Edit checklists</Link>}
+              </div>
+            )}
             {fromChecklist ? (
               <div className="alert info" style={{ margin: 0 }}>
                 <strong>{typeChecklist.checklist.length} steps from the saved checklist “{typeChecklist.title_template}”</strong> will be on this task, for the person it is given to to tick.
@@ -576,7 +625,7 @@ export default function TaskCreate() {
           </div>
           {!form.personal && form.subject_kind === 'project' && form.project_id && (
             <p className="muted small" style={{ margin: '8px 0 0' }}>
-              The same work every day, week or month? Add it as a repeating service on <Link to={`/projects/${form.project_id}`}>the project</Link>: it comes back by itself with the same steps.
+              The same work every day, week or month? Tick “Make this task repeat” above: it comes back by itself with the same steps.
             </p>
           )}
         </section>
@@ -605,6 +654,56 @@ export default function TaskCreate() {
           <button className="btn secondary" type="button" onClick={() => navigate(-1)}>Cancel</button>
         </div>
       </form>
+    </div>
+  )
+}
+
+// "The plan": every task the repeat will make, one row each, as delivery will make them.
+function RepeatPlan({ rows, end, doer, checker, steps }) {
+  if (rows.length === 0) return null
+  return (
+    <div className="panel" style={{ marginTop: 10, padding: 12 }}>
+      <strong>The plan: tasks this will make</strong>
+      <div style={{ marginTop: 8, overflowX: 'auto' }}>
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Made on</th>
+              <th>Title</th>
+              <th>Due</th>
+              <th>Who does it</th>
+              <th>Checks it</th>
+              <th>Steps</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={`${r.day}-${r.n}`}>
+                <td>{r.n}</td>
+                <td>
+                  {formatDate(r.day)}
+                  {r.movedFrom && <div className="muted small">moved from {formatDate(r.movedFrom)}</div>}
+                </td>
+                <td>{r.title}</td>
+                <td>{r.dueOn ? formatDate(r.dueOn) : '—'}</td>
+                <td>{doer}</td>
+                <td>{checker}</td>
+                <td>{r.steps || '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="muted small" style={{ margin: '8px 0 0' }}>{end}</p>
+      {steps.length > 0 && (
+        <details style={{ marginTop: 6 }}>
+          <summary className="small">The {steps.length} steps on each task</summary>
+          <ol className="small" style={{ margin: '6px 0 0', paddingLeft: 20 }}>
+            {steps.map((text, i) => <li key={i}>{text}</li>)}
+          </ol>
+        </details>
+      )}
     </div>
   )
 }
