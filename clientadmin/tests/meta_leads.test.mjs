@@ -80,6 +80,29 @@ describe('Meta lead export', () => {
     assert.strictEqual(rows[0].values.budget, undefined)
   })
 
+  it('moves a row whose remarks run past the last column, keeping the extra remark', () => {
+    const rowsText = [
+      `l:111,2026-11-15T04:35:11-05:00,${AD},fb,seo,Asha Rao,p:+919800000001,+919800000001,asha@example.com,Rao Traders,Pune,,call busy,,`,
+      `l:112,2026-11-16T04:35:11-05:00,${AD},ig,web_development,Vikram S,p:+919800000003,+919800000003,vik@example.com,VS Works,Delhi,,not interested,,`,
+      `l:113,2026-11-17T04:35:11-05:00,${AD},fb,mobile_app_development,Mujtaba A,p:+919800000005,+919800000005,muj@example.com,AIS,Hyderabad,,no answer,call tomorrow,CNR`,
+    ].join('\n')
+    const read = readLeadSheet(`${HEADER}\n${rowsText}\n`)
+    const roles = guessRoles(read.headers)
+    const { sheet, movedRows } = realignSheet(read, roles)
+    assert.strictEqual(movedRows, 3)
+    const v = buildLeadRows(sheet, roles, {}).rows[2].values
+    assert.strictEqual(v.contact_email, 'muj@example.com')
+    assert.strictEqual(v.company_name, 'AIS')
+    assert.strictEqual(v.follow_up_1, 'no answer')
+    assert.strictEqual(v.follow_up_2, 'call tomorrow | CNR')
+  })
+
+  it('uses the phone as the lead id when the row has no Meta id', () => {
+    const { rows } = metaLeadRows('full_name,phone_number,email\nA,+91 98000 00001,a@x.in\nB,,b@x.in\n')
+    assert.strictEqual(rows[0].values.external_ref, 'phone:+919800000001')
+    assert.strictEqual(rows[1].values.external_ref, 'email:b@x.in')
+  })
+
   it('leaves aligned files alone', () => {
     const text = `${HEADER}\nl:111,2026-11-15T04:35:11-05:00,${AD},ig,seo,1-2 lakh,Asha Rao,p:+919800000001,,asha@example.com,Rao,Pune,,a,b\n`
     const read = readLeadSheet(text)

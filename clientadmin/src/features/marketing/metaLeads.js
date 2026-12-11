@@ -277,22 +277,28 @@ function rowScore(cells, roles) {
   return score
 }
 
-const insertBlank = (cells, at) => [...cells.slice(0, at), '', ...cells.slice(at, cells.length - 1)]
+// A blank at `at`; the row keeps its width, and a value pushed past the last column is joined to it.
+function insertBlank(cells, at, width) {
+  const moved = [...cells.slice(0, at), '', ...cells.slice(at)]
+  if (moved.length <= width) return moved
+  const tail = moved.slice(width - 1).map(clean).filter(Boolean).join(' | ')
+  return [...moved.slice(0, width - 1), tail]
+}
 
 /**
  * Puts values back under their header when the rows lack one of the header's columns.
- * Only rows whose last cell is blank are moved (nothing is lost); a row is moved only when the
- * contents then fit their headers better.
+ * The column is found from the whole file; a row is moved only when its contents then fit their
+ * headers better. Nothing is lost: a value pushed past the last column is joined to the last one.
  * @returns {{ sheet, missingColumn: string|null, movedRows: number }}
  */
 export function realignSheet(sheet, roles) {
   const width = sheet.headers.length
-  const candidates = sheet.rows.filter((r) => r.cells.length >= width && !clean(r.cells[width - 1]))
+  const candidates = sheet.rows.filter((r) => r.cells.length >= width - 1)
   if (!candidates.length) return { sheet, missingColumn: null, movedRows: 0 }
   let best = { at: -1, gain: 0 }
   for (let at = 0; at < width - 1; at++) {
     let gain = 0
-    for (const row of candidates) gain += rowScore(insertBlank(row.cells, at), roles) - rowScore(row.cells, roles)
+    for (const row of candidates) gain += rowScore(insertBlank(row.cells, at, width), roles) - rowScore(row.cells, roles)
     // On a tie the later column wins: the fewest values move.
     if (gain > 0 && gain >= best.gain) best = { at, gain }
   }
@@ -300,8 +306,7 @@ export function realignSheet(sheet, roles) {
   if (best.at === -1 || best.gain < Math.max(2, candidates.length / 2)) return { sheet, missingColumn: null, movedRows: 0 }
   let movedRows = 0
   const rows = sheet.rows.map((row) => {
-    if (row.cells.length < width || clean(row.cells[width - 1])) return row
-    const moved = insertBlank(row.cells, best.at)
+    const moved = insertBlank(row.cells, best.at, width)
     if (rowScore(moved, roles) <= rowScore(row.cells, roles)) return row
     movedRows++
     return { ...row, cells: moved }
@@ -383,9 +388,11 @@ export function buildLeadRows(sheet, roles, { campaignRef, today, onlyAdCampaign
       ...all('notes').map(([, v]) => v),
     ].filter(Boolean)
 
+    // Without a Meta lead id, the phone (else the email) keeps a second import of the file from adding the lead again.
     const id = stripMeta(cell(first('external_id')))
+    const contactRef = phone ? `phone:${phone.replace(/[^\d+]/g, '')}` : cell(first('email')) ? `email:${cell(first('email')).toLowerCase()}` : ''
     const values = {
-      external_ref: id ? `meta:${id}` : null,
+      external_ref: id ? `meta:${id}` : contactRef || null,
       contact_name: name || null,
       contact_email: cell(first('email')) || null,
       contact_phone: phone || null,
