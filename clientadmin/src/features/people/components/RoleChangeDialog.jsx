@@ -1,15 +1,31 @@
 import { useEffect, useMemo, useState } from 'react'
-import { getPositions, getRoleOptions, getWorkerPosts, getWorkers, previewRoleChange, requestRoleChange } from '../api.js'
-import { POST_TYPE_LABELS, formatCurrency, formatShare, toList, todayISO, workerDisplayName } from '../utils.js'
+import { Link } from 'react-router-dom'
+import {
+  compareJobDescriptions,
+  getJobDescriptionSettings,
+  getJobProfiles,
+  getPositions,
+  getPublishedJobDescription,
+  getRoleOptions,
+  getWorkerPosts,
+  getWorkers,
+  previewRoleChange,
+  requestRoleChange,
+} from '../api.js'
 import { friendlyMessage, getFieldErrors } from '@/shared/api/errors.js'
+import { invalidate, useLookup, useQuery } from '@/shared/api/useQuery.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import UnitSelect from '@/features/access/components/UnitSelect.jsx'
 import useAccessCatalog from '@/features/access/useAccessCatalog.js'
+import { PanelSkeleton } from '@/shared/components/Skeleton.jsx'
 import FormDialog from './FormDialog.jsx'
 import RolePicker from './RolePicker.jsx'
 import Field from './Field.jsx'
 import { AccessImpact, ApprovalRoute } from './RoleChangeRoute.jsx'
+import JobDescriptionCompare from './jobDescription/JobDescriptionCompare.jsx'
 import useUserNames from '../useUserNames.js'
+
+import { POST_TYPE_LABELS, formatCurrency, formatShare, toList, todayISO, workerDisplayName } from '../utils.js'
 
 // What the form can do. "change" is a promotion, demotion, transfer or correction of one post.
 const ACTIONS = [
@@ -35,6 +51,7 @@ const emptyForm = (preset) => ({
   effective_date: todayISO(),
   end_date: '',
   reason: '',
+  new_job_profile_id: '',
   new_designation: '',
   new_unit_id: null,
   new_manager_id: '',
@@ -45,7 +62,7 @@ const emptyForm = (preset) => ({
 })
 
 // The request body for the form as it stands, or null while it does not yet say what changes.
-function buildBody(form, target, roleDraft) {
+function buildBody(form, target, roleDraft, { qj12Locked = false } = {}) {
   const body = {
     change_type: form.action === 'change' ? form.change_type : form.action,
     effective_date: form.effective_date,
@@ -54,7 +71,10 @@ function buildBody(form, target, roleDraft) {
   if (form.action === 'end_post' || form.action === 'make_primary') {
     return form.post_ref ? { ...body, post_ref: form.post_ref } : null
   }
-  if (form.new_designation.trim()) body.new_designation = form.new_designation.trim()
+  if (form.new_job_profile_id) body.new_job_profile_id = form.new_job_profile_id
+  if (!form.new_job_profile_id && !qj12Locked && form.new_designation.trim()) {
+    body.new_designation = form.new_designation.trim()
+  }
   if (roleDraft !== null) body.new_role_codes = roleDraft.map(({ role_code, scope, unit_id }) => ({ role_code, scope, ...(unit_id ? { unit_id } : {}) }))
   if (form.new_unit_id) body.new_unit_id = form.new_unit_id
   if (form.new_manager_id) body.new_manager_id = form.new_manager_id
@@ -64,13 +84,82 @@ function buildBody(form, target, roleDraft) {
   if (form.action === 'add_post') {
     body.post_type = form.post_type
     if (form.end_date) body.end_date = form.end_date
-    return body.new_designation || body.new_role_codes?.length ? body : null
+    return body.new_designation || body.new_role_codes?.length || body.new_job_profile_id ? body : null
   }
   if (target && target.post_type !== 'primary') body.post_ref = target.post_ref
   if (form.new_annual_ctc !== '' && (!target || target.post_type === 'primary')) body.new_annual_ctc = Number(form.new_annual_ctc)
-  const changesSomething = ['new_designation', 'new_role_codes', 'new_unit_id', 'new_manager_id', 'new_position_id', 'new_annual_ctc', 'new_time_share', 'new_monthly_allowance']
-    .some((field) => body[field] !== undefined)
+  const changesSomething = [
+    'new_job_profile_id',
+    'new_designation',
+    'new_role_codes',
+    'new_unit_id',
+    'new_manager_id',
+    'new_position_id',
+    'new_annual_ctc',
+    'new_time_share',
+    'new_monthly_allowance',
+  ].some((field) => body[field] !== undefined)
   return changesSomething ? body : null
+}
+
+const isMissingJd = (err) => err?.code === 'JOB_DESCRIPTION_NOT_FOUND' || err?.status === 404
+
+function DesignationChangePreview({ orgId, currentProfileId, nextProfile }) {
+  const currentQuery = useQuery(
+    ['job-description-published', orgId, currentProfileId],
+    ({ signal }) => getPublishedJobDescription(currentProfileId, { signal }),
+    { enabled: Boolean(orgId && currentProfileId) },
+  )
+  const nextQuery = useQuery(
+    ['job-description-published', orgId, nextProfile?.id],
+    ({ signal }) => getPublishedJobDescription(nextProfile.id, { signal }),
+    { enabled: Boolean(orgId && nextProfile?.id) },
+  )
+
+  const currentMissing = isMissingJd(currentQuery.error)
+  const nextMissing = isMissingJd(nextQuery.error)
+  const currentJd = currentMissing ? null : currentQuery.data || null
+  const nextJd = nextMissing ? null : nextQuery.data || null
+
+  const shouldCompare = Boolean(
+    orgId &&
+      currentJd?.id &&
+      nextJd?.id &&
+      currentProfileId &&
+      nextProfile?.id &&
+      currentProfileId !== nextProfile.id,
+  )
+  const compareQuery = useQuery(
+    ['job-description-compare', orgId, currentJd?.id, nextJd?.id],
+    ({ signal }) => compareJobDescriptions(currentJd.id, nextJd.id, { signal }),
+    { enabled: shouldCompare },
+  )
+
+  if (!nextProfile) return null
+  if (currentProfileId && currentProfileId === nextProfile.id) {
+    return <div className="muted small">Same designation as now.</div>
+  }
+  if ((currentProfileId && currentQuery.loading && !currentQuery.error) || (nextQuery.loading && !nextQuery.error)) {
+    return <PanelSkeleton panels={1} lines={2} />
+  }
+  if (!nextJd) {
+    return <div className="muted small">{nextProfile.title} has no published job description yet.</div>
+  }
+  if (currentJd) {
+    if (compareQuery.loading) return <PanelSkeleton panels={1} lines={3} />
+    if (compareQuery.error) return <div className="muted small">Could not compare job descriptions right now.</div>
+    return <JobDescriptionCompare comparison={compareQuery.data} />
+  }
+
+  const count = (nextJd.responsibilities || []).length
+  return (
+    <div className="small">
+      Their new job description: {count} {count === 1 ? 'responsibility' : 'responsibilities'}.{' '}
+      <Link to={`/people/designations/${nextProfile.id}?tab=description`} target="_blank" rel="noreferrer">
+        View
+      </Link>
+    </div>
+  )
 }
 
 // Change what a person's posts are: promote, move, add, end, or swap the primary one. Someone else approves it
@@ -82,9 +171,29 @@ export default function RoleChangeDialog({ worker, salary, units, preset = null,
   // needs its own permission: without it the field stays a text box so nobody is blocked.
   const { roles } = useAccessCatalog(orgId)
   const roleNames = roles.map((role) => role.name || role.code)
+  const designationsQuery = useLookup(
+    ['job-profiles', orgId],
+    ({ signal }) => getJobProfiles({ signal }),
+    { enabled: Boolean(orgId) },
+  )
+  const jdSettingsQuery = useQuery(
+    ['job-description-settings', orgId],
+    ({ signal }) => getJobDescriptionSettings({ signal }),
+    { enabled: Boolean(orgId) },
+  )
+  const designations = useMemo(() => toList(designationsQuery.data), [designationsQuery.data])
+  const activeDesignations = useMemo(() => designations.filter((d) => d.status !== 'retired'), [designations])
+  const designationById = useMemo(
+    () => Object.fromEntries(designations.map((d) => [d.id, d])),
+    [designations],
+  )
+  const jdEnabled = Boolean(!jdSettingsQuery.error && jdSettingsQuery.data?.job_descriptions_enabled)
+
   const [form, setForm] = useState(() => emptyForm(preset))
   // null: the roles stay as they are; a list is the complete set the post gives afterwards.
   const [roleDraft, setRoleDraft] = useState(null)
+  const [rolesTouched, setRolesTouched] = useState(false)
+  const [prefilledRolesFromJd, setPrefilledRolesFromJd] = useState(false)
   const [roleOptions, setRoleOptions] = useState([])
   const [posts, setPosts] = useState([])
   const [workers, setWorkers] = useState([])
@@ -118,12 +227,15 @@ export default function RoleChangeDialog({ worker, salary, units, preset = null,
 
   const target = posts.find((p) => p.post_ref === form.post_ref) || null
   const targetIsPrimary = !target || target.post_type === 'primary'
+  const pickedDesignation = form.new_job_profile_id ? designationById[form.new_job_profile_id] || null : null
+  const currentDesignationTitle = target?.job_profile_id ? designationById[target.job_profile_id]?.title || null : null
+  const qj12Locked = Boolean(form.action === 'change' && target?.job_profile_id && jdEnabled && !form.new_job_profile_id)
   const currentRoles = form.action === 'add_post' ? [] : target?.role_codes || []
   const shownRoles = roleDraft ?? currentRoles
   // Ticking back to what the post gives now changes nothing, so it is not sent.
   const sameAsNow = roleDraft !== null && roleDraft.length === currentRoles.length && roleDraft.every((spec) => currentRoles.some((now) => now.role_code.toLowerCase() === spec.role_code.toLowerCase() && now.scope === spec.scope && (now.unit_id || null) === (spec.unit_id || null)))
   const sentRoles = sameAsNow ? null : roleDraft
-  const body = useMemo(() => buildBody(form, target, sentRoles), [form, target, sentRoles])
+  const body = useMemo(() => buildBody(form, target, sentRoles, { qj12Locked }), [form, target, sentRoles, qj12Locked])
   const bodyKey = JSON.stringify(body)
 
   // Show what the request would set in motion, once it says what changes; saves nothing.
@@ -159,7 +271,7 @@ export default function RoleChangeDialog({ worker, salary, units, preset = null,
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    const request = buildBody(form, target, sentRoles)
+    const request = buildBody(form, target, sentRoles, { qj12Locked })
     if (!request) {
       setError(new Error('Say what changes first.'))
       return
@@ -168,6 +280,10 @@ export default function RoleChangeDialog({ worker, salary, units, preset = null,
       setSaving(true)
       setError(null)
       await requestRoleChange(worker.id, { ...request, reason: form.reason.trim() })
+      invalidate(['job-profiles', orgId])
+      invalidate(['job-profile', orgId])
+      invalidate(['job-profile-holders', orgId])
+      invalidate(['worker-posts', orgId])
       onSaved()
     } catch (err) {
       setError(err)
@@ -184,6 +300,28 @@ export default function RoleChangeDialog({ worker, salary, units, preset = null,
   const isChange = form.action === 'change'
   const isAdd = form.action === 'add_post'
   const needsPost = form.action !== 'add_post'
+  const pickDesignation = (profileId) => {
+    const next = profileId ? designationById[profileId] || null : null
+    set({
+      new_job_profile_id: profileId,
+      ...(profileId ? { new_designation: '' } : {}),
+    })
+    if (fromIdentity && !rolesTouched) {
+      if (next && (next.default_role_codes || []).length > 0) {
+        const optionNameByCode = Object.fromEntries(roleOptions.map((o) => [String(o.code || '').toLowerCase(), o.name]))
+        setRoleDraft(
+          next.default_role_codes.map((spec) => ({
+            ...spec,
+            name: spec.name || optionNameByCode[String(spec.role_code || '').toLowerCase()] || spec.role_code,
+          })),
+        )
+        setPrefilledRolesFromJd(true)
+      } else {
+        setRoleDraft(null)
+        setPrefilledRolesFromJd(false)
+      }
+    }
+  }
   const postChoices = form.action === 'make_primary' ? posts.filter((p) => p.post_type === 'concurrent') : form.action === 'end_post' ? posts.filter((p) => p.post_type !== 'primary') : posts
   const postLabel = (p) => `${p.title} (${POST_TYPE_LABELS[p.post_type]}${p.time_share != null ? `, ${formatShare(p.time_share)}` : ''})`
   const sharesTime = isAdd ? form.post_type === 'concurrent' : target?.post_type === 'concurrent'
@@ -202,7 +340,7 @@ export default function RoleChangeDialog({ worker, salary, units, preset = null,
     >
       <div className="grid-2">
         <Field label="What to do">
-          <select value={form.action} onChange={(e) => { setRoleDraft(null); set({ action: e.target.value, post_ref: e.target.value === 'add_post' ? '' : form.post_ref }) }}>
+          <select value={form.action} onChange={(e) => { setRoleDraft(null); setRolesTouched(false); setPrefilledRolesFromJd(false); set({ action: e.target.value, new_job_profile_id: '', post_ref: e.target.value === 'add_post' ? '' : form.post_ref }) }}>
             {actions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
         </Field>
@@ -215,7 +353,7 @@ export default function RoleChangeDialog({ worker, salary, units, preset = null,
         )}
         {needsPost && (
           <Field label="Which post" error={fieldErrors.post_ref} hint={postChoices.length === 0 ? 'No post fits this: ending needs an extra post, making primary needs a concurrent one.' : undefined}>
-            <select value={form.post_ref} onChange={(e) => { setRoleDraft(null); set({ post_ref: e.target.value }) }}>
+            <select value={form.post_ref} onChange={(e) => { setRoleDraft(null); setRolesTouched(false); setPrefilledRolesFromJd(false); set({ post_ref: e.target.value, new_job_profile_id: '' }) }}>
               {!isChange && <option value="">Choose a post</option>}
               {postChoices.map((p) => <option key={p.post_ref} value={p.post_ref}>{postLabel(p)}</option>)}
             </select>
@@ -233,14 +371,40 @@ export default function RoleChangeDialog({ worker, salary, units, preset = null,
         </Field>
         {(isChange || isAdd) && (
           <>
+            <Field
+              label="Designation"
+              hint={isChange && target ? `Now: ${currentDesignationTitle || 'not linked'}` : undefined}
+              error={fieldErrors.new_job_profile_id}
+            >
+              <select value={form.new_job_profile_id} onChange={(e) => pickDesignation(e.target.value)}>
+                <option value="">{isAdd ? 'None' : 'No change'}</option>
+                {activeDesignations.map((d) => (
+                  <option key={d.id} value={d.id}>{d.title}</option>
+                ))}
+              </select>
+            </Field>
             {!(fromIdentity && !isAdd && targetIsPrimary) && (
             <Field
               label={isAdd ? 'Title' : 'New designation'}
-              required={isAdd && !fromIdentity}
-              hint={fromIdentity && isAdd ? 'Optional: left empty, the title is the name of the role.' : !isAdd && target ? `Now: ${target.title}` : undefined}
+              required={isAdd && !fromIdentity && !pickedDesignation}
+              hint={
+                pickedDesignation
+                  ? "The post takes the designation's title."
+                  : qj12Locked
+                    ? 'This post has a designation. Choose another designation to change the title.'
+                    : fromIdentity && isAdd
+                      ? 'Optional: left empty, the title is the name of the role.'
+                      : !isAdd && target
+                        ? `Now: ${target.title}`
+                        : undefined
+              }
               error={fieldErrors.new_designation}
             >
-              {roleNames.length > 0 ? (
+              {pickedDesignation ? (
+                <input type="text" readOnly value={pickedDesignation.title} />
+              ) : qj12Locked ? (
+                <input type="text" disabled value={target?.title || ''} />
+              ) : roleNames.length > 0 ? (
                 <select
                   value={form.new_designation}
                   onChange={(e) => set({ new_designation: e.target.value })}
@@ -261,10 +425,26 @@ export default function RoleChangeDialog({ worker, salary, units, preset = null,
               <Field
                 label="Roles (their access)"
                 full
-                hint={isAdd ? 'The post gives these roles while it lasts.' : 'Their title is the name of their role. Pick the complete set the post gives after this change; leave it alone to keep it.'}
+                hint={
+                  prefilledRolesFromJd
+                    ? 'Filled in from the designation.'
+                    : isAdd
+                      ? 'The post gives these roles while it lasts.'
+                      : 'Their title is the name of their role. Pick the complete set the post gives after this change; leave it alone to keep it.'
+                }
                 error={fieldErrors.new_role_codes}
               >
-                <RolePicker options={roleOptions} value={shownRoles} current={currentRoles} onChange={setRoleDraft} unitName={unitName} />
+                <RolePicker
+                  options={roleOptions}
+                  value={shownRoles}
+                  current={currentRoles}
+                  onChange={(next) => {
+                    setRolesTouched(true)
+                    setPrefilledRolesFromJd(false)
+                    setRoleDraft(next)
+                  }}
+                  unitName={unitName}
+                />
               </Field>
             )}
             {units?.length > 0 && (
@@ -330,6 +510,16 @@ export default function RoleChangeDialog({ worker, salary, units, preset = null,
               <ApprovalRoute steps={preview.steps} nameOf={nameOf} />
               <h3 style={{ marginTop: 12 }}>Access it changes</h3>
               <AccessImpact impact={preview.access_impact} unitName={unitName} />
+              {pickedDesignation && (
+                <>
+                  <h3 style={{ marginTop: 12 }}>What changes in their job</h3>
+                  <DesignationChangePreview
+                    orgId={orgId}
+                    currentProfileId={isChange ? target?.job_profile_id : null}
+                    nextProfile={pickedDesignation}
+                  />
+                </>
+              )}
             </>
           )}
           {previewing && !preview && !previewError && <div className="muted small">Checking…</div>}

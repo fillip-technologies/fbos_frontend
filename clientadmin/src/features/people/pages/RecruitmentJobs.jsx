@@ -1,8 +1,19 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { getRequisitions, createRequisition, getPositions, getCandidates } from '../api.js'
+import {
+  getRequisitions,
+  createRequisition,
+  getPositions,
+  getCandidates,
+  getJobProfiles,
+  getJobDescriptionSettings,
+  getPublishedJobDescription,
+} from '../api.js'
 import { formatDate, statusLabel, toList } from '../utils.js'
+import { jobDescriptionText } from '../jobDescriptions.js'
 import { getFieldErrors } from '@/shared/api/errors.js'
+import { useLookup, useQuery } from '@/shared/api/useQuery.js'
+import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import FormDialog from '../components/FormDialog.jsx'
@@ -16,10 +27,12 @@ const EMPTY_FORM = {
   department: '',
   position_id: '',
   openings_count: 1,
+  job_description: '',
 }
 
 export default function RecruitmentJobs() {
   const { user } = useAuth()
+  const { orgId } = useActiveOrg()
   const canManage = hasAccess(user, ACCESS.manageRecruitment)
   const [tab, setTab] = useState('requisitions')
   const [candidates, setCandidates] = useState([])
@@ -32,8 +45,27 @@ export default function RecruitmentJobs() {
   const [modalOpen, setModalOpen] = useState(false)
   const [form, setForm] = useState(EMPTY_FORM)
   const [saving, setSaving] = useState(false)
+  const [fillingJd, setFillingJd] = useState(false)
   const [error, setError] = useState(null)
   const fieldErrors = getFieldErrors(error)
+
+  const profilesQuery = useLookup(
+    ['job-profiles', orgId],
+    ({ signal }) => getJobProfiles({ signal }),
+    { enabled: Boolean(orgId && canManage) },
+  )
+  const jdSettingsQuery = useQuery(
+    ['job-description-settings', orgId],
+    ({ signal }) => getJobDescriptionSettings({ signal }),
+    { enabled: Boolean(orgId && canManage) },
+  )
+  const profileById = useMemo(
+    () => Object.fromEntries(toList(profilesQuery.data).map((p) => [p.id, p])),
+    [profilesQuery.data],
+  )
+  const jdEnabled = Boolean(!jdSettingsQuery.error && jdSettingsQuery.data?.job_descriptions_enabled)
+  const selectedSeat = positions.find((p) => p.id === form.position_id) || null
+  const seatProfile = selectedSeat?.job_profile_id ? profileById[selectedSeat.job_profile_id] || null : null
 
   const loadData = async () => {
     try {
@@ -60,6 +92,20 @@ export default function RecruitmentJobs() {
     setModalOpen(true)
   }
 
+  const fillFromDesignation = async () => {
+    if (!seatProfile) return
+    setFillingJd(true)
+    setError(null)
+    try {
+      const jd = await getPublishedJobDescription(seatProfile.id)
+      setForm((prev) => ({ ...prev, job_description: jobDescriptionText(jd, seatProfile.title) }))
+    } catch (err) {
+      setError(err)
+    } finally {
+      setFillingJd(false)
+    }
+  }
+
   const handleCreate = async (e) => {
     e.preventDefault()
     try {
@@ -71,6 +117,7 @@ export default function RecruitmentJobs() {
         department: form.department.trim() || null,
         position_id: form.position_id || null,
         openings_count: Number(form.openings_count),
+        job_description: form.job_description.trim() || null,
       })
       setModalOpen(false)
       loadData()
@@ -193,6 +240,7 @@ export default function RecruitmentJobs() {
           savingLabel="Opening..."
           saving={saving}
           error={error}
+          wide
         >
           <Field label="Job title" required error={fieldErrors.title}>
             <input
@@ -234,6 +282,35 @@ export default function RecruitmentJobs() {
                 </option>
               ))}
             </select>
+          </Field>
+          {seatProfile?.published_version != null && (
+            <div style={{ marginBottom: 12 }}>
+              <button
+                type="button"
+                className="btn secondary small-btn"
+                onClick={fillFromDesignation}
+                disabled={fillingJd || saving}
+                aria-busy={fillingJd}
+              >
+                Fill from the job description of {seatProfile.title}
+              </button>
+            </div>
+          )}
+          <Field
+            label="Job description"
+            hint={
+              !form.job_description.trim() && jdEnabled && seatProfile?.published_version != null
+                ? `Left empty, it is filled from the job description of ${seatProfile.title} v${seatProfile.published_version} when saved.`
+                : undefined
+            }
+            error={fieldErrors.job_description}
+          >
+            <textarea
+              rows={6}
+              value={form.job_description}
+              onChange={(e) => setForm({ ...form, job_description: e.target.value })}
+              placeholder="Summary, responsibilities, and requirements for candidates"
+            />
           </Field>
         </FormDialog>
       )}

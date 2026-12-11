@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react'
-import { getMyInterviews, submitInterviewFeedback } from '../api.js'
+import { getJobDescription, getMyInterviews, submitInterviewFeedback } from '../api.js'
 import { formatDateTime, statusLabel, toList } from '../utils.js'
+import '../jobDescriptions.css'
+import { requirementKindLabel } from '../jobDescriptions.js'
+import { useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
+import { PanelSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
@@ -12,6 +16,59 @@ import FormDialog from '../components/FormDialog.jsx'
 import Field from '../components/Field.jsx'
 
 const RECOMMENDATIONS = ['strong_yes', 'yes', 'neutral', 'no', 'strong_no']
+
+function InterviewRequirements({ orgId, jdId }) {
+  const [open, setOpen] = useState(false)
+  const query = useQuery(
+    ['job-description', orgId, jdId],
+    ({ signal }) => getJobDescription(jdId, { signal }),
+    { enabled: Boolean(open && orgId && jdId) },
+  )
+
+  const unavailable = query.error && [403, 404].includes(query.error.status)
+  const reqs = query.data?.requirements || []
+
+  return (
+    <details
+      style={{ marginTop: 4 }}
+      onToggle={(e) => setOpen(e.currentTarget.open)}
+    >
+      <summary className="small muted" style={{ cursor: 'pointer' }}>
+        Requirements
+      </summary>
+      {open && (
+        <div style={{ marginTop: 6 }}>
+          {query.loading ? (
+            <PanelSkeleton panels={1} lines={2} />
+          ) : unavailable ? (
+            <div className="muted small">Not available.</div>
+          ) : query.error ? (
+            <ErrorBanner error={query.error} onRetry={query.reload} />
+          ) : reqs.length === 0 ? (
+            <div className="muted small">None listed.</div>
+          ) : (
+            <ul className="jd-list">
+              {reqs.map((q, idx) => {
+                const years = q.years != null ? `${q.years} ${Number(q.years) === 1 ? 'year' : 'years'}` : null
+                const meta = [
+                  requirementKindLabel(q.kind),
+                  years,
+                  q.required === false ? 'Nice to have' : 'Required',
+                ].filter(Boolean).join(' · ')
+                return (
+                  <li key={`${q.kind}-${idx}`} className="jd-req">
+                    <p className="jd-req-text">{q.text}</p>
+                    <div className="muted small">{meta}</div>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </div>
+      )}
+    </details>
+  )
+}
 
 // The interviews assigned to the signed-in employee, and the feedback form for each.
 export default function MyInterviews() {
@@ -73,7 +130,12 @@ export default function MyInterviews() {
             <tr key={i.id}>
               <td>{formatDateTime(i.scheduled_at)}<div className="muted small">{i.duration_minutes} min</div></td>
               <td><strong>{i.candidate_name}</strong></td>
-              <td>{i.job_title}</td>
+              <td>
+                <div>{i.job_title}</div>
+                {i.job_description_id && (
+                  <InterviewRequirements orgId={orgId} jdId={i.job_description_id} />
+                )}
+              </td>
               <td style={{ textTransform: 'capitalize' }}>{i.round_name}</td>
               <td>{i.location || <span className="muted">—</span>}</td>
               <td><StatusBadge status={i.status} label={statusLabel(i.status)} /></td>
