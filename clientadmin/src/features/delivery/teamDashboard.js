@@ -1,6 +1,8 @@
 // The team dashboard's numbers, worked out from what delivery already answers (no React, tested in
 // tests/team_dashboard.test.mjs). Nothing is estimated: a figure delivery can't give is not made up.
 
+import { isReviewTask } from './reviewTasks.js'
+
 export const OPEN_COLUMNS = [
   ['in_progress', 'In progress'],
   ['todo', 'To do'],
@@ -51,10 +53,11 @@ export function workloadRows(members, statsPeople = [], openTasks = [], utilizat
       inProgress: c?.in_progress ?? 0,
       inReview: c?.in_review ?? 0,
       done: c?.done_recent ?? 0,
+      reviews: c?.reviews_done ?? 0,
       now: openTasks.find((t) => t.assignee?.id === id && columnOf(t) === 'in_progress') ?? null,
       booked: booked.get(id) ?? null,
     }
-  }).sort((a, b) => b.open - a.open || b.overdue - a.overdue)
+  }).sort((a, b) => b.open - a.open || b.overdue - a.overdue || b.done + b.reviews - (a.done + a.reviews))
 }
 
 // A booked share of working time in words; nothing when capacity isn't set up.
@@ -132,7 +135,9 @@ export function teamStats(open, finished, now = new Date()) {
     if (!t.assignee) continue
     const p = people.get(t.assignee.id) ?? { user_id: t.assignee.id, open: 0, overdue: 0, in_progress: 0, in_review: 0, done_recent: 0 }
     p.open += 1
-    if (isLate(t, now)) p.overdue += 1
+    // Handed in and waiting for a reviewer: if it's late, that's the reviewer's to answer for now.
+    const waitsOnReviewer = columnOf(t) === 'in_review' && t.reviewer?.id && t.reviewer.id !== t.assignee.id
+    if (isLate(t, now) && !waitsOnReviewer) p.overdue += 1
     if (columnOf(t) === 'in_progress') p.in_progress += 1
     if (columnOf(t) === 'in_review') p.in_review += 1
     people.set(t.assignee.id, p)
@@ -146,12 +151,26 @@ export function teamStats(open, finished, now = new Date()) {
     if (isLate(t, now)) p.overdue += 1
     people.set(id, p)
   }
+  // Every finished task counts for whoever did it, even with nothing open now. A review (delivery's
+  // "Review: ..." task) is counted apart, so checking a piece of work doesn't count it as done twice.
+  const work = finished.filter((t) => !isReviewTask(t))
+  const reviews = finished.filter((t) => isReviewTask(t))
   for (const t of finished) {
-    // Every finished task counts for whoever did it, review tasks too, even with nothing open now.
     if (!t.assignee) continue
     const p = people.get(t.assignee.id) ?? { user_id: t.assignee.id, open: 0, overdue: 0, in_progress: 0, in_review: 0, done_recent: 0 }
-    p.done_recent += 1
+    if (isReviewTask(t)) p.reviews_done = (p.reviews_done ?? 0) + 1
+    else p.done_recent += 1
     people.set(t.assignee.id, p)
+  }
+  // Work that passed review with no review task for it (made before delivery had them, or with them
+  // switched off): the reviewer is credited from the task itself.
+  const reviewed = new Set(reviews.map((r) => r.attributes?.review_of).filter(Boolean))
+  for (const t of work) {
+    const id = t.reviewer?.id
+    if (!id || id === t.assignee?.id || reviewed.has(t.id)) continue
+    const p = people.get(id) ?? { user_id: id, open: 0, overdue: 0, in_progress: 0, in_review: 0, done_recent: 0 }
+    p.reviews_done = (p.reviews_done ?? 0) + 1
+    people.set(id, p)
   }
   return {
     open: tasks.length,
@@ -160,8 +179,9 @@ export function teamStats(open, finished, now = new Date()) {
     unassigned: tasks.filter((t) => !t.assignee).length,
     by_column: [
       ...OPEN_COLUMNS.map(([key]) => ({ key, count: tasks.filter((t) => columnOf(t) === key).length })),
-      { key: 'done', count: finished.length },
+      { key: 'done', count: work.length },
     ],
+    reviews_done: reviews.length,
     by_priority: ['p1', 'p2', 'p3', 'p4'].map((key) => ({ key, count: tasks.filter((t) => t.priority === key).length })),
     people: [...people.values()],
   }

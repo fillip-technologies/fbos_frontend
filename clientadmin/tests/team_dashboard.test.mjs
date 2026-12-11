@@ -2,7 +2,7 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert'
 
-import { columnOf, dueToday, loadLevel, pickTasks, stageCounts, workloadRows, subtreeIds, teamStats } from '../src/features/delivery/teamDashboard.js'
+import { columnOf, reviewerOf, dueToday, loadLevel, pickTasks, stageCounts, workloadRows, subtreeIds, teamStats } from '../src/features/delivery/teamDashboard.js'
 
 const now = new Date('2026-12-07T10:00:00Z')
 const task = (id, status, assignee, due, stage) => ({
@@ -88,4 +88,48 @@ it('headline counts come from the tasks of all those teams', () => {
   assert.deepEqual([s.open, s.overdue, s.due_next_7_days, s.unassigned], [2, 1, 1, 1])
   assert.equal(s.by_column.at(-1).count, 1)
   assert.deepEqual(s.people, [{ user_id: 'a', open: 1, overdue: 1, in_progress: 1, in_review: 0, done_recent: 1 }])
+})
+
+it('reviews are counted apart from work, and a late task in review is the reviewer\'s', () => {
+  const at = new Date('2026-12-07T12:00:00Z')
+  const late = '2026-12-01T00:00:00Z'
+  const checked = { id: 'w', status: 'in_review', due_at: late, assignee: { id: 'maker' }, reviewer: { id: 'rev' } }
+  const s = teamStats(
+    [checked],
+    [
+      { status: 'done', assignee: { id: 'maker' } },
+      { status: 'done', assignee: { id: 'rev' }, attributes: { automatic_event: 'delivery.task.review', outcome: 'passed' } },
+    ],
+    at,
+  )
+  const by = Object.fromEntries(s.people.map((p) => [p.user_id, p]))
+  assert.equal(by.maker.overdue, 0)
+  assert.deepEqual([by.rev.open, by.rev.in_review, by.rev.overdue], [1, 1, 1])
+  assert.equal(by.maker.done_recent, 1)
+  assert.deepEqual([by.rev.done_recent, by.rev.reviews_done], [0, 1])
+  assert.equal(s.by_column.at(-1).count, 1)
+  assert.equal(s.reviews_done, 1)
+  const rows = workloadRows([{ id: 'rev', name: 'R' }], s.people, [checked])
+  assert.deepEqual([rows.find((r) => r.id === 'rev').reviews], [1])
+})
+
+it('a review task already made for the reviewer stands for the checked task', () => {
+  const checked = { id: 'w', status: 'submitted', assignee: { id: 'maker' }, reviewer: { id: 'rev' } }
+  const review = { id: 'r', status: 'assigned', assignee: { id: 'rev' }, attributes: { automatic_event: 'delivery.task.review', review_of: 'w' } }
+  assert.equal(reviewerOf(checked, [checked]), 'rev')
+  assert.equal(reviewerOf(checked, [checked, review]), null)
+  const by = Object.fromEntries(teamStats([checked, review], []).people.map((p) => [p.user_id, p]))
+  assert.equal(by.rev.open, 1)
+})
+
+it('a reviewer is credited for work they passed, even without a review task', () => {
+  const s = teamStats([], [{ id: 'w', status: 'done', assignee: { id: 'maker' }, reviewer: { id: 'rev' } }])
+  const by = Object.fromEntries(s.people.map((p) => [p.user_id, p]))
+  assert.equal(by.maker.done_recent, 1)
+  assert.equal(by.rev.reviews_done, 1)
+  const both = teamStats([], [
+    { id: 'w', status: 'done', assignee: { id: 'maker' }, reviewer: { id: 'rev' } },
+    { id: 'r', status: 'done', assignee: { id: 'rev' }, attributes: { automatic_event: 'delivery.task.review', review_of: 'w' } },
+  ])
+  assert.equal(both.people.find((p) => p.user_id === 'rev').reviews_done, 1)
 })
