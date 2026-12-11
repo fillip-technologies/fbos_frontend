@@ -26,6 +26,14 @@ export function dueToday(tasks, now = new Date()) {
     .sort((a, b) => new Date(a.due_at) - new Date(b.due_at))
 }
 
+// A task waiting for review is the reviewer's work too. Once delivery has made them a "Review: ..." task
+// that one is counted, so the checked task is not counted a second time.
+export function reviewerOf(task, openTasks) {
+  if (columnOf(task) !== 'in_review' || !task.reviewer?.id) return null
+  const covered = openTasks.some((r) => r.attributes?.review_of === task.id && r.assignee?.id === task.reviewer.id)
+  return covered ? null : task.reviewer.id
+}
+
 // One row per person of the team: counts from delivery's stats (exact over every task), what they are
 // working on now from the open tasks listed (the first one in progress), and a booked % when capacity says.
 export function workloadRows(members, statsPeople = [], openTasks = [], utilization = []) {
@@ -71,7 +79,7 @@ export function stageCounts(tasks) {
 export function pickTasks(tasks, filter, now = new Date()) {
   const open = tasks.filter((t) => columnOf(t))
   switch (filter?.kind) {
-    case 'person': return open.filter((t) => t.assignee?.id === filter.id)
+    case 'person': return open.filter((t) => t.assignee?.id === filter.id || reviewerOf(t, open) === filter.id)
     case 'overdue': return open.filter((t) => isLate(t, now))
     case 'review': return open.filter((t) => columnOf(t) === 'in_review')
     case 'blocked': return open.filter((t) => columnOf(t) === 'blocked')
@@ -128,6 +136,15 @@ export function teamStats(open, finished, now = new Date()) {
     if (columnOf(t) === 'in_progress') p.in_progress += 1
     if (columnOf(t) === 'in_review') p.in_review += 1
     people.set(t.assignee.id, p)
+  }
+  for (const t of tasks) {
+    const id = reviewerOf(t, tasks)
+    if (!id) continue
+    const p = people.get(id) ?? { user_id: id, open: 0, overdue: 0, in_progress: 0, in_review: 0, done_recent: 0 }
+    p.open += 1
+    p.in_review += 1
+    if (isLate(t, now)) p.overdue += 1
+    people.set(id, p)
   }
   for (const t of finished) {
     // Every finished task counts for whoever did it, review tasks too, even with nothing open now.
