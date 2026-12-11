@@ -45,6 +45,8 @@ export default function PersonReport({ userId, unitId: givenUnit = null }) {
 
   const mine = useQuery(['tasks', orgId, { person: userId }], ({ signal }) => tasksApi.allFor(orgId, { assignee: userId }, { signal }), { enabled })
   const tasks = mine.data ?? []
+  // Tasks they are the named reviewer of: waiting on their review, though held by someone else.
+  const toReview = useQuery(['tasks', orgId, { reviewer: userId }], ({ signal }) => tasksApi.allFor(orgId, { reviewer: userId }, { signal }), { enabled })
   // Their team: the one given, else the team most of their tasks belong to.
   const perUnit = new Map()
   for (const t of tasks) if (t.owning_unit) perUnit.set(t.owning_unit.id, (perUnit.get(t.owning_unit.id) ?? 0) + 1)
@@ -203,7 +205,11 @@ export default function PersonReport({ userId, unitId: givenUnit = null }) {
         </section>
         <section className="td-box">
           <header><h2>Task Status</h2></header>
-          <Donut total={open.length} parts={statusParts(tasks, done)} />
+          {(() => {
+            const parts = statusParts(tasks, done, toReview.data ?? [])
+            const active = parts.filter((p) => p.key !== 'done').reduce((n, p) => n + p.value, 0)
+            return <Donut total={active} parts={parts} />
+          })()}
         </section>
         <section className="td-box">
           <header><h2>Tasks by Priority</h2><span className="td-sub">open now</span></header>

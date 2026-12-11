@@ -28,12 +28,15 @@ export function measures(done) {
 export const openTasks = (tasks) => tasks.filter((t) => columnOf(t))
 
 // Counts of the person's work now, plus what they finished in the period.
-export function statusParts(tasks, done) {
+// `toReview`: tasks they are the reviewer of; those waiting in review count under In Review even when held by someone else.
+export function statusParts(tasks, done, toReview = []) {
   const count = (column) => tasks.filter((t) => columnOf(t) === column).length
+  const own = new Set(tasks.map((t) => t.id))
+  const reviewing = toReview.filter((t) => !own.has(t.id) && columnOf(t) === 'in_review').length
   return [
     { key: 'in_progress', label: 'In Progress', value: count('in_progress') },
     { key: 'todo', label: 'Not Started', value: count('todo') },
-    { key: 'in_review', label: 'In Review', value: count('in_review') },
+    { key: 'in_review', label: 'In Review', value: count('in_review') + reviewing },
     { key: 'blocked', label: 'Blocked', value: count('blocked') },
     { key: 'done', label: 'Completed', value: done.length },
   ]
