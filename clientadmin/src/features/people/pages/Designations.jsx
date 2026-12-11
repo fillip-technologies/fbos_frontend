@@ -192,8 +192,13 @@ export default function Designations() {
             The designations people can hold, their job descriptions, and the yearly salary range of each grade.
           </p>
         </div>
-        {(canCreate || canLink || canManageJD) && (
+        {(canCreate || canLink || canWriteJD) && (
           <div className="row-actions">
+            {canWriteJD && (
+              <Link className="btn secondary" to="/people/job-description-templates">
+                Templates
+              </Link>
+            )}
             {canManageJD && (
               <button type="button" className="btn secondary" onClick={() => setShowImport(true)}>
                 Import

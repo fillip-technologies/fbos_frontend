@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { createJobDescriptionDraft, getJobDescriptionTemplates } from '@/features/people/api.js'
 import '@/features/people/jobDescriptions.css'
 import { toList } from '@/features/people/utils.js'
@@ -42,11 +43,16 @@ export default function TemplatePicker({ orgId, profileId, jobFamily = '', onCre
     })
   }, [list, filterByFamily, familyLower, query])
 
-  const choose = async (code) => {
-    setBusyCode(code)
+  // A company template is started by its id, a built-in starter by its code.
+  const keyOf = (t) => t.id || t.code
+  const choose = async (t) => {
+    setBusyCode(keyOf(t))
     setPickError(null)
     try {
-      const draft = await createJobDescriptionDraft(profileId, code)
+      const draft = await createJobDescriptionDraft(
+        profileId,
+        t.source === 'company' ? { templateId: t.id } : { templateCode: t.code },
+      )
       onCreated?.(draft)
     } catch (err) {
       setPickError(err)
@@ -77,6 +83,9 @@ export default function TemplatePicker({ orgId, profileId, jobFamily = '', onCre
             Same job family only
           </label>
         )}
+        <Link to="/people/job-description-templates" className="small" style={{ marginLeft: 'auto' }}>
+          Manage templates
+        </Link>
       </div>
 
       {templates.loading ? (
@@ -88,10 +97,13 @@ export default function TemplatePicker({ orgId, profileId, jobFamily = '', onCre
           {visible.map((t) => {
             const count = (t.responsibilities || []).length
             return (
-              <div key={t.code} className="jd-template-card">
+              <div key={keyOf(t)} className="jd-template-card">
                 <div className="jd-template-head">
                   <div>
-                    <div className="jd-template-title">{t.title}</div>
+                    <div className="jd-template-title">
+                      {t.title}{' '}
+                      <span className="muted small">{t.source === 'company' ? '· Your company' : '· Starter'}</span>
+                    </div>
                     <div className="jd-template-sub">
                       {[t.job_family, t.job_level, `${count} ${count === 1 ? 'responsibility' : 'responsibilities'}`]
                         .filter(Boolean)
@@ -102,8 +114,8 @@ export default function TemplatePicker({ orgId, profileId, jobFamily = '', onCre
                     type="button"
                     className="btn small-btn"
                     disabled={Boolean(busyCode)}
-                    aria-busy={busyCode === t.code}
-                    onClick={() => choose(t.code)}
+                    aria-busy={busyCode === keyOf(t)}
+                    onClick={() => choose(t)}
                   >
                     Use this
                   </button>

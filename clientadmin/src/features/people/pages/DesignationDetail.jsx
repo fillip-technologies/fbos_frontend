@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import useAccessCatalog from '@/features/access/useAccessCatalog.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
@@ -13,6 +13,7 @@ import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import {
   compareJobDescriptions,
   createJobDescriptionDraft,
+  createJobDescriptionTemplate,
   deleteJobDescription,
   getJobDescriptionSettings,
   getJobDescriptionVersions,
@@ -209,6 +210,7 @@ function EditDesignationDialog({
 export default function DesignationDetail() {
   const { id } = useParams()
   const [searchParams, setSearchParams] = useSearchParams()
+  const navigate = useNavigate()
   const { user } = useAuth()
   const { orgId } = useActiveOrg()
 
@@ -381,6 +383,21 @@ export default function DesignationDetail() {
     } catch (err) {
       setActionError(err)
     } finally {
+      setBusyAction(false)
+    }
+  }
+
+  // Keep the published job description as a company template, then open it to adjust.
+  const saveAsTemplate = async () => {
+    if (!published) return
+    setBusyAction(true)
+    setActionError(null)
+    try {
+      const made = await createJobDescriptionTemplate({ from_job_description_id: published.id })
+      invalidate(['job-description-templates', orgId])
+      navigate(`/people/job-description-templates/${made.id}`)
+    } catch (err) {
+      setActionError(err)
       setBusyAction(false)
     }
   }
@@ -682,6 +699,11 @@ export default function DesignationDetail() {
                     onClick={startDraft}
                   >
                     Edit
+                  </button>
+                )}
+                {canWrite && (
+                  <button type="button" className="btn secondary" disabled={busyAction} onClick={saveAsTemplate}>
+                    Save as template
                   </button>
                 )}
                 <button type="button" className="btn secondary" onClick={() => window.print()}>

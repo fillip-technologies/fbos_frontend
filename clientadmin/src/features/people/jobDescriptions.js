@@ -162,6 +162,31 @@ export function draftProblems(form) {
   return problems
 }
 
+// A company template in the editor: the job description fields plus its own title, family and level.
+export function toTemplateForm(template) {
+  return {
+    ...toDraftForm(template),
+    title: template?.title ?? '',
+    job_family: template?.job_family ?? '',
+    job_level: template?.job_level ?? '',
+  }
+}
+
+// The template's PATCH/POST body: what a draft body has, minus "Reports to" (a template has no designation).
+export function toTemplateBody(form) {
+  const { reports_to_job_profile_id: _unused, ...body } = toDraftBody(form)
+  return {
+    ...body,
+    title: String(form?.title ?? '').trim(),
+    job_family: strOrNull(form?.job_family),
+    job_level: strOrNull(form?.job_level),
+  }
+}
+
+export function templateChanged(a, b) {
+  return JSON.stringify(toTemplateBody(a)) !== JSON.stringify(toTemplateBody(b))
+}
+
 export function draftChanged(a, b) {
   return JSON.stringify(toDraftBody(a)) !== JSON.stringify(toDraftBody(b))
 }

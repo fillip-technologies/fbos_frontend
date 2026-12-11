@@ -23,6 +23,9 @@ import {
   weightTotal,
   weightWarning,
   draftProblems,
+  templateChanged,
+  toTemplateBody,
+  toTemplateForm,
 } from '../src/features/people/jobDescriptions.js'
 
 describe('frequency and requirement labels', () => {
@@ -237,5 +240,23 @@ describe('draftProblems', () => {
   it('finds nothing in a clean or empty form', () => {
     assert.deepEqual(draftProblems({ responsibilities: [{ text: 'A', weight_pct: '100' }], requirements: [] }), [])
     assert.deepEqual(draftProblems(null), [])
+  })
+})
+
+describe('company templates', () => {
+  it('round-trips a template without "Reports to" and trims its title', () => {
+    const t = {
+      title: 'Field Engineer', job_family: 'Service', job_level: null, purpose: 'Keeps things running.',
+      responsibilities: [{ text: 'Visit sites', frequency: 'daily', weight_pct: 50 }], requirements: [], working_conditions: null,
+    }
+    const form = toTemplateForm(t)
+    assert.equal(form.job_level, '')
+    const body = toTemplateBody({ ...form, title: '  Field Engineer II ' })
+    assert.equal(body.title, 'Field Engineer II')
+    assert.equal(body.job_level, null)
+    assert.equal('reports_to_job_profile_id' in body, false)
+    assert.deepEqual(body.responsibilities[0], { area: null, text: 'Visit sites', frequency: 'daily', weight_pct: 50, measure: null, target: null })
+    assert.equal(templateChanged(form, toTemplateForm(t)), false)
+    assert.equal(templateChanged({ ...form, job_family: 'Field' }, form), true)
   })
 })

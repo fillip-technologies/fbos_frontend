@@ -198,8 +198,13 @@ export const getJobProfile = (id, opts) => api.get(`${PEOPLE}/job-profiles/${id}
 export const updateJobProfile = (id, data) => api.patch(`${PEOPLE}/job-profiles/${id}`, data)
 export const getJobDescriptionVersions = (profileId, opts) => api.get(`${PEOPLE}/job-profiles/${profileId}/job-descriptions`, opts)
 export const getPublishedJobDescription = (profileId, opts) => api.get(`${PEOPLE}/job-profiles/${profileId}/job-description`, opts)
-export const createJobDescriptionDraft = (profileId, templateCode) =>
-  api.post(`${PEOPLE}/job-profiles/${profileId}/job-descriptions`, templateCode ? { template_code: templateCode } : {})
+// A new draft: from a built-in starter (templateCode), one of the company's templates (templateId), else a copy of
+// the published version.
+export const createJobDescriptionDraft = (profileId, { templateCode, templateId } = {}) =>
+  api.post(`${PEOPLE}/job-profiles/${profileId}/job-descriptions`, {
+    ...(templateCode ? { template_code: templateCode } : {}),
+    ...(templateId ? { template_id: templateId } : {}),
+  })
 export const getJobDescription = (id, opts) => api.get(`${PEOPLE}/job-descriptions/${id}`, opts)
 export const updateJobDescription = (id, data) => api.patch(`${PEOPLE}/job-descriptions/${id}`, data)
 export const deleteJobDescription = (id) => api.del(`${PEOPLE}/job-descriptions/${id}`)
@@ -212,7 +217,13 @@ export const setPostJobProfile = (workerId, postRef, jobProfileId) =>
   api.put(`${PEOPLE}/workers/${workerId}/posts/${postRef}/job-profile`, { job_profile_id: jobProfileId || null })
 export const getJobDescriptionSettings = (opts) => api.get(`${PEOPLE}/job-description-settings`, opts)
 export const updateJobDescriptionSettings = (data) => api.patch(`${PEOPLE}/job-description-settings`, data)
+// Templates: the company's own (source 'company', by id) and the built-in starters (source 'builtin', by code).
 export const getJobDescriptionTemplates = (opts) => api.get(`${PEOPLE}/job-description-templates`, opts)
+export const getJobDescriptionTemplate = (id, opts) => api.get(`${PEOPLE}/job-description-templates/${id}`, opts)
+// { title?, job_family?, job_level?, purpose?, responsibilities?, requirements?, working_conditions?, from_code?, from_job_description_id? }
+export const createJobDescriptionTemplate = (data) => api.post(`${PEOPLE}/job-description-templates`, data)
+export const updateJobDescriptionTemplate = (id, data) => api.patch(`${PEOPLE}/job-description-templates/${id}`, data)
+export const deleteJobDescriptionTemplate = (id) => api.del(`${PEOPLE}/job-description-templates/${id}`)
 export const importJobDescriptions = (rows, apply) => api.post(`${PEOPLE}/job-description-imports`, { rows, apply })
 export const getMyJobDescriptions = (opts) => api.get(`${PEOPLE}/workers/me/job-descriptions`, opts)
 export const acknowledgeJobDescription = (jobDescriptionId) =>

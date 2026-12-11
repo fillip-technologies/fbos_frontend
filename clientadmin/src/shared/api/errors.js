@@ -62,6 +62,7 @@ const FRIENDLY = {
   JOB_PROFILE_RETIRED: 'This designation is retired. Bring it back first.',
   JOB_DESCRIPTIONS_OFF: 'Your company has not switched job descriptions on yet.',
   JOB_DESCRIPTION_NOT_PUBLISHED: 'Only the published job description can be accepted. Reload the page.',
+  JOB_DESCRIPTION_TEMPLATE_NOT_FOUND: 'That template no longer exists. Someone may have deleted it.',
   NOT_AN_APPROVER: 'This change is waiting on someone else\'s approval, not yours.',
   // The backend says which kind (a role change, leave, a bonus, bank details...); fall back to the general rule.
   SELF_APPROVAL_FORBIDDEN: (err) => err.message || 'Someone else has to decide this: you can\'t approve your own request or one about yourself.',

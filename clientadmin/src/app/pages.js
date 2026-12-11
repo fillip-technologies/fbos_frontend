@@ -138,6 +138,8 @@ export const pages = {
   ShiftManagement: () => import('@/features/people/pages/ShiftManagement.jsx'),
   Designations: () => import('@/features/people/pages/Designations.jsx'),
   DesignationDetail: () => import('@/features/people/pages/DesignationDetail.jsx'),
+  JobDescriptionTemplates: () => import('@/features/people/pages/JobDescriptionTemplates.jsx'),
+  JobDescriptionTemplateEdit: () => import('@/features/people/pages/JobDescriptionTemplateEdit.jsx'),
 }
 
 // Sidebar path -> the pages of that section. Hovering an entry downloads the list page

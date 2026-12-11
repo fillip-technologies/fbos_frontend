@@ -17,7 +17,9 @@ export default function JobDescriptionView({ jd, title, reportsToTitle, compact 
   const warn = !compact ? weightWarning(jd.weight_total) : null
 
   let metaStatus = 'Draft, not published'
-  if (jd.status === 'published') {
+  if (jd.status === 'template') {
+    metaStatus = 'Template'
+  } else if (jd.status === 'published') {
     metaStatus = jd.published_at ? `Version ${jd.version} · Published ${formatDate(jd.published_at)}` : `Version ${jd.version} · Published`
   } else if (jd.status === 'retired') {
     metaStatus = jd.published_at ? `Version ${jd.version} · Retired · Published ${formatDate(jd.published_at)}` : `Version ${jd.version} · Retired`
