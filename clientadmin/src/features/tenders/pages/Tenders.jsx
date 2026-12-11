@@ -10,6 +10,8 @@ import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import { formatDate, formatDateTime } from '@/shared/utils/format.js'
+import { usePageSlice } from '@/shared/api/usePaging.js'
+import Pager from '@/shared/components/Pager.jsx'
 
 const STATUS_OPTS = ['draft', 'evaluating', 'preparing', 'submitted', 'shortlisted', 'won', 'lost', 'no_bid', 'cancelled']
 const EMD_MODES = ['dd', 'bg', 'online', 'exemption', 'none']
@@ -55,6 +57,7 @@ export default function Tenders() {
 
   const s = summary.data
   const rows = list.data?.data ?? []
+  const paged = usePageSlice(rows)
 
   return (
     <div>
@@ -111,7 +114,7 @@ export default function Tenders() {
             ) : rows.length === 0 ? (
               <tr><td colSpan={7} className="center-note">No tenders found.</td></tr>
             ) : (
-              rows.map((t) => (
+              paged.rows.map((t) => (
                 <tr key={t.id}>
                   <td>
                     <div style={{ fontWeight: 600 }}>{t.title}</div>
@@ -136,6 +139,7 @@ export default function Tenders() {
           </tbody>
         </table>
       </div>
+      <Pager {...paged.pagerProps} />
 
       {selectedId && detail.data && (
         <TenderPanel

@@ -7,6 +7,8 @@ import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
 import { useQuery } from '@/shared/api/useQuery.js'
+import { useCursorPaging } from '@/shared/api/usePaging.js'
+import Pager from '@/shared/components/Pager.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
@@ -23,10 +25,10 @@ export default function Transfers() {
   const { user: me } = useAuth()
   const { orgId } = useActiveOrg()
   const [view, setView] = useState('open')
-  const [cursor, setCursor] = useState(undefined)
+  const paging = useCursorPaging()
   const { data, error, loading, refreshing, reload } = useQuery(
-    ['stock-transfers', orgId, { view, cursor }],
-    ({ signal }) => transfersApi.list(orgId, { limit: 25, cursor, status: VIEWS[view].status }, { signal }),
+    ['stock-transfers', orgId, { view, cursor: paging.cursor, limit: paging.limit }],
+    ({ signal }) => transfersApi.list(orgId, { limit: paging.limit, cursor: paging.cursor, status: VIEWS[view].status }, { signal }),
     { enabled: Boolean(orgId), keepPrevious: true }
   )
   const rows = data?.data ?? []
@@ -38,14 +40,14 @@ export default function Transfers() {
           <p className="muted small" style={{ margin: '4px 0 0' }}>Devices moving between the warehouse, customer stores and sites.</p>
         </div>
         <div className="row-actions">
-          <OrgSwitcher onChange={() => setCursor(undefined)} />
+          <OrgSwitcher onChange={() => paging.reset()} />
           {hasAccess(me, ACCESS.manageStockTransfers) && <Link className="btn" to="/inventory/transfers/new">+ New transfer</Link>}
         </div>
       </div>
       <div className="version-tabs" role="tablist">
         {Object.entries(VIEWS).map(([key, v]) => (
           <button key={key} type="button" role="tab" aria-selected={view === key} className={`version-tab${view === key ? ' active' : ''}`}
-            onClick={() => { setCursor(undefined); setView(key) }}>
+            onClick={() => { paging.reset(); setView(key) }}>
             {v.label}
           </button>
         ))}
@@ -69,11 +71,7 @@ export default function Transfers() {
           </tbody>
         </table>
       </div>
-      {data?.page?.has_more && (
-        <div className="row-actions" style={{ marginTop: 16 }}>
-          <button className="btn secondary" disabled={refreshing} onClick={() => setCursor(data.page.next_cursor)}>Next →</button>
-        </div>
-      )}
+      <Pager {...paging.pagerProps(data)} disabled={loading || refreshing} />
     </div>
   )
 }

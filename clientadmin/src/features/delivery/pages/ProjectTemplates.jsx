@@ -12,6 +12,8 @@ import { invalidate, useLookup, useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
+import { usePageSlice } from '@/shared/api/usePaging.js'
+import Pager from '@/shared/components/Pager.jsx'
 
 const CODE_PATTERN = /^[A-Za-z0-9_-]+$/
 
@@ -27,6 +29,7 @@ export default function ProjectTemplates() {
     ({ signal }) => setupApi.templates(orgId, { signal }),
     { enabled }
   )
+  const paged = usePageSlice(templates)
   const { data: types = [] } = useLookup(['project-types', orgId], ({ signal }) => setupApi.projectTypes(orgId, { signal }), { enabled })
   // false: no form; true: a blank one; an example: the form filled from it.
   const [creating, setCreating] = useState(false)
@@ -83,7 +86,7 @@ export default function ProjectTemplates() {
                 </td>
               </tr>
             ) : (
-              templates.map((t) => (
+              paged.rows.map((t) => (
                 <tr key={t.id} onClick={() => navigate(`/project-templates/${encodeURIComponent(t.code)}`)}>
                   <td>
                     <div style={{ fontWeight: 600 }}>{t.name}</div>
@@ -105,6 +108,7 @@ export default function ProjectTemplates() {
           </tbody>
         </table>
       </div>
+      <Pager {...paged.pagerProps} />
     </div>
   )
 }

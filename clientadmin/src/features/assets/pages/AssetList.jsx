@@ -11,6 +11,8 @@ import { usersApi } from '@/features/users/api.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
 import { prefetch, useLookup, useQuery } from '@/shared/api/useQuery.js'
+import { useNumberedPaging } from '@/shared/api/usePaging.js'
+import Pager from '@/shared/components/Pager.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import MoreMenu from '@/shared/components/MoreMenu.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
@@ -23,18 +25,18 @@ export default function AssetList() {
   const { orgId, activeOrg } = useActiveOrg()
   const [params, setParams] = useSearchParams()
   const filters = Object.fromEntries(FILTER_KEYS.map((k) => [k, params.get(k) ?? '']))
-  const [cursor, setCursor] = useState(undefined)
-  const [stack, setStack] = useState([])
+  const paging = useNumberedPaging()
+  const { page: pageNo, limit: pageLimit } = paging
   const [showTypeModal, setShowTypeModal] = useState(false)
 
   const { data, error, loading, refreshing, reload } = useQuery(
-    ['assets', orgId, { cursor, filters }],
+    ['assets', orgId, { pageNo, pageLimit, filters }],
     ({ signal }) =>
       assetsApi.list(
         orgId,
         {
-          limit: 25,
-          cursor,
+          limit: pageLimit,
+          page: pageNo,
           status: filters.status || undefined,
           type_code: filters.type_code || undefined,
           owner_unit_id: filters.owner_unit_id || undefined,
@@ -63,11 +65,9 @@ export default function AssetList() {
   )
 
   const assets = data?.data ?? []
-  const next = data?.page?.has_more ? data.page.next_cursor : null
 
   function setFilter(key, value) {
-    setCursor(undefined)
-    setStack([])
+    paging.reset()
     const nextParams = new URLSearchParams(params)
     if (value) nextParams.set(key, value)
     else nextParams.delete(key)
@@ -88,7 +88,7 @@ export default function AssetList() {
           </p>
         </div>
         <div className="row-actions">
-          <OrgSwitcher onChange={() => setCursor(undefined)} />
+          <OrgSwitcher onChange={() => paging.reset()} />
           {canManageSetup && (
             <MoreMenu>
               <button type="button" className="more-menu-item" onClick={() => setShowTypeModal(true)}>
@@ -190,28 +190,7 @@ export default function AssetList() {
         </table>
       </div>
 
-      <div className="row-actions" style={{ marginTop: 16 }}>
-        <button
-          className="btn secondary"
-          disabled={loading || refreshing || stack.length === 0}
-          onClick={() => {
-            setCursor(stack[stack.length - 1])
-            setStack(stack.slice(0, -1))
-          }}
-        >
-          ← Previous
-        </button>
-        <button
-          className="btn secondary"
-          disabled={loading || refreshing || !next}
-          onClick={() => {
-            setStack([...stack, cursor])
-            setCursor(next)
-          }}
-        >
-          Next →
-        </button>
-      </div>
+      <Pager {...paging.pagerProps(data)} disabled={loading || refreshing} />
 
       {showTypeModal && (
         <CreateAssetTypeModal

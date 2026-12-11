@@ -6,6 +6,8 @@ import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
 import { useLookup, useQuery } from '@/shared/api/useQuery.js'
+import { useNumberedPaging } from '@/shared/api/usePaging.js'
+import Pager from '@/shared/components/Pager.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import ServicesTable from '@/features/customers/components/ServicesTable.jsx'
 import useServiceCatalog from '@/features/customers/useServiceCatalog.js'
@@ -35,19 +37,17 @@ export default function ClientServices() {
   const [params] = useSearchParams()
   // A provider's page links here with ?provider_id= to show only its services.
   const [filters, setFilters] = useState(() => ({ ...NO_FILTERS, provider_id: params.get('provider_id') || '' }))
-  const [cursor, setCursor] = useState(undefined)
-  const [stack, setStack] = useState([])
+  const paging = useNumberedPaging()
+  const { page: pageNo, limit: pageLimit } = paging
   const { data, error, loading, refreshing, reload } = useQuery(
-    ['client-services', orgId, { cursor, filters }],
-    ({ signal }) => clientServicesApi.list(orgId, { limit: 25, cursor, ...filters }, { signal }),
+    ['client-services', orgId, { pageNo, pageLimit, filters }],
+    ({ signal }) => clientServicesApi.list(orgId, { limit: pageLimit, page: pageNo, ...filters }, { signal }),
     { enabled: Boolean(orgId), keepPrevious: true }
   )
   const services = data?.data ?? []
-  const next = data?.page?.has_more ? data.page.next_cursor : null
 
   function resetPaging() {
-    setCursor(undefined)
-    setStack([])
+    paging.reset()
   }
   const setFilter = (k, v) => {
     resetPaging()
@@ -104,28 +104,7 @@ export default function ClientServices() {
 
       <ErrorBanner error={error} onRetry={reload} />
       <ServicesTable services={services} loading={loading} refreshing={refreshing} customerName={customerName} />
-      <div className="row-actions" style={{ marginTop: 16 }}>
-        <button
-          className="btn secondary"
-          disabled={loading || refreshing || stack.length === 0}
-          onClick={() => {
-            setCursor(stack[stack.length - 1])
-            setStack(stack.slice(0, -1))
-          }}
-        >
-          ← Previous
-        </button>
-        <button
-          className="btn secondary"
-          disabled={loading || refreshing || !next}
-          onClick={() => {
-            setStack([...stack, cursor])
-            setCursor(next)
-          }}
-        >
-          Next →
-        </button>
-      </div>
+      <Pager {...paging.pagerProps(data)} disabled={loading || refreshing} />
     </div>
   )
 }

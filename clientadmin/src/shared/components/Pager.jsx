@@ -9,7 +9,31 @@ function pageNumbers(page, pages) {
   return sorted.flatMap((n, i) => (i > 0 && n - sorted[i - 1] > 1 ? ['gap-' + n, n] : [n]))
 }
 
-export default function Pager({ page, pageSize, total, disabled = false, onPage, onPageSize }) {
+// `total` null = a list paged by cursor (the API gives no count): "Page N", Previous and Next only;
+// `hasMore` says whether a next page exists and `count` how many rows this page holds.
+export default function Pager({ page, pageSize, total, hasMore = false, count, disabled = false, onPage, onPageSize }) {
+  if (total == null) {
+    return (
+      <nav className="row-actions" aria-label="Pages" style={{ marginTop: 16, justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+        <span className="muted small">{count === 0 && page === 1 ? 'Nothing to show' : `Page ${page}${count != null ? ` · ${count} shown` : ''}`}</span>
+        <div className="toolbar" style={{ gap: 6, marginBottom: 0 }}>
+          <button type="button" className="btn secondary small-btn" disabled={disabled || page <= 1} onClick={() => onPage(page - 1)}>
+            ← Previous
+          </button>
+          <button type="button" className="btn secondary small-btn" disabled={disabled || !hasMore} onClick={() => onPage(page + 1)}>
+            Next →
+          </button>
+          {onPageSize && (
+            <select aria-label="Rows per page" value={pageSize} disabled={disabled} onChange={(e) => onPageSize(Number(e.target.value))}>
+              {PAGE_SIZES.map((size) => (
+                <option key={size} value={size}>{size} per page</option>
+              ))}
+            </select>
+          )}
+        </div>
+      </nav>
+    )
+  }
   const pages = Math.max(1, Math.ceil((total ?? 0) / pageSize))
   const from = total ? (page - 1) * pageSize + 1 : 0
   const to = Math.min(page * pageSize, total ?? 0)

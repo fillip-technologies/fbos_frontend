@@ -4,6 +4,8 @@ import NotificationItem from '@/features/notifications/components/NotificationIt
 import { NOTIFICATIONS, refreshNotifications, useOpenNotification, useUnreadCount } from '@/features/notifications/hooks.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import { useQuery } from '@/shared/api/useQuery.js'
+import { useNumberedPaging } from '@/shared/api/usePaging.js'
+import Pager from '@/shared/components/Pager.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { PanelSkeleton } from '@/shared/components/Skeleton.jsx'
 
@@ -18,24 +20,22 @@ export default function Notifications() {
   const { orgs } = useActiveOrg()
   const open = useOpenNotification()
   const [unreadOnly, setUnreadOnly] = useState(false)
-  const [cursor, setCursor] = useState(undefined)
-  const [stack, setStack] = useState([])
+  const paging = useNumberedPaging()
+  const { page: pageNo, limit: pageLimit } = paging
   const [actionError, setActionError] = useState(null)
   const [busy, setBusy] = useState(null)
 
   const { data: counts } = useUnreadCount()
   const { data, error, loading, refreshing, reload, setData } = useQuery(
-    [NOTIFICATIONS, 'inbox', { unreadOnly, cursor }],
-    ({ signal }) => notificationsApi.list({ limit: 25, unread: unreadOnly, cursor }, { signal }),
+    [NOTIFICATIONS, 'inbox', { unreadOnly, pageNo, pageLimit }],
+    ({ signal }) => notificationsApi.list({ limit: pageLimit, unread: unreadOnly, page: pageNo }, { signal }),
     { keepPrevious: true }
   )
   const items = data?.data ?? []
-  const next = data?.page?.has_more ? data.page.next_cursor : null
   const orgName = (id) => (orgs.length > 1 ? orgs.find((o) => o.id === id)?.name : undefined)
 
   function resetPaging() {
-    setCursor(undefined)
-    setStack([])
+    paging.reset()
   }
 
   // Applies the change on screen at once, then refreshes the badge and other lists.
@@ -139,28 +139,7 @@ export default function Notifications() {
         )}
       </div>
 
-      <div className="row-actions" style={{ justifyContent: 'flex-end', marginTop: 12 }}>
-        <button
-          className="btn secondary"
-          disabled={loading || refreshing || stack.length === 0}
-          onClick={() => {
-            setCursor(stack[stack.length - 1])
-            setStack(stack.slice(0, -1))
-          }}
-        >
-          ← Newer
-        </button>
-        <button
-          className="btn secondary"
-          disabled={loading || refreshing || !next}
-          onClick={() => {
-            setStack([...stack, cursor])
-            setCursor(next)
-          }}
-        >
-          Older →
-        </button>
-      </div>
+      <Pager {...paging.pagerProps(data)} disabled={loading || refreshing} />
     </div>
   )
 }

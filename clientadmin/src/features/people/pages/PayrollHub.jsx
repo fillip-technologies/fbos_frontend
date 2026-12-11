@@ -15,6 +15,8 @@ import ClaimDialog from '../components/ClaimDialog.jsx'
 import PayslipsDialog from '../components/PayslipsDialog.jsx'
 import useMyWorker from '../useMyWorker.js'
 import { CLAIM_CATEGORIES } from '../selfService.js'
+import { usePageSlice } from '@/shared/api/usePaging.js'
+import Pager from '@/shared/components/Pager.jsx'
 
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -111,6 +113,8 @@ export default function PayrollHub() {
 
   const waitingClaims = canManage ? reimbursements.filter((c) => c.status === 'submitted' && c.worker_id !== me?.id) : []
   const unpaidRuns = canManage ? runs.filter((r) => r.status === 'calculated') : []
+  const pagedReimbursements = usePageSlice(reimbursements)
+  const pagedRuns = usePageSlice(runs)
 
   return (
     <div>
@@ -174,7 +178,7 @@ export default function PayrollHub() {
               ) : runs.length === 0 ? (
                 <tr><td colSpan={8} className="center-note">No pay runs yet.{canManage ? ' Use “+ Run payroll” to calculate the first one.' : ''}</td></tr>
               ) : (
-                runs.map((r) => (
+                pagedRuns.rows.map((r) => (
                   <tr key={r.id}>
                     <td className="mono">{r.payroll_code}</td>
                     <td><strong>{MONTHS[r.month - 1] || r.month} {r.year}</strong></td>
@@ -199,6 +203,7 @@ export default function PayrollHub() {
             </tbody>
           </table>
         </div>
+        <Pager {...pagedRuns.pagerProps} />
       </div>
 
       )}
@@ -224,7 +229,7 @@ export default function PayrollHub() {
               ) : reimbursements.length === 0 ? (
                 <tr><td colSpan={7} className="center-note">No reimbursement claims yet.</td></tr>
               ) : (
-                reimbursements.map((c) => (
+                pagedReimbursements.rows.map((c) => (
                   <tr key={c.id}>
                     <td className="mono">{c.claim_code}</td>
                     <td>{CLAIM_CATEGORIES[c.category] || c.category}</td>
@@ -258,6 +263,7 @@ export default function PayrollHub() {
             </tbody>
           </table>
         </div>
+        <Pager {...pagedReimbursements.pagerProps} />
       </div>
 
       {payslipsOf && (

@@ -10,6 +10,8 @@ import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import { formatDate } from '@/shared/utils/format.js'
+import { usePageSlice } from '@/shared/api/usePaging.js'
+import Pager from '@/shared/components/Pager.jsx'
 
 export default function Policies() {
   const { user } = useAuth()
@@ -42,6 +44,7 @@ export default function Policies() {
   )
 
   const rows = list.data?.data ?? []
+  const paged = usePageSlice(rows)
 
   async function runAction(id, fn) {
     setBusyId(id)
@@ -111,7 +114,7 @@ export default function Policies() {
             ) : rows.length === 0 ? (
               <tr><td colSpan={7} className="center-note">No policies or SOPs match these filters.</td></tr>
             ) : (
-              rows.map((p) => (
+              paged.rows.map((p) => (
                 <tr key={p.id}>
                   <td>
                     <div style={{ fontWeight: 600 }}>{p.title}</div>
@@ -153,6 +156,7 @@ export default function Policies() {
           </tbody>
         </table>
       </div>
+      <Pager {...paged.pagerProps} />
 
       {selectedId && detail.data && (
         <div className="panel" style={{ marginTop: 16 }}>

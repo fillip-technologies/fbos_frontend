@@ -21,6 +21,8 @@ import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
 import { useQuery } from '@/shared/api/useQuery.js'
+import { useNumberedPaging } from '@/shared/api/usePaging.js'
+import Pager from '@/shared/components/Pager.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 
 // One task engine, three places to start: what is mine, what the team is doing, and the time spent.
@@ -256,8 +258,8 @@ function TeamQueue({ orgId, names }) {
 function TaskList({ orgId, names, taskTypes, mine = false, myTeam = false, unitId = '' }) {
   const [filters, setFilters] = useState({ ...NO_TASK_FILTERS, status: '', overdue: false, personal: false, due_from: '', due_to: '' })
   const [showFinished, setShowFinished] = useState(false)
-  const [cursor, setCursor] = useState(undefined)
-  const [stack, setStack] = useState([])
+  const paging = useNumberedPaging()
+  const { page: pageNo, limit: pageLimit } = paging
 
   // My tasks: what's still to do unless asked otherwise. My team / All tasks: as filtered.
   const status = filters.status || (mine && !showFinished ? OPEN_TASK_STATUSES : '')
@@ -269,16 +271,14 @@ function TaskList({ orgId, names, taskTypes, mine = false, myTeam = false, unitI
     ...(mine ? { assignee: 'me' } : myTeam ? { my_team: true } : departmentUnitParams(filters, unitId)),
   }
   const { data, error, loading, refreshing, reload } = useQuery(
-    ['tasks', orgId, { cursor, query }],
-    ({ signal }) => tasksApi.list(orgId, { limit: 25, cursor, ...query }, { signal }),
+    ['tasks', orgId, { pageNo, pageLimit, query }],
+    ({ signal }) => tasksApi.list(orgId, { limit: pageLimit, page: pageNo, ...query }, { signal }),
     { enabled: Boolean(orgId), keepPrevious: true }
   )
   const tasks = data?.data ?? []
-  const next = data?.page?.has_more ? data.page.next_cursor : null
 
   const setFilter = (key, value) => {
-    setCursor(undefined)
-    setStack([])
+    paging.reset()
     setFilters((f) => ({ ...f, [key]: value }))
   }
 
@@ -293,7 +293,7 @@ function TaskList({ orgId, names, taskTypes, mine = false, myTeam = false, unitI
         </select>
         {mine ? (
           <label className="inline-check">
-            <input type="checkbox" checked={showFinished} onChange={(e) => { setCursor(undefined); setStack([]); setShowFinished(e.target.checked) }} />
+            <input type="checkbox" checked={showFinished} onChange={(e) => { paging.reset(); setShowFinished(e.target.checked) }} />
             Show finished
           </label>
         ) : (
@@ -325,28 +325,7 @@ function TaskList({ orgId, names, taskTypes, mine = false, myTeam = false, unitI
         names={names}
         empty={mine ? 'Nothing assigned to you. Nice.' : 'No tasks found.'}
       />
-      <div className="row-actions" style={{ marginTop: 16 }}>
-        <button
-          className="btn secondary"
-          disabled={loading || refreshing || stack.length === 0}
-          onClick={() => {
-            setCursor(stack[stack.length - 1])
-            setStack(stack.slice(0, -1))
-          }}
-        >
-          ← Previous
-        </button>
-        <button
-          className="btn secondary"
-          disabled={loading || refreshing || !next}
-          onClick={() => {
-            setStack([...stack, cursor])
-            setCursor(next)
-          }}
-        >
-          Next →
-        </button>
-      </div>
+      <Pager {...paging.pagerProps(data)} disabled={loading || refreshing} />
     </>
   )
 }

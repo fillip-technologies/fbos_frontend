@@ -6,6 +6,8 @@ import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
 import { useQuery } from '@/shared/api/useQuery.js'
+import { useNumberedPaging } from '@/shared/api/usePaging.js'
+import Pager from '@/shared/components/Pager.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import MoreMenu from '@/shared/components/MoreMenu.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
@@ -28,21 +30,19 @@ export default function Customers() {
   const { ownerName } = useOwners(orgId)
 
   const [status, setStatus] = useState('active')
-  const [cursor, setCursor] = useState(undefined)
-  const [stack, setStack] = useState([])
+  const paging = useNumberedPaging()
+  const { page: pageNo, limit: pageLimit } = paging
   const notice = location.state?.notice
 
   const { data, error, loading, refreshing, reload } = useQuery(
-    ['customers', orgId, { cursor, status }],
-    ({ signal }) => customersApi.list(orgId, { limit: 25, cursor, status }, { signal }),
+    ['customers', orgId, { pageNo, pageLimit, status }],
+    ({ signal }) => customersApi.list(orgId, { limit: pageLimit, page: pageNo, status }, { signal }),
     { enabled: Boolean(orgId), keepPrevious: true }
   )
   const customers = data?.data ?? []
-  const next = data?.page?.has_more ? data.page.next_cursor : null
 
   function resetPaging() {
-    setCursor(undefined)
-    setStack([])
+    paging.reset()
   }
 
   return (
@@ -124,28 +124,7 @@ export default function Customers() {
           </tbody>
         </table>
       </div>
-      <div className="row-actions" style={{ marginTop: 16 }}>
-        <button
-          className="btn secondary"
-          disabled={loading || refreshing || stack.length === 0}
-          onClick={() => {
-            setCursor(stack[stack.length - 1])
-            setStack(stack.slice(0, -1))
-          }}
-        >
-          ← Previous
-        </button>
-        <button
-          className="btn secondary"
-          disabled={loading || refreshing || !next}
-          onClick={() => {
-            setStack([...stack, cursor])
-            setCursor(next)
-          }}
-        >
-          Next →
-        </button>
-      </div>
+      <Pager {...paging.pagerProps(data)} disabled={loading || refreshing} />
     </div>
   )
 }

@@ -9,6 +9,8 @@ import useOwners from '@/features/customers/useOwners.js'
 import ListFilters, { EMPTY_FILTERS, rangeDates } from '@/features/customers/components/ListFilters.jsx'
 import { formatMoney } from '@/features/customers/utils.js'
 import { useQuery } from '@/shared/api/useQuery.js'
+import { useNumberedPaging } from '@/shared/api/usePaging.js'
+import Pager from '@/shared/components/Pager.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
@@ -24,25 +26,23 @@ export default function Opportunities() {
   const closing = rangeDates(filters.range, filters.from, filters.to)
 
   const [stage, setStage] = useState('')
-  const [cursor, setCursor] = useState(undefined)
-  const [stack, setStack] = useState([])
+  const paging = useNumberedPaging()
+  const { page: pageNo, limit: pageLimit } = paging
 
   const { data, error, loading, refreshing, reload } = useQuery(
-    ['opportunities', orgId, { cursor, stage, q: filters.q, client: filters.customer, owner: filters.owner, ...closing }],
+    ['opportunities', orgId, { pageNo, pageLimit, stage, q: filters.q, client: filters.customer, owner: filters.owner, ...closing }],
     ({ signal }) =>
       opportunitiesApi.list(
         orgId,
-        { limit: 25, cursor, stage, q: filters.q, client_id: filters.customer, owner_user_id: filters.owner, expected_close_from: closing.from, expected_close_to: closing.to },
+        { limit: pageLimit, page: pageNo, stage, q: filters.q, client_id: filters.customer, owner_user_id: filters.owner, expected_close_from: closing.from, expected_close_to: closing.to },
         { signal },
       ),
     { enabled: Boolean(orgId), keepPrevious: true }
   )
   const opportunities = data?.data ?? []
-  const next = data?.page?.has_more ? data.page.next_cursor : null
 
   function resetPaging() {
-    setCursor(undefined)
-    setStack([])
+    paging.reset()
   }
 
   return (
@@ -117,28 +117,7 @@ export default function Opportunities() {
           </tbody>
         </table>
       </div>
-      <div className="row-actions" style={{ marginTop: 16 }}>
-        <button
-          className="btn secondary"
-          disabled={loading || refreshing || stack.length === 0}
-          onClick={() => {
-            setCursor(stack[stack.length - 1])
-            setStack(stack.slice(0, -1))
-          }}
-        >
-          ← Previous
-        </button>
-        <button
-          className="btn secondary"
-          disabled={loading || refreshing || !next}
-          onClick={() => {
-            setStack([...stack, cursor])
-            setCursor(next)
-          }}
-        >
-          Next →
-        </button>
-      </div>
+      <Pager {...paging.pagerProps(data)} disabled={loading || refreshing} />
     </div>
   )
 }

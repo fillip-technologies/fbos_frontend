@@ -14,6 +14,8 @@ import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import { formatDate } from '@/shared/utils/format.js'
 import { followName, suggestCode } from '@/shared/utils/codes.js'
+import { usePageSlice } from '@/shared/api/usePaging.js'
+import Pager from '@/shared/components/Pager.jsx'
 
 const EMPTY = { goal_id: '', code: '', name: '', start_date: '', end_date: '', status: 'planned' }
 
@@ -33,6 +35,7 @@ export default function Initiatives() {
   const [error, setError] = useState(null)
   const fieldErrors = getFieldErrors(error)
   const rows = list.data?.data ?? []
+  const paged = usePageSlice(rows)
   const goalList = goals.data?.data ?? []
   const goalName = (id) => goalList.find((g) => g.id === id)?.name ?? '—'
   const open = rows.find((r) => r.id === openId)
@@ -81,12 +84,13 @@ export default function Initiatives() {
       <ErrorBanner error={list.error} onRetry={list.reload} />
 
       {list.loading ? <TableSkeleton /> : (
+        <>
         <div className="panel" style={{ padding: 0, overflowX: 'auto' }}>
           <table>
             <thead><tr><th>Initiative</th><th>Goal</th><th>Owner</th><th>From – to</th><th>Status</th><th>Latest update</th><th /></tr></thead>
             <tbody>
               {rows.length === 0 && <tr><td colSpan={7} className="center-note">No initiatives yet. Add a goal under Planning first.</td></tr>}
-              {rows.map((r) => (
+              {paged.rows.map((r) => (
                 <tr key={r.id}>
                   <td><strong>{r.name}</strong><div className="muted small mono">{r.code}</div></td>
                   <td>{goalName(r.goal_id)}</td>
@@ -100,6 +104,8 @@ export default function Initiatives() {
             </tbody>
           </table>
         </div>
+        <Pager {...paged.pagerProps} />
+        </>
       )}
 
       {form && (

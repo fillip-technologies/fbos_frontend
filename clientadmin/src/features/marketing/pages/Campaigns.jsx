@@ -24,6 +24,8 @@ import { invalidate, useLookup, useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { PageSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
+import { usePageSlice } from '@/shared/api/usePaging.js'
+import Pager from '@/shared/components/Pager.jsx'
 
 export default function Campaigns() {
   const navigate = useNavigate()
@@ -88,6 +90,7 @@ export default function Campaigns() {
   const { owners } = useOwners(orgId)
 
   const campaigns = listQuery.data?.data ?? []
+  const pagedCampaigns = usePageSlice(campaigns)
   const sum = summaryQuery.data
   const legacySuggestions = legacyQuery.data ?? []
   const customers = customersQuery.data ?? []
@@ -279,6 +282,7 @@ export default function Campaigns() {
           </p>
         </div>
       ) : (
+        <>
         <div className="panel" style={{ overflowX: 'auto' }}>
           <table>
             <thead>
@@ -296,7 +300,7 @@ export default function Campaigns() {
               </tr>
             </thead>
             <tbody>
-              {campaigns.map((c) => (
+              {pagedCampaigns.rows.map((c) => (
                 <tr key={c.id} onClick={() => navigate(`/marketing/campaigns/${c.id}`)}>
                   <td>
                     <Link to={`/marketing/campaigns/${c.id}`} onClick={(e) => e.stopPropagation()} style={{ fontWeight: 600 }}>
@@ -326,6 +330,8 @@ export default function Campaigns() {
             </tbody>
           </table>
         </div>
+        <Pager {...pagedCampaigns.pagerProps} />
+        </>
       )}
     </div>
   )

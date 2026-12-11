@@ -8,6 +8,8 @@ import { describeDevice } from '@/features/sessions/utils.js'
 import { usersApi } from '@/features/users/api.js'
 import { formatDateTime } from '@/features/users/utils.js'
 import { useLookup, useQuery } from '@/shared/api/useQuery.js'
+import { useNumberedPaging } from '@/shared/api/usePaging.js'
+import Pager from '@/shared/components/Pager.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 
@@ -26,8 +28,8 @@ export default function AuditLog() {
   const { orgId, activeOrg } = useActiveOrg()
 
   const [filters, setFilters] = useState({ ...NO_FILTERS, user_id: params.get('user') || '' })
-  const [cursor, setCursor] = useState(undefined)
-  const [stack, setStack] = useState([])
+  const paging = useNumberedPaging()
+  const { page: pageNo, limit: pageLimit } = paging
 
   // For the person filter; empty without user read access.
   const { data: peoplePage } = useLookup(
@@ -38,14 +40,14 @@ export default function AuditLog() {
   const people = peoplePage?.data ?? []
 
   const { data, error, loading, refreshing, reload } = useQuery(
-    ['audit-log', orgId, { cursor, filters }],
+    ['audit-log', orgId, { pageNo, pageLimit, filters }],
     ({ signal }) => {
       const view = VIEWS.find((v) => v.value === filters.view) || VIEWS[0]
       return auditLogApi.list(
         orgId,
         {
-          limit: 25,
-          cursor,
+          limit: pageLimit,
+          page: pageNo,
           ...view.params,
           user_id: filters.user_id || undefined,
           created_after: dayStart(filters.from),
@@ -57,11 +59,9 @@ export default function AuditLog() {
     { enabled: Boolean(orgId), keepPrevious: true }
   )
   const entries = data?.data ?? []
-  const next = data?.page?.has_more ? data.page.next_cursor : null
 
   function resetPaging() {
-    setCursor(undefined)
-    setStack([])
+    paging.reset()
   }
   const setFilter = (key, value) => {
     resetPaging()
@@ -188,28 +188,7 @@ export default function AuditLog() {
         </table>
       </div>
 
-      <div className="row-actions" style={{ justifyContent: 'flex-end', marginTop: 12 }}>
-        <button
-          className="btn secondary"
-          disabled={loading || refreshing || stack.length === 0}
-          onClick={() => {
-            setCursor(stack[stack.length - 1])
-            setStack(stack.slice(0, -1))
-          }}
-        >
-          ← Newer
-        </button>
-        <button
-          className="btn secondary"
-          disabled={loading || refreshing || !next}
-          onClick={() => {
-            setStack([...stack, cursor])
-            setCursor(next)
-          }}
-        >
-          Older →
-        </button>
-      </div>
+      <Pager {...paging.pagerProps(data)} disabled={loading || refreshing} />
     </div>
   )
 }

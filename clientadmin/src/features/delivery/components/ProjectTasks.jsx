@@ -7,6 +7,8 @@ import { projectTasksQuery } from '@/features/delivery/projectTasks.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useQuery } from '@/shared/api/useQuery.js'
+import { useNumberedPaging } from '@/shared/api/usePaging.js'
+import Pager from '@/shared/components/Pager.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 
 // The project's tasks across all stages, with an optional open-only filter.
@@ -18,19 +20,17 @@ export default function ProjectTasks({ orgId, project, names }) {
   const operations = taskTypes.filter((t) => t.workflow)
   const openOnly = params.get('open') === '1'
   const includeWorkstreams = !project.parent
-  const [paging, setPaging] = useState({ forOpenOnly: openOnly, cursor: undefined, stack: [] })
-  const cursor = paging.forOpenOnly === openOnly ? paging.cursor : undefined
-  const stack = paging.forOpenOnly === openOnly ? paging.stack : []
-  const query = projectTasksQuery(project.id, { limit: 100, cursor, openOnly, includeWorkstreams })
+  const paging = useNumberedPaging(50)
+  const { page: pageNo, limit: pageLimit } = paging
+  const query = projectTasksQuery(project.id, { limit: pageLimit, page: pageNo, openOnly, includeWorkstreams })
   const { data, error, loading, refreshing, reload } = useQuery(
-    ['tasks', orgId, { project: project.id, openOnly, includeWorkstreams, cursor }],
+    ['tasks', orgId, { project: project.id, openOnly, includeWorkstreams, pageNo, pageLimit }],
     ({ signal }) => tasksApi.list(orgId, query, { signal }),
     { enabled: Boolean(orgId) && hasAccess(me, ACCESS.tasks), keepPrevious: true }
   )
-  const next = data?.page?.has_more ? data.page.next_cursor : null
 
   function setOpenOnly(checked) {
-    setPaging({ forOpenOnly: checked, cursor: undefined, stack: [] })
+    paging.reset()
     const nextParams = new URLSearchParams(params)
     nextParams.set('tab', 'tasks')
     if (checked) nextParams.set('open', '1')
@@ -73,26 +73,7 @@ export default function ProjectTasks({ orgId, project, names }) {
           ? <>No open tasks. <button type="button" className="link-btn" onClick={() => setOpenOnly(false)}>Show all tasks</button></>
           : 'No tasks yet.'}
       />
-      {(stack.length > 0 || next) && (
-        <div className="row-actions" style={{ marginTop: 16 }}>
-          <button
-            type="button"
-            className="btn secondary"
-            disabled={loading || refreshing || stack.length === 0}
-            onClick={() => setPaging({ forOpenOnly: openOnly, cursor: stack[stack.length - 1], stack: stack.slice(0, -1) })}
-          >
-            ← Previous
-          </button>
-          <button
-            type="button"
-            className="btn secondary"
-            disabled={loading || refreshing || !next}
-            onClick={() => setPaging({ forOpenOnly: openOnly, cursor: next, stack: [...stack, cursor] })}
-          >
-            Next →
-          </button>
-        </div>
-      )}
+      <Pager {...paging.pagerProps(data)} disabled={loading || refreshing} />
     </>
   )
 }

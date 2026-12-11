@@ -8,6 +8,8 @@ import { HANDOVER_RESULT_LABELS, HANDOVER_STATUS_LABELS, SUBJECT_TYPES, formatDa
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { invalidate, useQuery } from '@/shared/api/useQuery.js'
+import { useNumberedPaging } from '@/shared/api/usePaging.js'
+import Pager from '@/shared/components/Pager.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
@@ -49,27 +51,25 @@ export default function Handovers({ orgId, names }) {
   const canAnswer = hasAccess(me, ACCESS.manageHandovers)
   const [view, setView] = useState('incoming')
   const [unitId, setUnitId] = useState('')
-  const [cursor, setCursor] = useState(undefined)
-  const [stack, setStack] = useState([])
+  const paging = useNumberedPaging()
+  const { page: pageNo, limit: pageLimit } = paging
   const filters = filtersFor(view, unitId)
   const { data, error, loading, refreshing, reload } = useQuery(
-    ['handovers', orgId, { cursor, filters }],
+    ['handovers', orgId, { pageNo, pageLimit, filters }],
     async ({ signal }) => {
-      const page = await handoversApi.list(orgId, { limit: 25, cursor, ...filters }, { signal })
+      const page = await handoversApi.list(orgId, { limit: pageLimit, page: pageNo, ...filters }, { signal })
       return { ...page, subjects: await subjectsOf(orgId, page.data, signal) }
     },
     { enabled: Boolean(orgId), keepPrevious: true }
   )
   // Results: only the linked ones I sent (delivery lets only their sender decide on them).
   const handovers = (data?.data ?? []).filter((h) => view !== 'results' || (h.mode === 'link' && h.requested_by?.id === me?.id))
-  const next = data?.page?.has_more ? data.page.next_cursor : null
   const [answering, setAnswering] = useState(null) // { handover, action: 'accept' | 'reject' | 'cancel' }
   const [busy, setBusy] = useState(false)
   const [answerError, setAnswerError] = useState(null)
 
   const resetPaging = () => {
-    setCursor(undefined)
-    setStack([])
+    paging.reset()
   }
 
   async function answer(body) {
@@ -196,28 +196,7 @@ export default function Handovers({ orgId, names }) {
           </tbody>
         </table>
       </div>
-      <div className="row-actions" style={{ marginTop: 16 }}>
-        <button
-          className="btn secondary"
-          disabled={loading || refreshing || stack.length === 0}
-          onClick={() => {
-            setCursor(stack[stack.length - 1])
-            setStack(stack.slice(0, -1))
-          }}
-        >
-          ← Previous
-        </button>
-        <button
-          className="btn secondary"
-          disabled={loading || refreshing || !next}
-          onClick={() => {
-            setStack([...stack, cursor])
-            setCursor(next)
-          }}
-        >
-          Next →
-        </button>
-      </div>
+      <Pager {...paging.pagerProps(data)} disabled={loading || refreshing} />
 
       {answering && (
         <AnswerForm

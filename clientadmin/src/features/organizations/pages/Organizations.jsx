@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { organizationsApi } from '@/features/organizations/api.js'
 import { useQuery } from '@/shared/api/useQuery.js'
+import { useNumberedPaging } from '@/shared/api/usePaging.js'
+import Pager from '@/shared/components/Pager.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
@@ -9,16 +11,15 @@ import { formatFiscalYearStart } from '@/shared/utils/format.js'
 
 export default function Organizations() {
   const navigate = useNavigate()
-  const [cursor, setCursor] = useState(undefined)
-  const [stack, setStack] = useState([])
+  const paging = useNumberedPaging()
+  const { page: pageNo, limit: pageLimit } = paging
 
   const { data, error, loading, refreshing, reload } = useQuery(
-    ['organizations', null, { cursor }],
-    ({ signal }) => organizationsApi.list({ limit: 25, cursor }, { signal }),
+    ['organizations', null, { pageNo, pageLimit }],
+    ({ signal }) => organizationsApi.list({ limit: pageLimit, page: pageNo }, { signal }),
     { keepPrevious: true }
   )
   const orgs = data?.data ?? []
-  const next = data?.page?.has_more ? data.page.next_cursor : null
 
   return (
     <div>
@@ -59,29 +60,7 @@ export default function Organizations() {
           </tbody>
         </table>
       </div>
-      <div className="row-actions" style={{ marginTop: 16 }}>
-        <button
-          className="btn secondary"
-          disabled={loading || refreshing || stack.length === 0}
-          onClick={() => {
-            const prev = stack[stack.length - 1]
-            setStack(stack.slice(0, -1))
-            setCursor(prev)
-          }}
-        >
-          ← Previous
-        </button>
-        <button
-          className="btn secondary"
-          disabled={loading || refreshing || !next}
-          onClick={() => {
-            setStack([...stack, cursor])
-            setCursor(next)
-          }}
-        >
-          Next →
-        </button>
-      </div>
+      <Pager {...paging.pagerProps(data)} disabled={loading || refreshing} />
     </div>
   )
 }

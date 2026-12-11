@@ -5,7 +5,9 @@ import { subjectLink } from '@/features/documents/subjects.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
 import { useLookup, useQuery } from '@/shared/api/useQuery.js'
+import { useNumberedPaging } from '@/shared/api/usePaging.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
+import Pager from '@/shared/components/Pager.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import { toDisplayDate } from '@/shared/utils/dates.js'
 
@@ -17,9 +19,9 @@ export default function DocumentLibrary() {
   const { orgId } = useActiveOrg()
   const [q, setQ] = useState('')
   const [category, setCategory] = useState('')
-  const [cursor, setCursor] = useState(null)
+  const paging = useNumberedPaging()
   const [error, setError] = useState(null)
-  const params = { q: q.trim() || undefined, category_code: category || undefined, cursor: cursor || undefined }
+  const params = { q: q.trim() || undefined, category_code: category || undefined, limit: paging.limit, page: paging.page }
   const { data, error: loadError, loading, refreshing, reload } = useQuery(
     ['documents', orgId, 'library', params],
     ({ signal }) => documentsApi.list(orgId, params, { signal }),
@@ -44,7 +46,7 @@ export default function DocumentLibrary() {
 
   const filter = (set) => (e) => {
     set(e.target.value)
-    setCursor(null)
+    paging.reset()
   }
 
   return (
@@ -117,14 +119,7 @@ export default function DocumentLibrary() {
         </div>
       )}
 
-      {(cursor || data?.page?.has_more) && (
-        <div className="row-actions" style={{ marginTop: 12 }}>
-          {cursor && <button type="button" className="btn secondary" onClick={() => setCursor(null)}>First page</button>}
-          {data?.page?.has_more && (
-            <button type="button" className="btn secondary" disabled={refreshing} onClick={() => setCursor(data.page.next_cursor)}>Next page</button>
-          )}
-        </div>
-      )}
+      <Pager {...paging.pagerProps(data)} disabled={loading || refreshing} />
     </div>
   )
 }

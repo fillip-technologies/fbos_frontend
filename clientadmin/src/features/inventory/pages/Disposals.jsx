@@ -11,6 +11,8 @@ import { invalidate, useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
+import { usePageSlice } from '@/shared/api/usePaging.js'
+import Pager from '@/shared/components/Pager.jsx'
 
 // Retired devices on their way out. A model that stores data needs the wipe certificate
 // (uploaded to the device's Documents tab first; paste its document id here).
@@ -37,6 +39,7 @@ export default function Disposals() {
     }
   }
   const rows = data?.data ?? []
+  const paged = usePageSlice(rows)
   return (
     <div>
       <div className="page-head">
@@ -62,7 +65,7 @@ export default function Disposals() {
           <tbody>
             {loading ? <TableSkeleton cols={6} /> : rows.length === 0 ? (
               <tr><td colSpan={6} className="center-note">No disposals.</td></tr>
-            ) : rows.map((d) => (
+            ) : paged.rows.map((d) => (
               <tr key={d.id}>
                 <td><Link className="mono" to={`/inventory/devices/${d.device.id}`}>{d.device.code}</Link>{d.reason && <div className="muted small">{d.reason}</div>}</td>
                 <td>{DISPOSAL_METHOD_LABELS[d.disposal_method]}</td>
@@ -85,6 +88,7 @@ export default function Disposals() {
           </tbody>
         </table>
       </div>
+      <Pager {...paged.pagerProps} />
     </div>
   )
 }

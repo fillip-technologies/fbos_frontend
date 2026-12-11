@@ -15,6 +15,14 @@ import {
 const PROJECT_ID = 'f8542e26-02ac-46e3-9bfb-8becad465423'
 
 describe('projectTasksQuery', () => {
+  it('asks for a page by number with its size', () => {
+    assert.deepStrictEqual(projectTasksQuery(PROJECT_ID, { limit: 50, page: 3 }), {
+      limit: 50,
+      work_unit_id: PROJECT_ID,
+      page: 3,
+    })
+  })
+
   it('filters by work_unit_id and shows tasks at any stage/status by default', () => {
     const query = projectTasksQuery(PROJECT_ID)
     assert.deepStrictEqual(query, {

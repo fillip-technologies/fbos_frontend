@@ -16,6 +16,8 @@ import useVerticals from '@/features/sales/useVerticals.js'
 import { journeyApi } from '@/features/journey/api.js'
 import { followName, suggestCode } from '@/shared/utils/codes.js'
 import { BILLING_MODELS, FULFILMENTS, OFFERING_UNITS, PRODUCT_LINES } from '@/features/sales/utils.js'
+import { usePageSlice } from '@/shared/api/usePaging.js'
+import Pager from '@/shared/components/Pager.jsx'
 
 const EMPTY = (currency) => ({
   code: '',
@@ -203,6 +205,7 @@ export default function Offerings() {
     enabled: Boolean(orgId),
   })
   const offerings = data ?? []
+  const pagedOfferings = usePageSlice(offerings)
   const [adding, setAdding] = useState(false)
   const [savingId, setSavingId] = useState(null)
   const [saveError, setSaveError] = useState(null)
@@ -275,7 +278,7 @@ export default function Offerings() {
             ) : offerings.length === 0 ? (
               <tr><td colSpan={8} className="center-note">No offerings yet.</td></tr>
             ) : (
-              offerings.map((o) => (
+              pagedOfferings.rows.map((o) => (
                 <tr key={o.id} style={{ cursor: 'default' }}>
                   <td>
                     <div style={{ fontWeight: 600 }}>{o.name}</div>
@@ -346,6 +349,7 @@ export default function Offerings() {
           </tbody>
         </table>
       </div>
+      <Pager {...pagedOfferings.pagerProps} />
     </div>
   )
 }

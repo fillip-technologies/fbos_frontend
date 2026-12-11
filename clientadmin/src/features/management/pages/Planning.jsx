@@ -18,6 +18,8 @@ import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import { formatDate } from '@/shared/utils/format.js'
+import { usePageSlice } from '@/shared/api/usePaging.js'
+import Pager from '@/shared/components/Pager.jsx'
 
 // Fiscal years (with their quarters and months) and the goals that cascade through them.
 export default function Planning() {
@@ -58,6 +60,7 @@ export default function Planning() {
     { enabled: Boolean(orgId && unitId && hasAccess(user, ACCESS.goals)) },
   )
   const goals = unitId ? unitGoals : allGoals
+  const pagedGoals = usePageSlice(goals.data?.data ?? [])
   const goalNames = new Map((allGoals.data?.data ?? []).map((g) => [g.id, g.name]))
   const reload = () => {
     invalidate(['mgmt-years', orgId])
@@ -129,6 +132,7 @@ export default function Planning() {
       )}
 
       {hasAccess(user, ACCESS.goals) && (
+        <>
         <div className="panel" style={{ padding: 0, overflowX: 'auto', marginTop: 16 }}>
           <table>
             <thead><tr><th>Goal</th><th>For</th><th>Owner</th><th>Period</th><th>Priority</th><th>Latest check-in</th><th /></tr></thead>
@@ -136,7 +140,7 @@ export default function Planning() {
               {goals.loading ? <TableSkeleton cols={7} rows={4} /> : (goals.data?.data ?? []).length === 0 ? (
                 <tr><td colSpan={7} className="center-note">{unitId ? 'No goals for this unit yet.' : 'No goals yet.'}</td></tr>
               ) : (
-                goals.data.data.map((g) => (
+                pagedGoals.rows.map((g) => (
                   <tr key={g.id}>
                     <td>
                       <div style={{ fontWeight: 600 }}>{g.name}</div>
@@ -159,6 +163,8 @@ export default function Planning() {
             </tbody>
           </table>
         </div>
+        <Pager {...pagedGoals.pagerProps} />
+        </>
       )}
         </>
       )}
