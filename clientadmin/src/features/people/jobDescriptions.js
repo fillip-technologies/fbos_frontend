@@ -141,6 +141,27 @@ export function toDraftBody(form) {
   }
 }
 
+// What the backend would refuse in a row, said before saving and naming the row as the editor numbers it.
+// (People names only the last part of a field in its errors, "weight_pct", so it cannot say which row.)
+export function draftProblems(form) {
+  const problems = []
+  ;(form?.responsibilities || []).forEach((r, i) => {
+    if (!String(r?.text ?? '').trim()) return
+    const raw = String(r?.weight_pct ?? '').trim()
+    if (!raw) return
+    const n = Number(raw)
+    if (!Number.isFinite(n) || n < 0 || n > 100) problems.push(`Responsibility ${i + 1}: the weight must be between 0 and 100.`)
+  })
+  ;(form?.requirements || []).forEach((q, i) => {
+    if (!String(q?.text ?? '').trim()) return
+    const raw = String(q?.years ?? '').trim()
+    if (!raw) return
+    const n = Number(raw)
+    if (!Number.isInteger(n) || n < 0 || n > 60) problems.push(`Requirement ${i + 1}: years must be a whole number from 0 to 60.`)
+  })
+  return problems
+}
+
 export function draftChanged(a, b) {
   return JSON.stringify(toDraftBody(a)) !== JSON.stringify(toDraftBody(b))
 }

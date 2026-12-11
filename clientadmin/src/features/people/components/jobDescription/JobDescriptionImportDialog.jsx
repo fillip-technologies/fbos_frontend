@@ -267,7 +267,8 @@ export default function JobDescriptionImportDialog({ orgId, onClose, onImported 
                 <tbody>
                   {problemRows.map((r) => (
                     <tr key={r.row}>
-                      <td>{r.row}</td>
+                      {/* The backend counts data rows from 1; show the row number the spreadsheet shows. */}
+                      <td>{fileState?.rows[r.row - 1]?.rowNo ?? r.row}</td>
                       <td className="mono">{r.designation_code || '—'}</td>
                       <td>{r.errors.join('; ')}</td>
                     </tr>

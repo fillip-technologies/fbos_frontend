@@ -13,6 +13,7 @@ import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import {
   compareJobDescriptions,
   createJobDescriptionDraft,
+  deleteJobDescription,
   getJobDescriptionSettings,
   getJobDescriptionVersions,
   getJobProfile,
@@ -369,6 +370,21 @@ export default function DesignationDetail() {
     }
   }
 
+  // A draft left on a designation that was retired afterwards: it cannot be edited or published, only thrown away.
+  const discardRetiredDraft = async () => {
+    if (!draft || !window.confirm('Throw this draft away? The published version stays as it is.')) return
+    setBusyAction(true)
+    setActionError(null)
+    try {
+      await deleteJobDescription(draft.id)
+      invalidateJdCaches()
+    } catch (err) {
+      setActionError(err)
+    } finally {
+      setBusyAction(false)
+    }
+  }
+
   const toggleRetire = async () => {
     if (!profile) return
     const isRetired = profile.status === 'retired'
@@ -600,6 +616,16 @@ export default function DesignationDetail() {
               <div className="alert info no-print" style={{ marginBottom: 12 }}>
                 <span>Retired designations cannot get a new draft.</span>
               </div>
+              {draft && canWrite && (
+                <div className="alert warning no-print" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 12 }}>
+                  <span>
+                    There is an unpublished draft (v{draft.version}). Bring the designation back to work on it, or throw it away.
+                  </span>
+                  <button type="button" className="btn danger-outline small-btn" onClick={discardRetiredDraft} disabled={busyAction} aria-busy={busyAction}>
+                    Discard draft
+                  </button>
+                </div>
+              )}
               {published ? (
                 <>
                   <div className="toolbar no-print" style={{ justifyContent: 'flex-end', marginBottom: 12 }}>

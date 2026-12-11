@@ -22,6 +22,7 @@ import {
   toDraftForm,
   weightTotal,
   weightWarning,
+  draftProblems,
 } from '../src/features/people/jobDescriptions.js'
 
 describe('frequency and requirement labels', () => {
@@ -208,5 +209,33 @@ describe('status, acceptance and plain text', () => {
     assert.equal(lines[0], IMPORT_COLUMNS.join(','))
     assert.ok(lines[1].includes(',daily,'))
     assert.ok(lines[2].includes(',weekly,'))
+  })
+})
+
+describe('draftProblems', () => {
+  it('names the row of a weight or years the backend would refuse, ignoring rows that are not sent', () => {
+    const form = {
+      responsibilities: [
+        { text: 'Call leads', weight_pct: '60' },
+        { text: 'Report', weight_pct: '150' },
+        { text: '', weight_pct: '999' },
+        { text: 'Plan', weight_pct: '' },
+      ],
+      requirements: [
+        { text: 'B.Com', years: '2' },
+        { text: 'Tally', years: '1.5' },
+        { text: 'English', years: '61' },
+      ],
+    }
+    assert.deepEqual(draftProblems(form), [
+      'Responsibility 2: the weight must be between 0 and 100.',
+      'Requirement 2: years must be a whole number from 0 to 60.',
+      'Requirement 3: years must be a whole number from 0 to 60.',
+    ])
+  })
+
+  it('finds nothing in a clean or empty form', () => {
+    assert.deepEqual(draftProblems({ responsibilities: [{ text: 'A', weight_pct: '100' }], requirements: [] }), [])
+    assert.deepEqual(draftProblems(null), [])
   })
 })

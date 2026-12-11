@@ -378,9 +378,12 @@ export default function RoleChangeDialog({ worker, salary, units, preset = null,
             >
               <select value={form.new_job_profile_id} onChange={(e) => pickDesignation(e.target.value)}>
                 <option value="">{isAdd ? 'None' : 'No change'}</option>
-                {activeDesignations.map((d) => (
-                  <option key={d.id} value={d.id}>{d.title}</option>
-                ))}
+                {/* The post's own designation is "No change", so it is not offered again. */}
+                {activeDesignations
+                  .filter((d) => !(isChange && d.id === target?.job_profile_id))
+                  .map((d) => (
+                    <option key={d.id} value={d.id}>{d.title}</option>
+                  ))}
               </select>
             </Field>
             {!(fromIdentity && !isAdd && targetIsPrimary) && (

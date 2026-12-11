@@ -8,6 +8,7 @@ import Field from '@/features/people/components/Field.jsx'
 import '@/features/people/jobDescriptions.css'
 import {
   draftChanged,
+  draftProblems,
   emptyRequirement,
   emptyResponsibility,
   FREQUENCIES,
@@ -75,12 +76,14 @@ export default function JobDescriptionEditor({
   const [error, setError] = useState(null)
   const [showCompare, setShowCompare] = useState(false)
   const [showPublish, setShowPublish] = useState(false)
+  const [problems, setProblems] = useState([])
 
   useEffect(() => {
     const next = toDraftForm(draft)
     setForm(next)
     setBase(next)
     setError(null)
+    setProblems([])
   }, [draft?.id, draft?.updated_at])
 
   const dirty = useMemo(() => draftChanged(form, base), [form, base])
@@ -160,6 +163,9 @@ export default function JobDescriptionEditor({
   }
 
   const saveDraft = async () => {
+    const found = draftProblems(form)
+    setProblems(found)
+    if (found.length > 0) return null
     setSaving(true)
     setError(null)
     try {
@@ -244,7 +250,6 @@ export default function JobDescriptionEditor({
           )}
           {form.responsibilities.map((row, i) => {
             const num = i + 1
-            const rowTextError = fieldErrors[`responsibilities.${i}.text`]
             return (
               <div key={row.id || `new-${i}`} className="jd-row-card">
                 <div className="jd-row-head">
@@ -280,7 +285,7 @@ export default function JobDescriptionEditor({
                   </div>
                 </div>
 
-                <Field id={`jd-resp-text-${i}`} label="Responsibility" required error={rowTextError}>
+                <Field id={`jd-resp-text-${i}`} label="Responsibility" required>
                   <textarea
                     rows={2}
                     maxLength={1000}
@@ -462,6 +467,13 @@ export default function JobDescriptionEditor({
         </Field>
       </div>
 
+      {problems.length > 0 && (
+        <div className="alert error" role="alert">
+          <div>
+            {problems.map((p) => <div key={p}>{p}</div>)}
+          </div>
+        </div>
+      )}
       <ErrorBanner error={error} />
 
       <div className="jd-sticky-bar no-print">
