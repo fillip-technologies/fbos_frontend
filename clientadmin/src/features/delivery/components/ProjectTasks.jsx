@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { tasksApi } from '@/features/delivery/api.js'
 import useTaskTypes from '@/features/delivery/useTaskTypes.js'
-import ProjectServices from '@/features/delivery/components/ProjectServices.jsx'
 import TaskTable from '@/features/delivery/components/TaskTable.jsx'
 import { projectTasksQuery } from '@/features/delivery/projectTasks.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
@@ -42,7 +41,6 @@ export default function ProjectTasks({ orgId, project, names }) {
   if (!hasAccess(me, ACCESS.tasks)) return <p className="muted">You don't have access to tasks.</p>
   return (
     <>
-      <ProjectServices orgId={orgId} project={project} names={names} />
       <div className="toolbar">
         <label className="inline-check">
           <input type="checkbox" checked={openOnly} onChange={(e) => setOpenOnly(e.target.checked)} />

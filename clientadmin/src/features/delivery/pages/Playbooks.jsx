@@ -20,7 +20,7 @@ let rowSeq = 0
 const rowId = () => `item-${(rowSeq += 1)}`
 const PRIORITIES = ['p1', 'p2', 'p3', 'p4']
 
-// Service checklists: one per service a company sells (SMM, Local SEO, Ads…). Admins keep them;
+// Tasks checklist (/playbooks): one per service a company sells (SMM, Local SEO, Ads…). Admins keep them;
 // "Start for a client" gives the team a task with every item on it, to tick one by one.
 // A checklist is a task template, so the same ones also serve workflows and recurring tasks.
 export default function Playbooks() {
@@ -55,10 +55,10 @@ export default function Playbooks() {
     <div>
       <div className="page-head">
         <div>
-          <h1>Service checklists</h1>
+          <h1>Tasks checklist</h1>
           <p className="muted small" style={{ margin: '4px 0 0' }}>
-            One checklist for each service you give clients, such as SMM, Local SEO or Ads, in {activeOrg ? `“${activeOrg.name}”` : 'this company'}.
-            Start it for a client and the team gets a task with every item to tick.
+            Saved checklists of steps, such as SMM, Local SEO or Ads, in {activeOrg ? `“${activeOrg.name}”` : 'this company'}.
+            Fill a new task’s steps from one, or start it for a client and the team gets a task with every item to tick.
           </p>
         </div>
         <div className="row-actions">
@@ -220,7 +220,7 @@ function PlaybookEditor({ orgId, existing, initial, types, onClose, onSaved }) {
   const fieldErrors = getFieldErrors(error)
   return (
     <form className="panel tt-editor" onSubmit={save}>
-      <h2 style={{ marginTop: 0, fontSize: 18 }}>{isNew ? 'New service checklist' : `Edit “${existing.title_template}”`}</h2>
+      <h2 style={{ marginTop: 0, fontSize: 18 }}>{isNew ? 'New checklist' : `Edit “${existing.title_template}”`}</h2>
       <ErrorBanner error={Object.keys(fieldErrors).length ? null : error} />
       {problem && <div className="alert error">{problem}</div>}
       {!isNew && <p className="muted small">Changes reach the clients you start after this. Checklists already started keep their own items.</p>}

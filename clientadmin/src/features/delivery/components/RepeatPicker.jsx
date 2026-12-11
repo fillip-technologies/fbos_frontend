@@ -35,6 +35,8 @@ export default function RepeatPicker({
   includeDueInDays = false,
   compact = false,
   idPrefix = 'rp',
+  // Optional: told the dates the preview found (an empty list when there are none or it failed).
+  onPreview,
 }) {
   const cfg = useMemo(() => defaultRepeatConfig(value), [value])
   const set = (patch) => onChange({ ...cfg, ...patch })
@@ -87,6 +89,12 @@ export default function RepeatPicker({
       controller.abort()
     }
   }, [orgId, payloadKey])
+
+  // The form showing the plan reads the same dates; a failed preview means no plan.
+  const previewDates = previewError ? null : preview?.dates
+  useEffect(() => {
+    if (onPreview) onPreview(previewDates ?? [])
+  }, [onPreview, previewDates])
 
   function chooseKind(nextKind) {
     const patch = { kind: nextKind }

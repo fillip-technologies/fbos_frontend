@@ -376,6 +376,12 @@ const ALL_NAV_ITEMS = [
     icon: icon(<><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><path d="M14 17.5h7M17.5 14v7" /></>),
   },
   {
+    to: '/playbooks',
+    label: 'Tasks checklist',
+    access: ACCESS.deliverySetup,
+    icon: icon(<><path d="M9 6h11M9 12h11M9 18h11" /><path d="M3.5 6l1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2" /></>),
+  },
+  {
     to: '/automatic-tasks',
     label: 'Automatic tasks',
     access: ACCESS.deliverySetup,
@@ -614,7 +620,7 @@ const DESCRIPTIONS = {
   '/department-setup': 'Pick a department and an operation (SEO audit, Social media post, Bug…), see what is set up and what is missing, and set it up.',
   '/task-types': 'Kinds of task, how work is routed to teams, and delivery settings.',
   '/automatic-tasks': 'Switch automatic follow-up tasks on or off, set due offsets, and choose default owners.',
-  '/playbooks': 'A checklist for each service you give clients (SMM, SEO, Ads). Start it for a client and the team ticks it off.',
+  '/playbooks': 'Saved checklists of steps (SMM, SEO, Ads). Fill a new task\'s steps from one, or start it for a client and the team ticks it off.',
   '/project-templates': 'Ready-made project plans: phases, milestones and workflows.',
   '/inventory/devices': 'Every device you track, where it is installed and its history.',
   '/inventory/stock': 'What is in each store or warehouse.',

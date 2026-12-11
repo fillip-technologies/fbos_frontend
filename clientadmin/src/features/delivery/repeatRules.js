@@ -1,5 +1,5 @@
 // Pure recurrence configuration builders, parsers, and plain-English descriptions
-// shared by New Task, Task Detail ("Make this repeat"), Repeating Work, and Project Services.
+// shared by New Task, Task Detail ("Make this repeat") and Repeating Work.
 
 export const WEEKDAY_OPTIONS = [
   ['MO', 'Mon', 'Monday'],
@@ -310,4 +310,69 @@ export function buildClientSummary(cfg) {
     return `Every year on ${monthName} ${cfg.yearDay === -1 ? 'last day' : cfg.yearDay} at ${time}`
   }
   return 'Custom repeating schedule'
+}
+
+// ---- The plan: the tasks a repeating rule will make ----
+// The same rules delivery uses when it makes each one (services/tasks.py `recurring_title`, `due_at`),
+// so the New task form can show what each repeat will be before it is saved.
+
+const PLAN_MONTHS = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+]
+
+// 'YYYY-MM-DD' plus whole days, without the browser's time zone moving the day.
+export function addDays(day, days) {
+  const [y, m, d] = String(day).split('-').map(Number)
+  if (!y || !m || !d) return null
+  const next = new Date(Date.UTC(y, m - 1, d + days))
+  return next.toISOString().slice(0, 10)
+}
+
+// A repeat's title on its day: {date}, {month}, {month_name} and {year} filled in; with none of
+// them, " · <day>" is added, as delivery does.
+export function repeatTitle(title, day) {
+  const text = String(title ?? '')
+  const [y, m] = String(day).split('-')
+  const values = {
+    '{date}': day,
+    '{month_name}': PLAN_MONTHS[Number(m) - 1] ?? '',
+    '{month}': m ?? '',
+    '{year}': y ?? '',
+  }
+  if (!Object.keys(values).some((key) => text.includes(key))) return `${text} · ${day}`
+  return Object.entries(values).reduce((out, [key, value]) => out.split(key).join(value), text)
+}
+
+// One row per date the preview gave: when it is made, its title, when it is due, how many steps.
+export function repeatPlan(dates, { title = '', dueInDays = '', steps = 0 } = {}) {
+  const due = dueInDays === '' || dueInDays == null ? null : Number.parseInt(dueInDays, 10)
+  return (dates ?? [])
+    .map((occ) => ({ occ, day: occ?.local_date ?? (typeof occ?.scheduled_at === 'string' ? occ.scheduled_at.slice(0, 10) : null) }))
+    .filter((row) => row.day)
+    .map(({ occ, day }, i) => ({
+      n: i + 1,
+      day,
+      movedFrom: occ.moved_from ?? null,
+      title: repeatTitle(title, day),
+      dueOn: due != null && !Number.isNaN(due) ? addDays(day, due) : null,
+      steps,
+    }))
+}
+
+// How long the series runs, in words, under the plan.
+export function repeatPlanEnd(rawCfg, shown) {
+  const cfg = defaultRepeatConfig(rawCfg)
+  const showing = shown > 0 ? `Shows the next ${shown}.` : ''
+  let end
+  if (cfg.kind === 'custom_dates') end = `${cfg.customDates.length} task${cfg.customDates.length === 1 ? '' : 's'} in all, on the dates picked.`
+  else if (cfg.endsType === 'count') {
+    const n = Math.max(1, Number.parseInt(cfg.count, 10) || 1)
+    end = `Stops after ${n} task${n === 1 ? '' : 's'}.`
+  } else if (cfg.endsType === 'date' && cfg.endsOn) {
+    const [y, m, d] = cfg.endsOn.split('-')
+    end = `Stops on ${Number(d)} ${PLAN_MONTHS[Number(m) - 1]?.slice(0, 3) ?? m} ${y}.`
+  } else end = 'Goes on until you stop it.'
+  const after = cfg.mode === 'after_done' ? ' Each next one is made only once the last is done, so later dates can move.' : ''
+  return [showing, end].filter(Boolean).join(' ') + after
 }
