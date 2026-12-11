@@ -32,6 +32,7 @@ import EmployeeEditDialog from '../components/EmployeeEditDialog.jsx'
 import RoleChangeDialog from '../components/RoleChangeDialog.jsx'
 import RoleChangeList from '../components/RoleChangeList.jsx'
 import PostsTab from '../components/PostsTab.jsx'
+import EmployeeJobDescriptionTab from '../components/jobDescription/EmployeeJobDescriptionTab.jsx'
 import SeparationEditDialog from '../components/SeparationEditDialog.jsx'
 import IdentitySyncPanel from '../components/IdentitySyncPanel.jsx'
 import { invalidate } from '@/shared/api/useQuery.js'
@@ -40,7 +41,7 @@ import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 
-const TABS = ['overview', 'posts', 'documents', 'bank', 'role changes', 'timeline', 'attendance', 'leaves', 'compensation', 'separation']
+const TABS = ['overview', 'posts', 'job description', 'documents', 'bank', 'role changes', 'timeline', 'attendance', 'leaves', 'compensation', 'separation']
 const NOTICE_DAYS = 30
 
 const addDays = (days) => new Date(Date.now() + days * 86400000).toISOString().split('T')[0]
@@ -461,6 +462,8 @@ export default function EmployeeDetail({
   // except their exit, which may still be corrected.
   const closed = worker.status === 'exited' || loginDeactivated
   const canEdit = canManage && !closed
+  const canLinkDesignation = !closed && hasAccess(user, ACCESS.linkDesignations)
+  const canReadJD = hasAccess(user, ACCESS.readJobDescriptions)
   const canEditPay = canManagePay && !closed
   const exitOpen = separations.some((sep) => !['exited', 'withdrawn'].includes(sep.status)) || worker.status === 'noticed'
   const syncBadge = identitySyncBadge(worker.identity_sync_status)
@@ -468,13 +471,13 @@ export default function EmployeeDetail({
   return (
     <div>
       {!embedded && (
-        <p className="small" style={{ margin: '0 0 12px' }}>
+        <p className="small no-print" style={{ margin: '0 0 12px' }}>
           <Link to={hasAccess(user, ACCESS.users) ? '/users?view=no-login' : '/people/employees'}>← Employees</Link>
         </p>
       )}
 
       {(worker.needs_completion || worker.joining_date_needs_check) && (
-        <div className="alert warning" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 16 }}>
+        <div className="alert warning no-print" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 16 }}>
           <div>
             <strong>New employee to complete</strong>
             {worker.completion_note && <div className="small">{worker.completion_note}</div>}
@@ -488,7 +491,7 @@ export default function EmployeeDetail({
         </div>
       )}
 
-      <div className="panel profile-head">
+      <div className="panel profile-head no-print">
         <div className="profile-id">
           <div className="avatar">{`${worker.first_name?.[0] || ''}${worker.last_name?.[0] || ''}`}</div>
           <div>
@@ -524,8 +527,8 @@ export default function EmployeeDetail({
         </div>
       </div>
 
-      <div className="tab-bar" role="tablist">
-        {TABS.filter((tab) => (tab !== 'bank' || canSeeBank) && (tab !== 'compensation' || canSeePay)).map((tab) => (
+      <div className="tab-bar no-print" role="tablist">
+        {TABS.filter((tab) => (tab !== 'bank' || canSeeBank) && (tab !== 'compensation' || canSeePay) && (tab !== 'job description' || canReadJD)).map((tab) => (
           <button
             key={tab}
             type="button"
@@ -540,7 +543,7 @@ export default function EmployeeDetail({
       </div>
 
       <ErrorBanner error={tabError} onRetry={loadTabData} />
-      {notice && <div className="alert success">{notice}</div>}
+      {notice && <div className="alert success no-print">{notice}</div>}
 
       {activeTab === 'overview' && (
         <div className="two-col">
@@ -586,6 +589,7 @@ export default function EmployeeDetail({
         <PostsTab
           workerId={id}
           canManage={canEdit}
+          canLinkDesignation={canLinkDesignation}
           canSeePay={canSeePay || canApproveRoleChanges}
           canMakePrimary={!worker.user_id}
           unitName={(unitId) => unitNames[unitId] || 'another department'}
@@ -593,7 +597,15 @@ export default function EmployeeDetail({
             setRolePreset(preset)
             setRoleDialogOpen(true)
           }}
+          onLinked={() => {
+            loadWorker()
+            onSaved?.()
+          }}
         />
+      )}
+
+      {activeTab === 'job description' && canReadJD && (
+        <EmployeeJobDescriptionTab workerId={id} />
       )}
 
       {activeTab === 'documents' && (
