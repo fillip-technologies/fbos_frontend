@@ -168,7 +168,7 @@ const ALL_NAV_ITEMS = [
   {
     to: '/people/designations',
     label: 'Designations & Pay Bands',
-    access: ACCESS.manageEmployees,
+    access: ACCESS.designations,
     icon: icon(<><path d="M5 4h14v16H5z" /><path d="M9 9h6M9 13h6" /></>),
   },
   {
@@ -188,6 +188,12 @@ const ALL_NAV_ITEMS = [
     label: 'Salary & Reimbursement',
     access: ACCESS.compensation,
     icon: icon(<><rect x="2" y="5" width="20" height="14" rx="2" /><line x1="2" y1="10" x2="22" y2="10" /><path d="M6 15h2M12 15h6" /></>),
+  },
+  {
+    to: '/people/my-job',
+    label: 'My job',
+    access: null,
+    icon: icon(<><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /><line x1="3" y1="12" x2="21" y2="12" /></>),
   },
   {
     to: '/people/my-payslips',
@@ -596,6 +602,7 @@ const DESCRIPTIONS = {
   '/contracts': 'Won customers being set up: the signed agreement, activation (which starts billing) and the project.',
   '/performance/me': 'How your work is going: what you are on, what is late, and how finished tasks went.',
   '/approvals': 'Everything waiting for your decision: purchase, leave, salary and role, quotation, expense and stock approvals, and task reviews.',
+  '/people/my-job': 'Your job description: what your job is and how it is measured.',
   '/people/my-payslips': 'Your monthly payslips issued from finalized payroll runs.',
   '/people/my-salary': 'Your active salary structure and monthly breakdown.',
   '/approvals/delegations': 'Delegate your approvals to a trusted colleague while you are away.',
@@ -648,7 +655,7 @@ export const SECTIONS = [
     label: 'Employee Self-Service',
     startsOpen: true,
     hint: 'What is on your plate',
-    paths: ['/', '/team-dashboard', '/ceo', '/tasks', '/approvals', '/people/leaves', '/people/my-payslips', '/people/my-salary', '/performance/me', '/requests', '/people/interviews'],
+    paths: ['/', '/team-dashboard', '/ceo', '/tasks', '/approvals', '/people/leaves', '/people/my-job', '/people/my-payslips', '/people/my-salary', '/performance/me', '/requests', '/people/interviews'],
   },
   { id: 'delivery', label: 'Project & Delivery', hint: 'The work you deliver, and how it is done', ...grouped(PROJECT_GROUPS) },
   { id: 'company', label: 'Governance & Strategy', openFor: ACCESS.deliverySetup, hint: 'How the company is organised, its goals and procedures', ...grouped(GOVERNANCE_GROUPS) },

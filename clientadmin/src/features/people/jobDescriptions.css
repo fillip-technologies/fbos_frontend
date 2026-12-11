@@ -1,0 +1,189 @@
+/* Job descriptions: view, compare, editor, template picker, filter chips, and print layout. */
+
+.jd-view-title { margin: 0 0 6px; font-size: 18px; }
+.jd-meta { margin: 0 0 14px; font-size: 13px; color: var(--muted); }
+.jd-section { margin-top: 18px; }
+.jd-section:first-child { margin-top: 0; }
+.jd-section > h3 {
+  margin: 0 0 8px;
+  font-size: 11.5px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--muted);
+}
+.jd-purpose { margin: 0; font-size: 14px; line-height: 1.55; white-space: pre-wrap; color: var(--ink); }
+
+.jd-area { margin-top: 12px; }
+.jd-area:first-of-type { margin-top: 0; }
+.jd-area-title { margin: 0 0 8px; font-size: 13.5px; font-weight: 600; color: var(--ink-2); }
+
+.jd-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.jd-resp,
+.jd-req {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  display: grid;
+  gap: 6px;
+}
+.jd-resp-text,
+.jd-req-text { margin: 0; font-size: 14px; line-height: 1.45; white-space: pre-wrap; color: var(--ink); }
+
+.jd-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.jd-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+
+.jd-weight-line {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+.jd-weight-warn {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  font-weight: 550;
+  background: var(--amber-bg);
+  color: var(--amber-fg);
+}
+
+/* Comparison */
+.jd-compare-notes { margin: 0 0 12px; font-size: 13.5px; color: var(--ink-2); display: grid; gap: 4px; }
+.jd-compare-old { text-decoration: line-through; color: var(--muted); font-size: 13px; }
+.jd-compare-new { margin-top: 3px; font-size: 13.5px; color: var(--ink); }
+.jd-compare-fields { margin-top: 4px; font-size: 12px; color: var(--muted); }
+
+/* Draft editor */
+.jd-editor { display: grid; gap: 16px; }
+.jd-section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.jd-section-head h3 { margin: 0; font-size: 15px; }
+.jd-rows { display: grid; gap: 10px; }
+.jd-row-card {
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 12px 14px;
+  background: var(--surface-2);
+  display: grid;
+  gap: 10px;
+}
+.jd-row-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.jd-row-num { font-size: 12px; font-weight: 600; color: var(--muted); }
+.jd-row-controls { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.jd-row-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0 12px; }
+.jd-row-fields .field { margin-bottom: 10px; }
+.jd-req-grid { display: grid; grid-template-columns: minmax(130px, 0.9fr) minmax(200px, 2.2fr) minmax(80px, 0.6fr) auto; gap: 0 12px; align-items: end; }
+.jd-req-grid .field { margin-bottom: 0; }
+.jd-req-grid .inline-check { min-height: 40px; }
+@media (max-width: 760px) {
+  .jd-req-grid { grid-template-columns: 1fr; gap: 8px; align-items: stretch; }
+  .jd-req-grid .inline-check { min-height: 0; padding: 4px 0; }
+}
+.jd-add-wrap { margin-top: 10px; }
+
+.jd-sticky-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 0 8px;
+  background: linear-gradient(transparent, var(--canvas) 28%);
+}
+.jd-sticky-group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+/* Template picker */
+.jd-template-controls { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+.jd-template-controls input[type='search'] { flex: 1; min-width: 200px; }
+.jd-template-list { display: grid; gap: 10px; max-height: 55vh; overflow-y: auto; padding-right: 2px; }
+.jd-template-card {
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 12px 14px;
+  background: var(--surface);
+  display: grid;
+  gap: 6px;
+}
+.jd-template-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.jd-template-title { font-weight: 600; font-size: 14px; color: var(--ink); }
+.jd-template-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.jd-template-purpose { margin: 0; font-size: 13px; color: var(--ink-2); white-space: pre-wrap; }
+
+/* Designations list & company switch card */
+.jd-switch-card { margin-bottom: 16px; }
+.jd-switch-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.jd-switch-head h2 { margin: 0; font-size: 15px; }
+.jd-switch-list { display: grid; gap: 8px; }
+.jd-switch-item { display: flex; align-items: center; gap: 9px; font-size: 13.5px; cursor: pointer; }
+.jd-switch-item.disabled { color: var(--muted); cursor: not-allowed; }
+.jd-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.jd-filter-chip {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink-2);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 12.5px;
+  font-weight: 550;
+  cursor: pointer;
+}
+.jd-filter-chip:hover { border-color: var(--line-strong); background: var(--surface-2); }
+.jd-filter-chip.active { background: var(--brand); border-color: var(--brand); color: #fff; }
+.table-plain tbody tr.clickable { cursor: pointer; }
+.table-plain tbody tr.clickable:hover { background: var(--surface-2); }
+.jd-cell-link { color: inherit; font-weight: 650; text-decoration: none; }
+.jd-cell-link:hover { text-decoration: underline; }
+.jd-back { display: inline-block; margin-bottom: 10px; font-size: 13px; color: var(--muted); text-decoration: none; }
+.jd-back:hover { color: var(--ink); text-decoration: underline; }
+.jd-notify-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--danger);
+  margin-left: 6px;
+  vertical-align: middle;
+}
+
+/* Printable job description */
+.jd-print {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  padding: 24px 28px;
+  box-shadow: var(--shadow-1);
+}
+.jd-print-head { border-bottom: 1px solid var(--line); padding-bottom: 14px; margin-bottom: 16px; }
+.jd-print-org { font-size: 11.5px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 4px; }
+.jd-print-title { margin: 0; font-size: 22px; color: var(--ink); }
+.jd-print-sub { margin: 6px 0 0; font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.jd-print-foot { margin-top: 22px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+
+@media print {
+  .app-shell:has(.jd-print) .sidebar,
+  .app-shell:has(.jd-print) .pagebar,
+  .app-shell:has(.jd-print) .sidebar-backdrop,
+  .no-print { display: none !important; }
+  .app-shell:has(.jd-print) .content { margin-left: 0; }
+  .container:has(.jd-print) { padding: 0; max-width: none; }
+  .jd-print { box-shadow: none; border: 0; padding: 0; background: #fff; color: var(--ink); }
+  .jd-resp, .jd-req { break-inside: avoid; }
+}

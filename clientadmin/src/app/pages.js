@@ -125,6 +125,7 @@ export const pages = {
   AttendanceBoard: () => import('@/features/people/pages/AttendanceBoard.jsx'),
   LeaveManager: () => import('@/features/people/pages/LeaveManager.jsx'),
   PayrollHub: () => import('@/features/people/pages/PayrollHub.jsx'),
+  MyJob: () => import('@/features/people/pages/MyJob.jsx'),
   MyPayslips: () => import('@/features/people/pages/MyPayslips.jsx'),
   MySalary: () => import('@/features/people/pages/MySalary.jsx'),
   SeparationManager: () => import('@/features/people/pages/SeparationManager.jsx'),
@@ -136,6 +137,9 @@ export const pages = {
   PostsReport: () => import('@/features/people/pages/PostsReport.jsx'),
   ShiftManagement: () => import('@/features/people/pages/ShiftManagement.jsx'),
   Designations: () => import('@/features/people/pages/Designations.jsx'),
+  DesignationDetail: () => import('@/features/people/pages/DesignationDetail.jsx'),
+  JobDescriptionTemplates: () => import('@/features/people/pages/JobDescriptionTemplates.jsx'),
+  JobDescriptionTemplateEdit: () => import('@/features/people/pages/JobDescriptionTemplateEdit.jsx'),
 }
 
 // Sidebar path -> the pages of that section. Hovering an entry downloads the list page
@@ -208,6 +212,7 @@ const NAV_PAGES = {
   '/people/attendance': [pages.AttendanceBoard],
   '/people/leaves': [pages.LeaveManager],
   '/people/payroll': [pages.PayrollHub],
+  '/people/my-job': [pages.MyJob],
   '/people/my-payslips': [pages.MyPayslips],
   '/people/my-salary': [pages.MySalary],
   '/people/offboarding': [pages.SeparationManager],
@@ -218,7 +223,7 @@ const NAV_PAGES = {
   '/people/shifts': [pages.ShiftManagement],
   '/initiatives': [pages.Initiatives],
   '/roadmap': [pages.Roadmap],
-  '/people/designations': [pages.Designations],
+  '/people/designations': [pages.Designations, pages.DesignationDetail],
   '/insights': [pages.Insights],
   '/ceo': [pages.CommandCenter],
   '/business/private': [pages.PrivateClients],

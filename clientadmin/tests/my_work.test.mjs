@@ -41,6 +41,7 @@ test('recordRouteFor maps backend subject types to actual app routes', () => {
   assert.equal(recordRouteFor({ subject_type: 'people.requisition', subject_id: sid }), `/people/jobs/${sid}`)
   assert.equal(recordRouteFor({ subject_type: 'people.interview', subject_id: sid }), '/people/interviews')
   assert.equal(recordRouteFor({ subject_type: 'people.worker', subject_id: sid }), `/people/employees/${sid}`)
+  assert.equal(recordRouteFor({ subject_type: 'people.worker', subject_id: sid, record_link: '/people/my-job' }), '/people/my-job')
   assert.equal(recordLabelFor({ subject_type: 'people.requisition' }), 'Job opening')
 })
 

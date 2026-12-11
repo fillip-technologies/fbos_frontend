@@ -224,6 +224,15 @@ export const ACCESS = {
   // People (HCM, ATS, employees, attendance, leaves, payroll)
   people: { permissions: ['people.employee.read'] },
   manageEmployees: { permissions: ['people.employee.manage'] },
+  // Job descriptions of designations. Published ones are readable by every employee (people.employee.read is in the
+  // member preset); drafts only by writers.
+  readJobDescriptions: { anyPermissions: ['people.employee.read', 'people.recruitment.read', 'people.job_description.write', 'people.job_description.manage'] },
+  writeJobDescriptions: { anyPermissions: ['people.job_description.write', 'people.job_description.manage'] },
+  manageJobDescriptions: { permissions: ['people.job_description.manage'] },
+  // Saying which designation a post is.
+  linkDesignations: { anyPermissions: ['people.job_description.manage', 'people.employee.manage'] },
+  // The Designations page: HR tool (Q-J11).
+  designations: { anyPermissions: ['people.job_description.write', 'people.job_description.manage', 'people.employee.manage'] },
   importWorkers: { permissions: ['people.worker.import'] },
   dataImport: { anyPermissions: ['identity.org_unit.import', 'revenue.lead.import', 'revenue.client.import', 'delivery.work_unit.import', 'people.worker.import'] },
   recruitment: { permissions: ['people.recruitment.read'] },

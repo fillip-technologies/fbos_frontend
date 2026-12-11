@@ -54,6 +54,9 @@ const RECORD_ROUTE_BUILDERS = {
 
 export function recordRouteFor(item) {
   if (!item) return null
+  if (typeof item.record_link === 'string' && item.record_link.startsWith('/people/my-job')) {
+    return item.record_link
+  }
   const st = String(item.subject_type || '').trim().toLowerCase()
   const builder = RECORD_ROUTE_BUILDERS[st]
   if (builder && item.subject_id) return builder(item.subject_id)

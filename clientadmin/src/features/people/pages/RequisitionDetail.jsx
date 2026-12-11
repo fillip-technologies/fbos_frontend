@@ -1,8 +1,19 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { applyCandidate, getApplications, getCandidates, getRequisition } from '../api.js'
+import {
+  applyCandidate,
+  getApplications,
+  getCandidates,
+  getJobDescription,
+  getJobProfiles,
+  getRequisition,
+  updateRequisition,
+} from '../api.js'
 import { formatDate, statusLabel, toItem, toList } from '../utils.js'
+import '../jobDescriptions.css'
+import { requirementKindLabel } from '../jobDescriptions.js'
 import { getFieldErrors } from '@/shared/api/errors.js'
+import { useLookup, useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
@@ -31,7 +42,28 @@ export default function RequisitionDetail() {
   const [candidateId, setCandidateId] = useState('')
   const [saving, setSaving] = useState(false)
   const [applyError, setApplyError] = useState(null)
+  const [editJdOpen, setEditJdOpen] = useState(false)
+  const [editJdText, setEditJdText] = useState('')
+  const [savingJd, setSavingJd] = useState(false)
+  const [jdError, setJdError] = useState(null)
   const fieldErrors = getFieldErrors(applyError)
+  const jdFieldErrors = getFieldErrors(jdError)
+
+  const profilesQuery = useLookup(
+    ['job-profiles', orgId],
+    ({ signal }) => getJobProfiles({ signal }),
+    { enabled: Boolean(orgId) },
+  )
+  const profileById = useMemo(
+    () => Object.fromEntries(toList(profilesQuery.data).map((p) => [p.id, p])),
+    [profilesQuery.data],
+  )
+  const jdQuery = useQuery(
+    ['job-description', orgId, requisition?.job_description_id],
+    ({ signal }) => getJobDescription(requisition.job_description_id, { signal }),
+    { enabled: Boolean(orgId && requisition?.job_description_id) },
+  )
+  const canOpenDesignations = hasAccess(user, ACCESS.designations)
 
   const load = async () => {
     try {
@@ -76,6 +108,27 @@ export default function RequisitionDetail() {
       setApplyError(err)
     } finally {
       setSaving(false)
+    }
+  }
+
+  const openEditJd = () => {
+    setEditJdText(requisition?.job_description || '')
+    setJdError(null)
+    setEditJdOpen(true)
+  }
+
+  const saveEditJd = async (e) => {
+    e.preventDefault()
+    try {
+      setSavingJd(true)
+      setJdError(null)
+      await updateRequisition(id, { job_description: editJdText.trim() || null })
+      setEditJdOpen(false)
+      load()
+    } catch (err) {
+      setJdError(err)
+    } finally {
+      setSavingJd(false)
     }
   }
 
@@ -133,6 +186,67 @@ export default function RequisitionDetail() {
               </div>
             )
           })}
+        </div>
+      )}
+
+      {!loading && requisition && (
+        <div className="panel" style={{ marginTop: 16 }}>
+          <div className="jd-section-head">
+            <h2 style={{ margin: 0, fontSize: 16 }}>Job description</h2>
+            {canManage && (
+              <button type="button" className="btn secondary small-btn" onClick={openEditJd}>
+                Edit
+              </button>
+            )}
+          </div>
+
+          {requisition.job_description ? (
+            <p className="jd-purpose">{requisition.job_description}</p>
+          ) : (
+            <p className="muted" style={{ margin: 0 }}>No job description written.</p>
+          )}
+
+          {requisition.job_description_id && jdQuery.data && (() => {
+            const jd = jdQuery.data
+            const sourceProfile = profileById[jd.job_profile_id]
+            const reqs = jd.requirements || []
+            return (
+              <div className="jd-section" style={{ marginTop: 16 }}>
+                <p className="muted small" style={{ margin: '0 0 10px' }}>
+                  From the job description of{' '}
+                  {canOpenDesignations ? (
+                    <Link to={`/people/designations/${jd.job_profile_id}`}>
+                      {sourceProfile?.title || 'designation'}
+                    </Link>
+                  ) : (
+                    sourceProfile?.title || 'designation'
+                  )}{' '}
+                  v{jd.version}
+                </p>
+                {reqs.length > 0 && (
+                  <>
+                    <h3>Requirements</h3>
+                    <ul className="jd-list">
+                      {reqs.map((q, idx) => {
+                        const years = q.years != null ? `${q.years} ${Number(q.years) === 1 ? 'year' : 'years'}` : null
+                        const meta = [
+                          requirementKindLabel(q.kind),
+                          years,
+                          q.required === false ? 'Nice to have' : 'Required',
+                        ].filter(Boolean).join(' · ')
+                        return (
+                          <li key={`${q.kind}-${idx}`} className="jd-req">
+                            <p className="jd-req-text">{q.text}</p>
+                            <div className="muted small">{meta}</div>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  </>
+                )}
+              </div>
+            )
+          })()}
         </div>
       )}
 
@@ -194,6 +308,27 @@ export default function RequisitionDetail() {
             setCandidateId(candidate.id)
           }}
         />
+      )}
+
+      {editJdOpen && (
+        <FormDialog
+          title="Edit job description"
+          onClose={() => setEditJdOpen(false)}
+          onSubmit={saveEditJd}
+          saving={savingJd}
+          error={jdError}
+          wide
+        >
+          <Field label="Job description" error={jdFieldErrors.job_description}>
+            <textarea
+              rows={8}
+              value={editJdText}
+              onChange={(e) => setEditJdText(e.target.value)}
+              placeholder="Summary, responsibilities, and requirements for candidates"
+              autoFocus
+            />
+          </Field>
+        </FormDialog>
       )}
     </div>
   )
