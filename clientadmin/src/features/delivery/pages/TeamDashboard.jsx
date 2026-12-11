@@ -133,7 +133,7 @@ export default function TeamDashboard() {
   const people = members.data ?? []
   const rows = s ? workloadRows(people, s.people, tasks, utilization.data?.data ?? []) : []
   const named = (row) => row.name || names.personName({ id: row.id })
-  const maxOpen = Math.max(1, ...rows.map((r) => r.open))
+  const maxOpen = Math.max(1, ...rows.map((r) => r.open + r.done + r.reviews))
   const bookedTotal = utilization.data?.totals?.planned_pct
   const booked = bookedTotal === null || bookedTotal === undefined ? null : Math.round(bookedTotal)
   const running = (projects.data ?? []).filter((p) => RUNNING.includes(p.status))
@@ -186,7 +186,7 @@ export default function TeamDashboard() {
           <div className="td-cards">
             <Card icon="members" tone="blue" label="Team Members" value={people.length || rows.length} note={hasAccess(me, ACCESS.users) ? 'active people' : 'people with work'} />
             <Card icon="active" tone="azure" label="Active Tasks" value={s.open} note={`${s.due_next_7_days ?? 0} due in 7 days`} onClick={() => openDrawer('all', 'Active tasks')} />
-            <Card icon="done" tone="teal" label="Completed Tasks" value={byColumn.done ?? 0} note={PERIODS.find(([v]) => v === days)[1].toLowerCase()} />
+            <Card icon="done" tone="teal" label="Completed Tasks" value={byColumn.done ?? 0} note={`${PERIODS.find(([v]) => v === days)[1].toLowerCase()}${s.reviews_done ? ` · +${s.reviews_done} ${s.reviews_done === 1 ? 'review' : 'reviews'}` : ''}`} />
             <Card icon="overdue" tone="red" label="Overdue Tasks" value={s.overdue} note="past their due day" alert={s.overdue > 0} onClick={() => openDrawer('overdue', 'Overdue tasks')} />
             <Card icon="done" tone="green" label="On-Time Completion" value={percent(went.onTimePct)} note={went.onTimePct === null ? 'nothing with a due day finished' : `of ${went.dated} with a due day`} />
             <Card icon="review" tone="orange" label="Avg. Task Duration" value={went.duration} note={server ? 'started to finished' : 'added to finished'} />
@@ -199,6 +199,7 @@ export default function TeamDashboard() {
                 <h2>Team Workload</h2>
                 <div className="td-legend">
                   <span><i className="green" /> {booked === null ? 'On time' : 'Allocated'}</span>
+                  {booked === null && <span><i className="blue" /> Completed</span>}
                   {booked !== null && <span><i className="blue" /> Available</span>}
                   <span><i className="red" /> {booked === null ? 'Late' : 'Overloaded'}</span>
                 </div>
@@ -213,7 +214,7 @@ export default function TeamDashboard() {
                           <span className={`td-avatar a${i % 5}`} aria-hidden="true">{initials(named(r))}</span>
                           <span className="td-load-name">
                             <strong>{named(r)}</strong>
-                            <small>{r.open} {r.open === 1 ? 'task' : 'tasks'}{r.now ? ` · Now: ${r.now.title}` : ''}</small>
+                            <small>{r.open} {r.open === 1 ? 'task' : 'tasks'}{r.done + r.reviews ? ` · ${r.done + r.reviews} completed${r.reviews ? ` (${r.reviews} ${r.reviews === 1 ? 'review' : 'reviews'})` : ''}` : ''}{r.now ? ` · Now: ${r.now.title}` : ''}</small>
                           </span>
                           <span className="td-meter" aria-hidden="true">
                             {r.booked !== null ? (
@@ -225,13 +226,14 @@ export default function TeamDashboard() {
                               <>
                                 <span style={{ width: `${((r.open - r.overdue) / maxOpen) * 100}%`, background: STATUS_COLOR.done }} />
                                 <span style={{ width: `${(r.overdue / maxOpen) * 100}%`, background: STATUS_COLOR.blocked }} />
+                                <span style={{ width: `${((r.done + r.reviews) / maxOpen) * 100}%`, background: STATUS_COLOR.in_progress }} />
                               </>
                             )}
                           </span>
                           <span className="td-load-pct">{r.booked !== null ? `${Math.round(r.booked)}%` : r.open}</span>
                           {level
                             ? <span className={`td-pill ${level.key}`}>{level.label}</span>
-                            : <span className={`td-pill ${r.overdue ? 'over' : r.open ? 'normal' : 'idle'}`}>{r.overdue ? `${r.overdue} late` : r.open ? 'On time' : 'No tasks'}</span>}
+                            : <span className={`td-pill ${r.overdue ? 'over' : r.open || r.done || r.reviews ? 'normal' : 'idle'}`}>{r.overdue ? `${r.overdue} late` : r.open ? 'On time' : r.done || r.reviews ? 'All done' : 'No tasks'}</span>}
                         </button>
                       </li>
                     )
