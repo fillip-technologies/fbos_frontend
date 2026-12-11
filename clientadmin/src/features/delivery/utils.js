@@ -79,6 +79,7 @@ export const SUBJECT_TYPES = { project: 'work.work_unit', task: 'task.task', lea
 export const SUBJECT_LABELS = {
   'work.work_unit': 'Project',
   'task.task': 'Task',
+  'delivery.task': 'Task to review',
   'revenue.lead': 'Lead',
   'revenue.opportunity': 'Opportunity',
   'revenue.quotation': 'Quotation',
@@ -96,6 +97,7 @@ export const SUBJECT_LABELS = {
 const SUBJECT_ROUTES = {
   'work.work_unit': '/projects/',
   'task.task': '/tasks/',
+  'delivery.task': '/tasks/', // a review task's subject: the task it checks
   'revenue.lead': '/leads/',
   'revenue.opportunity': '/opportunities/',
   'revenue.quotation': '/quotations/',

@@ -7,6 +7,8 @@ import { buildRepeatPayload, defaultRepeatConfig } from '@/features/delivery/rep
 import SlaBadge from '@/features/delivery/components/SlaBadge.jsx'
 import TaskFlow from '@/features/delivery/components/TaskFlow.jsx'
 import TaskActions from '@/features/delivery/components/TaskActions.jsx'
+import ReviewTasksPanel from '@/features/delivery/components/ReviewTasksPanel.jsx'
+import { reviewOf, reviewOutcomeText } from '@/features/delivery/reviewTasks.js'
 import TaskAttributes from '@/features/delivery/components/TaskAttributes.jsx'
 import TaskChecklist from '@/features/delivery/components/TaskChecklist.jsx'
 import HandOver from '@/features/delivery/components/HandOver.jsx'
@@ -91,6 +93,7 @@ export default function TaskDetail() {
   const props = { orgId, task, setTask, reload, names, taskType, fields }
   const isAcceptJobTask = task.attributes?.automatic_event === 'people.job_description.accept'
   const aboutPath = isAcceptJobTask ? '/people/my-job' : subjectPath(task.subject)
+  const review = reviewOf(task)
   const projectPath = projectTasksPath(task.work_unit_id)
   const points = task.task_type.estimation_unit === 'points' ? task.attributes?.story_points : null
   const canMakeRepeat =
@@ -214,9 +217,17 @@ export default function TaskDetail() {
         </form>
       )}
 
+      {review && (
+        <div className="alert info" style={{ marginBottom: 14 }}>
+          {['done', 'cancelled'].includes(task.status)
+            ? <>Review of <Link to={`/tasks/${review.id}`}>{review.code || 'the task'}</Link>: {reviewOutcomeText(task) || TASK_STATUS_LABELS[task.status]}.</>
+            : <>Your review of <Link to={`/tasks/${review.id}`}>{review.code || 'the task'}</Link>. Pass it or send it back there: this task closes by itself when you do.</>}
+        </div>
+      )}
       <TaskFlow orgId={orgId} task={task} taskType={taskType} names={names} />
       <ReviewFeedback orgId={orgId} task={task} names={names} />
       <TaskActions {...props} />
+      <ReviewTasksPanel orgId={orgId} task={task} names={names} />
 
       {/* The steps to tick come first, right under what to do next: whoever is given the task sees
           what is expected without being told where to look. */}

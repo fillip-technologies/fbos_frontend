@@ -44,6 +44,7 @@ const RECORD_ROUTE_BUILDERS = {
   'revenue.campaign': (id) => `/marketing/campaigns/${id}`,
   'revenue.ad_campaign': (id) => `/marketing/campaigns/${id}`,
   'work.work_unit': (id) => `/projects/${id}`,
+  'delivery.task': (id) => `/tasks/${id}`, // a review task: the task it checks
   'delivery.work_unit': (id) => `/projects/${id}`,
   'people.requisition': (id) => `/people/jobs/${id}`,
   'people.interview': () => '/people/interviews',
@@ -77,6 +78,7 @@ const RECORD_KIND_LABELS = {
   'revenue.ad_campaign': 'Campaign',
   'work.work_unit': 'Project',
   'delivery.work_unit': 'Project',
+  'delivery.task': 'Task to review',
   'people.requisition': 'Job opening',
   'people.interview': 'Interview',
   'people.offer': 'Offer',

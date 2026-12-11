@@ -17,7 +17,7 @@ button.td-card { cursor: pointer; }
 button.td-card:hover { border-color: #2f80ed; box-shadow: 0 4px 14px -8px rgba(47,128,237,.6); }
 .td-card-icon { width: 44px; height: 48px; flex: none; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #fff; }
 .td-card-icon.blue { background: #2f80ed; } .td-card-icon.azure { background: #3b9cf5; } .td-card-icon.teal { background: #14b8a6; }
-.td-card-icon.red { background: #ef4f55; } .td-card-icon.orange { background: #f9a13a; } .td-card-icon.green { background: #22b45e; } .td-card-icon.pink { background: #ee6fb8; } .td-card-icon.gold { background: #f5a623; }
+.td-card-icon.purple { background: #8b5cf6; } .td-card-icon.red { background: #ef4f55; } .td-card-icon.orange { background: #f9a13a; } .td-card-icon.green { background: #22b45e; } .td-card-icon.pink { background: #ee6fb8; } .td-card-icon.gold { background: #f5a623; }
 .td-card-text { display: flex; flex-direction: column; min-width: 0; }
 .td-card-label { font-size: 11.5px; font-weight: 600; line-height: 1.25; }
 .td-card strong { font-size: 22px; line-height: 1.2; color: var(--td-ink); }
@@ -195,3 +195,6 @@ button.td-card:hover { border-color: #2f80ed; box-shadow: 0 4px 14px -8px rgba(4
 .td-list .muted { grid-column: 1; }
 .td-list .td-prio { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
 
+
+/* The person report has one card more (Reviews Done): eight in a row while there is room. */
+@media (min-width: 1151px) { .person-report .td-cards { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
