@@ -11,7 +11,7 @@ export const WORK_TABS = [
 // The sections follow the Fillip enterprise plan: its groups (page 1) and, as sub-headings, its
 // module names. `as` folds a group's pages into one entry.
 export const GOVERNANCE_GROUPS = [
-  { label: 'Corporate Governance', paths: ['/organizations', '/org-units', '/people/org-chart', '/people/approvals', '/approvals/policies'] },
+  { label: 'Corporate Governance', paths: ['/organizations', '/org-units', '/approvals/policies'] },
   { label: 'Strategic Planning', paths: ['/planning', '/initiatives', '/roadmap', '/budgets'] },
   { label: 'Policy & SOP', paths: ['/policies'] },
   { label: 'Enterprise Risk & Compliance', paths: ['/compliance'] },
@@ -38,9 +38,13 @@ export const BUSINESS_GROUPS = [
 ]
 
 export const CORPORATE_GROUPS = [
-  { label: 'HRMS', paths: ['/users', '/people/designations', '/people/jobs', '/people/role-changes', '/people/offboarding', '/people/post-report'] },
-  { label: 'Attendance & Workforce', paths: ['/people/attendance', '/people/leaves', '/people/shifts', '/calendars', '/capacity'] },
-  { label: 'Payroll & Performance', paths: ['/people/payroll'] },
+  // One HR flow, in order: hire, people, grow, time and leave, pay, exit.
+  { label: '1. Hiring', paths: ['/people/jobs', '/people/interviews'] },
+  { label: '2. People', paths: ['/users', '/people/org-chart', '/people/designations', '/people/post-report'] },
+  { label: '3. Role & growth', paths: ['/people/role-changes', '/people/approvals'] },
+  { label: '4. Time & leave', paths: ['/people/attendance', '/people/leaves', '/people/shifts', '/calendars', '/capacity'] },
+  { label: '5. Pay', paths: ['/people/payroll'] },
+  { label: '6. Exit', paths: ['/people/offboarding'] },
   { label: 'Finance & Accounts', paths: ['/billing-schedules', '/invoices', '/payments', '/collections', '/expenses', '/investments', '/tax-reports', '/tax-setup', '/finance-setup'] },
   { label: 'Procurement & Vendors', paths: ['/inventory/purchase-orders', '/inventory/catalog', '/service-providers'] },
 ]

@@ -678,12 +678,12 @@ export const FLOWS = [
     id: 'hire-to-exit',
     label: 'A person\'s time with you',
     steps: [
-      { to: '/people/jobs', label: 'Hire', hint: 'Post a job, interview' },
-      { to: '/users', label: 'Onboard', hint: 'Employee record and sign-in' },
-      { to: '/people/attendance', label: 'Attend', hint: 'Day to day' },
+      { to: '/people/jobs', label: 'Hire', hint: 'Post a job, interview', also: ['/people/interviews'] },
+      { to: '/users', label: 'Onboard', hint: 'Employee record and sign-in', also: ['/people/org-chart', '/people/designations', '/people/post-report'] },
+      { to: '/people/role-changes', label: 'Grow', hint: 'Promotions, transfers', also: ['/people/approvals'] },
+      { to: '/people/attendance', label: 'Attend', hint: 'Day to day', also: ['/people/shifts'] },
       { to: '/people/leaves', label: 'Leave', hint: 'Time off' },
       { to: '/people/payroll', label: 'Pay', hint: 'Salary and expenses' },
-      { to: '/people/role-changes', label: 'Grow', hint: 'Promotions, transfers' },
       { to: '/people/offboarding', label: 'Exit', hint: 'Notice and settlement' },
     ],
   },
@@ -723,7 +723,7 @@ export const FLOWS = [
 
 // The flow a page is a step of (its first), or null.
 export function flowFor(path) {
-  const flows = FLOWS.filter((flow) => flow.steps.some((step) => step.to === path))
+  const flows = FLOWS.filter((flow) => flow.steps.some((step) => step.to === path || step.also?.includes(path)))
   return flows.find((flow) => flow.id === 'lead-to-cash' || flow.id === 'money-out') ?? flows[0] ?? null
 }
 

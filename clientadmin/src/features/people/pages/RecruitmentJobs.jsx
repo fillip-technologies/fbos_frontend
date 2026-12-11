@@ -1,3 +1,4 @@
+import '@/features/people/people.css'
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { getRequisitions, createRequisition, getPositions, getCandidates } from '../api.js'
@@ -24,6 +25,7 @@ export default function RecruitmentJobs() {
   const [tab, setTab] = useState('requisitions')
   const [candidates, setCandidates] = useState([])
   const [search, setSearch] = useState('')
+  const [jobStatus, setJobStatus] = useState('')
   const [candidateOpen, setCandidateOpen] = useState(false)
   const [requisitions, setRequisitions] = useState([])
   const [positions, setPositions] = useState([])
@@ -81,6 +83,11 @@ export default function RecruitmentJobs() {
     }
   }
 
+  const openings = requisitions.reduce((sum, r) => sum + Number(r.openings_count || 0), 0)
+  const filled = requisitions.reduce((sum, r) => sum + Number(r.filled_count || 0), 0)
+  const jobStatuses = [...new Set(requisitions.map((r) => r.status).filter(Boolean))]
+  const shownJobs = requisitions.filter((r) => !jobStatus || r.status === jobStatus)
+
   return (
     <div>
       <div className="page-head">
@@ -101,10 +108,20 @@ export default function RecruitmentJobs() {
 
       <ErrorBanner error={loadError} onRetry={loadData} />
 
+      {!loading && (
+        <div className="rec-stats">
+          <div className="rec-stat"><span className="stat-label">Jobs</span><strong>{requisitions.length}</strong></div>
+          <div className="rec-stat"><span className="stat-label">Openings</span><strong>{openings}</strong></div>
+          <div className="rec-stat"><span className="stat-label">Filled</span><strong>{filled}</strong></div>
+          <div className="rec-stat"><span className="stat-label">Still to hire</span><strong>{Math.max(0, openings - filled)}</strong></div>
+          <div className="rec-stat"><span className="stat-label">Candidates</span><strong>{candidates.length}</strong></div>
+        </div>
+      )}
+
       <div className="tab-bar" role="tablist">
         {['requisitions', 'candidates'].map((t) => (
           <button key={t} type="button" role="tab" aria-selected={tab === t} className={tab === t ? 'active' : ''} onClick={() => setTab(t)}>
-            {t}
+            {t === 'requisitions' ? `Jobs (${requisitions.length})` : `Candidates (${candidates.length})`}
           </button>
         ))}
       </div>
@@ -124,7 +141,7 @@ export default function RecruitmentJobs() {
                 const rows = candidates.filter((c) =>
                   !q || `${c.first_name} ${c.last_name} ${c.email} ${(c.tags || []).join(' ')}`.toLowerCase().includes(q))
                 if (loading) return <tr><td colSpan={6} className="center-note">Loading candidates...</td></tr>
-                if (rows.length === 0) return <tr><td colSpan={6} className="center-note">No candidates yet.</td></tr>
+                if (rows.length === 0) return <tr><td colSpan={6} className="center-note">No candidates yet. Use “+ Add candidate” to build your talent pool.</td></tr>
                 return rows.map((c) => (
                   <tr key={c.id}>
                     <td><strong>{c.first_name} {c.last_name}</strong></td>
@@ -148,6 +165,15 @@ export default function RecruitmentJobs() {
         />
       )}
 
+      {tab === 'requisitions' && jobStatuses.length > 1 && (
+        <div className="toolbar">
+          <select value={jobStatus} onChange={(e) => setJobStatus(e.target.value)} aria-label="Filter jobs by status">
+            <option value="">All jobs</option>
+            {jobStatuses.map((st) => <option key={st} value={st}>{statusLabel(st)}</option>)}
+          </select>
+        </div>
+      )}
+
       {tab === 'requisitions' && <div className="panel" style={{ padding: 0, overflowX: 'auto' }}>
         <table className="table-plain">
           <thead>
@@ -155,25 +181,28 @@ export default function RecruitmentJobs() {
               <th>Code</th>
               <th>Job title</th>
               <th>Department</th>
-              <th>Openings</th>
-              <th>Filled</th>
+              <th>Hired so far</th>
               <th>Status</th>
               <th>Opened</th>
             </tr>
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan={7} className="center-note">Loading requisitions...</td></tr>
+              <tr><td colSpan={6} className="center-note">Loading jobs...</td></tr>
             ) : requisitions.length === 0 ? (
-              <tr><td colSpan={7} className="center-note">No job requisitions yet.</td></tr>
+              <tr><td colSpan={6} className="center-note">{requisitions.length === 0 ? 'No jobs yet. Use “+ Open requisition” to start hiring.' : 'No jobs with this status.'}</td></tr>
             ) : (
-              requisitions.map((req) => (
+              shownJobs.map((req) => (
                 <tr key={req.id}>
                   <td className="mono"><Link to={`/people/jobs/${req.id}`}>{req.requisition_code}</Link></td>
                   <td><Link to={`/people/jobs/${req.id}`}><strong>{req.title}</strong></Link></td>
                   <td>{req.department || <span className="muted">—</span>}</td>
-                  <td>{req.openings_count}</td>
-                  <td>{req.filled_count}</td>
+                  <td>
+                    <div className="rec-progress" title={`${req.filled_count} of ${req.openings_count} filled`}>
+                      <span style={{ width: `${Math.min(100, Math.round((Number(req.filled_count || 0) / Math.max(1, Number(req.openings_count || 1))) * 100))}%` }} />
+                    </div>
+                    <span className="muted small">{req.filled_count} of {req.openings_count}</span>
+                  </td>
                   <td><StatusBadge status={req.status} label={statusLabel(req.status)} /></td>
                   <td className="muted small">{formatDate(req.created_at)}</td>
                 </tr>

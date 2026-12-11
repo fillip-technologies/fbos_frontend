@@ -57,7 +57,7 @@ export function FlowSteps({ flow, current, canOpen, compact = false }) {
   return (
     <ol className={`flow-steps${compact ? ' compact' : ''}`} aria-label={flow.label} style={{ '--steps': flow.steps.length }}>
       {flow.steps.map((step, i) => {
-        const here = step.to === current
+        const here = step.to === current || Boolean(step.also?.includes(current))
         const open = canOpen(step.to)
         const body = (
           <>

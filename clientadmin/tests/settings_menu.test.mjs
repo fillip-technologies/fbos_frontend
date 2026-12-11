@@ -14,7 +14,7 @@ describe('grouped sections', () => {
 
   it('shows only the headings and pages the person may open', () => {
     const rows = sidebarRows([page('/invoices'), page('/users')], CORPORATE_GROUPS)
-    assert.deepEqual(shape(rows), ['HRMS', 'users', 'Finance & Accounts', 'invoices'])
+    assert.deepEqual(shape(rows), ['2. People', 'users', 'Finance & Accounts', 'invoices'])
   })
 
   it('never hides a new page, and leaves a plain section alone', () => {

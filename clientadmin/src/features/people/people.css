@@ -1,0 +1,30 @@
+/* Employee page: the tabs in four groups (Profile, Work, Pay, Exit), each with a small heading. */
+.emp-tabs { gap: 18px; align-items: flex-end; }
+.emp-tab-group { display: flex; flex-direction: column; flex: none; }
+.emp-tab-group-label { padding: 0 12px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted, #64748b); }
+.emp-tab-group-tabs { display: flex; gap: 2px; }
+.emp-tab-group + .emp-tab-group { padding-left: 18px; border-left: 1px solid var(--line); }
+
+/* Recruitment: numbers on top, hired-so-far bars, the hiring funnel and candidate cards. */
+.rec-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 16px; }
+.rec-stat { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); }
+.rec-stat strong { font-size: 22px; line-height: 1.1; }
+.rec-progress { height: 6px; width: 120px; max-width: 100%; margin-bottom: 4px; background: var(--sunken); border-radius: 999px; overflow: hidden; }
+.rec-progress span { display: block; height: 100%; background: #1baf7a; border-radius: 999px; }
+
+.rec-funnel { display: flex; gap: 6px; margin: 0 0 14px; padding: 0; list-style: none; overflow-x: auto; }
+.rec-funnel li { flex: 1 1 0; min-width: 84px; display: flex; flex-direction: column; align-items: center; padding: 8px 6px; background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--line-strong); border-radius: var(--r); }
+.rec-funnel li strong { font-size: 18px; }
+.rec-funnel li span { font-size: 11px; text-transform: capitalize; color: var(--muted); }
+.rec-funnel li[data-stage='applied'], .rec-board .board-column[data-stage='applied'] { border-top-color: #9cc3f2; }
+.rec-funnel li[data-stage='screening'], .rec-board .board-column[data-stage='screening'] { border-top-color: #2a78d6; }
+.rec-funnel li[data-stage='interview'], .rec-board .board-column[data-stage='interview'] { border-top-color: #eda100; }
+.rec-funnel li[data-stage='selected'], .rec-board .board-column[data-stage='selected'] { border-top-color: #7c3aed; }
+.rec-funnel li[data-stage='offer'], .rec-board .board-column[data-stage='offer'] { border-top-color: #0891b2; }
+.rec-funnel li[data-stage='hired'], .rec-board .board-column[data-stage='hired'] { border-top-color: #1baf7a; }
+.rec-funnel li[data-stage='rejected'], .rec-board .board-column[data-stage='rejected'] { border-top-color: #d03b3b; }
+
+.rec-card { display: flex; gap: 10px; align-items: flex-start; text-align: left; cursor: pointer; padding: 10px; width: 100%; }
+.rec-card:hover { border-color: var(--line-strong); box-shadow: var(--shadow-1); }
+.rec-card-text { display: flex; flex-direction: column; min-width: 0; gap: 2px; overflow-wrap: anywhere; }
+.rec-avatar { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: var(--sunken); color: var(--ink-2); font-size: 12px; font-weight: 700; }

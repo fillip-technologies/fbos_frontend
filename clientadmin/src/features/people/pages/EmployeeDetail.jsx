@@ -38,8 +38,16 @@ import useAccessCatalog from '@/features/access/useAccessCatalog.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
+import '@/features/people/people.css'
 
 const TABS = ['overview', 'posts', 'documents', 'bank', 'role changes', 'timeline', 'attendance', 'leaves', 'compensation', 'separation']
+// The tabs, grouped the way a person's time with the company runs.
+const TAB_GROUPS = [
+  ['Profile', ['overview', 'posts', 'documents', 'bank']],
+  ['Work', ['role changes', 'timeline', 'attendance', 'leaves']],
+  ['Pay', ['compensation']],
+  ['Exit', ['separation']],
+]
 const NOTICE_DAYS = 30
 
 const addDays = (days) => new Date(Date.now() + days * 86400000).toISOString().split('T')[0]
@@ -474,19 +482,30 @@ export default function EmployeeDetail({ workerId, embedded = false, openRoleCha
         </div>
       </div>
 
-      <div className="tab-bar" role="tablist">
-        {TABS.filter((tab) => (tab !== 'bank' || canSeeBank) && (tab !== 'compensation' || canSeePay)).map((tab) => (
-          <button
-            key={tab}
-            type="button"
-            role="tab"
-            aria-selected={activeTab === tab}
-            className={activeTab === tab ? 'active' : ''}
-            onClick={() => setActiveTab(tab)}
-          >
-            {tab}
-          </button>
-        ))}
+      <div className="tab-bar emp-tabs" role="tablist">
+        {TAB_GROUPS.map(([group, names]) => {
+          const shown = names.filter((tab) => (tab !== 'bank' || canSeeBank) && (tab !== 'compensation' || canSeePay))
+          if (shown.length === 0) return null
+          return (
+            <div className="emp-tab-group" key={group}>
+              <span className="emp-tab-group-label">{group}</span>
+              <div className="emp-tab-group-tabs">
+                {shown.map((tab) => (
+                  <button
+                    key={tab}
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === tab}
+                    className={activeTab === tab ? 'active' : ''}
+                    onClick={() => setActiveTab(tab)}
+                  >
+                    {tab}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )
+        })}
       </div>
 
       <ErrorBanner error={tabError} onRetry={loadTabData} />

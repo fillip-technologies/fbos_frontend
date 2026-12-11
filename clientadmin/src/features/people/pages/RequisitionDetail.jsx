@@ -1,3 +1,4 @@
+import '@/features/people/people.css'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { applyCandidate, getApplications, getCandidates, getRequisition } from '../api.js'
@@ -57,6 +58,11 @@ export default function RequisitionDetail() {
     const c = byId.get(cid)
     return c ? `${c.first_name} ${c.last_name}` : 'Unknown candidate'
   }
+  const initials = (cid) => nameOf(cid).split(' ').map((w) => w[0]).filter(Boolean).slice(0, 2).join('').toUpperCase()
+  const daysAgo = (when) => {
+    const d = Math.floor((Date.now() - new Date(when).getTime()) / 86400000)
+    return Number.isFinite(d) && d >= 0 ? (d === 0 ? 'today' : `${d}d ago`) : ''
+  }
   // Keep the open dialog pointing at fresh data after a stage change.
   const current = selected && applications.find((a) => a.id === selected)
 
@@ -102,28 +108,41 @@ export default function RequisitionDetail() {
       {loading && <div className="panel center-note">Loading pipeline...</div>}
 
       {!loading && requisition && (
-        <div className="board">
+        <ol className="rec-funnel" aria-label="Candidates at each stage">
+          {STAGES.map((stage) => (
+            <li key={stage} data-stage={stage}>
+              <strong>{applications.filter((a) => a.current_stage === stage).length}</strong>
+              <span>{stage}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+
+      {!loading && requisition && (
+        <div className="board rec-board">
           {STAGES.map((stage) => {
             const cards = applications.filter((a) => a.current_stage === stage)
             return (
-              <div className="board-column" key={stage}>
+              <div className="board-column" data-stage={stage} key={stage}>
                 <div className="board-column-head">
                   <span style={{ textTransform: 'capitalize' }}>{stage}</span>
                   <span className="count">{cards.length}</span>
                 </div>
                 <div className="board-cards">
-                  {cards.length === 0 && <div className="board-empty muted small">No one here</div>}
+                  {cards.length === 0 && <div className="board-empty muted small">No one at this stage</div>}
                   {cards.map((a) => (
                     <button
                       key={a.id}
                       type="button"
-                      className="panel"
-                      style={{ textAlign: 'left', cursor: 'pointer', padding: 10 }}
+                      className="panel rec-card"
                       onClick={() => setSelected(a.id)}
                     >
-                      <strong>{nameOf(a.candidate_id)}</strong>
-                      <div className="muted small">{byId.get(a.candidate_id)?.email}</div>
-                      <div className="muted small">Applied {formatDate(a.applied_at)}</div>
+                      <span className="rec-avatar" aria-hidden="true">{initials(a.candidate_id)}</span>
+                      <span className="rec-card-text">
+                        <strong>{nameOf(a.candidate_id)}</strong>
+                        <span className="muted small">{byId.get(a.candidate_id)?.email}</span>
+                        <span className="muted small">Applied {formatDate(a.applied_at)} {daysAgo(a.applied_at) && <>· {daysAgo(a.applied_at)}</>}</span>
+                      </span>
                     </button>
                   ))}
                 </div>
