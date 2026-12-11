@@ -136,6 +136,7 @@ export const pages = {
   PostsReport: () => import('@/features/people/pages/PostsReport.jsx'),
   ShiftManagement: () => import('@/features/people/pages/ShiftManagement.jsx'),
   Designations: () => import('@/features/people/pages/Designations.jsx'),
+  DesignationDetail: () => import('@/features/people/pages/DesignationDetail.jsx'),
 }
 
 // Sidebar path -> the pages of that section. Hovering an entry downloads the list page
@@ -218,7 +219,7 @@ const NAV_PAGES = {
   '/people/shifts': [pages.ShiftManagement],
   '/initiatives': [pages.Initiatives],
   '/roadmap': [pages.Roadmap],
-  '/people/designations': [pages.Designations],
+  '/people/designations': [pages.Designations, pages.DesignationDetail],
   '/insights': [pages.Insights],
   '/ceo': [pages.CommandCenter],
   '/business/private': [pages.PrivateClients],

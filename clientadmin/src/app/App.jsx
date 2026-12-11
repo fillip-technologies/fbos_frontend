@@ -146,6 +146,7 @@ const ShiftManagement = lazy(pages.ShiftManagement)
 const Initiatives = lazy(pages.Initiatives)
 const Roadmap = lazy(pages.Roadmap)
 const Designations = lazy(pages.Designations)
+const DesignationDetail = lazy(pages.DesignationDetail)
 
 
 function RequireAuth({ children }) {
@@ -329,6 +330,7 @@ export default function App() {
           <Route path="/roadmap" element={<RequireAccess rule={ACCESS.initiatives}><Roadmap /></RequireAccess>} />
           <Route path="/people/shifts" element={<RequireAccess rule={ACCESS.manageAttendance}><ShiftManagement /></RequireAccess>} />
           <Route path="/people/designations" element={<RequireAccess rule={ACCESS.designations}><Designations /></RequireAccess>} />
+          <Route path="/people/designations/:id" element={<RequireAccess rule={ACCESS.designations}><DesignationDetail /></RequireAccess>} />
           <Route path="/people/post-report" element={<RequireAccess rule={ACCESS.people}><PostsReport /></RequireAccess>} />
           <Route path="/audit-log" element={<RequireAccess rule={ACCESS.auditLog}><AuditLog /></RequireAccess>} />
           <Route path="/profile" element={<Profile />} />
