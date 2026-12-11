@@ -130,8 +130,11 @@ export function teamStats(open, finished, now = new Date()) {
     people.set(t.assignee.id, p)
   }
   for (const t of finished) {
-    const p = people.get(t.assignee?.id)
-    if (p) p.done_recent += 1
+    // Every finished task counts for whoever did it, review tasks too, even with nothing open now.
+    if (!t.assignee) continue
+    const p = people.get(t.assignee.id) ?? { user_id: t.assignee.id, open: 0, overdue: 0, in_progress: 0, in_review: 0, done_recent: 0 }
+    p.done_recent += 1
+    people.set(t.assignee.id, p)
   }
   return {
     open: tasks.length,
