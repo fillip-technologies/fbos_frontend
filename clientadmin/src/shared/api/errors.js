@@ -315,6 +315,7 @@ const FRIENDLY = {
   TASK_ATTRIBUTES_INVALID: 'Some of the task\'s fields are missing or invalid.',
   TASK_ALREADY_CLAIMED: 'Someone already took this task. Pick another one from the queue.',
   WORKFLOW_GOVERNS_STATUS: 'This task follows its workflow. Move it on with the workflow’s steps.',
+  REVIEW_TASK_CLOSES_ITSELF: 'This review closes by itself. Open the task it checks and pass it or send it back.',
   TASK_HAS_NO_WORKFLOW: 'This task doesn’t follow a workflow.',
   TASK_TYPE_HAS_OUTCOMES: 'Tasks of this type record an outcome when they’re done, which a workflow doesn’t ask for yet.',
   NOT_REQUESTABLE: 'No team takes requests for this kind of work. Choose another kind, or ask the team directly.',

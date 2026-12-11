@@ -4,6 +4,7 @@ import '@/features/delivery/team-dashboard.css'
 import { projectsApi, tasksApi, teamApi } from '@/features/delivery/api.js'
 import TeamDrawer from '@/features/delivery/components/TeamDrawer.jsx'
 import { Card, Donut, PRIORITY_COLOR, PriorityBars, STATUS_COLOR } from '@/features/delivery/components/DashboardParts.jsx'
+import { reviewCounts } from '@/features/delivery/reviewTasks.js'
 import useDeliveryNames from '@/features/delivery/useDeliveryNames.js'
 import { assignedWork, columnOf, isLate, recentChanges, timeAgo } from '@/features/delivery/teamDashboard.js'
 import {
@@ -103,6 +104,8 @@ export default function PersonReport({ userId, unitId: givenUnit = null }) {
     ? fromPerformance(teamAverage.data)
     : team.data ? fromMeasures(measures(finishedSince(team.data, days))) : null
   const finishedCount = m.done ?? done.length
+  // Their reviews are review tasks of theirs (one per round they checked), counted among the finished.
+  const reviewed = reviewCounts(done)
   const open = openTasks(tasks)
   const late = open.filter((t) => isLate(t))
   const now = assignedWork(open, 'all').filter((t) => columnOf(t) === 'in_progress')
@@ -147,6 +150,13 @@ export default function PersonReport({ userId, unitId: givenUnit = null }) {
       <div className="td-cards">
         <Card icon="active" tone="azure" label="Open Tasks" value={open.length} note={`${late.length} overdue`} alert={late.length > 0} />
         <Card icon="done" tone="teal" label="Completed" value={finishedCount} {...(teamFigures?.perPerson !== null && teamFigures?.perPerson !== undefined ? { note: `team ${teamFigures.perPerson} each` } : { note: periodLabel })} />
+        <Card
+          icon="done"
+          tone="purple"
+          label="Reviews Done"
+          value={reviewed.total}
+          note={reviewed.total ? `${reviewed.sentBack} sent back · ${periodLabel}` : periodLabel}
+        />
         <Card
           icon="star"
           tone="gold"
