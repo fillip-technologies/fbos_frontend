@@ -32,6 +32,7 @@ export const TASK_STATUS_LABELS = {
   assigned: 'Assigned',
   in_progress: 'In progress',
   blocked: 'Blocked',
+  on_hold: 'On hold',
   submitted: 'Submitted',
   in_review: 'In review',
   rework: 'Needs rework',

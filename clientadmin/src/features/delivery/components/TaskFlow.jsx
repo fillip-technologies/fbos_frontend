@@ -51,6 +51,7 @@ export default function TaskFlow({ orgId, task, taskType, names }) {
   const giver = known(task.created_by) ?? 'your manager'
   const required = (task.checklist ?? []).filter((i) => i.mandatory && !i.done).length
   const todoLeft = required > 0 ? ` ${required} required ${required === 1 ? 'step is' : 'steps are'} still to tick before it can be handed in.` : ''
+  const heldWhy = task.attributes?.hold_reason ? `: ${task.attributes.hold_reason}` : ''
   const blockedWhy = task.attributes?.blocked_reason ? `: ${task.attributes.blocked_reason}` : ''
 
   // What the viewer is to this task, in one line above the path.
@@ -66,6 +67,7 @@ export default function TaskFlow({ orgId, task, taskType, names }) {
     assigned: 'Press “Start work” when you begin.',
     in_progress: `You are working on it. Tick the steps and log your time, then hand it in.${todoLeft}`,
     blocked: `Stuck${blockedWhy}. Press “Unblock” when work can go on.`,
+    on_hold: `On hold${heldWhy}. Press “Resume” when work can go on.`,
     rework: 'It was sent back for changes. Fix it, then resubmit.',
     submitted: `You handed it in. Waiting for ${reviewer ?? 'a reviewer'} to check it.`,
     in_review: `${reviewer ?? 'A reviewer'} is checking it.`,
@@ -77,6 +79,7 @@ export default function TaskFlow({ orgId, task, taskType, names }) {
     assigned: `Waiting for ${who ?? 'them'} to start.`,
     in_progress: `${who ?? 'They are'} working on it.${todoLeft}`,
     blocked: `${who ?? 'They are'} stuck${blockedWhy}. You may need to help.`,
+    on_hold: `On hold${heldWhy}.`,
     rework: `${who ?? 'They are'} fixing what was sent back.`,
     submitted: isChecker ? 'Handed in. It is waiting for your check.' : `${who ?? 'They'} handed it in. Waiting for ${reviewer ?? 'a reviewer'} to check it.`,
     in_review: isChecker ? 'It is waiting for your check.' : `${reviewer ?? 'A reviewer'} is checking it.`,
@@ -88,6 +91,7 @@ export default function TaskFlow({ orgId, task, taskType, names }) {
     assigned: `Waiting for ${who ?? 'them'} to start.`,
     in_progress: `${who ?? 'They are'} working on it.${todoLeft}`,
     blocked: `Stuck${blockedWhy}.`,
+    on_hold: `On hold${heldWhy}.`,
     rework: `${who ?? 'They are'} fixing what was sent back.`,
     submitted: isChecker ? 'Handed in. It is waiting for your check.' : `Handed in. Waiting for ${reviewer ?? 'a reviewer'} to check it.`,
     in_review: isChecker ? 'It is waiting for your check.' : `${reviewer ?? 'A reviewer'} is checking it.`,

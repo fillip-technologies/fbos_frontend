@@ -36,7 +36,7 @@ import { uniqueCode } from '@/shared/utils/codes.js'
 
 const KEY_PATTERN = /^[a-z][a-z0-9_]*$/
 const RESERVED_KEYS = new Set([
-  'labels', 'blocked_reason', 'blocked_by_task_id', 'outcome', 'follow_up_of', 'follow_up_task_id',
+  'labels', 'blocked_reason', 'blocked_by_task_id', 'hold_reason', 'held_from_status', 'held_by', 'held_at', 'hold_paused_sla', 'outcome', 'follow_up_of', 'follow_up_task_id',
   'cadence_step', 'responded_at', 'due_from_sla', 'sla_paused_since', 'sla_paused_minutes',
   'custom_fields', 'custom_entries',
 ])

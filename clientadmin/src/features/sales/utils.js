@@ -6,9 +6,9 @@ export const OPEN_LEAD_STATUSES = ['new', 'contacted', 'qualified']
 
 // Delivery's task statuses and their labels (as delivery/utils.js words them), for the tasks
 // about a lead: sales links to delivery by route only.
-export const OPEN_TASK_STATUSES = ['draft', 'open', 'assigned', 'in_progress', 'blocked', 'submitted', 'in_review', 'rework']
+export const OPEN_TASK_STATUSES = ['draft', 'open', 'assigned', 'in_progress', 'blocked', 'on_hold', 'submitted', 'in_review', 'rework']
 export const TASK_STATUS_LABELS = {
-  draft: 'Draft', open: 'Open', assigned: 'Assigned', in_progress: 'In progress', blocked: 'Blocked',
+  draft: 'Draft', open: 'Open', assigned: 'Assigned', in_progress: 'In progress', blocked: 'Blocked', on_hold: 'On hold',
   submitted: 'Submitted', in_review: 'In review', rework: 'Needs rework', done: 'Done', cancelled: 'Cancelled',
 }
 // The person who handles a lead, as every lead screen calls them.
