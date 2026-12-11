@@ -28,6 +28,7 @@ import RolePicker from '../components/RolePicker.jsx'
 import JobDescriptionCompare from '../components/jobDescription/JobDescriptionCompare.jsx'
 import JobDescriptionEditor from '../components/jobDescription/JobDescriptionEditor.jsx'
 import JobDescriptionView from '../components/jobDescription/JobDescriptionView.jsx'
+import LinkByTitleDialog from '../components/jobDescription/LinkByTitleDialog.jsx'
 import PrintableJobDescription from '../components/jobDescription/PrintableJobDescription.jsx'
 import TemplatePicker from '../components/jobDescription/TemplatePicker.jsx'
 import '../jobDescriptions.css'
@@ -212,6 +213,7 @@ export default function DesignationDetail() {
 
   const canWrite = hasAccess(user, ACCESS.writeJobDescriptions)
   const canManage = hasAccess(user, ACCESS.manageJobDescriptions)
+  const canLink = hasAccess(user, ACCESS.linkDesignations)
   const canSeePayBands = hasAccess(user, ACCESS.compensation) || hasAccess(user, ACCESS.manageRecruitment)
   const canPickRoles = hasAccess(user, ACCESS.roleChanges)
 
@@ -268,6 +270,7 @@ export default function DesignationDetail() {
   const [publishNotice, setPublishNotice] = useState(null)
   const [busyAction, setBusyAction] = useState(false)
   const [actionError, setActionError] = useState(null)
+  const [showLinkByTitle, setShowLinkByTitle] = useState(false)
 
   useEffect(() => {
     setDirty(false)
@@ -816,7 +819,12 @@ export default function DesignationDetail() {
             </div>
           ) : holders.length === 0 ? (
             <div className="panel">
-              <p className="muted" style={{ margin: 0 }}>Nobody holds this designation yet.</p>
+              <p className="muted" style={{ margin: canLink ? '0 0 12px' : 0 }}>Nobody holds this designation yet.</p>
+              {canLink && (
+                <button type="button" className="btn secondary" onClick={() => setShowLinkByTitle(true)}>
+                  Link by title
+                </button>
+              )}
             </div>
           ) : (
             <>
@@ -927,6 +935,10 @@ export default function DesignationDetail() {
           toVersion={comparePair[1]}
           onClose={() => setComparePair(null)}
         />
+      )}
+
+      {showLinkByTitle && (
+        <LinkByTitleDialog orgId={orgId} onClose={() => setShowLinkByTitle(false)} />
       )}
     </div>
   )

@@ -22,6 +22,7 @@ import {
 import Field from '../components/Field.jsx'
 import FormDialog from '../components/FormDialog.jsx'
 import RolePicker from '../components/RolePicker.jsx'
+import LinkByTitleDialog from '../components/jobDescription/LinkByTitleDialog.jsx'
 import '../jobDescriptions.css'
 import { jobDescriptionStatus } from '../jobDescriptions.js'
 import { formatCurrency, toList } from '../utils.js'
@@ -46,6 +47,7 @@ export default function Designations() {
   const canWriteJD = hasAccess(user, ACCESS.writeJobDescriptions)
   const canSeePayBands = hasAccess(user, ACCESS.compensation) || hasAccess(user, ACCESS.manageRecruitment)
   const canCreate = hasAccess(user, ACCESS.manageEmployees) || hasAccess(user, ACCESS.manageRecruitment)
+  const canLink = hasAccess(user, ACCESS.linkDesignations)
   const canPickRoles = hasAccess(user, ACCESS.roleChanges)
 
   const profiles = useQuery(['job-profiles', orgId], ({ signal }) => getJobProfiles({ signal }), {
@@ -71,6 +73,7 @@ export default function Designations() {
   const [error, setError] = useState(null)
   const [savingSwitch, setSavingSwitch] = useState(false)
   const [switchError, setSwitchError] = useState(null)
+  const [showLinkByTitle, setShowLinkByTitle] = useState(false)
 
   const profileList = useMemo(() => toList(profiles.data), [profiles.data])
   const bandList = useMemo(() => toList(bands.data), [bands.data])
@@ -186,14 +189,23 @@ export default function Designations() {
             The designations people can hold, their job descriptions, and the yearly salary range of each grade.
           </p>
         </div>
-        {canCreate && (
+        {(canCreate || canLink) && (
           <div className="row-actions">
-            <button type="button" className="btn secondary" onClick={() => open('band')}>
-              + Add pay band
-            </button>
-            <button type="button" className="btn" onClick={() => open('profile')}>
-              + Add designation
-            </button>
+            {canLink && (
+              <button type="button" className="btn secondary" onClick={() => setShowLinkByTitle(true)}>
+                Link by title
+              </button>
+            )}
+            {canCreate && (
+              <>
+                <button type="button" className="btn secondary" onClick={() => open('band')}>
+                  + Add pay band
+                </button>
+                <button type="button" className="btn" onClick={() => open('profile')}>
+                  + Add designation
+                </button>
+              </>
+            )}
           </div>
         )}
       </div>
@@ -471,6 +483,10 @@ export default function Designations() {
             </Field>
           </div>
         </FormDialog>
+      )}
+
+      {showLinkByTitle && (
+        <LinkByTitleDialog orgId={orgId} onClose={() => setShowLinkByTitle(false)} />
       )}
     </div>
   )
