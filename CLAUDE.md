@@ -305,7 +305,9 @@ Plan: `../LEAD_WORKFLOW_PLAN.md` (one level above both repos). Phase 1 of 4.
   - Leads go only to people Identity says hold `revenue.lead.write`: `GET /leads/assignable-people` (needs only lead read). `useLeadPeople` uses it to name people without `identity.user.read`.
 - Leads list:
   - tabs Unclaimed / Mine / Follow-ups due / All (`?tab=`), with the filters `unclaimed=true`, `owner_user_id` and `follow_up_due=YYYY-MM-DD`;
-  - a Claim button per unclaimed row.
+  - a Claim button per unclaimed row;
+  - numbered pages (`Pager`, `shared/components/Pager.jsx`): `GET /leads?page=&limit=` answers `page.total` (cursor paging still works for other callers), 25 / 50 / 100 per page;
+  - bulk assign (2026-12-11, `ACCESS.assignLeads` only): a checkbox on each unclaimed open row, kept across pages; a bar pinned to the bottom gives the ticked leads to one person with an optional reason: `POST /leads/assignments { lead_ids (≤100), to_user_id, reason? }`, all or nothing (`LEADS_NOT_ASSIGNABLE` names the others in `meta.leads`, which the page unticks). Each lead gets the same history entry and call task as a single transfer; the person gets one notification.
 - Home "Needs you" shows unclaimed leads and the person's follow-ups due.
 - The journey shows a qualified lead that has an opportunity as done.
 - One-off for old leads whose owner id matches nobody: `python unclaim_unknown_owners.py` in revenue. It only reports by default; `--apply` changes the leads.
