@@ -23,6 +23,7 @@ export const leadImportsApi = {
 // ---------- Leads ----------
 export const leadsApi = {
   // Filters: status, source, vertical_id, owner_user_id, unclaimed (true), follow_up_due (YYYY-MM-DD).
+  // `page` (from 1) pages by number instead of cursor and answers page.total.
   list: (orgId, opts, { signal } = {}) => api.get(`${REVENUE}/leads?${pageQuery(opts)}`, { headers: inOrg(orgId), signal }),
   get: (orgId, id, { signal } = {}) => api.get(`${REVENUE}/leads/${id}`, { headers: inOrg(orgId), signal }),
   create: (orgId, body) => api.post(`${REVENUE}/leads`, body, { headers: inOrg(orgId) }),
@@ -34,6 +35,9 @@ export const leadsApi = {
   assignablePeople: (orgId, { signal } = {}) => api.get(`${REVENUE}/leads/assignable-people`, { headers: inOrg(orgId), signal }),
   // First to claim wins (409 LEAD_ALREADY_CLAIMED otherwise).
   claim: (orgId, id) => api.post(`${REVENUE}/leads/${id}/claim`, undefined, { headers: inOrg(orgId) }),
+  // { lead_ids (1-100), to_user_id, reason? } → { assigned: [lead] }. Unclaimed open leads only, all
+  // or nothing (409 LEADS_NOT_ASSIGNABLE names the others in meta.leads); needs revenue.lead.assign.
+  assign: (orgId, body) => api.post(`${REVENUE}/leads/assignments`, body, { headers: inOrg(orgId) }),
   // { to_user_id | null (back to unclaimed), reason }
   transfer: (orgId, id, version, body) => api.post(`${REVENUE}/leads/${id}/transfer`, body, { headers: ifMatch(orgId, version) }),
   // { summary, requirements?, expectations?, next_action?, follow_up_on?, occurred_at? } → { lead, activity }

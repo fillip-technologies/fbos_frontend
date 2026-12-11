@@ -165,6 +165,11 @@ const FRIENDLY = {
   STORAGE_UNAVAILABLE: 'The PDF couldn’t be saved right now. Try again in a moment.',
   LEAD_NOT_CLAIMED: 'Claim this lead first: nobody is handling it yet.',
   NOT_LEAD_OWNER: 'Only the person handling this lead, or a sales manager, can do this.',
+  LEADS_NOT_ASSIGNABLE: (err) => {
+    const leads = err.details?.detail?.meta?.leads ?? []
+    const codes = leads.map((l) => l.code).filter(Boolean)
+    return `${leads.length === 1 ? 'One selected lead' : `${leads.length || 'Some'} selected leads`} can no longer be assigned: taken by someone, closed or removed${codes.length ? ` (${codes.join(', ')})` : ''}. Nothing was changed; untick them and try again.`
+  },
   LEAD_ASSIGNEE_NOT_ALLOWED: 'That person can’t take leads: they need to be active and allowed to work leads.',
   LEAD_CALL_REQUIRED: 'Log a call with this lead before qualifying it.',
   LEAD_REOPEN_NOT_ALLOWED: 'This lead was qualified before it was disqualified, so it can’t be reopened. Open a new opportunity on its customer instead.',
