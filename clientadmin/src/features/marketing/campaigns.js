@@ -13,6 +13,8 @@ export const CAMPAIGN_OBJECTIVES = {
   traffic: 'Website traffic',
   sales: 'Sales & conversions',
   awareness: 'Brand awareness',
+  engagement: 'Engagement',
+  app_promotion: 'App promotion',
 }
 
 export const CAMPAIGN_FOR_WHOM = {

@@ -1,13 +1,16 @@
 import { useState } from 'react'
 import { campaignImportsApi } from '@/features/marketing/api.js'
-import { formatMoney } from '@/features/marketing/campaigns.js'
+import { CAMPAIGN_OBJECTIVES, formatMoney } from '@/features/marketing/campaigns.js'
+import { decodeBytes, looksLikeLeadFile } from '@/features/marketing/metaLeads.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 
 export default function DailyCsvImportModal({
   orgId,
   campaignId = null,
+  objective = null,
   currency = 'INR',
+  onLeadFile = null,
   onImported,
   onClose,
 }) {
@@ -19,13 +22,23 @@ export default function DailyCsvImportModal({
   const [checked, setChecked] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
+  const [leadFile, setLeadFile] = useState(false)
   const [result, setResult] = useState(null)
 
   async function handleFileSelect(e) {
     const file = e.target.files?.[0]
     if (!file) return
     setFileName(file.name)
-    setCsvText(await file.text())
+    setLeadFile(false)
+    const buf = await file.arrayBuffer()
+    if (/\.xlsx?$/i.test(file.name)) {
+      const XLSX = await import('xlsx')
+      const book = XLSX.read(buf, { type: 'array' })
+      setCsvText(XLSX.utils.sheet_to_csv(book.Sheets[book.SheetNames[0]], { blankrows: false }))
+    } else {
+      // Meta's downloads may be UTF-16 and tab separated; the server detects the delimiter.
+      setCsvText(decodeBytes(buf))
+    }
     setChecked(null)
     setResult(null)
     setError(null)
@@ -34,6 +47,13 @@ export default function DailyCsvImportModal({
   async function handleCheck(e) {
     e.preventDefault()
     if (!csvText.trim()) return
+    // A leads export (one person per row) is not a results report: send it to the lead import instead.
+    if (looksLikeLeadFile(csvText)) {
+      setLeadFile(true)
+      setChecked(null)
+      return
+    }
+    setLeadFile(false)
     setBusy(true)
     setError(null)
     setResult(null)
@@ -76,12 +96,32 @@ export default function DailyCsvImportModal({
         <div>
           <h3 style={{ fontSize: 16, margin: 0 }}>Import daily results CSV (Google Ads or Meta)</h3>
           <p className="muted small" style={{ margin: '4px 0 0' }}>
-            Upload a Google Ads or Meta export CSV. Every row is checked first before saving anything.
+            Upload a Google Ads or Meta Ads Manager report (CSV, tab-separated or Excel), broken down by day. Every row is checked first before saving anything.
+          </p>
+          <p className="muted small" style={{ margin: '4px 0 0' }}>
+            Meta&apos;s <strong>Results</strong> column counts what the campaign is optimised for. Add the <strong>Result indicator</strong> column to the report to be exact;
+            otherwise it follows this campaign&apos;s objective{objective ? ` (${CAMPAIGN_OBJECTIVES[objective] || objective})` : ''}: lead generation → leads,
+            sales and app promotion → conversions, traffic → clicks; awareness and engagement results (reach, ThruPlays) are not stored.
           </p>
         </div>
         {onClose && <button type="button" className="btn secondary small-btn" onClick={onClose}>Close</button>}
       </div>
       <ErrorBanner error={error} />
+      {leadFile && (
+        <div className="alert info" style={{ marginBottom: 12 }}>
+          <strong>This is a leads file</strong> (one person per row with name, phone and email), not a daily results report.
+          Daily results need a report from Ads Manager with Day, Amount spent, Impressions and Results.
+          {onLeadFile ? (
+            <div className="row-actions" style={{ marginTop: 8 }}>
+              <button type="button" className="btn" onClick={() => onLeadFile({ text: csvText, fileName })}>
+                Import these leads into this campaign
+              </button>
+            </div>
+          ) : (
+            <> Import it from a campaign&apos;s Leads tab: Import leads from Meta lead form CSV.</>
+          )}
+        </div>
+      )}
 
       {result && (
         <div className="alert success" style={{ marginBottom: 12 }}>
@@ -94,7 +134,7 @@ export default function DailyCsvImportModal({
           <div className="grid-3">
             <div className="field">
               <label htmlFor="csv-file">Choose CSV file</label>
-              <input id="csv-file" type="file" accept=".csv,text/csv" onChange={handleFileSelect} />
+              <input id="csv-file" type="file" accept=".csv,.tsv,.txt,.xls,.xlsx,text/csv" onChange={handleFileSelect} />
             </div>
             <div className="field">
               <label htmlFor="csv-platform">CSV export format</label>
@@ -122,7 +162,7 @@ export default function DailyCsvImportModal({
               id="csv-text"
               rows={5}
               value={csvText}
-              onChange={(e) => { setCsvText(e.target.value); setChecked(null) }}
+              onChange={(e) => { setCsvText(e.target.value); setChecked(null); setLeadFile(false) }}
               placeholder={'Day,Campaign,Cost (INR),Impr.,Clicks,Conversions\n2026-12-01,Q4 Search Lead Gen,1500.00,12000,320,10'}
               className="mono"
               style={{ fontSize: 12 }}
