@@ -6,6 +6,7 @@ import {
   buildLeadRows,
   decodeBytes,
   guessRoles,
+  looksLikeLeadFile,
   metaDate,
   metaLeadRows,
   metaPhone,
@@ -120,6 +121,14 @@ describe('Meta lead export', () => {
 
   it('asks for a name and a phone or email column', () => {
     assert.deepStrictEqual(roleProblems({ 0: 'city' }).length, 2)
+  })
+})
+
+describe('telling a leads file from a results report', () => {
+  it('knows a Meta leads export from an Ads Manager report', () => {
+    assert.strictEqual(looksLikeLeadFile(`${HEADER}\nl:1,2026-11-15T04:35:11-05:00,${AD},fb,seo,,A,p:+919800000001,,a@x.in,,,,,\n`), true)
+    assert.strictEqual(looksLikeLeadFile('Reporting starts,Campaign name,Amount spent (INR),Impressions,Results\n2026-12-01,X,100,1000,3\n'), false)
+    assert.strictEqual(looksLikeLeadFile('Day,Cost (INR),Clicks\n2026-12-01,100,3\n'), false)
   })
 })
 

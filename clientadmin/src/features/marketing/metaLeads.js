@@ -170,6 +170,15 @@ export function roleProblems(roles) {
   return problems
 }
 
+// A leads file (one person per row) rather than a results report (spend per day): it has the name and
+// contact columns a lead needs and no spend / cost / amount spent column.
+export function looksLikeLeadFile(text) {
+  const { headers } = readLeadSheet(text)
+  if (!headers.length) return false
+  const hasSpend = headers.some((h) => /spend|cost|amount_spent|impressions|impr/.test(headerKey(h)))
+  return !hasSpend && roleProblems(guessRoles(headers)).length === 0
+}
+
 export function isMetaLeadExport(headers) {
   const keys = new Set(headers.map(headerKey))
   return ['form_id', 'form_name', 'ad_id', 'adset_id', 'is_organic', 'platform', 'created_time'].filter((k) => keys.has(k)).length >= 2

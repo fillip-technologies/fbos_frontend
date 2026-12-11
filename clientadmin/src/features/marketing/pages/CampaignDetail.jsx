@@ -130,6 +130,7 @@ export default function CampaignDetail() {
   const [editing, setEditing] = useState(false)
   const [showCsvImport, setShowCsvImport] = useState(false)
   const [showLeadImport, setShowLeadImport] = useState(false)
+  const [leadFile, setLeadFile] = useState(null)
   const [showSendBack, setShowSendBack] = useState(false)
   const [sendBackReason, setSendBackReason] = useState('')
   const [busy, setBusy] = useState(false)
@@ -518,6 +519,12 @@ export default function CampaignDetail() {
               campaignId={campaign.id}
               objective={campaign.objective}
               currency={currency}
+              onLeadFile={canImportLeads ? (file) => {
+                setLeadFile(file)
+                setShowCsvImport(false)
+                setShowLeadImport(true)
+                setTab('leads')
+              } : null}
               onImported={() => {
                 dailyQuery.reload()
                 campaignQuery.reload()
@@ -608,8 +615,10 @@ export default function CampaignDetail() {
 
       {tab === 'leads' && canImportLeads && showLeadImport && (
         <MetaLeadImportPanel
+          key={leadFile ? `${leadFile.fileName}-${leadFile.text.length}` : 'empty'}
           orgId={orgId}
           campaign={campaign}
+          initialFile={leadFile}
           onImported={() => {
             leadsQuery.reload()
             campaignQuery.reload()
@@ -619,7 +628,7 @@ export default function CampaignDetail() {
             invalidate(['campaigns', orgId])
             invalidate(['campaigns-summary', orgId])
           }}
-          onClose={() => setShowLeadImport(false)}
+          onClose={() => { setShowLeadImport(false); setLeadFile(null) }}
         />
       )}
 

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { campaignImportsApi } from '@/features/marketing/api.js'
 import { CAMPAIGN_OBJECTIVES, formatMoney } from '@/features/marketing/campaigns.js'
-import { decodeBytes } from '@/features/marketing/metaLeads.js'
+import { decodeBytes, looksLikeLeadFile } from '@/features/marketing/metaLeads.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 
@@ -10,6 +10,7 @@ export default function DailyCsvImportModal({
   campaignId = null,
   objective = null,
   currency = 'INR',
+  onLeadFile = null,
   onImported,
   onClose,
 }) {
@@ -21,12 +22,14 @@ export default function DailyCsvImportModal({
   const [checked, setChecked] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
+  const [leadFile, setLeadFile] = useState(false)
   const [result, setResult] = useState(null)
 
   async function handleFileSelect(e) {
     const file = e.target.files?.[0]
     if (!file) return
     setFileName(file.name)
+    setLeadFile(false)
     const buf = await file.arrayBuffer()
     if (/\.xlsx?$/i.test(file.name)) {
       const XLSX = await import('xlsx')
@@ -44,6 +47,13 @@ export default function DailyCsvImportModal({
   async function handleCheck(e) {
     e.preventDefault()
     if (!csvText.trim()) return
+    // A leads export (one person per row) is not a results report: send it to the lead import instead.
+    if (looksLikeLeadFile(csvText)) {
+      setLeadFile(true)
+      setChecked(null)
+      return
+    }
+    setLeadFile(false)
     setBusy(true)
     setError(null)
     setResult(null)
@@ -97,6 +107,21 @@ export default function DailyCsvImportModal({
         {onClose && <button type="button" className="btn secondary small-btn" onClick={onClose}>Close</button>}
       </div>
       <ErrorBanner error={error} />
+      {leadFile && (
+        <div className="alert info" style={{ marginBottom: 12 }}>
+          <strong>This is a leads file</strong> (one person per row with name, phone and email), not a daily results report.
+          Daily results need a report from Ads Manager with Day, Amount spent, Impressions and Results.
+          {onLeadFile ? (
+            <div className="row-actions" style={{ marginTop: 8 }}>
+              <button type="button" className="btn" onClick={() => onLeadFile({ text: csvText, fileName })}>
+                Import these leads into this campaign
+              </button>
+            </div>
+          ) : (
+            <> Import it from a campaign&apos;s Leads tab: Import leads from Meta lead form CSV.</>
+          )}
+        </div>
+      )}
 
       {result && (
         <div className="alert success" style={{ marginBottom: 12 }}>
@@ -137,7 +162,7 @@ export default function DailyCsvImportModal({
               id="csv-text"
               rows={5}
               value={csvText}
-              onChange={(e) => { setCsvText(e.target.value); setChecked(null) }}
+              onChange={(e) => { setCsvText(e.target.value); setChecked(null); setLeadFile(false) }}
               placeholder={'Day,Campaign,Cost (INR),Impr.,Clicks,Conversions\n2026-12-01,Q4 Search Lead Gen,1500.00,12000,320,10'}
               className="mono"
               style={{ fontSize: 12 }}

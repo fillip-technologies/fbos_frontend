@@ -30,10 +30,10 @@ async function readFile(file) {
 
 // Imports a lead ads export (Meta instant forms; also Google lead forms or a follow-up sheet) as CRM
 // leads linked to this campaign, through the check-first lead import (nothing is saved until "Import").
-export default function MetaLeadImportPanel({ orgId, campaign, onImported, onClose }) {
-  const [fileName, setFileName] = useState('')
-  const [read, setRead] = useState(null)
-  const [roles, setRoles] = useState({})
+export default function MetaLeadImportPanel({ orgId, campaign, initialFile = null, onImported, onClose }) {
+  const [fileName, setFileName] = useState(initialFile?.fileName || '')
+  const [read, setRead] = useState(() => (initialFile ? readLeadSheet(initialFile.text) : null))
+  const [roles, setRoles] = useState(() => (read ? guessRoles(read.headers) : {}))
   const [realign, setRealign] = useState(true)
   const [onlyAds, setOnlyAds] = useState(null)
   const [nameFromContact, setNameFromContact] = useState(true)
@@ -164,7 +164,7 @@ export default function MetaLeadImportPanel({ orgId, campaign, onImported, onClo
         <>
           <div className="grid-3">
             <div className="field">
-              <label htmlFor="meta-lead-file">Leads file</label>
+              <label htmlFor="meta-lead-file">Leads file{fileName ? `: ${fileName}` : ''}</label>
               <input id="meta-lead-file" type="file" accept=".csv,.tsv,.txt,.xls,.xlsx,text/csv" onChange={handleFile} />
             </div>
             <div className="field" style={{ display: 'flex', alignItems: 'flex-end' }}>
