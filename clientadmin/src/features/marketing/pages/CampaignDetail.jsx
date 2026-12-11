@@ -21,6 +21,7 @@ import {
 } from '@/features/marketing/campaigns.js'
 import CampaignForm from '@/features/marketing/components/CampaignForm.jsx'
 import DailyCsvImportModal from '@/features/marketing/components/DailyCsvImportModal.jsx'
+import MetaLeadImportPanel from '@/features/marketing/components/MetaLeadImportPanel.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import { orgUnitsApi } from '@/features/org-units/api.js'
 import RecordTasks from '@/features/sales/components/RecordTasks.jsx'
@@ -119,6 +120,7 @@ export default function CampaignDetail() {
   const { orgId, activeOrg } = useActiveOrg()
 
   const canManage = hasAccess(me, ACCESS.manageCampaigns)
+  const canImportLeads = hasAccess(me, ACCESS.importLeads)
   const canReadCustomers = hasAccess(me, ACCESS.customers)
   const canReadProjects = hasAccess(me, ACCESS.projects)
   const canReadUnits = hasAccess(me, ACCESS.orgUnits)
@@ -127,6 +129,7 @@ export default function CampaignDetail() {
   const [tab, setTab] = useState('overview')
   const [editing, setEditing] = useState(false)
   const [showCsvImport, setShowCsvImport] = useState(false)
+  const [showLeadImport, setShowLeadImport] = useState(false)
   const [showSendBack, setShowSendBack] = useState(false)
   const [sendBackReason, setSendBackReason] = useState('')
   const [busy, setBusy] = useState(false)
@@ -513,6 +516,7 @@ export default function CampaignDetail() {
             <DailyCsvImportModal
               orgId={orgId}
               campaignId={campaign.id}
+              objective={campaign.objective}
               currency={currency}
               onImported={() => {
                 dailyQuery.reload()
@@ -592,6 +596,31 @@ export default function CampaignDetail() {
             )}
           </div>
         </>
+      )}
+
+      {tab === 'leads' && canImportLeads && (
+        <div className="row-actions" style={{ marginBottom: 12 }}>
+          <button type="button" className="btn secondary" onClick={() => setShowLeadImport((v) => !v)}>
+            {showLeadImport ? 'Hide lead import' : 'Import leads from Meta lead form CSV'}
+          </button>
+        </div>
+      )}
+
+      {tab === 'leads' && canImportLeads && showLeadImport && (
+        <MetaLeadImportPanel
+          orgId={orgId}
+          campaign={campaign}
+          onImported={() => {
+            leadsQuery.reload()
+            campaignQuery.reload()
+            invalidate(['leads', orgId])
+            invalidate(['lead-imports', orgId])
+            invalidate(['import-history', orgId])
+            invalidate(['campaigns', orgId])
+            invalidate(['campaigns-summary', orgId])
+          }}
+          onClose={() => setShowLeadImport(false)}
+        />
       )}
 
       {tab === 'leads' && (
