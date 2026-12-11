@@ -1,7 +1,9 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import '@/features/delivery/task-flow.css'
 import { tasksApi } from '@/features/delivery/api.js'
 import { goesForReview, useReviewRules } from '@/features/delivery/useTaskReviewers.js'
+import { reviewOf } from '@/features/delivery/reviewTasks.js'
 import { buildAssigneeFields, defaultAssigneeConfig, isAssigneeConfigValid } from '@/features/delivery/assigneeRules.js'
 import AssigneeRolePicker from '@/features/delivery/components/AssigneeRolePicker.jsx'
 import SlaBadge from '@/features/delivery/components/SlaBadge.jsx'
@@ -38,6 +40,8 @@ export default function TaskActions({ orgId, task, setTask, names, taskType, fie
   const open = !FINISHED.includes(task.status)
   const hasSla = Boolean(task.sla)
   const governed = task.governing_workflow
+  // A review task is done by reviewing the task it checks: no start, hand-in or blocking of its own.
+  const review = reviewOf(task)
 
   const openForm = (name) => {
     setError(null)
@@ -59,13 +63,18 @@ export default function TaskActions({ orgId, task, setTask, names, taskType, fie
   }
 
   const buttons = [
+    review && open && (
+      <Link key="open-review" className="btn" to={`/tasks/${review.id}`}>
+        Open {review.code || 'the task'} to review
+      </Link>
+    ),
     !task.assignee && ['draft', 'open'].includes(task.status) && (
       <button key="claim" className="btn" disabled={busy} onClick={() => run(() => tasksApi.claim(orgId, task))}>Take it</button>
     ),
-    !governed && isAssignee && ['assigned', 'rework'].includes(task.status) && (
+    !review && !governed && isAssignee && ['assigned', 'rework'].includes(task.status) && (
       <button key="start" className="btn" disabled={busy} onClick={() => run(() => tasksApi.start(orgId, task))}>Start work</button>
     ),
-    !governed && isAssignee && ['in_progress', 'rework'].includes(task.status) && (
+    !review && !governed && isAssignee && ['in_progress', 'rework'].includes(task.status) && (
       <button key="submit" className="btn" onClick={() => openForm('submit')}>
         {task.status === 'rework'
           ? 'Resubmit'
@@ -81,7 +90,7 @@ export default function TaskActions({ orgId, task, setTask, names, taskType, fie
     canManage && open && (
       <button key={task.assignee ? 'assign' : 'assign-first'} className={task.assignee ? 'btn secondary small-btn' : 'btn'} onClick={() => openForm('assign')}>{task.assignee ? 'Give to someone else' : 'Assign to someone'}</button>
     ),
-    worksOn && open && !['blocked', 'submitted', 'in_review'].includes(task.status) && (
+    !review && worksOn && open && !['blocked', 'submitted', 'in_review'].includes(task.status) && (
       <button key="block" className="btn secondary small-btn" onClick={() => openForm('block')}>Stuck? Mark blocked</button>
     ),
     canManage && open && (

@@ -77,3 +77,10 @@ test('automatic tasks grouping and patch builder merge defaults cleanly', () => 
     },
   })
 })
+
+test('a review task opens the task it checks', () => {
+  const checked = '5f0c3a8e-1111-4222-8333-944455556666'
+  const item = { subject_type: 'delivery.task', subject_id: checked, record_link: `/tasks/${checked}`, record_label: 'Task to review' }
+  assert.equal(recordRouteFor(item), `/tasks/${checked}`)
+  assert.equal(recordLabelFor({ subject_type: 'delivery.task', subject_id: checked }), 'Task to review')
+})
