@@ -271,6 +271,12 @@ export default function TaskDetail() {
           )}
         </div>
         {task.description && <p style={{ marginBottom: 0, whiteSpace: 'pre-wrap' }}>{task.description}</p>}
+        {task.status === 'on_hold' && (
+          <div className="alert warn" style={{ margin: '12px 0 0' }}>
+            On hold{task.attributes.hold_reason ? `: ${task.attributes.hold_reason}` : ''}
+            {task.attributes.held_at ? ` (since ${new Date(task.attributes.held_at).toLocaleString()})` : ''}
+          </div>
+        )}
         {task.status === 'blocked' && task.attributes.blocked_reason && (
           <div className="alert warn" style={{ margin: '12px 0 0' }}>Blocked: {task.attributes.blocked_reason}</div>
         )}

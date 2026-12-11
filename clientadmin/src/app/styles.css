@@ -958,6 +958,7 @@ td.skeleton-wait { border-bottom: 0; }
 .board-column[data-stage="in_progress"] { border-top-color: #2a78d6; }
 .board-column[data-stage="in_review"] { border-top-color: #eda100; }
 .board-column[data-stage="blocked"] { border-top-color: #d03b3b; }
+.board-column[data-stage="on_hold"] { border-top-color: #8e99ab; }
 .board-column[data-stage="done"] { border-top-color: #1baf7a; }
 .board-column[data-stage="done"] .task-card-title { color: var(--muted); }
 .board-column.can-drop { border-color: var(--line-strong); border-style: dashed; }
@@ -1006,6 +1007,7 @@ td.skeleton-wait { border-bottom: 0; }
 .gl-section[data-stage="in_progress"] { border-left-color: #2a78d6; }
 .gl-section[data-stage="in_review"] { border-left-color: #eda100; }
 .gl-section[data-stage="blocked"] { border-left-color: #d03b3b; }
+.gl-section[data-stage="on_hold"] { border-left-color: #8e99ab; }
 .gl-section[data-stage="done"] { border-left-color: #1baf7a; }
 .gl-section.can-drop { outline: 2px dashed var(--line-strong); outline-offset: -2px; }
 .gl-section.drop-over { outline-color: var(--ink); background: var(--signal-tint); }

@@ -126,6 +126,9 @@ export const tasksApi = {
   start: taskAction('start'),
   block: taskAction('block'),
   unblock: taskAction('unblock'),
+  // { reason } — anyone who can see the task puts it on hold, at any open stage; resume brings it back.
+  hold: taskAction('hold'),
+  resume: taskAction('resume'),
   // { note?, outcome?, attributes?, follow_up_at?, skip_follow_up? } — the type says which outcome and fields it needs.
   submit: taskAction('submit'),
   cancel: taskAction('cancel'),

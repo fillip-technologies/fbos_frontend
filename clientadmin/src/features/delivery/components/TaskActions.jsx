@@ -24,7 +24,7 @@ const FINISHED = ['done', 'cancelled']
 // start, submit and review.
 export default function TaskActions({ orgId, task, setTask, names, taskType, fields }) {
   const { user: me } = useAuth()
-  const [form, setForm] = useState(null) // 'assign' | 'block' | 'cancel' | 'review' | 'submit'
+  const [form, setForm] = useState(null) // 'assign' | 'block' | 'hold' | 'cancel' | 'review' | 'submit'
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
 
@@ -84,6 +84,9 @@ export default function TaskActions({ orgId, task, setTask, names, taskType, fie
     !governed && mayReview && ['submitted', 'in_review'].includes(task.status) && (
       <button key="review" className="btn" onClick={() => openForm('review')}>Review: pass or send back</button>
     ),
+    task.status === 'on_hold' && (worksOn || task.attributes?.held_by === me?.id) && (
+      <button key="resume" className="btn" disabled={busy} onClick={() => run(() => tasksApi.resume(orgId, task))}>Resume</button>
+    ),
     worksOn && task.status === 'blocked' && (
       <button key="unblock" className="btn" disabled={busy} onClick={() => run(() => tasksApi.unblock(orgId, task))}>Unblock</button>
     ),
@@ -93,12 +96,15 @@ export default function TaskActions({ orgId, task, setTask, names, taskType, fie
     !review && worksOn && open && !['blocked', 'submitted', 'in_review'].includes(task.status) && (
       <button key="block" className="btn secondary small-btn" onClick={() => openForm('block')}>Stuck? Mark blocked</button>
     ),
+    !review && open && task.status !== 'on_hold' && (
+      <button key="hold" className="btn secondary small-btn" onClick={() => openForm('hold')}>Put on hold</button>
+    ),
     canManage && open && (
       <button key="cancel" className="btn danger-outline small-btn" onClick={() => openForm('cancel')}>Cancel this task</button>
     ),
   ].filter(Boolean)
   // The next step comes first; giving it to someone else, marking it stuck and cancelling sit below.
-  const SIDE = ['assign', 'block', 'cancel']
+  const SIDE = ['assign', 'block', 'hold', 'cancel']
   const mainButtons = buttons.filter((b) => !SIDE.includes(b.key))
   const sideButtons = buttons.filter((b) => SIDE.includes(b.key))
 
@@ -136,6 +142,16 @@ export default function TaskActions({ orgId, task, setTask, names, taskType, fie
           error={error}
           onCancel={close}
           onSubmit={(body) => run(() => tasksApi.block(orgId, task, body))}
+        />
+      )}
+      {form === 'hold' && (
+        <ReasonForm
+          label="Why is it on hold? *"
+          action="Put on hold"
+          busy={busy}
+          error={error}
+          onCancel={close}
+          onSubmit={(body) => run(() => tasksApi.hold(orgId, task, { reason: body.reason }))}
         />
       )}
       {form === 'cancel' && (

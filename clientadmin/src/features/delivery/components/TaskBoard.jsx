@@ -30,6 +30,14 @@ export function movesFor(task, { me, canManage, canReview }) {
   const mayReview = task.reviewer?.id === me?.id || canReview
   const finishColumn = task.task_type.requires_review ? 'in_review' : 'done'
   const moves = []
+  // Anyone who can see an open task may put it on hold, from any status; whoever works on it
+  // (or put it on hold) resumes it.
+  const holdMoves = []
+  if (task.status === 'on_hold') {
+    if (worksOn || task.attributes?.held_by === me?.id) holdMoves.push({ to: 'todo', label: 'Resume', kind: 'resume' })
+  } else if (!['done', 'cancelled'].includes(task.status)) {
+    holdMoves.push({ to: 'on_hold', label: 'Put on hold…', kind: 'hold' })
+  }
   if (task.governing_workflow) {
     // Workflow tasks advance along their stage steps (Task Detail or Group by Workflow stage),
     // never via start, submit, approve, or send_back. Only blocking/unblocking stays here.
@@ -39,7 +47,7 @@ export function movesFor(task, { me, canManage, canReview }) {
     if (worksOn && task.status === 'blocked') {
       moves.push({ to: 'in_progress', label: 'Unblock', kind: 'unblock' })
     }
-    return moves
+    return [...moves, ...holdMoves]
   }
   if (!task.assignee && ['draft', 'open'].includes(task.status)) moves.push({ to: 'in_progress', label: 'Take it and start', kind: 'claim_start' })
   if (isAssignee && ['assigned', 'rework'].includes(task.status)) moves.push({ to: 'in_progress', label: 'Start work', kind: 'start' })
@@ -49,7 +57,7 @@ export function movesFor(task, { me, canManage, canReview }) {
   if (mayReview && ['submitted', 'in_review'].includes(task.status)) {
     moves.push({ to: 'done', label: 'Approve…', kind: 'approve' }, { to: 'todo', label: 'Send back…', kind: 'send_back' })
   }
-  return moves
+  return [...moves, ...holdMoves]
 }
 
 // The tasks as columns. Grouped by status, cards move between columns by dragging or with
@@ -97,7 +105,7 @@ export default function TaskBoard({ orgId, names, taskTypes, unitId = '', myTeam
 
   async function perform(task, move) {
     setMoveError(null)
-    if (['submit', 'block', 'approve', 'send_back'].includes(move.kind)) {
+    if (['submit', 'block', 'hold', 'approve', 'send_back'].includes(move.kind)) {
       setDialog({ task, kind: move.kind })
       return
     }
@@ -109,6 +117,7 @@ export default function TaskBoard({ orgId, names, taskTypes, unitId = '', myTeam
       }
       if (move.kind === 'start') await tasksApi.start(orgId, task)
       if (move.kind === 'unblock') await tasksApi.unblock(orgId, task)
+      if (move.kind === 'resume') await tasksApi.resume(orgId, task)
       invalidate(['task', orgId, task.id])
       refresh()
     } catch (err) {
@@ -294,6 +303,14 @@ function BoardDialog({ orgId, dialog, taskType, names, busy, error, onClose, fin
           withSlaPause={Boolean(task.sla)}
           {...props}
           onSubmit={(body) => finish(() => tasksApi.block(orgId, task, body))}
+        />
+      )}
+      {kind === 'hold' && (
+        <ReasonForm
+          label="Why is it on hold? *"
+          action="Put on hold"
+          {...props}
+          onSubmit={(body) => finish(() => tasksApi.hold(orgId, task, { reason: body.reason }))}
         />
       )}
       {(kind === 'approve' || kind === 'send_back') && (

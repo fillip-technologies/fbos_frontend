@@ -1,7 +1,7 @@
 // Project task listing and linking helpers (tested in tests/projectTasks.test.mjs).
 // Matches TaskDetail's link (`task.work_unit_id`) and delivery's summary/insights counts.
 
-export const OPEN_TASK_STATUSES = ['draft', 'open', 'assigned', 'in_progress', 'blocked', 'submitted', 'in_review', 'rework']
+export const OPEN_TASK_STATUSES = ['draft', 'open', 'assigned', 'in_progress', 'blocked', 'on_hold', 'submitted', 'in_review', 'rework']
 export const FINISHED_TASK_STATUSES = ['done', 'cancelled']
 
 export function isFinishedTaskStatus(status) {

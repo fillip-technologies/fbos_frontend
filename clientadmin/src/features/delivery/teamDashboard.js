@@ -8,11 +8,12 @@ export const OPEN_COLUMNS = [
   ['todo', 'To do'],
   ['in_review', 'In review'],
   ['blocked', 'Blocked'],
+  ['on_hold', 'On hold'],
 ]
 
 const COLUMN_OF_STATUS = {
   draft: 'todo', open: 'todo', assigned: 'todo', rework: 'in_progress', in_progress: 'in_progress',
-  submitted: 'in_review', in_review: 'in_review', blocked: 'blocked',
+  submitted: 'in_review', in_review: 'in_review', blocked: 'blocked', on_hold: 'on_hold',
 }
 export const columnOf = (task) => COLUMN_OF_STATUS[task.status] ?? null
 

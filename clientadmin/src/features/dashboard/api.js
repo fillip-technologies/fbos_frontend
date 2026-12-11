@@ -38,7 +38,7 @@ export const attentionApi = {
   tasksToReview: (orgId, opts) => get(orgId, `${DELIVERY}/tasks?reviewer=me&limit=25&status=submitted&status=in_review`, opts),
   // Tasks the caller gave out that are still being worked on (to see which are stuck).
   tasksInProgress: (orgId, opts) =>
-    get(orgId, `${DELIVERY}/tasks?created_by=me&limit=100&status=assigned&status=in_progress&status=blocked&status=rework`, opts),
+    get(orgId, `${DELIVERY}/tasks?created_by=me&limit=100&status=assigned&status=in_progress&status=blocked&status=on_hold&status=rework`, opts),
   // Quotations waiting for approval, newest first.
   quotationsToApprove: (orgId, opts) => get(orgId, `${REVENUE}/quotations?status=pending_approval&limit=50`, opts),
   // Contract payment terms due to be invoiced now (a plain list).
