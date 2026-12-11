@@ -1,3 +1,4 @@
+import MoreMenu from '@/shared/components/MoreMenu.jsx'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
@@ -194,20 +195,24 @@ export default function Designations() {
         </div>
         {(canCreate || canLink || canWriteJD) && (
           <div className="row-actions">
-            {canWriteJD && (
-              <Link className="btn secondary" to="/people/job-description-templates">
-                Templates
-              </Link>
-            )}
-            {canManageJD && (
-              <button type="button" className="btn secondary" onClick={() => setShowImport(true)}>
-                Import
-              </button>
-            )}
-            {canLink && (
-              <button type="button" className="btn secondary" onClick={() => setShowLinkByTitle(true)}>
-                Link by title
-              </button>
+            {(canWriteJD || canManageJD || canLink) && (
+              <MoreMenu>
+                {canWriteJD && (
+                  <Link className="more-menu-item" to="/people/job-description-templates">
+                    Templates
+                  </Link>
+                )}
+                {canManageJD && (
+                  <button type="button" className="more-menu-item" onClick={() => setShowImport(true)}>
+                    Import
+                  </button>
+                )}
+                {canLink && (
+                  <button type="button" className="more-menu-item" onClick={() => setShowLinkByTitle(true)}>
+                    Link by title
+                  </button>
+                )}
+              </MoreMenu>
             )}
             {canCreate && (
               <>

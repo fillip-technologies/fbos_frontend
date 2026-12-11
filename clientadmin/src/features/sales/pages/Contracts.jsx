@@ -79,7 +79,7 @@ export default function Contracts() {
             {loading ? (
               <TableSkeleton cols={6} />
             ) : contracts.length === 0 ? (
-              <tr><td colSpan={6} className="center-note">No contracts found.</td></tr>
+              <tr><td colSpan={6} className="center-note">No contracts found. A contract is made from an accepted quotation.</td></tr>
             ) : (
               contracts.map((c) => (
                 <tr key={c.id} onClick={() => navigate(`/contracts/${c.id}`)}>

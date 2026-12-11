@@ -1,0 +1,13 @@
+/* My work: the list in sections by when it is wanted, each folded under its own heading. */
+.mywork-sections { display: flex; flex-direction: column; gap: 14px; }
+.mywork-section > summary { display: flex; align-items: baseline; gap: 10px; padding: 4px 2px 8px; list-style: none; cursor: pointer; }
+.mywork-section > summary::-webkit-details-marker { display: none; }
+.mywork-section > summary::before { content: '▾'; color: var(--muted); font-size: 12px; transition: transform 0.18s ease; }
+.mywork-section:not([open]) > summary::before { transform: rotate(-90deg); }
+.mywork-section-title { font-size: 15px; font-weight: 700; color: var(--ink); }
+.mywork-section-count { padding: 1px 9px; border-radius: 999px; background: var(--sunken); border: 1px solid var(--line); font-size: 12px; font-weight: 600; color: var(--muted); }
+.mywork-section.overdue .mywork-section-title { color: var(--danger); }
+.mywork-section.overdue .mywork-section-count { background: var(--red-bg); color: var(--red-fg); border-color: transparent; }
+.mywork-section.decide .mywork-section-count { background: var(--amber-bg); color: var(--amber-fg); border-color: transparent; }
+.mywork-section.today .mywork-section-count { background: var(--blue-bg); color: var(--blue-fg); border-color: transparent; }
+.mywork-section-hint { margin-left: auto; }

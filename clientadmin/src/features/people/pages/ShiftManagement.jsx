@@ -65,17 +65,16 @@ export default function ShiftManagement() {
       </div>
       <ErrorBanner error={loadError} onRetry={reload} />
 
-      {loading ? (
-        <TableSkeleton />
-      ) : (
+      {(
         <div className="panel" style={{ padding: 0, overflowX: 'auto' }}>
           <table className="table-plain">
             <thead>
               <tr><th>Shift</th><th>Hours</th><th>Grace</th><th>Half day / full day</th><th>Overtime</th></tr>
             </thead>
             <tbody>
-              {shifts.length === 0 && <tr><td colSpan={5} className="center-note">No shifts yet.</td></tr>}
-              {shifts.map((s) => (
+              {loading && <TableSkeleton cols={5} rows={3} />}
+              {!loading && shifts.length === 0 && <tr><td colSpan={5} className="center-note">No shifts yet. Use “+ Create shift” to add the first one.</td></tr>}
+              {!loading && shifts.map((s) => (
                 <tr key={s.id}>
                   <td><strong>{s.name}</strong> {s.is_default && <span className="chip">Default</span>}</td>
                   <td>{clock(s.start_time)} – {clock(s.end_time)}</td>

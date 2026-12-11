@@ -100,13 +100,13 @@ export default function Tasks() {
           <MyStrip key={`strip-${orgId}`} orgId={orgId} />
           <MyWorkLinks />
           <MyWorkUnified key={`unified-${orgId}`} orgId={orgId} />
+          <TeamQueue key={`team-queue-${orgId}`} orgId={orgId} names={names} />
           <details style={{ marginTop: 22 }}>
             <summary className="muted small" style={{ cursor: 'pointer', fontWeight: 600 }}>
-              Search all my tasks (including finished and team unassigned queue)
+              Search all my tasks, including finished ones
             </summary>
             <div style={{ marginTop: 12 }}>
               <TaskList key={`mine-${orgId}`} orgId={orgId} names={names} taskTypes={taskTypes} mine />
-              <TeamQueue key={`team-queue-${orgId}`} orgId={orgId} names={names} />
             </div>
           </details>
         </>

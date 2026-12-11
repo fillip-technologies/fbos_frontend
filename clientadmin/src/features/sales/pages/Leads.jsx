@@ -9,6 +9,7 @@ import { invalidate, useQuery } from '@/shared/api/useQuery.js'
 import { SearchBox } from '@/features/customers/components/ListFilters.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
+import MoreMenu from '@/shared/components/MoreMenu.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import { todayIso } from '@/shared/utils/dates.js'
 import { formatDate } from '@/shared/utils/format.js'
@@ -95,7 +96,11 @@ export default function Leads() {
         </div>
         <div className="row-actions">
           <OrgSwitcher onChange={resetPaging} />
-          {hasAccess(me, ACCESS.importLeads) && <Link className="btn secondary" to="/leads/import">Import from CSV</Link>}
+          {hasAccess(me, ACCESS.importLeads) && (
+            <MoreMenu>
+              <Link className="more-menu-item" to="/leads/import">Import from CSV</Link>
+            </MoreMenu>
+          )}
           {canWork && <Link className="btn" to="/leads/new">+ New lead</Link>}
         </div>
       </div>
@@ -159,7 +164,7 @@ export default function Leads() {
             ) : leads.length === 0 ? (
               <tr>
                 <td colSpan={7} className="center-note">
-                  {filters.q ? `No leads match “${filters.q}”.` : tab === 'unclaimed' ? 'No leads are waiting to be claimed.' : tab === 'follow_ups' ? 'No follow-ups due.' : 'No leads found.'}
+                  {filters.q ? `No leads match “${filters.q}”.` : tab === 'unclaimed' ? 'No leads are waiting to be claimed.' : tab === 'follow_ups' ? 'No follow-ups due.' : canWork ? 'No leads yet. Use “+ New lead”, or wait for website enquiries to arrive.' : 'No leads found.'}
                 </td>
               </tr>
             ) : (

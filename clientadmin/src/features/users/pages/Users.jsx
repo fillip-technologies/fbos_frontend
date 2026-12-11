@@ -6,6 +6,7 @@ import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import { invalidate, useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
+import MoreMenu from '@/shared/components/MoreMenu.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
@@ -85,9 +86,13 @@ function UsersAndEmployees() {
         </div>
         <div className="row-actions">
           <OrgSwitcher onChange={resetPaging} />
-          {hasAccess(me, ACCESS.importWorkers) && <Link className="btn secondary" to="/data-import?type=people">Import from CSV</Link>}
-          {view === 'logins' && canManageEmployees && (
-            <button type="button" className="btn secondary" onClick={() => setImportOpen(true)}>Make employees</button>
+          {(hasAccess(me, ACCESS.importWorkers) || (view === 'logins' && canManageEmployees)) && (
+            <MoreMenu>
+              {hasAccess(me, ACCESS.importWorkers) && <Link className="more-menu-item" to="/data-import?type=people">Import from CSV</Link>}
+              {view === 'logins' && canManageEmployees && (
+                <button type="button" className="more-menu-item" onClick={() => setImportOpen(true)}>Make employees</button>
+              )}
+            </MoreMenu>
           )}
           {view === 'logins' && hasAccess(me, ACCESS.inviteUsers) && <Link className="btn" to="/users/new">+ Invite user</Link>}
         </div>

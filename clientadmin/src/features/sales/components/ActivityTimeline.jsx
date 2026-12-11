@@ -1,3 +1,4 @@
+import { PanelSkeleton } from '@/shared/components/Skeleton.jsx'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { activitiesApi } from '@/features/sales/api.js'
@@ -149,7 +150,7 @@ export default function ActivityTimeline({ orgId, subjectType, subjectId }) {
       )}
 
       {loading ? (
-        <div className="center-note">Loading…</div>
+        <PanelSkeleton lines={3} />
       ) : activities.length === 0 ? (
         <p className="muted small" style={{ margin: 0 }}>Nothing logged yet.</p>
       ) : (

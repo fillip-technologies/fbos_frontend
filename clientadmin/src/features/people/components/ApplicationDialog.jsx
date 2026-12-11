@@ -17,6 +17,7 @@ import Dialog from '@/shared/components/Dialog.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import Field from './Field.jsx'
+import '@/features/people/people.css'
 
 export const STAGES = ['applied', 'screening', 'interview', 'selected', 'offer', 'hired', 'rejected']
 const RECOMMENDATIONS = ['strong_yes', 'yes', 'neutral', 'no', 'strong_no']
@@ -28,6 +29,7 @@ export default function ApplicationDialog({ application, candidate, requisition,
   const [interviews, setInterviews] = useState([])
   const [workers, setWorkers] = useState([])
   const [slot, setSlot] = useState({ round_name: 'technical', interviewer_worker_id: '', scheduled_at: '', duration_minutes: '60', location: '' })
+  const [tab, setTab] = useState('interviews')
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
   const [rejecting, setRejecting] = useState(false)
@@ -159,26 +161,31 @@ export default function ApplicationDialog({ application, candidate, requisition,
         </div>
       )}
 
-      {canManage && !closed && (
-        <div className="form-section">
-          <h3 style={{ fontSize: 14, margin: '0 0 8px' }}>Stage</h3>
-          <div className="row-actions" style={{ flexWrap: 'wrap' }}>
-            {STAGES.filter((s) => s !== 'rejected').map((stage) => (
+      <ol className="rec-stepper" aria-label="Hiring stage">
+        {STAGES.filter((st) => st !== 'rejected').map((stage, i) => {
+          const at = STAGES.indexOf(application.current_stage)
+          const state = application.current_stage === 'rejected' ? 'idle' : i < at ? 'done' : i === at ? 'here' : 'next'
+          return (
+            <li key={stage} className={state}>
               <button
-                key={stage}
                 type="button"
-                className={stage === application.current_stage ? 'btn small-btn' : 'btn secondary small-btn'}
-                disabled={busy || stage === application.current_stage}
+                disabled={busy || !canManage || closed || stage === application.current_stage}
                 onClick={() => moveTo(stage)}
-                style={{ textTransform: 'capitalize' }}
+                aria-current={state === 'here' ? 'step' : undefined}
+                title={canManage && !closed && state !== 'here' ? `Move to ${stage}` : undefined}
               >
-                {stage}
+                <span className="rec-step-no">{state === 'done' ? '✓' : i + 1}</span>
+                <span className="rec-step-name">{stage}</span>
               </button>
-            ))}
-            <button type="button" className="btn secondary small-btn" disabled={busy} onClick={() => setRejecting(!rejecting)}>
-              Reject
-            </button>
-          </div>
+            </li>
+          )
+        })}
+      </ol>
+      {canManage && !closed && (
+        <div className="rec-reject">
+          <button type="button" className="btn danger-outline small-btn" disabled={busy} onClick={() => setRejecting(!rejecting)}>
+            Reject this candidate
+          </button>
           {rejecting && (
             <form onSubmit={reject} style={{ marginTop: 10 }}>
               <Field label="Reason" hint="Kept on the application for your records.">
@@ -193,163 +200,177 @@ export default function ApplicationDialog({ application, candidate, requisition,
         <p className="small amount-neg">Rejected: {application.rejection_reason}</p>
       )}
 
-      <div className="form-section">
-        <h3 style={{ fontSize: 14, margin: '0 0 8px' }}>Interviews</h3>
-        {interviews.length === 0 ? (
-          <p className="muted small">No interviewer assigned yet.</p>
-        ) : (
-          <table className="table-plain">
-            <thead><tr><th>When</th><th>Round</th><th>Interviewer</th><th>Where</th><th>Status</th><th /></tr></thead>
-            <tbody>
-              {interviews.map((i) => (
-                <tr key={i.id}>
-                  <td>{formatDateTime(i.scheduled_at)}<div className="muted small">{i.duration_minutes} min</div></td>
-                  <td style={{ textTransform: 'capitalize' }}>{i.round_name}</td>
-                  <td>{i.interviewer_name}</td>
-                  <td>{i.location || <span className="muted">—</span>}</td>
-                  <td><StatusBadge status={i.status} label={statusLabel(i.status)} /></td>
-                  <td className="right">
-                    {canManage && i.status === 'scheduled' && (
-                      <button type="button" className="btn secondary small-btn" disabled={busy} onClick={() => cancelInterview(i)}>Cancel</button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-        {canManage && !closed && (
-          <form onSubmit={assign} style={{ marginTop: 12 }}>
-            <div className="grid-2">
-              <Field label="Interviewer" required error={fieldErrors.interviewer_worker_id} hint="They get a notification and see it under My interviews.">
-                <select value={slot.interviewer_worker_id} onChange={(e) => setSlot({ ...slot, interviewer_worker_id: e.target.value })}>
-                  <option value="">Choose an employee</option>
-                  {workers.filter((w) => w.user_id).map((w) => (
-                    <option key={w.id} value={w.id}>{w.first_name} {w.last_name} · {w.designation}</option>
-                  ))}
-                </select>
-              </Field>
-              <Field label="Round" required error={fieldErrors.round_name}>
-                <input type="text" value={slot.round_name} onChange={(e) => setSlot({ ...slot, round_name: e.target.value })} />
-              </Field>
-              <Field label="Date and time" required error={fieldErrors.scheduled_at}>
-                <input type="datetime-local" value={slot.scheduled_at} onChange={(e) => setSlot({ ...slot, scheduled_at: e.target.value })} />
-              </Field>
-              <Field label="Minutes" error={fieldErrors.duration_minutes}>
-                <input type="number" min="5" max="480" value={slot.duration_minutes} onChange={(e) => setSlot({ ...slot, duration_minutes: e.target.value })} />
-              </Field>
-            </div>
-            <Field label="Room or meeting link" error={fieldErrors.location}>
-              <input type="text" value={slot.location} onChange={(e) => setSlot({ ...slot, location: e.target.value })} />
-            </Field>
-            <button type="submit" className="btn secondary" disabled={busy}>Assign interviewer</button>
-          </form>
-        )}
-      </div>
-
-      <div className="form-section">
-        <h3 style={{ fontSize: 14, margin: '0 0 8px' }}>Interview feedback</h3>
-        {scorecards.length === 0 ? (
-          <p className="muted small">No feedback yet.</p>
-        ) : (
-          <table className="table-plain">
-            <thead><tr><th>Stage</th><th>Interviewer</th><th>Verdict</th><th>Notes</th></tr></thead>
-            <tbody>
-              {scorecards.map((c) => (
-                <tr key={c.id}>
-                  <td style={{ textTransform: 'capitalize' }}>{c.stage_name}</td>
-                  <td>{c.interviewer_name}</td>
-                  <td style={{ textTransform: 'capitalize' }}>{statusLabel(c.overall_recommendation)}</td>
-                  <td className="small">{c.feedback_notes || <span className="muted">—</span>}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-        {canManage && !closed && (
-          <form onSubmit={addScore} style={{ marginTop: 12 }}>
-            <div className="grid-2">
-              <Field label="Interviewer" required error={fieldErrors.interviewer_name}>
-                <input type="text" value={score.interviewer_name} onChange={setS('interviewer_name')} />
-              </Field>
-              <Field label="Round" required>
-                <input type="text" value={score.stage_name} onChange={setS('stage_name')} placeholder="e.g. technical" />
-              </Field>
-              <Field label="Verdict" required error={fieldErrors.overall_recommendation}>
-                <select value={score.overall_recommendation} onChange={setS('overall_recommendation')}>
-                  {RECOMMENDATIONS.map((r) => <option key={r} value={r}>{statusLabel(r)}</option>)}
-                </select>
-              </Field>
-              <Field label="Notes">
-                <input type="text" value={score.feedback_notes} onChange={setS('feedback_notes')} />
-              </Field>
-            </div>
-            <button type="submit" className="btn secondary" disabled={busy}>Add feedback</button>
-          </form>
-        )}
-      </div>
-
-      <div className="form-section">
-        <h3 style={{ fontSize: 14, margin: '0 0 8px' }}>Offer</h3>
-        {offers.length === 0 && <p className="muted small">No offer sent yet.</p>}
-        {offers.map((o) => (
-          <div key={o.id} className="panel" style={{ marginBottom: 8 }}>
-            <strong>{formatCurrency(o.base_annual_salary, o.currency)}</strong> a year
-            {Number(o.sign_on_bonus) > 0 && <> + {formatCurrency(o.sign_on_bonus, o.currency)} sign-on</>}
-            {' · starts '}{formatDate(o.expected_start_date)}{' · '}
-            <StatusBadge status={o.status} label={statusLabel(o.status)} />
-            {o.is_out_of_band && <div className="small amount-neg">Outside the pay band: {o.out_of_band_reason}</div>}
-            {canManage && application.status === 'offered' && (
-              <div style={{ marginTop: 8 }}>
-                {onboard?.id === o.id ? (
-                  <form onSubmit={accept}>
-                    <div className="grid-2">
-                      <Field label="Work email" required error={fieldErrors.work_email}>
-                        <input type="email" value={onboard.work_email} onChange={(e) => setOnboard({ ...onboard, work_email: e.target.value })} autoFocus />
-                      </Field>
-                      <Field label="Date of joining">
-                        <input type="date" value={onboard.date_of_joining} onChange={(e) => setOnboard({ ...onboard, date_of_joining: e.target.value })} />
-                      </Field>
-                    </div>
-                    <button type="submit" className="btn" disabled={busy}>Create employee</button>{' '}
-                    <button type="button" className="btn secondary" onClick={() => setOnboard(null)}>Cancel</button>
-                  </form>
-                ) : (
-                  <button
-                    type="button"
-                    className="btn small-btn"
-                    onClick={() => setOnboard({ id: o.id, work_email: '', date_of_joining: o.expected_start_date || todayISO() })}
-                  >
-                    Accept and onboard
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
+      <div className="tab-bar rec-dialog-tabs" role="tablist">
+        {[['interviews', `Interviews (${interviews.length})`], ['feedback', `Feedback (${scorecards.length})`], ['offer', `Offer (${offers.length})`]].map(([key, text]) => (
+          <button key={key} type="button" role="tab" aria-selected={tab === key} className={tab === key ? 'active' : ''} onClick={() => setTab(key)}>
+            {text}
+          </button>
         ))}
-        {canManage && !closed && (
-          <form onSubmit={sendOffer} style={{ marginTop: 12 }}>
-            <div className="grid-2">
-              <Field label="Yearly salary" required error={fieldErrors.base_annual_salary}>
-                <input type="number" min="0" step="any" value={offer.base_annual_salary} onChange={setO('base_annual_salary')} />
-              </Field>
-              <Field label="Sign-on bonus" error={fieldErrors.sign_on_bonus}>
-                <input type="number" min="0" step="any" value={offer.sign_on_bonus} onChange={setO('sign_on_bonus')} />
-              </Field>
-              <Field label="Currency" error={fieldErrors.currency}>
-                <input type="text" maxLength={3} value={offer.currency} onChange={setO('currency')} />
-              </Field>
-              <Field label="Start date" required error={fieldErrors.expected_start_date}>
-                <input type="date" value={offer.expected_start_date} onChange={setO('expected_start_date')} />
-              </Field>
-            </div>
-            <Field label="Reason if outside the pay band" hint="Only needed when the salary is outside the position's band.">
-              <input type="text" value={offer.out_of_band_reason} onChange={setO('out_of_band_reason')} />
-            </Field>
-            <button type="submit" className="btn secondary" disabled={busy}>Send offer</button>
-          </form>
-        )}
       </div>
+
+      {tab === 'interviews' && (
+        <div className="form-section">
+          <h3 style={{ fontSize: 14, margin: '0 0 8px' }}>Interviews</h3>
+          {interviews.length === 0 ? (
+            <p className="muted small">No interviewer assigned yet.</p>
+          ) : (
+            <table className="table-plain">
+              <thead><tr><th>When</th><th>Round</th><th>Interviewer</th><th>Where</th><th>Status</th><th /></tr></thead>
+              <tbody>
+                {interviews.map((i) => (
+                  <tr key={i.id}>
+                    <td>{formatDateTime(i.scheduled_at)}<div className="muted small">{i.duration_minutes} min</div></td>
+                    <td style={{ textTransform: 'capitalize' }}>{i.round_name}</td>
+                    <td>{i.interviewer_name}</td>
+                    <td>{i.location || <span className="muted">—</span>}</td>
+                    <td><StatusBadge status={i.status} label={statusLabel(i.status)} /></td>
+                    <td className="right">
+                      {canManage && i.status === 'scheduled' && (
+                        <button type="button" className="btn secondary small-btn" disabled={busy} onClick={() => cancelInterview(i)}>Cancel</button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          {canManage && !closed && (
+            <form onSubmit={assign} style={{ marginTop: 12 }}>
+              <div className="grid-2">
+                <Field label="Interviewer" required error={fieldErrors.interviewer_worker_id} hint="They get a notification and see it under My interviews.">
+                  <select value={slot.interviewer_worker_id} onChange={(e) => setSlot({ ...slot, interviewer_worker_id: e.target.value })}>
+                    <option value="">Choose an employee</option>
+                    {workers.filter((w) => w.user_id).map((w) => (
+                      <option key={w.id} value={w.id}>{w.first_name} {w.last_name} · {w.designation}</option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label="Round" required error={fieldErrors.round_name}>
+                  <input type="text" value={slot.round_name} onChange={(e) => setSlot({ ...slot, round_name: e.target.value })} />
+                </Field>
+                <Field label="Date and time" required error={fieldErrors.scheduled_at}>
+                  <input type="datetime-local" value={slot.scheduled_at} onChange={(e) => setSlot({ ...slot, scheduled_at: e.target.value })} />
+                </Field>
+                <Field label="Minutes" error={fieldErrors.duration_minutes}>
+                  <input type="number" min="5" max="480" value={slot.duration_minutes} onChange={(e) => setSlot({ ...slot, duration_minutes: e.target.value })} />
+                </Field>
+              </div>
+              <Field label="Room or meeting link" error={fieldErrors.location}>
+                <input type="text" value={slot.location} onChange={(e) => setSlot({ ...slot, location: e.target.value })} />
+              </Field>
+              <button type="submit" className="btn secondary" disabled={busy}>Assign interviewer</button>
+            </form>
+          )}
+        </div>
+      )}
+
+      {tab === 'feedback' && (
+        <div className="form-section">
+          <h3 style={{ fontSize: 14, margin: '0 0 8px' }}>Interview feedback</h3>
+          {scorecards.length === 0 ? (
+            <p className="muted small">No feedback yet.</p>
+          ) : (
+            <table className="table-plain">
+              <thead><tr><th>Stage</th><th>Interviewer</th><th>Verdict</th><th>Notes</th></tr></thead>
+              <tbody>
+                {scorecards.map((c) => (
+                  <tr key={c.id}>
+                    <td style={{ textTransform: 'capitalize' }}>{c.stage_name}</td>
+                    <td>{c.interviewer_name}</td>
+                    <td style={{ textTransform: 'capitalize' }}>{statusLabel(c.overall_recommendation)}</td>
+                    <td className="small">{c.feedback_notes || <span className="muted">—</span>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          {canManage && !closed && (
+            <form onSubmit={addScore} style={{ marginTop: 12 }}>
+              <div className="grid-2">
+                <Field label="Interviewer" required error={fieldErrors.interviewer_name}>
+                  <input type="text" value={score.interviewer_name} onChange={setS('interviewer_name')} />
+                </Field>
+                <Field label="Round" required>
+                  <input type="text" value={score.stage_name} onChange={setS('stage_name')} placeholder="e.g. technical" />
+                </Field>
+                <Field label="Verdict" required error={fieldErrors.overall_recommendation}>
+                  <select value={score.overall_recommendation} onChange={setS('overall_recommendation')}>
+                    {RECOMMENDATIONS.map((r) => <option key={r} value={r}>{statusLabel(r)}</option>)}
+                  </select>
+                </Field>
+                <Field label="Notes">
+                  <input type="text" value={score.feedback_notes} onChange={setS('feedback_notes')} />
+                </Field>
+              </div>
+              <button type="submit" className="btn secondary" disabled={busy}>Add feedback</button>
+            </form>
+          )}
+        </div>
+      )}
+
+      {tab === 'offer' && (
+        <div className="form-section">
+          <h3 style={{ fontSize: 14, margin: '0 0 8px' }}>Offer</h3>
+          {offers.length === 0 && <p className="muted small">No offer sent yet.</p>}
+          {offers.map((o) => (
+            <div key={o.id} className="panel" style={{ marginBottom: 8 }}>
+              <strong>{formatCurrency(o.base_annual_salary, o.currency)}</strong> a year
+              {Number(o.sign_on_bonus) > 0 && <> + {formatCurrency(o.sign_on_bonus, o.currency)} sign-on</>}
+              {' · starts '}{formatDate(o.expected_start_date)}{' · '}
+              <StatusBadge status={o.status} label={statusLabel(o.status)} />
+              {o.is_out_of_band && <div className="small amount-neg">Outside the pay band: {o.out_of_band_reason}</div>}
+              {canManage && application.status === 'offered' && (
+                <div style={{ marginTop: 8 }}>
+                  {onboard?.id === o.id ? (
+                    <form onSubmit={accept}>
+                      <div className="grid-2">
+                        <Field label="Work email" required error={fieldErrors.work_email}>
+                          <input type="email" value={onboard.work_email} onChange={(e) => setOnboard({ ...onboard, work_email: e.target.value })} autoFocus />
+                        </Field>
+                        <Field label="Date of joining">
+                          <input type="date" value={onboard.date_of_joining} onChange={(e) => setOnboard({ ...onboard, date_of_joining: e.target.value })} />
+                        </Field>
+                      </div>
+                      <button type="submit" className="btn" disabled={busy}>Create employee</button>{' '}
+                      <button type="button" className="btn secondary" onClick={() => setOnboard(null)}>Cancel</button>
+                    </form>
+                  ) : (
+                    <button
+                      type="button"
+                      className="btn small-btn"
+                      onClick={() => setOnboard({ id: o.id, work_email: '', date_of_joining: o.expected_start_date || todayISO() })}
+                    >
+                      Accept and onboard
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          ))}
+          {canManage && !closed && (
+            <form onSubmit={sendOffer} style={{ marginTop: 12 }}>
+              <div className="grid-2">
+                <Field label="Yearly salary" required error={fieldErrors.base_annual_salary}>
+                  <input type="number" min="0" step="any" value={offer.base_annual_salary} onChange={setO('base_annual_salary')} />
+                </Field>
+                <Field label="Sign-on bonus" error={fieldErrors.sign_on_bonus}>
+                  <input type="number" min="0" step="any" value={offer.sign_on_bonus} onChange={setO('sign_on_bonus')} />
+                </Field>
+                <Field label="Currency" error={fieldErrors.currency}>
+                  <input type="text" maxLength={3} value={offer.currency} onChange={setO('currency')} />
+                </Field>
+                <Field label="Start date" required error={fieldErrors.expected_start_date}>
+                  <input type="date" value={offer.expected_start_date} onChange={setO('expected_start_date')} />
+                </Field>
+              </div>
+              <Field label="Reason if outside the pay band" hint="Only needed when the salary is outside the position's band.">
+                <input type="text" value={offer.out_of_band_reason} onChange={setO('out_of_band_reason')} />
+              </Field>
+              <button type="submit" className="btn secondary" disabled={busy}>Send offer</button>
+            </form>
+          )}
+        </div>
+      )}
     </Dialog>
   )
 }

@@ -28,10 +28,10 @@ export const SEGMENTS = {
   },
   government: {
     title: 'Government Tenders – Overview',
-    intro: 'Government clients. Tenders themselves need their own module, which does not exist yet.',
+    intro: 'Government clients. Open the Tenders page for the tenders themselves.',
     keep: (s) => s.sector === 'government',
     splitBy: 'market',
-    waiting: ['Tenders (open, submitted, won, lost)', 'Tender value and EMD', 'Upcoming deadlines', 'Active projects', 'Receivables and profit'],
+    waiting: ['Tender totals on this screen (open, won, lost, EMD)', 'Active projects', 'Receivables and profit'],
   },
 }
 

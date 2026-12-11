@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import '@/features/people/people.css'
 import Papa from 'papaparse'
 import { checkAttendanceImport, getAttendanceImportDefaults, runWorkerImport } from '../api.js'
 import {
@@ -200,6 +201,14 @@ export default function AttendanceImportModal({ workers = [], onClose, onImporte
           <button type="button" className="icon-btn" onClick={onClose} disabled={importing} aria-label="Close">×</button>
         </div>
         <div className="dialog-body">
+          <ol className="hr-steps" aria-label="Import steps">
+            {[['Choose the file', Boolean(grid)], ['Check it', Boolean(checkData)], ['Import', Boolean(doneResult)]].map(([text, done], i, all) => (
+              <li key={text} className={done ? 'done' : all.findIndex(([, d]) => !d) === i ? 'here' : ''}>
+                <span className="hr-step-no">{done ? '✓' : i + 1}</span>
+                {text}
+              </li>
+            ))}
+          </ol>
           {localError && <div className="alert error">{localError}</div>}
           <ErrorBanner error={error} />
 

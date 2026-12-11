@@ -1,3 +1,4 @@
+import { PanelSkeleton } from '@/shared/components/Skeleton.jsx'
 import { useEffect, useRef, useState } from 'react'
 import {
   getOnboarding,
@@ -415,7 +416,7 @@ function RequirementsDialog({ onClose, onSaved }) {
       error={error}
     >
       {!items ? (
-        <div className="center-note">Loading...</div>
+        <PanelSkeleton lines={3} />
       ) : (
         items.map((i) => (
           <div key={i.code} className="field check-field" style={{ marginBottom: 8 }}>

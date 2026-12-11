@@ -9,6 +9,7 @@ import { formatMoney } from '@/features/customers/utils.js'
 import { prefetch, useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
+import MoreMenu from '@/shared/components/MoreMenu.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import { formatDate } from '@/shared/utils/format.js'
 import { DOC_TYPES, isPastDue } from '@/features/billing/utils.js'
@@ -74,7 +75,11 @@ export default function Invoices() {
         </div>
         <div className="row-actions">
           <OrgSwitcher onChange={resetPaging} />
-          {hasAccess(me, ACCESS.manageInvoices) && <Link className="btn secondary" to="/invoices/new?proforma=1">+ New proforma</Link>}
+          {hasAccess(me, ACCESS.manageInvoices) && (
+            <MoreMenu>
+              <Link className="more-menu-item" to="/invoices/new?proforma=1">+ New proforma</Link>
+            </MoreMenu>
+          )}
           {hasAccess(me, ACCESS.manageInvoices) && <Link className="btn" to="/invoices/new">+ New invoice</Link>}
         </div>
       </div>
@@ -119,7 +124,7 @@ export default function Invoices() {
             {loading ? (
               <TableSkeleton cols={7} />
             ) : invoices.length === 0 ? (
-              <tr><td colSpan={7} className="center-note">No invoices found.</td></tr>
+              <tr><td colSpan={7} className="center-note">{status || docType ? 'No invoices match these filters.' : hasAccess(me, ACCESS.manageInvoices) ? 'No invoices yet. Bill a contract from “Ready to bill”, or use “+ New invoice” for an extra charge.' : 'No invoices found.'}</td></tr>
             ) : (
               invoices.map((inv) => (
                 <tr key={inv.id} onClick={() => navigate(`/invoices/${inv.id}`)} onMouseEnter={() => prefetchInvoice(inv.id)} onMouseLeave={() => clearTimeout(hoverTimer.current)}>

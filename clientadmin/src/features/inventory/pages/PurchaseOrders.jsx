@@ -8,6 +8,7 @@ import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
 import { useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
+import MoreMenu from '@/shared/components/MoreMenu.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import { formatDay as formatDate } from '@/features/inventory/utils.js'
@@ -33,7 +34,11 @@ export default function PurchaseOrders() {
         </div>
         <div className="row-actions">
           <OrgSwitcher onChange={() => setCursor(undefined)} />
-          {hasAccess(me, ACCESS.deviceCatalog) && <Link className="btn secondary" to="/inventory/catalog">Models &amp; vendors</Link>}
+          {hasAccess(me, ACCESS.deviceCatalog) && (
+            <MoreMenu>
+              <Link className="more-menu-item" to="/inventory/catalog">Models &amp; vendors</Link>
+            </MoreMenu>
+          )}
           {hasAccess(me, ACCESS.managePurchaseOrders) && <Link className="btn" to="/inventory/purchase-orders/new">+ New order</Link>}
         </div>
       </div>

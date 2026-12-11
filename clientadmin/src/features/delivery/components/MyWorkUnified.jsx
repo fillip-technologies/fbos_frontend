@@ -3,7 +3,9 @@ import { Link } from 'react-router-dom'
 import { approvalRequestsApi, myWorkApi } from '@/features/approvals/api.js'
 import {
   MY_WORK_FILTERS,
+  MY_WORK_SECTIONS,
   filterMyWorkItems,
+  groupMyWorkByDay,
   isOverdueMyWorkItem,
   myWorkCountFor,
   recordLabelFor,
@@ -14,6 +16,7 @@ import { TASK_PRIORITY_LABELS, TASK_STATUS_LABELS, formatDay } from '@/features/
 import { invalidate, useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
+import '@/features/delivery/my-work.css'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 
 function SourceIcon({ source }) {
@@ -98,71 +101,9 @@ export default function MyWorkUnified({ orgId }) {
     }
   }
 
-  return (
-    <section style={{ marginTop: 14 }}>
-      <div className="page-head" style={{ marginBottom: 10 }}>
-        <div>
-          <h2 style={{ margin: 0, fontSize: 17 }}>Your open work and decisions</h2>
-          <p className="muted small" style={{ margin: '2px 0 0' }}>
-            Every task, review, and approval waiting on you, nearest deadline first.
-          </p>
-        </div>
-        <button type="button" className="btn secondary small-btn" onClick={reload} disabled={loading || refreshing}>
-          Refresh
-        </button>
-      </div>
+  const groups = groupMyWorkByDay(items)
 
-      <div className="segmented" role="tablist" aria-label="Filter my work by area" style={{ marginBottom: 12, flexWrap: 'wrap' }}>
-        {MY_WORK_FILTERS.map((f) => {
-          const count = myWorkCountFor(counts, allItems, f.key)
-          return (
-            <button
-              key={f.key}
-              type="button"
-              role="tab"
-              aria-selected={sourceFilter === f.key}
-              className={sourceFilter === f.key ? 'active' : ''}
-              onClick={() => setSourceFilter(f.key)}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
-            >
-              {f.key !== 'all' && <SourceIcon source={f.key} />}
-              <span>{f.label}</span>
-              <span className="muted small">({count})</span>
-            </button>
-          )
-        })}
-      </div>
-
-      {degraded && (
-        <p className="muted small" style={{ margin: '0 0 10px' }}>
-          Some items could not be loaded right now; showing everything else available.
-        </p>
-      )}
-      <ErrorBanner error={error || actionError} onRetry={reload} />
-
-      <div className={`panel${refreshing ? ' is-refreshing' : ''}`} style={{ padding: 0, overflowX: 'auto' }}>
-        <table>
-          <thead>
-            <tr>
-              <th>Area</th>
-              <th>Item</th>
-              <th>Related record</th>
-              <th>Status</th>
-              <th>Due / waiting</th>
-              <th className="right">Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            {loading ? (
-              <TableSkeleton cols={6} />
-            ) : items.length === 0 ? (
-              <tr>
-                <td colSpan={6} className="center-note">
-                  {sourceFilter === 'all' ? 'Nothing waiting on you. Nice.' : 'Nothing waiting in this area.'}
-                </td>
-              </tr>
-            ) : (
-              items.map((item) => {
+  const renderRow = (item) => {
                 const meta = sourceMeta(item.source)
                 const recRoute = recordRouteFor(item)
                 const recLabel = recordLabelFor(item)
@@ -232,11 +173,90 @@ export default function MyWorkUnified({ orgId }) {
                     </td>
                   </tr>
                 )
-              })
-            )}
-          </tbody>
-        </table>
+  }
+
+  return (
+    <section style={{ marginTop: 14 }}>
+      <div className="page-head" style={{ marginBottom: 10 }}>
+        <div>
+          <h2 style={{ margin: 0, fontSize: 17 }}>Your open work and decisions</h2>
+          <p className="muted small" style={{ margin: '2px 0 0' }}>
+            Every task, review, and approval waiting on you, nearest deadline first.
+          </p>
+        </div>
+        <button type="button" className="btn secondary small-btn" onClick={reload} disabled={loading || refreshing}>
+          Refresh
+        </button>
       </div>
+
+      <div className="segmented" role="tablist" aria-label="Filter my work by area" style={{ marginBottom: 12, flexWrap: 'wrap' }}>
+        {MY_WORK_FILTERS.map((f) => {
+          const count = myWorkCountFor(counts, allItems, f.key)
+          return (
+            <button
+              key={f.key}
+              type="button"
+              role="tab"
+              aria-selected={sourceFilter === f.key}
+              className={sourceFilter === f.key ? 'active' : ''}
+              onClick={() => setSourceFilter(f.key)}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+            >
+              {f.key !== 'all' && <SourceIcon source={f.key} />}
+              <span>{f.label}</span>
+              <span className="muted small">({count})</span>
+            </button>
+          )
+        })}
+      </div>
+
+      {degraded && (
+        <p className="muted small" style={{ margin: '0 0 10px' }}>
+          Some items could not be loaded right now; showing everything else available.
+        </p>
+      )}
+      <ErrorBanner error={error || actionError} onRetry={reload} />
+
+      {loading ? (
+        <div className="panel" style={{ padding: 0, overflowX: 'auto' }}>
+          <table>
+            <tbody><TableSkeleton cols={6} /></tbody>
+          </table>
+        </div>
+      ) : items.length === 0 ? (
+        <div className="panel center-note">
+          {sourceFilter === 'all' ? 'Nothing waiting on you. Nice.' : 'Nothing waiting in this area.'}
+        </div>
+      ) : (
+        <div className={`mywork-sections${refreshing ? ' is-refreshing' : ''}`}>
+          {MY_WORK_SECTIONS.filter((sec) => groups[sec.key].length > 0).map((sec) => (
+            <details key={sec.key} className={`mywork-section ${sec.key}`} open={!['later', 'nodate'].includes(sec.key)}>
+              <summary>
+                <span className="mywork-section-title">{sec.title}</span>
+                <span className="mywork-section-count">{groups[sec.key].length}</span>
+                <span className="muted small mywork-section-hint">{sec.hint}</span>
+              </summary>
+              <div className="panel" style={{ padding: 0, overflowX: 'auto' }}>
+                <table>
+                  <thead>
+            <tr>
+              <th>Area</th>
+              <th>Item</th>
+              <th>Related record</th>
+              <th>Status</th>
+              <th>Due / waiting</th>
+              <th className="right">Action</th>
+            </tr>
+                  </thead>
+                  <tbody>
+                    {groups[sec.key].map(renderRow)}
+                  </tbody>
+                </table>
+              </div>
+            </details>
+          ))}
+        </div>
+      )}
     </section>
   )
 }

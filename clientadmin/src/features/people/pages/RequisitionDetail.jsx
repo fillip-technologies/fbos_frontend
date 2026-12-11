@@ -1,3 +1,4 @@
+import { PanelSkeleton } from '@/shared/components/Skeleton.jsx'
 import '@/features/people/people.css'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
@@ -161,7 +162,7 @@ export default function RequisitionDetail() {
       </div>
 
       <ErrorBanner error={loadError} onRetry={load} />
-      {loading && <div className="panel center-note">Loading pipeline...</div>}
+      {loading && <PanelSkeleton panels={1} lines={4} />}
 
       {!loading && requisition && (
         <ol className="rec-funnel" aria-label="Candidates at each stage">

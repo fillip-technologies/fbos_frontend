@@ -6,7 +6,9 @@ import { getPayrollRuns, createPayrollRun, disbursePayrollRun, getReimbursements
 import { formatCurrency, formatDate, statusLabel, toList } from '../utils.js'
 import { getFieldErrors } from '@/shared/api/errors.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
+import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
+import '@/features/people/people.css'
 import FormDialog from '../components/FormDialog.jsx'
 import Field from '../components/Field.jsx'
 import ClaimDialog from '../components/ClaimDialog.jsx'
@@ -107,6 +109,9 @@ export default function PayrollHub() {
     act(() => disbursePayrollRun(id))
   }
 
+  const waitingClaims = canManage ? reimbursements.filter((c) => c.status === 'submitted' && c.worker_id !== me?.id) : []
+  const unpaidRuns = canManage ? runs.filter((r) => r.status === 'calculated') : []
+
   return (
     <div>
       <div className="page-head">
@@ -137,6 +142,15 @@ export default function PayrollHub() {
       <ErrorBanner error={loadError} onRetry={loadData} />
       <ErrorBanner error={actionError} />
 
+      {(waitingClaims.length > 0 || unpaidRuns.length > 0) && (
+        <div className="alert warn hr-attention">
+          <span>
+            {unpaidRuns.length > 0 && <><strong>{unpaidRuns.length}</strong> pay {unpaidRuns.length === 1 ? 'run is' : 'runs are'} calculated but not paid yet. </>}
+            {waitingClaims.length > 0 && <><strong>{waitingClaims.length}</strong> reimbursement {waitingClaims.length === 1 ? 'claim is' : 'claims are'} waiting for your decision.</>}
+          </span>
+        </div>
+      )}
+
       {seesRuns && (
       <div className="people-section">
         <h2>Pay runs</h2>
@@ -156,9 +170,9 @@ export default function PayrollHub() {
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={8} className="center-note">Loading pay runs...</td></tr>
+                <TableSkeleton cols={8} rows={3} />
               ) : runs.length === 0 ? (
-                <tr><td colSpan={8} className="center-note">No pay runs yet.</td></tr>
+                <tr><td colSpan={8} className="center-note">No pay runs yet.{canManage ? ' Use “+ Run payroll” to calculate the first one.' : ''}</td></tr>
               ) : (
                 runs.map((r) => (
                   <tr key={r.id}>
@@ -206,7 +220,7 @@ export default function PayrollHub() {
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={7} className="center-note">Loading reimbursement claims...</td></tr>
+                <TableSkeleton cols={7} rows={4} />
               ) : reimbursements.length === 0 ? (
                 <tr><td colSpan={7} className="center-note">No reimbursement claims yet.</td></tr>
               ) : (

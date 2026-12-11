@@ -5,7 +5,9 @@ import { getAttendance, recordAttendance, getWorkers, getWorkerImports } from '.
 import { formatDate, formatDateTime, statusLabel, toList, todayISO } from '../utils.js'
 import { getFieldErrors } from '@/shared/api/errors.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
+import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
+import '@/features/people/people.css'
 import FormDialog from '../components/FormDialog.jsx'
 import Field from '../components/Field.jsx'
 import SelfService from '../components/SelfService.jsx'
@@ -96,6 +98,9 @@ export default function AttendanceBoard() {
     }
   }
 
+  // How the records on this page break down by status.
+  const byStatus = records.reduce((acc, r) => ({ ...acc, [r.status]: (acc[r.status] || 0) + 1 }), {})
+
   return (
     <div>
       <div className="page-head">
@@ -121,6 +126,15 @@ export default function AttendanceBoard() {
 
       <ErrorBanner error={loadError} onRetry={loadData} />
 
+      {!loading && records.length > 0 && (
+        <div className="hr-summary" aria-label="Records on this page by status">
+          <span className="hr-summary-total"><strong>{records.length}</strong> records</span>
+          {Object.entries(byStatus).map(([status, n]) => (
+            <span key={status} className="hr-summary-item"><StatusBadge status={status} label={statusLabel(status)} /> {n}</span>
+          ))}
+        </div>
+      )}
+
       <div className="panel" style={{ padding: 0, overflowX: 'auto' }}>
         <table className="table-plain">
           <thead>
@@ -137,9 +151,9 @@ export default function AttendanceBoard() {
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan={8} className="center-note">Loading attendance...</td></tr>
+              <TableSkeleton cols={8} />
             ) : records.length === 0 ? (
-              <tr><td colSpan={8} className="center-note">No attendance records yet.</td></tr>
+              <tr><td colSpan={8} className="center-note">No attendance records yet. Employees check in from the home page{canManage ? ', or use “+ Add attendance”' : ''}.</td></tr>
             ) : (
               records.map((r) => (
                 <tr key={r.id}>

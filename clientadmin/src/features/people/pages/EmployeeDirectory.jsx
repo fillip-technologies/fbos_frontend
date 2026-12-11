@@ -8,12 +8,18 @@ import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import useAccessCatalog from '@/features/access/useAccessCatalog.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
+import MoreMenu from '@/shared/components/MoreMenu.jsx'
+import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
+import '@/features/people/people.css'
+import '@/features/people/jobDescriptions.css'
 import ImportFromUsersModal from '../components/ImportFromUsersModal.jsx'
 import FormDialog from '../components/FormDialog.jsx'
 import Field from '../components/Field.jsx'
 
 const PAGE_SIZE = 50
+const STATUS_CHIPS = [['', 'All'], ['active', 'Active'], ['probation', 'Probation'], ['on_leave', 'On leave'], ['noticed', 'Serving notice'], ['exited', 'Exited']]
+const initialsOf = (name) => String(name || '').split(' ').map((w) => w[0]).filter(Boolean).slice(0, 2).join('').toUpperCase()
 const SEARCH_DELAY_MS = 300
 
 const newForm = () => ({
@@ -133,9 +139,11 @@ export default function EmployeeDirectory({ embedded = false, hasLogin, needsCom
           </div>
           {canManage && (
             <div className="row-actions">
-              <button type="button" className="btn secondary" onClick={() => setImportOpen(true)}>
-                Add from users
-              </button>
+              <MoreMenu>
+                <button type="button" className="more-menu-item" onClick={() => setImportOpen(true)}>
+                  Add from users
+                </button>
+              </MoreMenu>
               <button type="button" className="btn" onClick={openForm}>
                 + Add employee
               </button>
@@ -154,14 +162,13 @@ export default function EmployeeDirectory({ embedded = false, hasLogin, needsCom
           onChange={(e) => setSearch(e.target.value)}
           style={{ flex: 1, minWidth: 240 }}
         />
-        <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
-          <option value="">All statuses</option>
-          <option value="active">Active</option>
-          <option value="probation">Probation</option>
-          <option value="on_leave">On leave</option>
-          <option value="noticed">Serving notice</option>
-          <option value="exited">Exited</option>
-        </select>
+        <div className="jd-filters" role="group" aria-label="Filter by status">
+          {STATUS_CHIPS.map(([key, text]) => (
+            <button key={key || 'all'} type="button" className={`jd-filter-chip${statusFilter === key ? ' active' : ''}`} aria-pressed={statusFilter === key} onClick={() => setStatusFilter(key)}>
+              {text}
+            </button>
+          ))}
+        </div>
         {needsCompletion === undefined && (
           <label className="small" style={{ display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}>
             <input type="checkbox" checked={onlyToComplete} onChange={(e) => setOnlyToComplete(e.target.checked)} />
@@ -184,16 +191,21 @@ export default function EmployeeDirectory({ embedded = false, hasLogin, needsCom
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan={6} className="center-note">Loading employees...</td></tr>
+              <TableSkeleton cols={6} />
             ) : workers.length === 0 ? (
-              <tr><td colSpan={6} className="center-note">No employees found.</td></tr>
+              <tr><td colSpan={6} className="center-note">{search || statusFilter ? 'No employees match these filters.' : 'No employees yet.'}</td></tr>
             ) : (
               workers.map((w) => (
                 <tr key={w.id}>
                   <td className="mono">{w.worker_code || '—'}</td>
                   <td>
-                    <strong>{workerDisplayName(w)}</strong>
-                    <div className="muted small">{w.work_email}</div>
+                    <div className="emp-person">
+                      <span className="rec-avatar" aria-hidden="true">{initialsOf(workerDisplayName(w))}</span>
+                      <span>
+                        <strong>{workerDisplayName(w)}</strong>
+                        <div className="muted small">{w.work_email}</div>
+                      </span>
+                    </div>
                   </td>
                   <td>{w.designation}{w.extra_post_count > 0 && <span className="muted small"> +{w.extra_post_count} more</span>}</td>
                   <td>{formatDate(w.date_of_joining)}</td>

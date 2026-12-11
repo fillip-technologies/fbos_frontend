@@ -88,7 +88,7 @@ export default function Payments() {
             {loading ? (
               <TableSkeleton cols={6} />
             ) : payments.length === 0 ? (
-              <tr><td colSpan={6} className="center-note">No payments found.</td></tr>
+              <tr><td colSpan={6} className="center-note">{hasAccess(me, ACCESS.recordPayments) ? 'No payments found. Use “+ Record payment” when money comes in.' : 'No payments found.'}</td></tr>
             ) : (
               payments.map((p) => (
                 <tr key={p.id} onClick={() => navigate(`/payments/${p.id}`)}>

@@ -41,7 +41,7 @@ export const BUSINESS_GROUPS = [
 export const CORPORATE_GROUPS = [
   // One HR flow, in order: hire, people, grow, time and leave, pay, exit.
   { label: '1. Hiring', paths: ['/people/jobs', '/people/interviews'] },
-  { label: '2. People', paths: ['/users', '/people/org-chart', '/people/designations', '/people/post-report'] },
+  { label: '2. People', paths: ['/users', '/people/org-chart', '/people/designations', '/people/job-description-templates', '/people/post-report'] },
   { label: '3. Role & growth', paths: ['/people/role-changes', '/people/approvals'] },
   { label: '4. Time & leave', paths: ['/people/attendance', '/people/leaves', '/people/shifts', '/calendars', '/capacity'] },
   { label: '5. Pay', paths: ['/people/payroll'] },

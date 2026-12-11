@@ -1,3 +1,4 @@
+import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import '@/features/people/people.css'
 import { useState, useEffect, useMemo } from 'react'
 import { Link } from 'react-router-dom'
@@ -187,7 +188,7 @@ export default function RecruitmentJobs() {
                 const q = search.trim().toLowerCase()
                 const rows = candidates.filter((c) =>
                   !q || `${c.first_name} ${c.last_name} ${c.email} ${(c.tags || []).join(' ')}`.toLowerCase().includes(q))
-                if (loading) return <tr><td colSpan={6} className="center-note">Loading candidates...</td></tr>
+                if (loading) return <TableSkeleton cols={6} rows={4} />
                 if (rows.length === 0) return <tr><td colSpan={6} className="center-note">No candidates yet. Use “+ Add candidate” to build your talent pool.</td></tr>
                 return rows.map((c) => (
                   <tr key={c.id}>
@@ -235,7 +236,7 @@ export default function RecruitmentJobs() {
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan={6} className="center-note">Loading jobs...</td></tr>
+              <TableSkeleton cols={6} rows={4} />
             ) : requisitions.length === 0 ? (
               <tr><td colSpan={6} className="center-note">{requisitions.length === 0 ? 'No jobs yet. Use “+ Open requisition” to start hiring.' : 'No jobs with this status.'}</td></tr>
             ) : (

@@ -1,3 +1,4 @@
+import { PanelSkeleton } from '@/shared/components/Skeleton.jsx'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { sessionsApi } from '@/features/sessions/api.js'
@@ -90,7 +91,7 @@ export default function UserSessions({ orgId, user, canSignOut, logLink }) {
           }
         />
       ) : (
-        !error && <p className="muted">Loading…</p>
+        !error && <PanelSkeleton lines={3} />
       )}
     </div>
   )

@@ -95,7 +95,7 @@ export default function Opportunities() {
             {loading ? (
               <TableSkeleton cols={6} />
             ) : opportunities.length === 0 ? (
-              <tr><td colSpan={6} className="center-note">No opportunities found.</td></tr>
+              <tr><td colSpan={6} className="center-note">{hasAccess(me, ACCESS.manageOpportunities) ? 'No opportunities found. A qualified lead becomes one, or use “+ New opportunity”.' : 'No opportunities found.'}</td></tr>
             ) : (
               opportunities.map((o) => (
                 <tr key={o.id} onClick={() => navigate(`/opportunities/${o.id}`)}>

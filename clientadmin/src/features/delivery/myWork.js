@@ -133,3 +133,35 @@ export function buildAutomaticTaskPatch(settings, eventEntry, patch) {
   }
   return { automatic_tasks: { [eventEntry.key]: next } }
 }
+
+// "My work" by when it is wanted: what waits for my decision, what is late, today, in the next
+// seven days, later, and with no date. Decisions (approvals, reviews) come first whatever their date.
+export const MY_WORK_SECTIONS = [
+  { key: 'decide', title: 'Waiting for my decision or review', hint: 'Someone is waiting for you to approve, check or send back.' },
+  { key: 'overdue', title: 'Late', hint: 'Past the day it was wanted.' },
+  { key: 'today', title: 'Today', hint: 'Wanted by the end of today.' },
+  { key: 'week', title: 'Next 7 days', hint: 'Coming up this week.' },
+  { key: 'later', title: 'Later', hint: 'More than a week away.' },
+  { key: 'nodate', title: 'No date', hint: 'Nobody set a day for these.' },
+]
+
+export function groupMyWorkByDay(items, now = new Date()) {
+  const groups = { decide: [], overdue: [], today: [], week: [], later: [], nodate: [] }
+  const day = 86400000
+  const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
+  for (const item of Array.isArray(items) ? items : []) {
+    if (item?.source === 'decisions') {
+      groups.decide.push(item)
+      continue
+    }
+    const ts = item?.due ? Date.parse(item.due) : NaN
+    if (Number.isNaN(ts)) groups.nodate.push(item)
+    else if (ts < startToday) groups.overdue.push(item)
+    else if (ts < startToday + day) groups.today.push(item)
+    else if (ts < startToday + 8 * day) groups.week.push(item)
+    else groups.later.push(item)
+  }
+  const byDue = (a, b) => Date.parse(a.due || '') - Date.parse(b.due || '') || 0
+  for (const key of ['overdue', 'today', 'week', 'later']) groups[key].sort(byDue)
+  return groups
+}

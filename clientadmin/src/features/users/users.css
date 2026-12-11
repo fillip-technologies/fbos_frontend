@@ -1,0 +1,13 @@
+/* A user's permissions as an accordion: one folded section per area, opened to show its rows. */
+.grant-accordion { display: flex; flex-direction: column; gap: 8px; }
+.grant-accordion-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 2px; }
+.grant-group { border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); overflow: hidden; }
+.grant-group.open { border-color: var(--line-strong); }
+.grant-group-head { width: 100%; display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: var(--surface-2); border: 0; font: inherit; font-size: 14px; font-weight: 650; color: var(--ink); text-align: left; cursor: pointer; }
+.grant-group-head:hover { background: var(--sunken); }
+.grant-group-name { flex: 1; }
+.grant-count { padding: 1px 9px; border-radius: 999px; background: var(--sunken); border: 1px solid var(--line); font-size: 12px; font-weight: 600; color: var(--muted); }
+.grant-extra { padding: 1px 9px; border-radius: 999px; background: var(--amber-bg); color: var(--amber-fg); font-size: 12px; font-weight: 600; }
+.grant-chevron { display: inline-block; color: var(--muted); transition: transform 0.18s ease; transform: rotate(-90deg); }
+.grant-group.open .grant-chevron { transform: rotate(0deg); }
+.grant-group table { margin: 0; border-top: 1px solid var(--line); }

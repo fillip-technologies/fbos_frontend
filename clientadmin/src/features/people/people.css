@@ -28,3 +28,39 @@
 .rec-card:hover { border-color: var(--line-strong); box-shadow: var(--shadow-1); }
 .rec-card-text { display: flex; flex-direction: column; min-width: 0; gap: 2px; overflow-wrap: anywhere; }
 .rec-avatar { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: var(--sunken); color: var(--ink-2); font-size: 12px; font-weight: 700; }
+
+/* Candidate window: the hiring stage as steps, then Interviews / Feedback / Offer as tabs. */
+.rec-stepper { display: flex; gap: 4px; margin: 0 0 12px; padding: 0; list-style: none; overflow-x: auto; }
+.rec-stepper li { flex: 1 1 0; min-width: 78px; }
+.rec-stepper button { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; background: var(--sunken); border: 1px solid var(--line); border-radius: var(--r); font-size: 12px; text-transform: capitalize; color: var(--muted); cursor: pointer; }
+.rec-stepper button:disabled { cursor: default; opacity: 1; }
+.rec-stepper button:not(:disabled):hover { border-color: var(--line-strong); color: var(--ink); }
+.rec-step-no { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: var(--surface); border: 1px solid var(--line-strong); font-size: 11px; font-weight: 700; }
+.rec-stepper li.done button { color: var(--ink-2); }
+.rec-stepper li.done .rec-step-no { background: #1baf7a; border-color: #1baf7a; color: #fff; }
+.rec-stepper li.here button { background: var(--signal-tint, #eaf2ff); border-color: #2a78d6; color: var(--ink); font-weight: 700; }
+.rec-stepper li.here .rec-step-no { background: #2a78d6; border-color: #2a78d6; color: #fff; }
+.rec-reject { margin: 0 0 14px; }
+.rec-dialog-tabs { margin-top: 4px; }
+
+/* A short row of steps at the top of a window (e.g. the attendance import). */
+.hr-steps { display: flex; gap: 8px; margin: 0 0 14px; padding: 0; list-style: none; font-size: 12.5px; color: var(--muted); }
+.hr-steps li { display: flex; align-items: center; gap: 6px; flex: 1; padding: 6px 10px; background: var(--sunken); border: 1px solid var(--line); border-radius: var(--r); }
+.hr-step-no { width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line-strong); background: var(--surface); font-size: 11px; font-weight: 700; }
+.hr-steps li.done { color: var(--ink-2); }
+.hr-steps li.done .hr-step-no { background: #1baf7a; border-color: #1baf7a; color: #fff; }
+.hr-steps li.here { color: var(--ink); font-weight: 700; border-color: #2a78d6; }
+.hr-steps li.here .hr-step-no { background: #2a78d6; border-color: #2a78d6; color: #fff; }
+
+/* Employee directory: a person's name beside their initials. */
+.emp-person { display: flex; align-items: center; gap: 10px; }
+
+/* A line of counts above a table: total, then each status. */
+.hr-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 12px; font-size: 13px; color: var(--muted); }
+.hr-summary-total strong { color: var(--ink); }
+.hr-summary-item { display: inline-flex; align-items: center; gap: 6px; }
+
+/* A notice at the top of a page that something waits for the person's decision. */
+.hr-attention { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+.exit-progress { margin: 0 0 10px; }

@@ -10,6 +10,7 @@ import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
 import { prefetch, useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
+import MoreMenu from '@/shared/components/MoreMenu.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import { formatDate } from '@/shared/utils/format.js'
 
@@ -57,8 +58,12 @@ export default function Projects() {
         </div>
         <div className="row-actions">
           <OrgSwitcher onChange={resetPaging} />
-          {hasAccess(me, ACCESS.projectTemplates) && <Link className="btn secondary" to="/project-templates">Templates</Link>}
-          {hasAccess(me, ACCESS.importProjects) && <Link className="btn secondary" to="/data-import?type=projects">Import from CSV</Link>}
+          {(hasAccess(me, ACCESS.projectTemplates) || hasAccess(me, ACCESS.importProjects)) && (
+            <MoreMenu>
+              {hasAccess(me, ACCESS.projectTemplates) && <Link className="more-menu-item" to="/project-templates">Templates</Link>}
+              {hasAccess(me, ACCESS.importProjects) && <Link className="more-menu-item" to="/data-import?type=projects">Import from CSV</Link>}
+            </MoreMenu>
+          )}
           {hasAccess(me, ACCESS.manageProjects) && <Link className="btn" to="/projects/new">+ New project</Link>}
         </div>
       </div>
@@ -115,14 +120,15 @@ export default function Projects() {
               <th>Team</th>
               <th>Status</th>
               <th>Health</th>
+              <th>Progress</th>
               <th>Due</th>
             </tr>
           </thead>
           <tbody>
             {loading ? (
-              <TableSkeleton cols={7} />
+              <TableSkeleton cols={8} />
             ) : projects.length === 0 ? (
-              <tr><td colSpan={7} className="center-note">No projects found.</td></tr>
+              <tr><td colSpan={8} className="center-note">{Object.values(filters).some(Boolean) ? 'No projects match these filters.' : 'No projects yet.'}</td></tr>
             ) : (
               projects.map((p) => (
                 <tr key={p.id} onClick={() => navigate(`/projects/${p.id}`)} onMouseEnter={() => warm(p.id)}>
@@ -140,7 +146,13 @@ export default function Projects() {
                   <td>{names.unitName(p.owning_unit)}</td>
                   <td><StatusBadge status={p.status} label={PROJECT_STATUS_LABELS[p.status]} /></td>
                   <td><StatusBadge status={p.health} label={HEALTH_LABELS[p.health]} /></td>
-                  <td className="muted small">{formatDate(p.planned_end)}</td>
+                  <td>
+                    <div className="progress" style={{ marginTop: 0, minWidth: 80 }} aria-label={`${Math.round(p.progress_pct || 0)}% done`}>
+                      <span style={{ width: `${Math.min(100, p.progress_pct || 0)}%` }} />
+                    </div>
+                    <span className="muted small">{Math.round(p.progress_pct || 0)}%</span>
+                  </td>
+                  <td className={`small ${p.planned_end && p.planned_end.slice(0, 10) < new Date().toISOString().slice(0, 10) && ['planned', 'active', 'on_hold'].includes(p.status) ? 'overdue' : 'muted'}`}>{formatDate(p.planned_end)}</td>
                 </tr>
               ))
             )}

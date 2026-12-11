@@ -7,6 +7,7 @@ import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
 import { useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
+import MoreMenu from '@/shared/components/MoreMenu.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import { CUSTOMER_TYPES, capitalize } from '@/features/customers/utils.js'
@@ -55,7 +56,11 @@ export default function Customers() {
         </div>
         <div className="row-actions">
           <OrgSwitcher onChange={resetPaging} />
-          {hasAccess(me, ACCESS.importCustomers) && <Link className="btn secondary" to="/data-import?type=clients">Import from CSV</Link>}
+          {hasAccess(me, ACCESS.importCustomers) && (
+            <MoreMenu>
+              <Link className="more-menu-item" to="/data-import?type=clients">Import from CSV</Link>
+            </MoreMenu>
+          )}
           {hasAccess(me, ACCESS.manageCustomers) && <Link className="btn" to="/customers/new">+ New customer</Link>}
         </div>
       </div>
@@ -100,7 +105,7 @@ export default function Customers() {
             {loading ? (
               <TableSkeleton cols={6} />
             ) : customers.length === 0 ? (
-              <tr><td colSpan={6} className="center-note">No customers found.</td></tr>
+              <tr><td colSpan={6} className="center-note">{hasAccess(me, ACCESS.manageCustomers) ? 'No customers found. They are made when a lead is qualified, or use “+ New customer”.' : 'No customers found.'}</td></tr>
             ) : (
               customers.map((c) => (
                 <tr key={c.id} onClick={() => navigate(`/customers/${c.id}`)}>

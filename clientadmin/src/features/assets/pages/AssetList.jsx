@@ -12,6 +12,7 @@ import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
 import { prefetch, useLookup, useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
+import MoreMenu from '@/shared/components/MoreMenu.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 
 const FILTER_KEYS = ['status', 'type_code', 'owner_unit_id']
@@ -89,9 +90,11 @@ export default function AssetList() {
         <div className="row-actions">
           <OrgSwitcher onChange={() => setCursor(undefined)} />
           {canManageSetup && (
-            <button className="btn secondary" onClick={() => setShowTypeModal(true)}>
-              + Asset Type
-            </button>
+            <MoreMenu>
+              <button type="button" className="more-menu-item" onClick={() => setShowTypeModal(true)}>
+                + Asset type
+              </button>
+            </MoreMenu>
           )}
           {canRegister && (
             <button className="btn" onClick={() => navigate('/assets/new')}>

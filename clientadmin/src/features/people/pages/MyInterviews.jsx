@@ -1,3 +1,4 @@
+import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import { useEffect, useState } from 'react'
 import { getJobDescription, getMyInterviews, submitInterviewFeedback } from '../api.js'
 import { formatDateTime, statusLabel, toList } from '../utils.js'
@@ -124,8 +125,10 @@ export default function MyInterviews() {
           <tr><th>When</th><th>Candidate</th><th>Job</th><th>Round</th><th>Where</th><th>Status</th>{withAction && <th className="right">Action</th>}</tr>
         </thead>
         <tbody>
-          {rows.length === 0 ? (
-            <tr><td colSpan={withAction ? 7 : 6} className="center-note">{loading ? 'Loading...' : 'Nothing here.'}</td></tr>
+          {rows.length === 0 && loading ? (
+            <TableSkeleton cols={withAction ? 7 : 6} rows={3} />
+          ) : rows.length === 0 ? (
+            <tr><td colSpan={withAction ? 7 : 6} className="center-note">Nothing here.</td></tr>
           ) : rows.map((i) => (
             <tr key={i.id}>
               <td>{formatDateTime(i.scheduled_at)}<div className="muted small">{i.duration_minutes} min</div></td>

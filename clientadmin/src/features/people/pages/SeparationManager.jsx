@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { getSeparations, updateClearance, calculateSettlement, finalizeExit } from '../api.js'
 import { formatCurrency, formatDate, statusLabel, toList } from '../utils.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
+import { PanelSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import SeparationEditDialog from '../components/SeparationEditDialog.jsx'
 import ExitAssets from '../components/ExitAssets.jsx'
@@ -62,9 +63,9 @@ export default function SeparationManager() {
       <ErrorBanner error={actionError} />
 
       {loading ? (
-        <div className="panel center-note">Loading offboarding cases...</div>
+        <PanelSkeleton panels={2} lines={4} />
       ) : separations.length === 0 ? (
-        <div className="panel center-note">No offboarding cases.</div>
+        <div className="panel center-note">No offboarding cases. Start an exit from the employee’s profile (Start exit).</div>
       ) : (
         separations.map((sep) => (
           <div key={sep.id} className="panel case-card">
@@ -98,7 +99,20 @@ export default function SeparationManager() {
               </div>
             </div>
 
-            <div className="stat-label">Department clearances</div>
+            {(() => {
+              const all = sep.clearances || []
+              const cleared = all.filter((cl) => cl.status === 'cleared').length
+              const blocked = all.filter((cl) => cl.status === 'blocked').length
+              return (
+                <div className="exit-progress">
+                  <div className="stat-label">Department clearances</div>
+                  <div className="progress" style={{ marginTop: 6 }} aria-label={`${cleared} of ${all.length} cleared`}>
+                    <span style={{ width: `${all.length ? (cleared / all.length) * 100 : 0}%` }} />
+                  </div>
+                  <span className="muted small">{cleared} of {all.length} cleared{blocked > 0 && <> · <span className="overdue">{blocked} blocked</span></>}</span>
+                </div>
+              )
+            })()}
             <div className="clearance-grid">
               {(sep.clearances || []).map((cl) => (
                 <div key={cl.id} className="clearance-item">

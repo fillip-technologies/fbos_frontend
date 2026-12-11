@@ -23,6 +23,7 @@ import {
   withExtraAccessEnd,
 } from '@/features/access/permissions.js'
 import { invalidate, useLookup, useQuery } from '@/shared/api/useQuery.js'
+import '@/features/users/users.css'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { DetailSkeleton, PanelSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
@@ -472,65 +473,106 @@ function PresetChips({ label, presets, empty, showEnd = false }) {
   )
 }
 
-// `jobRoleCodes` (someone People manages): which roles come from their job, so each row says job or extra.
+// Permissions as an accordion: one folded section per area (Assets, People, Revenue…), opened to show
+// that area's rows. `jobRoleCodes` (someone People manages): which roles come from their job, so each
+// row says job or extra, and a section says how many extra rows it holds.
 function GrantsTable({ grants, unitsById, describe, jobRoleCodes = null }) {
+  const [open, setOpen] = useState(() => new Set())
   if (grants.length === 0) {
     return <p className="muted">No permissions yet. This user can sign in but can't open anything.</p>
   }
-  // Group rows by service, then entity, in code order.
   const sorted = [...grants].sort((a, b) => a.code.localeCompare(b.code))
-  let lastGroup = null
+  const areas = []
+  for (const g of sorted) {
+    const { service } = parseCode(g.code)
+    const last = areas[areas.length - 1]
+    if (last && last.service === service) last.rows.push(g)
+    else areas.push({ service, rows: [g] })
+  }
+  const allOpen = open.size === areas.length
+  const toggle = (service) => setOpen((prev) => {
+    const next = new Set(prev)
+    if (next.has(service)) next.delete(service)
+    else next.add(service)
+    return next
+  })
+  const isExtra = (g) => Boolean(jobRoleCodes) && !jobRoleCodes.has(g.source_role)
+
   return (
-    <table className="compact">
-      <thead>
-        <tr>
-          <th>Permission</th>
-          <th>Scope</th>
-          <th>Source</th>
-          <th>Granted</th>
-        </tr>
-      </thead>
-      <tbody>
-        {sorted.flatMap((g) => {
-          const { service, entity } = parseCode(g.code)
-          const group = `${service}.${entity}`
-          const rows = []
-          if (group !== lastGroup) {
-            lastGroup = group
-            rows.push(
-              <tr key={`h-${group}-${g.id}`} className="group-row">
-                <td colSpan={4}>{serviceLabel(service)} › {entityLabel(entity, service)}</td>
-              </tr>
-            )
-          }
-          rows.push(
-            <tr key={g.id}>
-              <td>
-                <div>{actionLabel(g.code)} <span className="muted small">— {describe[g.code] || ''}</span></div>
-                <div className="mono muted">{g.code}</div>
-              </td>
-              <td>
-                {scopeLabel(g.scope_unit?.id, { ...unitsById, ...(g.scope_unit ? { [g.scope_unit.id]: g.scope_unit } : {}) }, g.self_only)}
-                {g.valid_to && <div className="muted small">until {formatDateTime(g.valid_to)}</div>}
-              </td>
-              <td>
-                {g.source_role ? <span className="chip subtle">{g.source_role} role</span> : 'Direct'}
-                {jobRoleCodes && (
-                  jobRoleCodes.has(g.source_role)
-                    ? <div className="muted small">From their job</div>
-                    : <div className="small">Extra access{!g.valid_to && <span className="muted"> · no end date</span>}</div>
-                )}
-              </td>
-              <td className="muted small">
-                {formatDateTime(g.granted_at)}
-                {g.granted_by && <div>by {g.granted_by.name}</div>}
-              </td>
-            </tr>
-          )
-          return rows
-        })}
-      </tbody>
-    </table>
+    <div className="grant-accordion">
+      <div className="grant-accordion-bar">
+        <span className="muted small">{grants.length} permissions in {areas.length} areas</span>
+        <button type="button" className="link-btn" onClick={() => setOpen(allOpen ? new Set() : new Set(areas.map((a) => a.service)))}>
+          {allOpen ? 'Collapse all' : 'Expand all'}
+        </button>
+      </div>
+      {areas.map(({ service, rows }) => {
+        const isOpen = open.has(service)
+        const extra = rows.filter(isExtra).length
+        let lastEntity = null
+        return (
+          <section key={service} className={`grant-group${isOpen ? ' open' : ''}`}>
+            <button type="button" className="grant-group-head" aria-expanded={isOpen} onClick={() => toggle(service)}>
+              <span className="grant-group-name">{serviceLabel(service)}</span>
+              {extra > 0 && <span className="grant-extra">{extra} extra</span>}
+              <span className="grant-count">{rows.length}</span>
+              <span className="grant-chevron" aria-hidden="true">▾</span>
+            </button>
+            {isOpen && (
+              <table className="compact">
+                <thead>
+                  <tr>
+                    <th>Permission</th>
+                    <th>Scope</th>
+                    <th>Source</th>
+                    <th>Granted</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.flatMap((g) => {
+                    const { entity } = parseCode(g.code)
+                    const out = []
+                    if (entity !== lastEntity) {
+                      lastEntity = entity
+                      out.push(
+                        <tr key={`h-${entity}-${g.id}`} className="group-row">
+                          <td colSpan={4}>{entityLabel(entity, service)}</td>
+                        </tr>
+                      )
+                    }
+                    out.push(
+                      <tr key={g.id}>
+                        <td>
+                          <div>{actionLabel(g.code)} <span className="muted small">— {describe[g.code] || ''}</span></div>
+                          <div className="mono muted">{g.code}</div>
+                        </td>
+                        <td>
+                          {scopeLabel(g.scope_unit?.id, { ...unitsById, ...(g.scope_unit ? { [g.scope_unit.id]: g.scope_unit } : {}) }, g.self_only)}
+                          {g.valid_to && <div className="muted small">until {formatDateTime(g.valid_to)}</div>}
+                        </td>
+                        <td>
+                          {g.source_role ? <span className="chip subtle">{g.source_role} role</span> : 'Direct'}
+                          {jobRoleCodes && (
+                            isExtra(g)
+                              ? <div className="small">Extra access{!g.valid_to && <span className="muted"> · no end date</span>}</div>
+                              : <div className="muted small">From their job</div>
+                          )}
+                        </td>
+                        <td className="muted small">
+                          {formatDateTime(g.granted_at)}
+                          {g.granted_by && <div>by {g.granted_by.name}</div>}
+                        </td>
+                      </tr>
+                    )
+                    return out
+                  })}
+                </tbody>
+              </table>
+            )}
+          </section>
+        )
+      })}
+    </div>
   )
 }
 

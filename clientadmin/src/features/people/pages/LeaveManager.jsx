@@ -6,7 +6,10 @@ import { getWorkers, getLeavePlans, createLeavePlan, getLeaveRequests, approveLe
 import { formatDate, statusLabel, toList } from '../utils.js'
 import { getFieldErrors } from '@/shared/api/errors.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
+import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
+import '@/features/people/people.css'
+import '@/features/people/jobDescriptions.css'
 import FormDialog from '../components/FormDialog.jsx'
 import Field from '../components/Field.jsx'
 import LeaveApplyDialog from '../components/LeaveApplyDialog.jsx'
@@ -28,6 +31,7 @@ export default function LeaveManager() {
   const { worker: me, missing } = useMyWorker()
   const [params, setParams] = useSearchParams()
   const [balances, setBalances] = useState([])
+  const [onlyPending, setOnlyPending] = useState(false)
   const [plans, setPlans] = useState([])
   const [requests, setRequests] = useState([])
   const [workers, setWorkers] = useState([])
@@ -122,6 +126,9 @@ export default function LeaveManager() {
     }
   }
 
+  const waiting = requests.filter((r) => r.status === 'pending' && canApprove && r.worker_id !== me?.id)
+  const shownRequests = onlyPending ? waiting : requests
+
   return (
     <div>
       <div className="page-head">
@@ -170,6 +177,13 @@ export default function LeaveManager() {
       <ErrorBanner error={loadError} onRetry={loadData} />
       <ErrorBanner error={actionError} />
 
+      {waiting.length > 0 && (
+        <div className="alert warn hr-attention">
+          <span><strong>{waiting.length}</strong> leave {waiting.length === 1 ? 'application is' : 'applications are'} waiting for your decision.</span>
+          {!onlyPending && <button type="button" className="btn small-btn" onClick={() => setOnlyPending(true)}>Show them</button>}
+        </div>
+      )}
+
       <div className="people-section">
         <h2>Leave plans</h2>
         {plans.length === 0 ? (
@@ -195,6 +209,12 @@ export default function LeaveManager() {
 
       <div className="people-section">
         <h2>Leave applications</h2>
+        {canApprove && (
+          <div className="jd-filters" role="group" aria-label="Filter applications">
+            <button type="button" className={`jd-filter-chip${!onlyPending ? ' active' : ''}`} aria-pressed={!onlyPending} onClick={() => setOnlyPending(false)}>All ({requests.length})</button>
+            <button type="button" className={`jd-filter-chip${onlyPending ? ' active' : ''}`} aria-pressed={onlyPending} onClick={() => setOnlyPending(true)}>Waiting for me ({waiting.length})</button>
+          </div>
+        )}
         <div className="panel" style={{ padding: 0, overflowX: 'auto' }}>
           <table className="table-plain">
             <thead>
@@ -210,11 +230,11 @@ export default function LeaveManager() {
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={7} className="center-note">Loading leave applications...</td></tr>
-              ) : requests.length === 0 ? (
-                <tr><td colSpan={7} className="center-note">No leave applications yet.</td></tr>
+                <TableSkeleton cols={7} />
+              ) : shownRequests.length === 0 ? (
+                <tr><td colSpan={7} className="center-note">{onlyPending ? 'Nothing is waiting for you.' : 'No leave applications yet.'}</td></tr>
               ) : (
-                requests.map((r) => (
+                shownRequests.map((r) => (
                   <tr key={r.id}>
                     <td>{r.worker_id === me?.id ? 'You' : workerNames[r.worker_id] || <span className="mono muted">{r.worker_id}</span>}</td>
                     <td>{formatDate(r.start_date)}</td>

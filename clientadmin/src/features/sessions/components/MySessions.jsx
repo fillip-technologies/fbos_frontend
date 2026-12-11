@@ -1,3 +1,4 @@
+import { PanelSkeleton } from '@/shared/components/Skeleton.jsx'
 import { useCallback, useEffect, useState } from 'react'
 import { sessionsApi } from '@/features/sessions/api.js'
 import SessionList from '@/features/sessions/components/SessionList.jsx'
@@ -74,7 +75,7 @@ export default function MySessions() {
           {hasMore && <p className="muted small">Showing the 100 most recently used.</p>}
         </>
       ) : (
-        !error && <p className="muted">Loading…</p>
+        !error && <PanelSkeleton lines={3} />
       )}
     </div>
   )
