@@ -9,6 +9,8 @@ import { INVESTMENT_STATUS_BADGE, INVESTMENT_STATUS_LABELS, INVESTMENT_TYPES, mo
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
 import { invalidate, prefetch, useQuery } from '@/shared/api/useQuery.js'
+import { useNumberedPaging } from '@/shared/api/usePaging.js'
+import Pager from '@/shared/components/Pager.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
@@ -70,19 +72,17 @@ function InvestmentList() {
   const navigate = useNavigate()
   const { orgId } = useActiveOrg()
   const [status, setStatus] = useState('active')
-  const [cursor, setCursor] = useState(undefined)
-  const [stack, setStack] = useState([])
-  const list = useQuery(['finance-investments', orgId, { status, cursor }],
-    ({ signal }) => investmentsApi.list(orgId, { limit: 25, cursor, status }, { signal }), { enabled: Boolean(orgId), keepPrevious: true })
+  const paging = useNumberedPaging()
+  const list = useQuery(['finance-investments', orgId, { status, page: paging.page, limit: paging.limit }],
+    ({ signal }) => investmentsApi.list(orgId, { limit: paging.limit, page: paging.page, status }, { signal }), { enabled: Boolean(orgId), keepPrevious: true })
   const rows = list.data?.data ?? []
-  const next = list.data?.page?.has_more ? list.data.page.next_cursor : null
   const busy = list.loading || list.refreshing
   const warm = (id) => prefetch(['finance-investment', orgId, id], ({ signal }) => investmentsApi.get(orgId, id, { signal }))
 
   return (
     <>
       <div className="toolbar">
-        <select value={status} onChange={(e) => { setStatus(e.target.value); setCursor(undefined); setStack([]) }} aria-label="Status">
+        <select value={status} onChange={(e) => { setStatus(e.target.value); paging.reset() }} aria-label="Status">
           <option value="active">Active</option>
           <option value="matured">Matured</option>
           <option value="closed">Closed</option>
@@ -114,20 +114,17 @@ function InvestmentList() {
           </tbody>
         </table>
       </div>
-      <Pager busy={busy} stack={stack} next={next} onPrevious={() => { setCursor(stack[stack.length - 1]); setStack(stack.slice(0, -1)) }}
-        onNext={() => { setStack([...stack, cursor]); setCursor(next) }} />
+      <Pager {...paging.pagerProps(list.data)} disabled={busy} />
     </>
   )
 }
 
 function IncomeList({ canWrite }) {
   const { orgId } = useActiveOrg()
-  const [cursor, setCursor] = useState(undefined)
-  const [stack, setStack] = useState([])
+  const paging = useNumberedPaging()
   const [error, setError] = useState(null)
-  const list = useQuery(['finance-income', orgId, { cursor }],
-    ({ signal }) => incomeApi.list(orgId, { limit: 25, cursor }, { signal }), { enabled: Boolean(orgId), keepPrevious: true })
-  const next = list.data?.page?.has_more ? list.data.page.next_cursor : null
+  const list = useQuery(['finance-income', orgId, { page: paging.page, limit: paging.limit }],
+    ({ signal }) => incomeApi.list(orgId, { limit: paging.limit, page: paging.page }, { signal }), { enabled: Boolean(orgId), keepPrevious: true })
 
   async function remove(entry) {
     if (!window.confirm('Delete this income entry?')) return
@@ -147,18 +144,8 @@ function IncomeList({ canWrite }) {
       <div className={`panel${list.refreshing ? ' is-refreshing' : ''}`} style={{ padding: 0, overflowX: 'auto' }}>
         <IncomeTable rows={list.data?.data ?? []} loading={list.loading} canWrite={canWrite} onDelete={remove} />
       </div>
-      <Pager busy={list.loading || list.refreshing} stack={stack} next={next}
-        onPrevious={() => { setCursor(stack[stack.length - 1]); setStack(stack.slice(0, -1)) }}
-        onNext={() => { setStack([...stack, cursor]); setCursor(next) }} />
+      <Pager {...paging.pagerProps(list.data)} disabled={list.loading || list.refreshing} />
     </>
   )
 }
 
-function Pager({ busy, stack, next, onPrevious, onNext }) {
-  return (
-    <div className="row-actions" style={{ marginTop: 16 }}>
-      <button className="btn secondary" disabled={busy || stack.length === 0} onClick={onPrevious}>← Previous</button>
-      <button className="btn secondary" disabled={busy || !next} onClick={onNext}>Next →</button>
-    </div>
-  )
-}

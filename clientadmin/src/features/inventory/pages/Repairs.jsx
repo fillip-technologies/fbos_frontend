@@ -13,6 +13,8 @@ import { invalidate, useLookup, useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
+import { usePageSlice } from '@/shared/api/usePaging.js'
+import Pager from '@/shared/components/Pager.jsx'
 
 const VIEWS = { open: 'requested,approved,sent', done: 'closed,cancelled' }
 
@@ -47,6 +49,7 @@ export default function Repairs() {
   }
   const keyFor = (id) => dispatchKeys.get(id) ?? dispatchKeys.set(id, uuidv4()).get(id)
   const rows = data?.data ?? []
+  const paged = usePageSlice(rows)
 
   return (
     <div>
@@ -78,7 +81,7 @@ export default function Repairs() {
           <tbody>
             {loading ? <TableSkeleton cols={6} /> : rows.length === 0 ? (
               <tr><td colSpan={6} className="center-note">Nothing out for repair.</td></tr>
-            ) : rows.map((r) => (
+            ) : paged.rows.map((r) => (
               <tr key={r.id}>
                 <td><div className="mono">{r.repair_number}</div><div className="muted small">{REPAIR_TYPE_LABELS[r.repair_type]}{r.is_warranty_claim && ' · warranty claim'}{r.rma_number && ` · RMA ${r.rma_number}`}</div></td>
                 <td><Link className="mono" to={`/inventory/devices/${r.device.id}`}>{r.device.code}</Link> <LifecycleBadge state={r.device.lifecycle_state} /></td>
@@ -99,6 +102,7 @@ export default function Repairs() {
           </tbody>
         </table>
       </div>
+      <Pager {...paged.pagerProps} />
     </div>
   )
 }

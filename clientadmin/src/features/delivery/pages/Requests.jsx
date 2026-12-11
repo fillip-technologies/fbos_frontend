@@ -9,6 +9,8 @@ import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
 import { useLookup, useQuery } from '@/shared/api/useQuery.js'
+import { useNumberedPaging } from '@/shared/api/usePaging.js'
+import Pager from '@/shared/components/Pager.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 
 // Work between teams, both ways in one place: what I asked other teams for, and what other teams
@@ -79,21 +81,20 @@ export default function Requests() {
 // What I asked: a page of tasks I created through a request, newest first.
 function Sent({ orgId, names }) {
   const [showFinished, setShowFinished] = useState(false)
-  const [cursor, setCursor] = useState(undefined)
-  const [stack, setStack] = useState([])
+  const paging = useNumberedPaging()
+  const { page: pageNo, limit: pageLimit } = paging
   const status = showFinished ? '' : OPEN_TASK_STATUSES
   const { data, error, loading, refreshing, reload } = useQuery(
-    ['requests', orgId, { cursor, status }],
-    ({ signal }) => requestsApi.mine(orgId, { limit: 25, cursor, status }, { signal }),
+    ['requests', orgId, { pageNo, pageLimit, status }],
+    ({ signal }) => requestsApi.mine(orgId, { limit: pageLimit, page: pageNo, status }, { signal }),
     { enabled: Boolean(orgId), keepPrevious: true }
   )
   const requests = data?.data ?? []
-  const next = data?.page?.has_more ? data.page.next_cursor : null
 
   return (
     <>
       <label className="inline-check" style={{ marginBottom: 12 }}>
-        <input type="checkbox" checked={showFinished} onChange={(e) => { setCursor(undefined); setStack([]); setShowFinished(e.target.checked) }} />
+        <input type="checkbox" checked={showFinished} onChange={(e) => { paging.reset(); setShowFinished(e.target.checked) }} />
         Show finished
       </label>
       <ErrorBanner error={error} onRetry={reload} />
@@ -105,22 +106,7 @@ function Sent({ orgId, names }) {
         names={names}
         empty={showFinished ? 'You haven’t asked other teams for anything yet.' : 'None of your requests are still open.'}
       />
-      <div className="row-actions" style={{ marginTop: 16 }}>
-        <button
-          className="btn secondary"
-          disabled={loading || refreshing || stack.length === 0}
-          onClick={() => { setCursor(stack[stack.length - 1]); setStack(stack.slice(0, -1)) }}
-        >
-          ← Previous
-        </button>
-        <button
-          className="btn secondary"
-          disabled={loading || refreshing || !next}
-          onClick={() => { setStack([...stack, cursor]); setCursor(next) }}
-        >
-          Next →
-        </button>
-      </div>
+      <Pager {...paging.pagerProps(data)} disabled={loading || refreshing} />
     </>
   )
 }

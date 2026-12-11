@@ -16,6 +16,7 @@ import '@/features/people/jobDescriptions.css'
 import ImportFromUsersModal from '../components/ImportFromUsersModal.jsx'
 import FormDialog from '../components/FormDialog.jsx'
 import Field from '../components/Field.jsx'
+import Pager from '@/shared/components/Pager.jsx'
 
 const PAGE_SIZE = 50
 const STATUS_CHIPS = [['', 'All'], ['active', 'Active'], ['probation', 'Probation'], ['on_leave', 'On leave'], ['noticed', 'Serving notice'], ['exited', 'Exited']]
@@ -47,7 +48,9 @@ export default function EmployeeDirectory({ embedded = false, hasLogin, needsCom
   const roleNames = roles.map((role) => role.name || role.code)
   const [workers, setWorkers] = useState([])
   const [nextCursor, setNextCursor] = useState(null)
-  const [loadingMore, setLoadingMore] = useState(false)
+  const [stack, setStack] = useState([])
+  const [cursorNow, setCursorNow] = useState(null)
+  const [pageSize, setPageSize] = useState(PAGE_SIZE)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(null)
   const [search, setSearch] = useState('')
@@ -62,31 +65,33 @@ export default function EmployeeDirectory({ embedded = false, hasLogin, needsCom
 
   const showOnlyIncomplete = needsCompletion !== undefined ? Boolean(needsCompletion) : onlyToComplete
 
-  const loadData = async (cursor = null) => {
-    const append = Boolean(cursor)
+  // One page at a time: `before` are the cursors of the pages already passed (for Previous).
+  const loadData = async (cursor = null, before = []) => {
     try {
-      append ? setLoadingMore(true) : setLoading(true)
+      setLoading(true)
       setLoadError(null)
-      const params = { limit: PAGE_SIZE }
+      const params = { limit: pageSize }
       if (search) params.search = search
       if (statusFilter) params.status = statusFilter
       if (hasLogin !== undefined) params.has_login = hasLogin
       if (showOnlyIncomplete) params.needs_completion = true
       if (cursor) params.cursor = cursor
       const res = await getWorkers(params)
-      setWorkers((prev) => (append ? [...prev, ...toList(res)] : toList(res)))
+      setWorkers(toList(res))
+      setStack(before)
+      setCursorNow(cursor)
       setNextCursor(res?.page?.has_more ? res.page.next_cursor : null)
     } catch (err) {
       setLoadError(err)
     } finally {
-      append ? setLoadingMore(false) : setLoading(false)
+      setLoading(false)
     }
   }
 
   useEffect(() => {
     const timer = setTimeout(() => loadData(), SEARCH_DELAY_MS)
     return () => clearTimeout(timer)
-  }, [search, statusFilter, hasLogin, showOnlyIncomplete])
+  }, [search, statusFilter, hasLogin, showOnlyIncomplete, pageSize])
 
   const openForm = () => {
     setForm(newForm())
@@ -229,13 +234,16 @@ export default function EmployeeDirectory({ embedded = false, hasLogin, needsCom
         </table>
       </div>
 
-      {nextCursor && (
-        <div className="row-actions" style={{ justifyContent: 'center', marginTop: 16 }}>
-          <button type="button" className="btn secondary" onClick={() => loadData(nextCursor)} disabled={loadingMore}>
-            {loadingMore ? 'Loading...' : 'Load more'}
-          </button>
-        </div>
-      )}
+      <Pager
+        page={stack.length + 1}
+        pageSize={pageSize}
+        total={null}
+        hasMore={Boolean(nextCursor)}
+        count={workers.length}
+        disabled={loading}
+        onPage={(n) => (n > stack.length + 1 ? loadData(nextCursor, [...stack, cursorNow]) : loadData(stack[stack.length - 1], stack.slice(0, -1)))}
+        onPageSize={setPageSize}
+      />
 
       {importOpen && (
         <ImportFromUsersModal onClose={() => setImportOpen(false)} onImported={() => loadData()} />

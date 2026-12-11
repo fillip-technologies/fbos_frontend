@@ -7,6 +7,8 @@ import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
 import { formatMoney } from '@/features/customers/utils.js'
 import { useQuery } from '@/shared/api/useQuery.js'
+import { useNumberedPaging } from '@/shared/api/usePaging.js'
+import Pager from '@/shared/components/Pager.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import { formatDate } from '@/shared/utils/format.js'
@@ -20,25 +22,23 @@ export default function Payments() {
   const [unallocatedOnly, setUnallocatedOnly] = useState(false)
   const [filters, setFilters] = useState(EMPTY_FILTERS)
   const dates = rangeDates(filters.range, filters.from, filters.to)
-  const [cursor, setCursor] = useState(undefined)
-  const [stack, setStack] = useState([])
+  const paging = useNumberedPaging()
+  const { page: pageNo, limit: pageLimit } = paging
 
   const { data, error, loading, refreshing, reload } = useQuery(
-    ['payments', orgId, { cursor, unallocatedOnly, q: filters.q, client: filters.customer, ...dates }],
+    ['payments', orgId, { pageNo, pageLimit, unallocatedOnly, q: filters.q, client: filters.customer, ...dates }],
     ({ signal }) =>
       paymentsApi.list(
         orgId,
-        { limit: 25, cursor, unallocated: unallocatedOnly ? 'true' : '', q: filters.q, client_id: filters.customer, received_from: dates.from, received_to: dates.to },
+        { limit: pageLimit, page: pageNo, unallocated: unallocatedOnly ? 'true' : '', q: filters.q, client_id: filters.customer, received_from: dates.from, received_to: dates.to },
         { signal },
       ),
     { enabled: Boolean(orgId), keepPrevious: true }
   )
   const payments = data?.data ?? []
-  const next = data?.page?.has_more ? data.page.next_cursor : null
 
   function resetPaging() {
-    setCursor(undefined)
-    setStack([])
+    paging.reset()
   }
 
   return (
@@ -106,28 +106,7 @@ export default function Payments() {
           </tbody>
         </table>
       </div>
-      <div className="row-actions" style={{ marginTop: 16 }}>
-        <button
-          className="btn secondary"
-          disabled={loading || refreshing || stack.length === 0}
-          onClick={() => {
-            setCursor(stack[stack.length - 1])
-            setStack(stack.slice(0, -1))
-          }}
-        >
-          ← Previous
-        </button>
-        <button
-          className="btn secondary"
-          disabled={loading || refreshing || !next}
-          onClick={() => {
-            setStack([...stack, cursor])
-            setCursor(next)
-          }}
-        >
-          Next →
-        </button>
-      </div>
+      <Pager {...paging.pagerProps(data)} disabled={loading || refreshing} />
     </div>
   )
 }

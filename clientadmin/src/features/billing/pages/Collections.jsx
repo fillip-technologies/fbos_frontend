@@ -13,6 +13,8 @@ import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import { formatDate } from '@/shared/utils/format.js'
 import { CASE_STATUSES, FOLLOW_UP_CHANNELS, FOLLOW_UP_OUTCOMES, LIVE_CASE_STATUSES } from '@/features/billing/utils.js'
+import { usePageSlice } from '@/shared/api/usePaging.js'
+import Pager from '@/shared/components/Pager.jsx'
 
 const EMPTY_FOLLOW_UP = { channel: 'call', outcome: 'no_response', notes: '', promised_date: '', promised_amount: '' }
 
@@ -173,6 +175,7 @@ export default function Collections() {
   const { loading, refreshing, reload } = casesQuery
   const all = casesQuery.data?.data ?? []
   const cases = status === 'live' ? all.filter((c) => LIVE_CASE_STATUSES.includes(c.status)) : all
+  const pagedCases = usePageSlice(cases)
 
   async function refresh() {
     setError(null)
@@ -249,7 +252,7 @@ export default function Collections() {
             ) : cases.length === 0 ? (
               <tr><td colSpan={7} className="center-note">No cases. {canManage && 'Refresh to pick up newly overdue invoices.'}</td></tr>
             ) : (
-              cases.map((c) => (
+              pagedCases.rows.map((c) => (
                 <CaseRows
                   key={c.id}
                   orgId={orgId}
@@ -265,6 +268,7 @@ export default function Collections() {
           </tbody>
         </table>
       </div>
+      <Pager {...pagedCases.pagerProps} />
     </div>
   )
 }

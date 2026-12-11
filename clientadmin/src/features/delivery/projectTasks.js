@@ -12,11 +12,12 @@ export function isFinishedTaskStatus(status) {
  * Query parameters for listing a project's tasks via `GET /api/delivery/tasks`.
  * Shows tasks at all stages/statuses by default unless `openOnly` is requested.
  */
-export function projectTasksQuery(workUnitId, { limit = 100, cursor, openOnly = false, includeWorkstreams = false } = {}) {
+export function projectTasksQuery(workUnitId, { limit = 100, cursor, page, openOnly = false, includeWorkstreams = false } = {}) {
   const query = { limit }
   if (workUnitId) query.work_unit_id = workUnitId
   if (includeWorkstreams) query.include_workstreams = true
   if (cursor) query.cursor = cursor
+  if (page) query.page = page
   if (openOnly) query.status = OPEN_TASK_STATUSES
   return query
 }

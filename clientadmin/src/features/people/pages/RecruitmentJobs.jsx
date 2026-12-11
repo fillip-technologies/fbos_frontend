@@ -23,6 +23,8 @@ import Field from '../components/Field.jsx'
 import CandidateDialog from '../components/CandidateDialog.jsx'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
+import { usePageSlice } from '@/shared/api/usePaging.js'
+import Pager from '@/shared/components/Pager.jsx'
 
 const EMPTY_FORM = {
   title: '',
@@ -135,6 +137,11 @@ export default function RecruitmentJobs() {
   const filled = requisitions.reduce((sum, r) => sum + Number(r.filled_count || 0), 0)
   const jobStatuses = [...new Set(requisitions.map((r) => r.status).filter(Boolean))]
   const shownJobs = requisitions.filter((r) => !jobStatus || r.status === jobStatus)
+  const pagedShownJobs = usePageSlice(shownJobs)
+  const candidateQuery = search.trim().toLowerCase()
+  const shownCandidates = candidates.filter((c) =>
+    !candidateQuery || `${c.first_name} ${c.last_name} ${c.email} ${(c.tags || []).join(' ')}`.toLowerCase().includes(candidateQuery))
+  const pagedCandidates = usePageSlice(shownCandidates)
 
   return (
     <div>
@@ -175,6 +182,7 @@ export default function RecruitmentJobs() {
       </div>
 
       {tab === 'candidates' && (
+        <>
         <div className="panel" style={{ padding: 0, overflowX: 'auto' }}>
           <div style={{ padding: 12 }}>
             <input type="search" placeholder="Search by name, email or tag" value={search} onChange={(e) => setSearch(e.target.value)} />
@@ -185,11 +193,9 @@ export default function RecruitmentJobs() {
             </thead>
             <tbody>
               {(() => {
-                const q = search.trim().toLowerCase()
-                const rows = candidates.filter((c) =>
-                  !q || `${c.first_name} ${c.last_name} ${c.email} ${(c.tags || []).join(' ')}`.toLowerCase().includes(q))
+                const rows = pagedCandidates.rows
                 if (loading) return <TableSkeleton cols={6} rows={4} />
-                if (rows.length === 0) return <tr><td colSpan={6} className="center-note">No candidates yet. Use “+ Add candidate” to build your talent pool.</td></tr>
+                if (shownCandidates.length === 0) return <tr><td colSpan={6} className="center-note">No candidates yet. Use “+ Add candidate” to build your talent pool.</td></tr>
                 return rows.map((c) => (
                   <tr key={c.id}>
                     <td><strong>{c.first_name} {c.last_name}</strong></td>
@@ -204,6 +210,8 @@ export default function RecruitmentJobs() {
             </tbody>
           </table>
         </div>
+        <Pager {...pagedCandidates.pagerProps} />
+        </>
       )}
 
       {candidateOpen && (
@@ -222,7 +230,8 @@ export default function RecruitmentJobs() {
         </div>
       )}
 
-      {tab === 'requisitions' && <div className="panel" style={{ padding: 0, overflowX: 'auto' }}>
+      {tab === 'requisitions' && <>
+      <div className="panel" style={{ padding: 0, overflowX: 'auto' }}>
         <table className="table-plain">
           <thead>
             <tr>
@@ -240,7 +249,7 @@ export default function RecruitmentJobs() {
             ) : requisitions.length === 0 ? (
               <tr><td colSpan={6} className="center-note">{requisitions.length === 0 ? 'No jobs yet. Use “+ Open requisition” to start hiring.' : 'No jobs with this status.'}</td></tr>
             ) : (
-              shownJobs.map((req) => (
+              pagedShownJobs.rows.map((req) => (
                 <tr key={req.id}>
                   <td className="mono"><Link to={`/people/jobs/${req.id}`}>{req.requisition_code}</Link></td>
                   <td><Link to={`/people/jobs/${req.id}`}><strong>{req.title}</strong></Link></td>
@@ -258,7 +267,9 @@ export default function RecruitmentJobs() {
             )}
           </tbody>
         </table>
-      </div>}
+      </div>
+      <Pager {...pagedShownJobs.pagerProps} />
+      </>}
 
       {modalOpen && (
         <FormDialog

@@ -5,6 +5,8 @@ import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import { invalidate, useQuery } from '@/shared/api/useQuery.js'
+import { useNumberedPaging } from '@/shared/api/usePaging.js'
+import Pager from '@/shared/components/Pager.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import MoreMenu from '@/shared/components/MoreMenu.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
@@ -45,17 +47,16 @@ function UsersAndEmployees() {
   const [filters, setFilters] = useState({ status: '', unit_id: null, role_code: '' })
   const [q, setQ] = useState('')
   const [query, setQuery] = useState('')
-  const [cursor, setCursor] = useState(undefined)
-  const [stack, setStack] = useState([])
+  const paging = useNumberedPaging()
+  const { page: pageNo, limit: pageLimit } = paging
   const notice = location.state?.notice
 
   const { data, error, loading, refreshing, reload } = useQuery(
-    ['users', orgId, { cursor, query, filters }],
-    ({ signal }) => usersApi.list(orgId, { limit: 25, cursor, q: query, ...filters, unit_id: filters.unit_id || undefined }, { signal }),
+    ['users', orgId, { pageNo, pageLimit, query, filters }],
+    ({ signal }) => usersApi.list(orgId, { limit: pageLimit, page: pageNo, q: query, ...filters, unit_id: filters.unit_id || undefined }, { signal }),
     { enabled: Boolean(orgId), keepPrevious: true }
   )
   const users = data?.data ?? []
-  const next = data?.page?.has_more ? data.page.next_cursor : null
   // The employee record of each user on this page, when there is one.
   const userIds = users.map((u) => u.id)
   const workersQuery = useQuery(
@@ -66,8 +67,7 @@ function UsersAndEmployees() {
   const workerOf = Object.fromEntries((workersQuery.data?.data ?? []).map((w) => [w.user_id, w]))
 
   function resetPaging() {
-    setCursor(undefined)
-    setStack([])
+    paging.reset()
   }
   const setFilter = (k, v) => {
     resetPaging()
@@ -215,28 +215,7 @@ function UsersAndEmployees() {
           </tbody>
         </table>
       </div>
-      <div className="row-actions" style={{ marginTop: 16 }}>
-        <button
-          className="btn secondary"
-          disabled={loading || refreshing || stack.length === 0}
-          onClick={() => {
-            setCursor(stack[stack.length - 1])
-            setStack(stack.slice(0, -1))
-          }}
-        >
-          ← Previous
-        </button>
-        <button
-          className="btn secondary"
-          disabled={loading || refreshing || !next}
-          onClick={() => {
-            setStack([...stack, cursor])
-            setCursor(next)
-          }}
-        >
-          Next →
-        </button>
-      </div>
+      <Pager {...paging.pagerProps(data)} disabled={loading || refreshing} />
       </>)}
 
       {importOpen && (

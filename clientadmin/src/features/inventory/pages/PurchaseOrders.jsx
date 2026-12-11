@@ -7,6 +7,8 @@ import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
 import { useQuery } from '@/shared/api/useQuery.js'
+import { useCursorPaging } from '@/shared/api/usePaging.js'
+import Pager from '@/shared/components/Pager.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import MoreMenu from '@/shared/components/MoreMenu.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
@@ -18,10 +20,10 @@ export default function PurchaseOrders() {
   const { user: me } = useAuth()
   const { orgId } = useActiveOrg()
   const [status, setStatus] = useState('')
-  const [cursor, setCursor] = useState(undefined)
+  const paging = useCursorPaging()
   const { data, error, loading, refreshing, reload } = useQuery(
-    ['purchase-orders', orgId, { status, cursor }],
-    ({ signal }) => purchaseOrdersApi.list(orgId, { limit: 25, cursor, status }, { signal }),
+    ['purchase-orders', orgId, { status, cursor: paging.cursor, limit: paging.limit }],
+    ({ signal }) => purchaseOrdersApi.list(orgId, { limit: paging.limit, cursor: paging.cursor, status }, { signal }),
     { enabled: Boolean(orgId), keepPrevious: true }
   )
   const rows = data?.data ?? []
@@ -33,7 +35,7 @@ export default function PurchaseOrders() {
           <p className="muted small" style={{ margin: '4px 0 0' }}>Orders to vendors. Devices are registered when their goods arrive.</p>
         </div>
         <div className="row-actions">
-          <OrgSwitcher onChange={() => setCursor(undefined)} />
+          <OrgSwitcher onChange={() => paging.reset()} />
           {hasAccess(me, ACCESS.deviceCatalog) && (
             <MoreMenu>
               <Link className="more-menu-item" to="/inventory/catalog">Models &amp; vendors</Link>
@@ -43,7 +45,7 @@ export default function PurchaseOrders() {
         </div>
       </div>
       <div className="toolbar">
-        <select value={status} onChange={(e) => { setCursor(undefined); setStatus(e.target.value) }}>
+        <select value={status} onChange={(e) => { paging.reset(); setStatus(e.target.value) }}>
           <option value="">Any status</option>
           {Object.entries(PO_STATUS_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </select>
@@ -68,11 +70,7 @@ export default function PurchaseOrders() {
           </tbody>
         </table>
       </div>
-      {data?.page?.has_more && (
-        <div className="row-actions" style={{ marginTop: 16 }}>
-          <button className="btn secondary" disabled={refreshing} onClick={() => setCursor(data.page.next_cursor)}>Next →</button>
-        </div>
-      )}
+      <Pager {...paging.pagerProps(data)} disabled={loading || refreshing} />
     </div>
   )
 }

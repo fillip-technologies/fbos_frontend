@@ -13,6 +13,8 @@ import Field from '../components/Field.jsx'
 import SelfService from '../components/SelfService.jsx'
 import AttendanceImportModal from '../components/AttendanceImportModal.jsx'
 import { asUtc, WORK_LOCATIONS } from '../selfService.js'
+import { usePageSlice } from '@/shared/api/usePaging.js'
+import Pager from '@/shared/components/Pager.jsx'
 
 const newForm = () => ({
   worker_id: '',
@@ -100,6 +102,7 @@ export default function AttendanceBoard() {
 
   // How the records on this page break down by status.
   const byStatus = records.reduce((acc, r) => ({ ...acc, [r.status]: (acc[r.status] || 0) + 1 }), {})
+  const pagedRecords = usePageSlice(records)
 
   return (
     <div>
@@ -155,7 +158,7 @@ export default function AttendanceBoard() {
             ) : records.length === 0 ? (
               <tr><td colSpan={8} className="center-note">No attendance records yet. Employees check in from the home page{canManage ? ', or use “+ Add attendance”' : ''}.</td></tr>
             ) : (
-              records.map((r) => (
+              pagedRecords.rows.map((r) => (
                 <tr key={r.id}>
                   <td className="mono">{formatDate(r.work_date)}</td>
                   <td>{workerNames[r.worker_id] || <span className="mono muted">{r.worker_id}</span>}</td>
@@ -173,6 +176,7 @@ export default function AttendanceBoard() {
           </tbody>
         </table>
       </div>
+      <Pager {...pagedRecords.pagerProps} />
 
       {modalOpen && (
         <FormDialog

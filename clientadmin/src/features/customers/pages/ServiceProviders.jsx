@@ -10,6 +10,8 @@ import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import useServiceCatalog from '@/features/customers/useServiceCatalog.js'
 import { changedFields, formatMoney } from '@/features/customers/utils.js'
+import { usePageSlice } from '@/shared/api/usePaging.js'
+import Pager from '@/shared/components/Pager.jsx'
 
 const PROVIDER_FIELDS = ['name', 'category_id', 'contact_name', 'phone', 'email', 'website', 'notes']
 const providerToForm = (p) => Object.fromEntries(PROVIDER_FIELDS.map((k) => [k, (k === 'category_id' ? p?.category?.id : p?.[k]) || '']))
@@ -213,6 +215,7 @@ export default function ServiceProviders() {
 
   const needle = q.trim().toLowerCase()
   const providers = needle ? catalog.providers.filter((p) => p.name.toLowerCase().includes(needle)) : catalog.providers
+  const pagedProviders = usePageSlice(providers)
 
   return (
     <div>
@@ -263,7 +266,7 @@ export default function ServiceProviders() {
             ) : providers.length === 0 ? (
               <tr><td colSpan={8} className="center-note">No providers yet.</td></tr>
             ) : (
-              providers.map((p) => (
+              pagedProviders.rows.map((p) => (
                 <tr key={p.id} style={{ cursor: 'default' }}>
                   <td>
                     <div style={{ fontWeight: 600 }}>{p.name}</div>
@@ -304,6 +307,7 @@ export default function ServiceProviders() {
           </tbody>
         </table>
       </div>
+      <Pager {...pagedProviders.pagerProps} />
 
       <div style={{ marginTop: 20 }}>
         <Categories orgId={orgId} categories={catalog.categories} canManage={canManage} onChanged={catalog.reload} />

@@ -13,6 +13,8 @@ import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import { todayIso } from '@/shared/utils/dates.js'
+import { usePageSlice } from '@/shared/api/usePaging.js'
+import Pager from '@/shared/components/Pager.jsx'
 
 export default function Budgets() {
   const navigate = useNavigate()
@@ -21,6 +23,7 @@ export default function Budgets() {
   const [creating, setCreating] = useState(false)
   const list = useQuery(['mgmt-budgets', orgId], ({ signal }) => budgetsApi.list(orgId, { limit: 100 }, { signal }), { enabled: Boolean(orgId) })
   const budgets = list.data?.data ?? []
+  const paged = usePageSlice(budgets)
   const warm = (id) => prefetch(['mgmt-budget', orgId, id], ({ signal }) => budgetsApi.get(orgId, id, { signal }))
 
   return (
@@ -43,7 +46,7 @@ export default function Budgets() {
             {list.loading ? <TableSkeleton cols={7} /> : budgets.length === 0 ? (
               <tr><td colSpan={7} className="center-note">No budgets yet.</td></tr>
             ) : (
-              budgets.map((b) => (
+              paged.rows.map((b) => (
                 <tr key={b.id} onClick={() => navigate(`/budgets/${b.id}`)} onMouseEnter={() => warm(b.id)}>
                   <td><div style={{ fontWeight: 600 }}>{b.name}</div><div className="muted small mono">{b.code}</div></td>
                   <td>{b.fiscal_year?.code}</td>
@@ -58,6 +61,7 @@ export default function Budgets() {
           </tbody>
         </table>
       </div>
+      <Pager {...paged.pagerProps} />
       {creating && (
         <CreateBudget orgId={orgId} onClose={() => setCreating(false)} onCreated={(b) => { invalidate(['mgmt-budgets', orgId]); navigate(`/budgets/${b.id}`) }} />
       )}

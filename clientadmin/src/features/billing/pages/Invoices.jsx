@@ -7,6 +7,8 @@ import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
 import { formatMoney } from '@/features/customers/utils.js'
 import { prefetch, useQuery } from '@/shared/api/useQuery.js'
+import { useNumberedPaging } from '@/shared/api/usePaging.js'
+import Pager from '@/shared/components/Pager.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import MoreMenu from '@/shared/components/MoreMenu.jsx'
@@ -32,21 +34,20 @@ export default function Invoices() {
   const [filters, setFilters] = useState(EMPTY_FILTERS)
   const [docType, setDocType] = useState('')
   const dates = rangeDates(filters.range, filters.from, filters.to)
-  const [cursor, setCursor] = useState(undefined)
-  const [stack, setStack] = useState([])
+  const paging = useNumberedPaging()
+  const { page: pageNo, limit: pageLimit } = paging
 
   const { data, error, loading, refreshing, reload } = useQuery(
-    ['invoices', orgId, { status, cursor, docType, q: filters.q, client: filters.customer, ...dates }],
+    ['invoices', orgId, { status, pageNo, pageLimit, docType, q: filters.q, client: filters.customer, ...dates }],
     ({ signal }) =>
       invoicesApi.list(
         orgId,
-        { limit: 25, cursor, status, doc_type: docType, q: filters.q, client_id: filters.customer, issue_from: dates.from, issue_to: dates.to },
+        { limit: pageLimit, page: pageNo, status, doc_type: docType, q: filters.q, client_id: filters.customer, issue_from: dates.from, issue_to: dates.to },
         { signal },
       ),
     { enabled: Boolean(orgId), keepPrevious: true }
   )
   const invoices = data?.data ?? []
-  const next = data?.page?.has_more ? data.page.next_cursor : null
 
   // Resting on a row for a moment starts loading the invoice, so the detail page usually
   // opens at once. Sweeping the mouse across the list fetches nothing.
@@ -60,8 +61,7 @@ export default function Invoices() {
   }
 
   function resetPaging() {
-    setCursor(undefined)
-    setStack([])
+    paging.reset()
   }
 
   return (
@@ -147,28 +147,7 @@ export default function Invoices() {
           </tbody>
         </table>
       </div>
-      <div className="row-actions" style={{ marginTop: 16 }}>
-        <button
-          className="btn secondary"
-          disabled={loading || refreshing || stack.length === 0}
-          onClick={() => {
-            setCursor(stack[stack.length - 1])
-            setStack(stack.slice(0, -1))
-          }}
-        >
-          ← Previous
-        </button>
-        <button
-          className="btn secondary"
-          disabled={loading || refreshing || !next}
-          onClick={() => {
-            setStack([...stack, cursor])
-            setCursor(next)
-          }}
-        >
-          Next →
-        </button>
-      </div>
+      <Pager {...paging.pagerProps(data)} disabled={loading || refreshing} />
     </div>
   )
 }

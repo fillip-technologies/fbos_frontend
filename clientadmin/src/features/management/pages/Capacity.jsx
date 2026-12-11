@@ -11,6 +11,8 @@ import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import { formatDate } from '@/shared/utils/format.js'
+import { usePageSlice } from '@/shared/api/usePaging.js'
+import Pager from '@/shared/components/Pager.jsx'
 
 // How much time people have, how much is booked, and who has none booked.
 export default function Capacity() {
@@ -45,6 +47,8 @@ export default function Capacity() {
   )
   const rows = utilization.data?.data ?? []
   const totals = utilization.data?.totals
+  const pagedAllocations = usePageSlice(allocations.data?.data ?? [])
+  const pagedUtilization = usePageSlice(rows)
 
   return (
     <div>
@@ -98,7 +102,7 @@ export default function Capacity() {
           <tbody>
             {utilization.loading ? <TableSkeleton cols={7} /> : rows.length === 0 ? (
               <tr><td colSpan={7} className="center-note">No resources in this window.</td></tr>
-            ) : rows.map((r) => (
+            ) : pagedUtilization.rows.map((r) => (
               <tr key={r.resource_id}>
                 <td>{personName(r.user)}</td>
                 <td>{hours(r.capacity_minutes)}</td>
@@ -112,6 +116,7 @@ export default function Capacity() {
           </tbody>
         </table>
       </div>
+      <Pager {...pagedUtilization.pagerProps} />
 
       <h2 style={{ marginTop: 24 }}>Bench</h2>
       <p className="muted small">People with no confirmed booking for the next ten working days{bench.data ? ` (from ${formatDate(bench.data.as_of)})` : ''}.</p>
@@ -165,7 +170,7 @@ export default function Capacity() {
                 ) : (allocations.data?.data ?? []).length === 0 ? (
                   <tr><td colSpan={5} className="center-note">No resource allocations recorded yet.</td></tr>
                 ) : (
-                  allocations.data.data.map((a) => (
+                  pagedAllocations.rows.map((a) => (
                     <tr key={a.id}>
                       <td>{personName(a.resource?.user)}</td>
                       <td className="small">{a.subject?.label || `${a.subject?.type || 'work'} (${a.subject?.id?.slice(0, 8) || '—'})`}</td>
@@ -178,6 +183,7 @@ export default function Capacity() {
               </tbody>
             </table>
           </div>
+          <Pager {...pagedAllocations.pagerProps} />
         </>
       )}
     </div>

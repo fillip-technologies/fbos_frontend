@@ -15,6 +15,8 @@ import Field from '../components/Field.jsx'
 import LeaveApplyDialog from '../components/LeaveApplyDialog.jsx'
 import useMyWorker from '../useMyWorker.js'
 import { followName, suggestCode } from '@/shared/utils/codes.js'
+import { usePageSlice } from '@/shared/api/usePaging.js'
+import Pager from '@/shared/components/Pager.jsx'
 
 const EMPTY_FORM = {
   code: '',
@@ -128,6 +130,7 @@ export default function LeaveManager() {
 
   const waiting = requests.filter((r) => r.status === 'pending' && canApprove && r.worker_id !== me?.id)
   const shownRequests = onlyPending ? waiting : requests
+  const pagedShownRequests = usePageSlice(shownRequests)
 
   return (
     <div>
@@ -234,7 +237,7 @@ export default function LeaveManager() {
               ) : shownRequests.length === 0 ? (
                 <tr><td colSpan={7} className="center-note">{onlyPending ? 'Nothing is waiting for you.' : 'No leave applications yet.'}</td></tr>
               ) : (
-                shownRequests.map((r) => (
+                pagedShownRequests.rows.map((r) => (
                   <tr key={r.id}>
                     <td>{r.worker_id === me?.id ? 'You' : workerNames[r.worker_id] || <span className="mono muted">{r.worker_id}</span>}</td>
                     <td>{formatDate(r.start_date)}</td>
@@ -264,6 +267,7 @@ export default function LeaveManager() {
             </tbody>
           </table>
         </div>
+        <Pager {...pagedShownRequests.pagerProps} />
       </div>
 
       {applying && (

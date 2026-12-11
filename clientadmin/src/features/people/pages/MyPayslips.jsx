@@ -7,6 +7,8 @@ import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import { getMyPayslips } from '../api.js'
 import useMyWorker from '../useMyWorker.js'
 import { formatCurrency, statusLabel } from '../utils.js'
+import { usePageSlice } from '@/shared/api/usePaging.js'
+import Pager from '@/shared/components/Pager.jsx'
 
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -22,6 +24,7 @@ export default function MyPayslips() {
     { enabled: Boolean(worker) },
   )
   const payslips = Array.isArray(query.data) ? query.data : []
+  const pagedPayslips = usePageSlice(payslips)
 
   return (
     <div>
@@ -47,6 +50,7 @@ export default function MyPayslips() {
         query.loading ? (
           <TableSkeleton />
         ) : (
+          <>
           <div className="panel" style={{ padding: 0, overflowX: 'auto' }}>
             <table className="table-plain payslips">
               <thead>
@@ -66,7 +70,7 @@ export default function MyPayslips() {
                 {payslips.length === 0 ? (
                   <tr><td colSpan={9} className="center-note">No payslips issued yet.</td></tr>
                 ) : (
-                  payslips.map((p) => {
+                  pagedPayslips.rows.map((p) => {
                     const allowances = ['allowances_earned', 'overtime_pay', 'bonus_pay', 'post_allowance_pay']
                       .reduce((sum, field) => sum + Number(p[field] || 0), 0)
                     return (
@@ -87,6 +91,8 @@ export default function MyPayslips() {
               </tbody>
             </table>
           </div>
+          <Pager {...pagedPayslips.pagerProps} />
+          </>
         )
       )}
     </div>

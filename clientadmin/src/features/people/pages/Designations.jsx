@@ -28,6 +28,8 @@ import JobDescriptionImportDialog from '../components/jobDescription/JobDescript
 import '../jobDescriptions.css'
 import { jobDescriptionStatus } from '../jobDescriptions.js'
 import { formatCurrency, toList } from '../utils.js'
+import { usePageSlice } from '@/shared/api/usePaging.js'
+import Pager from '@/shared/components/Pager.jsx'
 
 const EMPTY_PROFILE = {
   title: '',
@@ -181,6 +183,7 @@ export default function Designations() {
       return true
     })
   }, [profileList, activeFilter, canWriteJD])
+  const pagedProfiles = usePageSlice(filteredProfiles)
 
   const jdSettings = settings.data || { job_descriptions_enabled: false, job_description_acceptance: true }
 
@@ -327,7 +330,7 @@ export default function Designations() {
                   </td>
                 </tr>
               ) : (
-                filteredProfiles.map((p) => {
+                pagedProfiles.rows.map((p) => {
                   const statusInfo = jobDescriptionStatus(canWriteJD ? p : { ...p, draft_version: null })
                   return (
                     <tr
@@ -370,6 +373,7 @@ export default function Designations() {
             </tbody>
           </table>
         </div>
+        <Pager {...pagedProfiles.pagerProps} />
       </div>
 
       {canSeePayBands && (

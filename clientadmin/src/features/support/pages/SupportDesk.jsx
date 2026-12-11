@@ -11,6 +11,8 @@ import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import { formatDateTime } from '@/shared/utils/format.js'
+import { usePageSlice } from '@/shared/api/usePaging.js'
+import Pager from '@/shared/components/Pager.jsx'
 
 const PRIORITIES = ['critical', 'high', 'medium', 'low']
 const STATUSES = ['open', 'acknowledged', 'in_progress', 'waiting_customer', 'resolved', 'verified', 'closed', 'reopened']
@@ -52,6 +54,7 @@ export default function SupportDesk() {
 
   const s = summary.data
   const rows = list.data?.data ?? []
+  const paged = usePageSlice(rows)
 
   return (
     <div>
@@ -123,7 +126,7 @@ export default function SupportDesk() {
                 ) : rows.length === 0 ? (
                   <tr><td colSpan={6} className="center-note">No support tickets match these filters.</td></tr>
                 ) : (
-                  rows.map((t) => (
+                  paged.rows.map((t) => (
                     <tr key={t.id}>
                       <td>
                         <div style={{ fontWeight: 600 }}>{t.subject}</div>
@@ -144,6 +147,7 @@ export default function SupportDesk() {
               </tbody>
             </table>
           </div>
+          <Pager {...paged.pagerProps} />
 
           {selectedId && detail.data && (
             <TicketDetailPanel orgId={orgId} user={user} ticket={detail.data} canWrite={canWrite} onClose={() => setSelectedId(null)} onChanged={refresh} onError={setError} />

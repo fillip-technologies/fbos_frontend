@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { clientServicesApi } from '@/features/customers/api.js'
 import useServiceCatalog from '@/features/customers/useServiceCatalog.js'
+import { useNumberedPaging } from '@/shared/api/usePaging.js'
 import { invalidate } from '@/shared/api/useQuery.js'
+import Pager from '@/shared/components/Pager.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import ServiceForm from '@/features/customers/components/ServiceForm.jsx'
 import ServicesTable from '@/features/customers/components/ServicesTable.jsx'
@@ -10,8 +12,9 @@ import ServicesTable from '@/features/customers/components/ServicesTable.jsx'
 export default function CustomerServices({ orgId, customerId, canManage, defaultCurrency }) {
   const catalog = useServiceCatalog(canManage ? orgId : null)
   const [services, setServices] = useState([])
-  const [cursor, setCursor] = useState(undefined)
-  const [next, setNext] = useState(null)
+  const paging = useNumberedPaging(25)
+  const { page: pageNo, limit: pageLimit } = paging
+  const [pageData, setPageData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   // null: no form; 'new': adding; a record: editing it.
@@ -27,21 +30,21 @@ export default function CustomerServices({ orgId, customerId, canManage, default
     setLoading(true)
     setError(null)
     clientServicesApi
-      .listForCustomer(orgId, customerId, { limit: 50, cursor })
+      .listForCustomer(orgId, customerId, { limit: pageLimit, page: pageNo })
       .then((res) => {
-        setServices((prev) => (cursor ? [...prev, ...res.data] : res.data))
-        setNext(res.page?.has_more ? res.page.next_cursor : null)
+        setServices(res.data)
+        setPageData(res)
       })
       .catch(setError)
       .finally(() => setLoading(false))
-  }, [orgId, customerId, cursor])
+  }, [orgId, customerId, pageNo, pageLimit])
   useEffect(load, [load])
 
   function reloadFromStart() {
     setEditing(null)
     invalidate(['client-services', orgId]) // the cross-customer list
-    if (cursor === undefined) load()
-    else setCursor(undefined)
+    if (pageNo === 1) load()
+    else paging.reset()
   }
 
   async function save(body) {
@@ -94,11 +97,7 @@ export default function CustomerServices({ orgId, customerId, canManage, default
           onDelete={canManage ? remove : null}
         />
       </div>
-      {next && (
-        <div className="row-actions" style={{ marginTop: 12 }}>
-          <button className="btn secondary" disabled={loading} onClick={() => setCursor(next)}>Load more</button>
-        </div>
-      )}
+      <Pager {...paging.pagerProps(pageData)} disabled={loading} />
     </div>
   )
 }

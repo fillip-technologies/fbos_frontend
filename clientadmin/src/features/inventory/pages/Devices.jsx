@@ -8,6 +8,8 @@ import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
 import { prefetch, useLookup, useQuery } from '@/shared/api/useQuery.js'
+import { useCursorPaging } from '@/shared/api/usePaging.js'
+import Pager from '@/shared/components/Pager.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 
@@ -21,12 +23,12 @@ export default function Devices() {
   const { orgId, activeOrg } = useActiveOrg()
   const [params, setParams] = useSearchParams()
   const filters = Object.fromEntries(FILTER_KEYS.map((k) => [k, params.get(k) ?? '']))
-  const [cursor, setCursor] = useState(undefined)
-  const [stack, setStack] = useState([])
+  const paging = useCursorPaging()
+  const { cursor, limit: pageLimit } = paging
 
   const { data, error, loading, refreshing, reload } = useQuery(
-    ['devices', orgId, { cursor, filters }],
-    ({ signal }) => devicesApi.list(orgId, { limit: 25, cursor, ...filters }, { signal }),
+    ['devices', orgId, { cursor, pageLimit, filters }],
+    ({ signal }) => devicesApi.list(orgId, { limit: pageLimit, cursor, ...filters }, { signal }),
     { enabled: Boolean(orgId), keepPrevious: true }
   )
   const customers = useLookup(['inventory-customers', orgId], ({ signal }) => inventoryPlacesApi.customers(orgId, { signal }), { enabled: Boolean(orgId) })
@@ -37,11 +39,9 @@ export default function Devices() {
   })
 
   const devices = data?.data ?? []
-  const next = data?.page?.has_more ? data.page.next_cursor : null
 
   function setFilter(key, value) {
-    setCursor(undefined)
-    setStack([])
+    paging.reset()
     const nextParams = new URLSearchParams(params)
     if (value) nextParams.set(key, value)
     else nextParams.delete(key)
@@ -61,7 +61,7 @@ export default function Devices() {
           </p>
         </div>
         <div className="row-actions">
-          <OrgSwitcher onChange={() => setCursor(undefined)} />
+          <OrgSwitcher onChange={() => paging.reset()} />
         </div>
       </div>
 
@@ -154,28 +154,7 @@ export default function Devices() {
           </tbody>
         </table>
       </div>
-      <div className="row-actions" style={{ marginTop: 16 }}>
-        <button
-          className="btn secondary"
-          disabled={loading || refreshing || stack.length === 0}
-          onClick={() => {
-            setCursor(stack[stack.length - 1])
-            setStack(stack.slice(0, -1))
-          }}
-        >
-          ← Previous
-        </button>
-        <button
-          className="btn secondary"
-          disabled={loading || refreshing || !next}
-          onClick={() => {
-            setStack([...stack, cursor])
-            setCursor(next)
-          }}
-        >
-          Next →
-        </button>
-      </div>
+      <Pager {...paging.pagerProps(data)} disabled={loading || refreshing} />
     </div>
   )
 }
