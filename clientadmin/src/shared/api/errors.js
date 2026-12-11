@@ -55,6 +55,13 @@ const FRIENDLY = {
   POST_PRIMARY_REQUIRED: 'A person needs exactly one primary post. Make another post primary first.',
   POST_NOT_CONCURRENT: 'Only a concurrent post can become the primary post.',
   POST_NOT_FOUND: 'That post is no longer there. Reload and try again.',
+  JOB_PROFILE_NOT_FOUND: 'That designation no longer exists.',
+  JOB_DESCRIPTION_NOT_FOUND: 'There is no job description for this yet.',
+  JOB_DESCRIPTION_DRAFT_EXISTS: 'This designation already has a draft. Open it instead of starting another.',
+  JOB_DESCRIPTION_PUBLISHED: 'A published job description cannot be changed. Start a new draft from it.',
+  JOB_PROFILE_RETIRED: 'This designation is retired. Bring it back first.',
+  JOB_DESCRIPTIONS_OFF: 'Your company has not switched job descriptions on yet.',
+  JOB_DESCRIPTION_NOT_PUBLISHED: 'Only the published job description can be accepted. Reload the page.',
   NOT_AN_APPROVER: 'This change is waiting on someone else\'s approval, not yours.',
   // The backend says which kind (a role change, leave, a bonus, bank details...); fall back to the general rule.
   SELF_APPROVAL_FORBIDDEN: (err) => err.message || 'Someone else has to decide this: you can\'t approve your own request or one about yourself.',

@@ -328,7 +328,7 @@ export default function App() {
           <Route path="/initiatives" element={<RequireAccess rule={ACCESS.initiatives}><Initiatives /></RequireAccess>} />
           <Route path="/roadmap" element={<RequireAccess rule={ACCESS.initiatives}><Roadmap /></RequireAccess>} />
           <Route path="/people/shifts" element={<RequireAccess rule={ACCESS.manageAttendance}><ShiftManagement /></RequireAccess>} />
-          <Route path="/people/designations" element={<RequireAccess rule={ACCESS.manageEmployees}><Designations /></RequireAccess>} />
+          <Route path="/people/designations" element={<RequireAccess rule={ACCESS.designations}><Designations /></RequireAccess>} />
           <Route path="/people/post-report" element={<RequireAccess rule={ACCESS.people}><PostsReport /></RequireAccess>} />
           <Route path="/audit-log" element={<RequireAccess rule={ACCESS.auditLog}><AuditLog /></RequireAccess>} />
           <Route path="/profile" element={<Profile />} />

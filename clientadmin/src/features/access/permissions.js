@@ -37,6 +37,7 @@ export const ENTITY_LABELS = {
   compensation: 'Pay and compensation',
   role_change: 'Promotions, demotions and transfers',
   separation: 'Offboarding',
+  job_description: 'Job descriptions',
   // Revenue, named as in the sidebar.
   client: 'Customers',
   client_service: 'Client services',
@@ -327,6 +328,7 @@ export const ABILITIES = [
   { key: 'quotes', label: 'Approve quotations', codes: ['revenue.quotation.approve'] },
   { key: 'billing', label: 'Send invoices and record payments', codes: ['revenue.invoice.write', 'revenue.payment.write', 'revenue.collection.write'] },
   { key: 'people', label: 'Hire and manage employees', codes: ['people.employee.manage', 'people.recruitment.manage', 'people.attendance.manage'] },
+  { key: 'jobDescriptions', label: 'Write and publish job descriptions', codes: ['people.job_description.write', 'people.job_description.manage'] },
   { key: 'leave', label: 'Approve leave', codes: ['people.leave.approve'] },
   { key: 'expenses', label: 'Record expenses', codes: ['finance.expense.write'] },
   { key: 'expenseApproval', label: 'Approve expenses', codes: ['finance.expense.approve'] },

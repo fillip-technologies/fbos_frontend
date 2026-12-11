@@ -168,7 +168,7 @@ const ALL_NAV_ITEMS = [
   {
     to: '/people/designations',
     label: 'Designations & Pay Bands',
-    access: ACCESS.manageEmployees,
+    access: ACCESS.designations,
     icon: icon(<><path d="M5 4h14v16H5z" /><path d="M9 9h6M9 13h6" /></>),
   },
   {

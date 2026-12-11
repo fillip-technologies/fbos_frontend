@@ -192,3 +192,28 @@ export const setStandingApprovers = (roleKey, userIds) => api.put(`${PEOPLE}/rol
 export const getMyDelegations = (opts) => api.get(`${PEOPLE}/role-change-delegations`, opts)
 export const createDelegation = (data) => api.post(`${PEOPLE}/role-change-delegations`, data)
 export const endDelegation = (id) => api.del(`${PEOPLE}/role-change-delegations/${id}`)
+
+// Job descriptions
+export const getJobProfile = (id, opts) => api.get(`${PEOPLE}/job-profiles/${id}`, opts)
+export const updateJobProfile = (id, data) => api.patch(`${PEOPLE}/job-profiles/${id}`, data)
+export const getJobDescriptionVersions = (profileId, opts) => api.get(`${PEOPLE}/job-profiles/${profileId}/job-descriptions`, opts)
+export const getPublishedJobDescription = (profileId, opts) => api.get(`${PEOPLE}/job-profiles/${profileId}/job-description`, opts)
+export const createJobDescriptionDraft = (profileId, templateCode) =>
+  api.post(`${PEOPLE}/job-profiles/${profileId}/job-descriptions`, templateCode ? { template_code: templateCode } : {})
+export const getJobDescription = (id, opts) => api.get(`${PEOPLE}/job-descriptions/${id}`, opts)
+export const updateJobDescription = (id, data) => api.patch(`${PEOPLE}/job-descriptions/${id}`, data)
+export const deleteJobDescription = (id) => api.del(`${PEOPLE}/job-descriptions/${id}`)
+export const publishJobDescription = (id, data) => api.post(`${PEOPLE}/job-descriptions/${id}/publish`, data)
+export const compareJobDescriptions = (fromId, toId, opts) => api.get(`${PEOPLE}/job-descriptions/${fromId}/compare/${toId}`, opts)
+export const getJobProfileHolders = (profileId, opts) => api.get(`${PEOPLE}/job-profiles/${profileId}/holders`, opts)
+export const getTitleMatches = (opts) => api.get(`${PEOPLE}/job-profiles/title-matches`, opts)
+export const linkTitleMatches = () => api.post(`${PEOPLE}/job-profiles/title-matches`)
+export const setPostJobProfile = (workerId, postRef, jobProfileId) =>
+  api.put(`${PEOPLE}/workers/${workerId}/posts/${postRef}/job-profile`, { job_profile_id: jobProfileId || null })
+export const getJobDescriptionSettings = (opts) => api.get(`${PEOPLE}/job-description-settings`, opts)
+export const updateJobDescriptionSettings = (data) => api.patch(`${PEOPLE}/job-description-settings`, data)
+export const getJobDescriptionTemplates = (opts) => api.get(`${PEOPLE}/job-description-templates`, opts)
+export const importJobDescriptions = (rows, apply) => api.post(`${PEOPLE}/job-description-imports`, { rows, apply })
+export const getMyJobDescriptions = (opts) => api.get(`${PEOPLE}/workers/me/job-descriptions`, opts)
+export const acknowledgeJobDescription = (jobDescriptionId) =>
+  api.post(`${PEOPLE}/workers/me/job-description-acknowledgements`, { job_description_id: jobDescriptionId })
