@@ -153,6 +153,15 @@
 .jd-cell-link:hover { text-decoration: underline; }
 .jd-back { display: inline-block; margin-bottom: 10px; font-size: 13px; color: var(--muted); text-decoration: none; }
 .jd-back:hover { color: var(--ink); text-decoration: underline; }
+.jd-notify-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--danger);
+  margin-left: 6px;
+  vertical-align: middle;
+}
 
 /* Printable job description */
 .jd-print {

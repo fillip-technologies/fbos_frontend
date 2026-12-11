@@ -135,6 +135,7 @@ const MyInterviews = lazy(pages.MyInterviews)
 const AttendanceBoard = lazy(pages.AttendanceBoard)
 const LeaveManager = lazy(pages.LeaveManager)
 const PayrollHub = lazy(pages.PayrollHub)
+const MyJob = lazy(pages.MyJob)
 const MyPayslips = lazy(pages.MyPayslips)
 const MySalary = lazy(pages.MySalary)
 const SeparationManager = lazy(pages.SeparationManager)
@@ -320,6 +321,7 @@ export default function App() {
           <Route path="/people/attendance" element={<RequireAccess rule={ACCESS.attendance}><AttendanceBoard /></RequireAccess>} />
           <Route path="/people/leaves" element={<RequireAccess rule={ACCESS.leaves}><LeaveManager /></RequireAccess>} />
           <Route path="/people/payroll" element={<RequireAccess rule={null}><PayrollHub /></RequireAccess>} />
+          <Route path="/people/my-job" element={<RequireAccess rule={null}><MyJob /></RequireAccess>} />
           <Route path="/people/my-payslips" element={<RequireAccess rule={null}><MyPayslips /></RequireAccess>} />
           <Route path="/people/my-salary" element={<RequireAccess rule={null}><MySalary /></RequireAccess>} />
           <Route path="/people/offboarding" element={<RequireAccess rule={ACCESS.manageSeparation}><SeparationManager /></RequireAccess>} />

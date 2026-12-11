@@ -2,9 +2,11 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
+import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import { useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
-import { clockIn, clockOut, getAttendance } from '../api.js'
+import { clockIn, clockOut, getAttendance, getMyJobDescriptions } from '../api.js'
+import '../jobDescriptions.css'
 import { asUtc, attendanceDay, nextCheck, WORK_LOCATIONS } from '../selfService.js'
 import useMyWorker from '../useMyWorker.js'
 import { toList } from '../utils.js'
@@ -15,6 +17,7 @@ const time = (value) => new Date(asUtc(value)).toLocaleTimeString([], { hour: '2
 // carries the links; the Attendance page shows only the check-in (`links={false}`).
 export default function SelfService({ links = true, onChecked }) {
   const { user } = useAuth()
+  const { orgId } = useActiveOrg()
   const { worker, missing, error: workerError } = useMyWorker()
   const canCheck = hasAccess(user, ACCESS.attendance)
   const canLeave = links && hasAccess(user, ACCESS.leaves)
@@ -25,6 +28,12 @@ export default function SelfService({ links = true, onChecked }) {
     () => getAttendance({ worker_id: worker.id, start_date: day, end_date: day }),
     { enabled: canCheck && Boolean(worker) },
   )
+  const myJobQuery = useQuery(
+    ['my-job-descriptions', orgId, user?.id],
+    ({ signal }) => getMyJobDescriptions({ signal }),
+    { enabled: links && Boolean(worker && orgId) },
+  )
+  const needsJobAccept = Boolean((myJobQuery.data?.posts || []).some((p) => p.needs_acceptance))
   const [location, setLocation] = useState('office')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
@@ -85,6 +94,15 @@ export default function SelfService({ links = true, onChecked }) {
           )}
           {canLeave && <Link className="btn secondary" to="/people/leaves?apply=1">Apply for leave</Link>}
           {canClaim && <Link className="btn secondary" to="/people/payroll?claim=1">Reimbursement claim</Link>}
+          {links && (
+            <Link
+              className="btn secondary"
+              to="/people/my-job"
+              aria-label={needsJobAccept ? 'My job (waiting for you to accept)' : undefined}
+            >
+              My job{needsJobAccept && <span className="jd-notify-dot" aria-hidden="true" />}
+            </Link>
+          )}
           {links && <Link className="btn secondary" to="/people/my-payslips">My payslips</Link>}
           {links && <Link className="btn secondary" to="/people/my-salary">My salary</Link>}
         </div>

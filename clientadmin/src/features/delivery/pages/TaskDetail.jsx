@@ -89,7 +89,8 @@ export default function TaskDetail() {
     )
 
   const props = { orgId, task, setTask, reload, names, taskType, fields }
-  const aboutPath = subjectPath(task.subject)
+  const isAcceptJobTask = task.attributes?.automatic_event === 'people.job_description.accept'
+  const aboutPath = isAcceptJobTask ? '/people/my-job' : subjectPath(task.subject)
   const projectPath = projectTasksPath(task.work_unit_id)
   const points = task.task_type.estimation_unit === 'points' ? task.attributes?.story_points : null
   const canMakeRepeat =
@@ -154,10 +155,12 @@ export default function TaskDetail() {
                 <Link to={projectPath}>Open project</Link>
               </>
             )}
-            {task.subject && task.subject.type !== SUBJECT_TYPES.project && (
+            {(isAcceptJobTask || (task.subject && task.subject.type !== SUBJECT_TYPES.project)) && (
               <>
                 {' · '}
-                {aboutPath ? <Link to={aboutPath}>Open {subjectLabel(task.subject).toLowerCase()}</Link> : subjectLabel(task.subject)}
+                {aboutPath
+                  ? <Link to={aboutPath}>{isAcceptJobTask ? 'My job' : `Open ${subjectLabel(task.subject).toLowerCase()}`}</Link>
+                  : subjectLabel(task.subject)}
               </>
             )}
             {(task.recurring_summary || task.recurring_rule_id) && (
