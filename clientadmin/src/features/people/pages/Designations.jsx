@@ -23,6 +23,7 @@ import Field from '../components/Field.jsx'
 import FormDialog from '../components/FormDialog.jsx'
 import RolePicker from '../components/RolePicker.jsx'
 import LinkByTitleDialog from '../components/jobDescription/LinkByTitleDialog.jsx'
+import JobDescriptionImportDialog from '../components/jobDescription/JobDescriptionImportDialog.jsx'
 import '../jobDescriptions.css'
 import { jobDescriptionStatus } from '../jobDescriptions.js'
 import { formatCurrency, toList } from '../utils.js'
@@ -74,6 +75,8 @@ export default function Designations() {
   const [savingSwitch, setSavingSwitch] = useState(false)
   const [switchError, setSwitchError] = useState(null)
   const [showLinkByTitle, setShowLinkByTitle] = useState(false)
+  const [showImport, setShowImport] = useState(false)
+  const [importNotice, setImportNotice] = useState('')
 
   const profileList = useMemo(() => toList(profiles.data), [profiles.data])
   const bandList = useMemo(() => toList(bands.data), [bands.data])
@@ -189,8 +192,13 @@ export default function Designations() {
             The designations people can hold, their job descriptions, and the yearly salary range of each grade.
           </p>
         </div>
-        {(canCreate || canLink) && (
+        {(canCreate || canLink || canManageJD) && (
           <div className="row-actions">
+            {canManageJD && (
+              <button type="button" className="btn secondary" onClick={() => setShowImport(true)}>
+                Import
+              </button>
+            )}
             {canLink && (
               <button type="button" className="btn secondary" onClick={() => setShowLinkByTitle(true)}>
                 Link by title
@@ -209,6 +217,12 @@ export default function Designations() {
           </div>
         )}
       </div>
+
+      {importNotice && (
+        <div className="alert success" style={{ marginBottom: 14 }}>
+          <span>{importNotice}</span>
+        </div>
+      )}
 
       <ErrorBanner
         error={profiles.error || bands.error}
@@ -487,6 +501,14 @@ export default function Designations() {
 
       {showLinkByTitle && (
         <LinkByTitleDialog orgId={orgId} onClose={() => setShowLinkByTitle(false)} />
+      )}
+
+      {showImport && (
+        <JobDescriptionImportDialog
+          orgId={orgId}
+          onClose={() => setShowImport(false)}
+          onImported={() => setImportNotice('Imported.')}
+        />
       )}
     </div>
   )
