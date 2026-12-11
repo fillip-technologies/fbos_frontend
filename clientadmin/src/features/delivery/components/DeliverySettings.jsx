@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useState } from 'react'
 import { setupApi } from '@/features/delivery/api.js'
 import { invalidate, useQuery } from '@/shared/api/useQuery.js'
@@ -150,6 +151,10 @@ export default function DeliverySettings({ orgId }) {
         When on, a call, email or meeting (or any other sales task) about a lead, opportunity or contract is added to
         its activity timeline when the task is finished, with its outcome and note, so nobody logs the same call twice.
         Stop logging those by hand once this is on. Tasks finished before it was switched on aren’t added.
+      </p>
+      <p className="muted small" style={{ margin: '14px 0 0' }}>
+        Need to switch event-driven follow-up tasks on or off?{' '}
+        <Link to="/automatic-tasks">Manage Automatic tasks</Link>.
       </p>
     </div>
   )

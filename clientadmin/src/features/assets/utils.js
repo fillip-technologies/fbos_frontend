@@ -1,3 +1,5 @@
+import { toDisplayDate, toDisplayDateTime } from '../../shared/utils/dates.js'
+
 export const ASSET_STATUS_LABELS = {
   in_stock: 'In Stock',
   in_use: 'In Use',
@@ -70,22 +72,12 @@ export function formatMoney(val) {
 
 export function formatDate(val) {
   if (!val) return '—'
-  const d = new Date(val)
-  if (isNaN(d.getTime())) return val
-  return d.toLocaleDateString('en-IN', { year: 'numeric', month: 'short', day: 'numeric' })
+  return toDisplayDate(val) ?? val
 }
 
 export function formatDateTime(val) {
   if (!val) return '—'
-  const d = new Date(val)
-  if (isNaN(d.getTime())) return val
-  return d.toLocaleString('en-IN', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  return toDisplayDateTime(val) ?? val
 }
 
 export function resolveUserName(userId, users = []) {

@@ -2,18 +2,20 @@ import { api, uuidv4 } from '@/shared/api/http.js'
 import { COMMUNICATION } from '@/shared/api/paths.js'
 import { inOrg, pageQuery } from '@/shared/api/query.js'
 
-export const WEBHOOK_EVENT_SUGGESTIONS = [
-  'lead.created',
-  'lead.qualified',
-  'opportunity.won',
-  'quotation.approved',
-  'contract.activated',
-  'invoice.issued',
-  'payment.recorded',
-  'project.created',
-  'task.completed',
-  'approval.decided',
-  'webhook.test',
+// The events the system actually sends, by their exact names (a subscription matches them
+// exactly). Each one goes out when the matching in-app notification is raised.
+export const WEBHOOK_EVENTS = [
+  { code: 'revenue.lead.assigned.v1', label: 'A lead is assigned to someone' },
+  { code: 'revenue.client.assigned.v1', label: 'A customer gets a new owner' },
+  { code: 'revenue.quotation.approved.v1', label: 'A quotation discount is approved' },
+  { code: 'revenue.quotation.sent_back.v1', label: 'A quotation is sent back for changes' },
+  { code: 'revenue.opportunity.won.v1', label: 'An opportunity is won' },
+  { code: 'revenue.client_service.renewal_due.v1', label: "A customer's outside service renews soon" },
+  { code: 'delivery.task.assigned.v1', label: 'A task is assigned to someone' },
+  { code: 'delivery.task.requested.v1', label: 'Someone asks for a task' },
+  { code: 'delivery.task.sent_back.v1', label: 'A task is sent back' },
+  { code: 'delivery.handover.requested.v1', label: 'A project handover is requested' },
+  { code: 'approval.waiting', label: 'An approval is waiting for someone' },
 ]
 
 export const webhooksApi = {

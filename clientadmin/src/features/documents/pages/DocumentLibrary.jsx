@@ -7,8 +7,9 @@ import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
 import { useLookup, useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
+import { toDisplayDate } from '@/shared/utils/dates.js'
 
-const day = (value) => new Date(value).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+const day = (value) => toDisplayDate(value) ?? value
 
 // Every file in one place. Files are still added on their record (a project, a contract, an
 // employee); this lists them and links back there.

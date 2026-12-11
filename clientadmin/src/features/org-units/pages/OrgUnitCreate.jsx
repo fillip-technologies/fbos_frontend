@@ -14,6 +14,7 @@ import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { DetailSkeleton } from '@/shared/components/Skeleton.jsx'
 import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
 import '@/features/org-units/org-units.css'
+import { suggestCode } from '@/shared/utils/codes.js'
 import { breadcrumb, childTypesFor, isTopLevelType, parentCandidates, sortedTree, UNIT_TYPES, UNIT_TYPE_LABELS } from '@/features/org-units/utils.js'
 
 // What each kind of unit is, in plain words, with examples.
@@ -34,15 +35,6 @@ const TYPE_GUIDE = {
     note: 'Sits under a department. Work is routed to teams, and people can also join a team as an extra member.',
   },
 }
-
-// "Sales Team North" -> "SALES-TEAM-NORTH" (letters, digits and dashes only).
-const suggestCode = (name) =>
-  name
-    .trim()
-    .toUpperCase()
-    .replace(/[^A-Z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 40)
 
 // The "no choice" option: a new unit takes its parent's calendar, and a branch takes the
 // organization's (backend rule).
@@ -130,7 +122,8 @@ export default function OrgUnitCreate() {
     })
   }
   function setName(name) {
-    setForm((f) => ({ ...f, name, code: codeTouched ? f.code : suggestCode(name) }))
+    // "Sales Team North" -> "SALES-TEAM-NORTH", or "SALES-TEAM-NORTH-2" when that one is taken.
+    setForm((f) => ({ ...f, name, code: codeTouched ? f.code : suggestCode(name, units.map((u) => u.code), { maxLength: 40 }) }))
   }
 
   async function submit(e) {

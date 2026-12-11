@@ -26,7 +26,7 @@ import { invalidate, useLookup, useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { DetailSkeleton, PanelSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
-import { formatDateTime, USER_TYPE_LABELS } from '@/features/users/utils.js'
+import { formatDate, formatDateTime, USER_TYPE_LABELS } from '@/features/users/utils.js'
 
 // The performance report and the employee record, loaded only when their tab is opened.
 const PersonReport = lazy(() => import('@/features/delivery/components/PersonReport.jsx'))
@@ -100,7 +100,9 @@ export default function UserDetail() {
     userQuery.reload()
     accessQuery.reload()
     presetsQuery.reload()
+    if (canSeeEmployee) employeeQuery.reload()
     invalidate(['users', orgId])
+    invalidate(['workers-by-users', orgId])
   }
 
   const unitsById = useMemo(() => Object.fromEntries(units.map((u) => [u.id, u])), [units])
@@ -211,6 +213,9 @@ export default function UserDetail() {
           onMake={() => setMakingEmployee(true)}
           openRoleChange={searchParams.get('change') === 'role'}
           onRoleChangeOpened={() => openTab('employee')}
+          openEdit={searchParams.get('edit') === '1'}
+          onEditOpened={() => openTab('employee')}
+          onSaved={load}
         />
       )}
       {makingEmployee && (
@@ -248,8 +253,15 @@ export default function UserDetail() {
           <h2>Profile</h2>
           {!isDeactivated && mode !== 'edit' && (
             <div className="row-actions">
-              {allowed.edit && !employee && <button className="btn secondary" onClick={() => setMode('edit')}>Edit profile</button>}
-              {allowed.edit && employee && <button className="btn secondary" onClick={() => openTab('employee')}>Edit in the Employee tab</button>}
+              {allowed.edit && !managedByPeople && !employee && <button className="btn secondary" onClick={() => setMode('edit')}>Edit profile</button>}
+              {allowed.edit && employee && (
+                <button className="btn secondary" onClick={() => setSearchParams({ tab: 'employee', edit: '1' }, { replace: true })}>
+                  Edit in the Employee tab
+                </button>
+              )}
+              {allowed.edit && !employee && managedByPeople && (
+                <span className="muted small">Change this on the employee’s record.</span>
+              )}
               {!isSelf && allowed.deactivate && (
                 <button className="btn danger-outline" onClick={() => setMode('deactivate')}>Deactivate</button>
               )}
@@ -264,6 +276,7 @@ export default function UserDetail() {
             <Detail label="Phone">{user.phone}</Detail>
             <Detail label="Employee code">{user.employee_code && <span className="mono">{user.employee_code}</span>}</Detail>
             <Detail label="User type">{USER_TYPE_LABELS[user.user_type] || user.user_type}</Detail>
+            {user.date_of_joining && <Detail label="Date of joining">{formatDate(user.date_of_joining)}</Detail>}
             <Detail label="Works in">{user.home_unit && `${user.home_unit.name} (${user.home_unit.unit_type})`}</Detail>
             <Detail label="Also in teams">
               {user.teams?.length > 0 &&
@@ -392,12 +405,32 @@ export default function UserDetail() {
   )
 }
 
-function EmployeeTab({ user, employee, loading, canMake, onMake, openRoleChange, onRoleChangeOpened }) {
+function EmployeeTab({
+  user,
+  employee,
+  loading,
+  canMake,
+  onMake,
+  openRoleChange,
+  onRoleChangeOpened,
+  openEdit,
+  onEditOpened,
+  onSaved,
+}) {
   if (loading) return <PanelSkeleton lines={4} />
   if (employee) {
     return (
       <Suspense fallback={<PanelSkeleton lines={4} />}>
-        <EmployeeDetail workerId={employee.id} embedded openRoleChange={openRoleChange} onRoleChangeOpened={onRoleChangeOpened} loginDeactivated={user.status === 'deactivated'} />
+        <EmployeeDetail
+          workerId={employee.id}
+          embedded
+          openRoleChange={openRoleChange}
+          onRoleChangeOpened={onRoleChangeOpened}
+          openEdit={openEdit}
+          onEditOpened={onEditOpened}
+          onSaved={onSaved}
+          loginDeactivated={user.status === 'deactivated'}
+        />
       </Suspense>
     )
   }
@@ -505,6 +538,7 @@ function ProfileForm({ orgId, user, units, managers, onCancel, onSaved }) {
   const [form, setForm] = useState({
     name: user.name,
     phone: user.phone || '',
+    employee_code: user.employee_code || '',
     home_unit_id: user.home_unit?.id || null,
     manager_user_id: user.manager?.id || '',
   })
@@ -517,10 +551,11 @@ function ProfileForm({ orgId, user, units, managers, onCancel, onSaved }) {
     e.preventDefault()
     setError(null)
     setSaving(true)
-    // Send only what changed; null clears phone / place / manager.
+    // Send only what changed; null clears phone / employee_code / place / manager.
     const body = {}
     if (form.name.trim() !== user.name) body.name = form.name.trim()
     if ((form.phone.trim() || null) !== (user.phone || null)) body.phone = form.phone.trim() || null
+    if ((form.employee_code.trim() || null) !== (user.employee_code || null)) body.employee_code = form.employee_code.trim() || null
     if ((form.home_unit_id || null) !== (user.home_unit?.id || null)) body.home_unit_id = form.home_unit_id || null
     if ((form.manager_user_id || null) !== (user.manager?.id || null)) body.manager_user_id = form.manager_user_id || null
     try {
@@ -546,6 +581,11 @@ function ProfileForm({ orgId, user, units, managers, onCancel, onSaved }) {
           <label htmlFor="e-phone">Phone</label>
           <input id="e-phone" value={form.phone} onChange={(e) => set('phone', e.target.value)} placeholder="+91 98350 12345" />
           {fieldErrors.phone && <div className="field-error">{fieldErrors.phone}</div>}
+        </div>
+        <div className="field">
+          <label htmlFor="e-code">Employee code</label>
+          <input id="e-code" value={form.employee_code} onChange={(e) => set('employee_code', e.target.value)} placeholder="FT-0142" />
+          {fieldErrors.employee_code && <div className="field-error">{fieldErrors.employee_code}</div>}
         </div>
         <div className="field">
           <label htmlFor="e-unit">Works in</label>

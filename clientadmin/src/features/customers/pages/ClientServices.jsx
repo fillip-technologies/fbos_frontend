@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { clientServicesApi, customersApi } from '@/features/customers/api.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
@@ -32,7 +32,9 @@ export default function ClientServices() {
   )
   const customerName = (id) => customers?.find((c) => c.id === id)?.name
 
-  const [filters, setFilters] = useState(NO_FILTERS)
+  const [params] = useSearchParams()
+  // A provider's page links here with ?provider_id= to show only its services.
+  const [filters, setFilters] = useState(() => ({ ...NO_FILTERS, provider_id: params.get('provider_id') || '' }))
   const [cursor, setCursor] = useState(undefined)
   const [stack, setStack] = useState([])
   const { data, error, loading, refreshing, reload } = useQuery(

@@ -1,8 +1,11 @@
 import '@/features/delivery/task-types.css'
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { lookupsApi, projectsApi, routingApi, setupApi, tasksApi } from '@/features/delivery/api.js'
-import AssigneeOptions from '@/features/delivery/components/AssigneeOptions.jsx'
+import { lookupsApi, projectsApi, recurringApi, routingApi, setupApi, tasksApi } from '@/features/delivery/api.js'
+import AssigneeRolePicker from '@/features/delivery/components/AssigneeRolePicker.jsx'
+import { buildAssigneeFields, defaultAssigneeConfig, describeAssigneeRule, isAssigneeConfigValid } from '@/features/delivery/assigneeRules.js'
+import RepeatPicker from '@/features/delivery/components/RepeatPicker.jsx'
+import { buildRepeatPayload, defaultRepeatConfig, repeatPlan, repeatPlanEnd } from '@/features/delivery/repeatRules.js'
 import CustomFieldInputs from '@/shared/components/CustomFieldInputs.jsx'
 import { CustomFieldsEditor } from '@/shared/components/DynamicFieldsEditors.jsx'
 import { CustomizeFormLink } from '@/features/custom-fields/components/CustomFieldsSection.jsx'
@@ -27,6 +30,7 @@ import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import { getFieldErrors } from '@/shared/api/errors.js'
 import { invalidate, useLookup, useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
+import { formatDate } from '@/shared/utils/format.js'
 
 // A lead's contact details fill a sales touch's matching fields.
 const FROM_LEAD = { phone: 'contact_phone', email_address: 'contact_email', contact_name: 'contact_name' }
@@ -36,7 +40,7 @@ export default function TaskCreate() {
   const [params] = useSearchParams()
   const { user: me } = useAuth()
   const { orgId, activeOrg } = useActiveOrg()
-  // Task managers give work to teams and people; anyone else adds personal tasks (no team, just them).
+  // Task managers give work to teams and people; anyone else adds personal tasks (just them; the server files them under their home team).
   const canManage = hasAccess(me, ACCESS.manageTasks)
   const names = useDeliveryNames(orgId)
   const enabled = Boolean(orgId)
@@ -61,14 +65,22 @@ export default function TaskCreate() {
     checklist: '',
     labels: '',
   })
-  // A kind of work can have one saved checklist (Service checklists). A new task of that kind starts with
+  // A kind of work can have one saved checklist (Tasks checklist). A new task of that kind starts with
   // its steps, so the person given it sees what must be done without anyone retyping it. If two saved
   // checklists share a kind of work there is no telling which one is meant, so nothing is filled in.
+  // Any saved checklist can also be picked by hand ("Fill from a saved checklist"), which wins.
   const { data: savedChecklists } = useLookup(['task-templates', orgId], ({ signal }) => setupApi.taskTemplates(orgId, { signal }), { enabled: enabled && canManage })
-  const matching = (savedChecklists ?? []).filter((t) => t.task_type?.code === form.task_type_code && (t.checklist?.length ?? 0) > 0)
-  const typeChecklist = matching.length === 1 ? matching[0] : null
+  const withSteps = (savedChecklists ?? []).filter((t) => (t.checklist?.length ?? 0) > 0)
+  const matching = withSteps.filter((t) => t.task_type?.code === form.task_type_code)
+  const [pickedChecklistCode, setPickedChecklistCode] = useState('')
+  const pickedChecklist = withSteps.find((t) => t.code === pickedChecklistCode) ?? null
+  const typeChecklist = pickedChecklist ?? (matching.length === 1 ? matching[0] : null)
   const [checklistEdited, setChecklistEdited] = useState(false)
   const fromChecklist = typeChecklist && !checklistEdited
+  const [repeats, setRepeats] = useState(false)
+  const [repeatCfg, setRepeatCfg] = useState(() => defaultRepeatConfig())
+  const [planDates, setPlanDates] = useState([]) // the repeat preview's next dates, for the plan
+  const [assigneeCfg, setAssigneeCfg] = useState(() => defaultAssigneeConfig())
   const [values, setValues] = useState({})
   const [customFields, setCustomFields] = useState([])
   const [problems, setProblems] = useState({})
@@ -103,7 +115,7 @@ export default function TaskCreate() {
   // The signed-in person's own department or branch, when it is one the form can offer.
   const homeUnitId = (names.units || []).some((u) => u.id === me?.home_unit?.id && u.status !== 'inactive') ? me.home_unit.id : ''
   // A chosen team, else the one the rules give this work, else the project's delivering team,
-  // else the person's own department; none for a personal task.
+  // else the person's own department; none sent for a personal task (the server gives it their home team).
   const owningUnitId = form.personal ? '' : (form.owning_unit_id || routedUnitId || chosenProject?.owning_unit?.id || homeUnitId || '')
   const taskUnitId = isProjectTask ? null : (owningUnitId || null)
   const fields = useTaskFields(orgId, taskType, taskUnitId, taskVerticalId, { ...form, ...values }, { keepHidden: true })
@@ -177,14 +189,48 @@ export default function TaskCreate() {
       }
       if (Object.keys(attributes).length) body.attributes = attributes
       if (form.description.trim()) body.description = form.description.trim()
-      // A personal task has no team: delivery makes it the creator's own, reviewed by whoever is named.
+      // A personal task is sent with no team: delivery makes it the creator's own, under their home team, reviewed by whoever is named.
       if (!form.personal) {
         body.owning_unit_id = owningUnitId
-        if (form.assignee_user_id) body.assignee_user_id = form.assignee_user_id
+        Object.assign(body, buildAssigneeFields(assigneeCfg, { fallbackUnitId: owningUnitId }))
       }
       if (form.reviewer_user_id) body.reviewer_user_id = form.reviewer_user_id
-      if (form.due_date) body.due_at = dueAtFromDate(form.due_date)
       if (usesTime && estimateMinutes) body.estimate_minutes = estimateMinutes
+
+      if (repeats) {
+        const sched = buildRepeatPayload(repeatCfg)
+        const ruleBody = {
+          blueprint: {
+            title: body.title,
+            task_type_code: body.task_type_code,
+            priority: body.priority,
+            checklist: body.checklist,
+            labels: body.labels,
+            ...(body.description ? { description: body.description } : {}),
+            ...(body.attributes ? { attributes: body.attributes } : {}),
+            ...(body.estimate_minutes ? { estimate_minutes: body.estimate_minutes } : {}),
+          },
+          ...(subject ? { subject } : {}),
+          ...(!form.personal && owningUnitId ? { owning_unit_id: owningUnitId } : {}),
+          ...(!form.personal ? buildAssigneeFields(assigneeCfg, { fallbackUnitId: owningUnitId }) : {}),
+          ...(form.reviewer_user_id ? { reviewer_user_id: form.reviewer_user_id } : {}),
+          rrule: sched.rrule,
+          rdates: sched.rdates,
+          timezone: sched.timezone,
+          starts_at: sched.starts_at,
+          ...(sched.ends_at ? { ends_at: sched.ends_at } : {}),
+          on_non_working_day: sched.on_non_working_day,
+          mode: sched.mode,
+          skip_short_months: sched.skip_short_months,
+          ...(sched.due_in_days != null ? { due_in_days: sched.due_in_days } : {}),
+        }
+        const createdRule = await recurringApi.create(orgId, ruleBody)
+        invalidate(['recurring-rules', orgId])
+        navigate(`/tasks?view=repeating&rule=${createdRule.id}`, { replace: true })
+        return
+      }
+
+      if (form.due_date) body.due_at = dueAtFromDate(form.due_date)
       const created = await tasksApi.create(orgId, body)
       invalidate(['tasks', orgId])
       if (created.work_unit_id) invalidate(['project', orgId, created.work_unit_id])
@@ -201,6 +247,21 @@ export default function TaskCreate() {
   const offeredTypes = myTypes.some((t) => t.code === form.task_type_code) || !taskType ? myTypes : [...myTypes, taskType]
   const disciplines = [...new Set([...DISCIPLINE_ORDER, ...offeredTypes.map((t) => t.discipline)])].filter((d) => offeredTypes.some((t) => t.discipline === d))
   const resolution = taskType?.resolution_sla_minutes?.[form.priority]
+
+  // The plan of a repeating task: who does and checks each one, and its steps, as it will be saved.
+  const planSteps = fromChecklist
+    ? typeChecklist.checklist.map((i) => i.text)
+    : form.checklist.split('\n').map((line) => line.trim()).filter(Boolean)
+  const planDoer = form.personal
+    ? 'You'
+    : assigneeCfg.mode === 'role' && isAssigneeConfigValid(assigneeCfg, owningUnitId)
+      ? `By role: ${describeAssigneeRule(buildAssigneeFields(assigneeCfg, { fallbackUnitId: owningUnitId }).assignee_rule, { unitName: (id) => names.unitName({ id }) })}`
+      : assigneeCfg.personId
+        ? names.personName(assigneeCfg.personId)
+        : owningUnitId ? `${names.unitName(owningUnitId)}’s queue` : 'The team’s queue'
+  const planChecker = form.reviewer_user_id
+    ? names.personName(form.reviewer_user_id)
+    : form.personal ? 'No one' : 'Anyone allowed to review'
   const response = taskType?.response_sla_minutes?.[form.priority]
 
   return (
@@ -304,19 +365,48 @@ export default function TaskCreate() {
           <h3><span className="tt-step-no">2</span> Who does it?</h3>
           {canManage && (
             <div className="segmented tc-who" role="group" aria-label="Who is it for">
-              <button type="button" className={!form.personal ? 'active' : ''} aria-pressed={!form.personal} onClick={() => setForm((f) => ({ ...f, personal: false, assignee_user_id: '' }))}>A team</button>
-              <button type="button" className={form.personal ? 'active' : ''} aria-pressed={form.personal} onClick={() => setForm((f) => ({ ...f, personal: true, owning_unit_id: '', assignee_user_id: '' }))}>Just me</button>
+              <button
+                type="button"
+                className={!form.personal ? 'active' : ''}
+                aria-pressed={!form.personal}
+                onClick={() => {
+                  setForm((f) => ({ ...f, personal: false, assignee_user_id: '' }))
+                  setAssigneeCfg(defaultAssigneeConfig())
+                }}
+              >
+                A team
+              </button>
+              <button
+                type="button"
+                className={form.personal ? 'active' : ''}
+                aria-pressed={form.personal}
+                onClick={() => {
+                  setForm((f) => ({ ...f, personal: true, owning_unit_id: '', assignee_user_id: '' }))
+                  setAssigneeCfg(defaultAssigneeConfig())
+                }}
+              >
+                Just me
+              </button>
             </div>
           )}
 
           {form.personal ? (
-            <p className="muted small" style={{ margin: '8px 0 0' }}>A personal to-do: it is yours, and no team sees it.</p>
+            <p className="muted small" style={{ margin: '8px 0 0' }}>A personal to-do: it is yours, filed under your team.</p>
           ) : (
             <>
               <div className="grid-2">
                 <div className="field">
                   <label htmlFor="owning_unit_id">Which team? *</label>
-                  <select id="owning_unit_id" required value={owningUnitId} onChange={(e) => setForm((f) => ({ ...f, owning_unit_id: e.target.value, assignee_user_id: '' }))}>
+                  <select
+                    id="owning_unit_id"
+                    required
+                    value={owningUnitId}
+                    onChange={(e) => {
+                      const nextUnit = e.target.value
+                      setForm((f) => ({ ...f, owning_unit_id: nextUnit, assignee_user_id: '' }))
+                      setAssigneeCfg((cfg) => ({ ...cfg, personId: '', unitId: cfg.unitId || nextUnit }))
+                    }}
+                  >
                     <option value="">Choose the team…</option>
                     {(names.units || []).filter((u) => u.status !== 'inactive').map((u) => (
                       <option key={u.id} value={u.id}>{u.name}</option>
@@ -325,25 +415,30 @@ export default function TaskCreate() {
                   {!form.owning_unit_id && routedUnitId && <div className="hint">Filled in from “Who gets the work” for this kind of work.</div>}
                   {!form.owning_unit_id && !routedUnitId && !chosenProject?.owning_unit?.id && homeUnitId && <div className="hint">Your own department. Pick another team if the work is theirs.</div>}
                 </div>
-                <div className="field">
-                  <label htmlFor="assignee_user_id">Which person? <span className="muted">(optional)</span></label>
-                  <select id="assignee_user_id" value={form.assignee_user_id} onChange={(e) => set('assignee_user_id', e.target.value)}>
-                    <option value="">{givenOut ? 'Let the team give it out' : 'Leave it for the team to pick up'}</option>
-                    <AssigneeOptions people={assignable.people} me={me} />
-                  </select>
-                  {!owningUnitId && <div className="hint">Choose the team first to see its people.</div>}
-                  {assignable.teamOnly && <div className="hint">Only people in this team can be given its tasks.</div>}
-                  {assignable.error && <div className="hint">The team’s people couldn’t be loaded, so only you are offered. Try again shortly.</div>}
-                </div>
+                <AssigneeRolePicker
+                  orgId={orgId}
+                  owningUnitId={owningUnitId}
+                  names={names}
+                  assignablePeople={assignable.people}
+                  assignableMeta={{ teamOnly: assignable.teamOnly, error: assignable.error }}
+                  me={me}
+                  value={assigneeCfg}
+                  onChange={setAssigneeCfg}
+                  emptyPersonLabel={givenOut ? 'Let the team give it out' : 'Leave it for the team to pick up'}
+                  label="Who does it?"
+                  idPrefix="tc_assignee"
+                />
               </div>
               {owningUnitId && (
                 <p className="tc-summary">
                   Goes to <strong>{names.unitName(owningUnitId)}</strong>
-                  {form.assignee_user_id
-                    ? <>, and is given to <strong>{names.personName(form.assignee_user_id)}</strong>.</>
-                    : givenOut
-                      ? <>. Not given to anyone yet: {givenOut}.</>
-                      : <>. Nobody is named, so it stays unassigned in the team until someone takes it.</>}
+                  {assigneeCfg.mode === 'role' && isAssigneeConfigValid(assigneeCfg, owningUnitId)
+                    ? <>, assigned by role (<strong>{describeAssigneeRule(buildAssigneeFields(assigneeCfg, { fallbackUnitId: owningUnitId }).assignee_rule, { unitName: (id) => names.unitName({ id }) })}</strong>).</>
+                    : assigneeCfg.personId
+                      ? <>, and is given to <strong>{names.personName(assigneeCfg.personId)}</strong>.</>
+                      : givenOut
+                        ? <>. Not given to anyone yet: {givenOut}.</>
+                        : <>. Nobody is named, so it stays unassigned in the team until someone takes it.</>}
                 </p>
               )}
             </>
@@ -356,8 +451,8 @@ export default function TaskCreate() {
           <div className="grid-3">
             <div className="field">
               <label htmlFor="due_date">Due date</label>
-              <input id="due_date" type="date" value={form.due_date} onChange={(e) => set('due_date', e.target.value)} />
-              {resolution && !form.due_date && <div className="hint">Left empty: due when the {formatTarget(resolution)} time limit runs out.</div>}
+              <input id="due_date" type="date" disabled={repeats} value={form.due_date} onChange={(e) => set('due_date', e.target.value)} />
+              {resolution && !form.due_date && !repeats && <div className="hint">Left empty: due when the {formatTarget(resolution)} time limit runs out.</div>}
             </div>
             <div className="field">
               <label htmlFor="priority">How urgent</label>
@@ -406,6 +501,36 @@ export default function TaskCreate() {
               {chosenLead && <div className="hint">{[chosenLead.contact_email, chosenLead.contact_phone].filter(Boolean).join(' · ')}</div>}
             </div>
           )}
+
+          <div style={{ marginTop: 10 }}>
+            <label className="small" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontWeight: 600 }}>
+              <input type="checkbox" checked={repeats} onChange={(e) => setRepeats(e.target.checked)} />
+              Make this task repeat
+            </label>
+            {repeats && (
+              <>
+                <p className="hint" style={{ marginTop: 4 }}>
+                  Optional title placeholders: <code>{'{date}'}</code>, <code>{'{month}'}</code>, <code>{'{month_name}'}</code>, <code>{'{year}'}</code>.
+                </p>
+                <RepeatPicker
+                  orgId={orgId}
+                  owningUnitId={!form.personal ? owningUnitId || null : null}
+                  value={repeatCfg}
+                  onChange={setRepeatCfg}
+                  includeDueInDays
+                  idPrefix="tc_rep"
+                  onPreview={setPlanDates}
+                />
+                <RepeatPlan
+                  rows={repeatPlan(planDates, { title: form.title.trim() || 'Untitled task', dueInDays: repeatCfg.dueInDays, steps: planSteps.length })}
+                  end={repeatPlanEnd(repeatCfg, planDates.length)}
+                  doer={planDoer}
+                  checker={planChecker}
+                  steps={planSteps}
+                />
+              </>
+            )}
+          </div>
         </section>
 
         {/* ---------------- How it is checked: shown up front, so nobody has to know to look for it ---------------- */}
@@ -457,6 +582,26 @@ export default function TaskCreate() {
           </div>
           <div className="field">
             <label htmlFor="checklist">Steps to tick</label>
+            {withSteps.length > 0 && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
+                <select
+                  id="checklist_from"
+                  aria-label="Fill from a saved checklist"
+                  value=""
+                  onChange={(e) => {
+                    if (!e.target.value) return
+                    setPickedChecklistCode(e.target.value)
+                    setChecklistEdited(false)
+                  }}
+                >
+                  <option value="">Fill from a saved checklist…</option>
+                  {withSteps.map((t) => (
+                    <option key={t.code} value={t.code}>{t.title_template} ({t.checklist.length} steps)</option>
+                  ))}
+                </select>
+                {hasAccess(me, ACCESS.deliverySetup) && <Link className="small" to="/playbooks">Edit checklists</Link>}
+              </div>
+            )}
             {fromChecklist ? (
               <div className="alert info" style={{ margin: 0 }}>
                 <strong>{typeChecklist.checklist.length} steps from the saved checklist “{typeChecklist.title_template}”</strong> will be on this task, for the person it is given to to tick.
@@ -480,7 +625,7 @@ export default function TaskCreate() {
           </div>
           {!form.personal && form.subject_kind === 'project' && form.project_id && (
             <p className="muted small" style={{ margin: '8px 0 0' }}>
-              The same work every day, week or month? Add it as a repeating service on <Link to={`/projects/${form.project_id}`}>the project</Link>: it comes back by itself with the same steps.
+              The same work every day, week or month? Tick “Make this task repeat” above: it comes back by itself with the same steps.
             </p>
           )}
         </section>
@@ -503,10 +648,62 @@ export default function TaskCreate() {
         </details>
 
         <div className="row-actions tt-save">
-          <button className="btn" type="submit" disabled={submitting || !taskType} aria-busy={submitting}>Create task</button>
+          <button className="btn" type="submit" disabled={submitting || !taskType} aria-busy={submitting}>
+            {repeats ? 'Save repeating task' : 'Create task'}
+          </button>
           <button className="btn secondary" type="button" onClick={() => navigate(-1)}>Cancel</button>
         </div>
       </form>
+    </div>
+  )
+}
+
+// "The plan": every task the repeat will make, one row each, as delivery will make them.
+function RepeatPlan({ rows, end, doer, checker, steps }) {
+  if (rows.length === 0) return null
+  return (
+    <div className="panel" style={{ marginTop: 10, padding: 12 }}>
+      <strong>The plan: tasks this will make</strong>
+      <div style={{ marginTop: 8, overflowX: 'auto' }}>
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Made on</th>
+              <th>Title</th>
+              <th>Due</th>
+              <th>Who does it</th>
+              <th>Checks it</th>
+              <th>Steps</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={`${r.day}-${r.n}`}>
+                <td>{r.n}</td>
+                <td>
+                  {formatDate(r.day)}
+                  {r.movedFrom && <div className="muted small">moved from {formatDate(r.movedFrom)}</div>}
+                </td>
+                <td>{r.title}</td>
+                <td>{r.dueOn ? formatDate(r.dueOn) : '—'}</td>
+                <td>{doer}</td>
+                <td>{checker}</td>
+                <td>{r.steps || '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="muted small" style={{ margin: '8px 0 0' }}>{end}</p>
+      {steps.length > 0 && (
+        <details style={{ marginTop: 6 }}>
+          <summary className="small">The {steps.length} steps on each task</summary>
+          <ol className="small" style={{ margin: '6px 0 0', paddingLeft: 20 }}>
+            {steps.map((text, i) => <li key={i}>{text}</li>)}
+          </ol>
+        </details>
+      )}
     </div>
   )
 }

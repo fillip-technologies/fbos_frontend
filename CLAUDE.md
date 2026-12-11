@@ -368,7 +368,8 @@ Plan: `../KANBAN_BOARD_PLAN.md`, changed by the user's decisions: a project's bo
 
 ## One flow of work (2026-12-07)
 
-- `FLOWS` `work-to-done`: Checklist → Project template → Offering → Project → Tasks (also on the project's Plan tab, which shows `ProjectServices` too).
+- `FLOWS` `work-to-done`: Checklist → Project template → Offering → Project → Tasks (also on the project's Plan tab).
+- Saved checklists (`/playbooks`) are named **Tasks checklist** in the sidebar (2026-12-11). The project's "Services for this client" section (`ProjectServices`) was removed: a checklist is picked on New task ("Fill from a saved checklist", which wins over the one matched by kind of work) and repeats with "Make this task repeat". Rules made earlier stay under Tasks → Repeating. With "Make this task repeat" ticked, New task shows **the plan**: one row per preview date (made on, title, due, who does it, who checks it, steps), built by `repeatPlan` / `repeatPlanEnd` in `delivery/repeatRules.js` with delivery's title and due-date rules (`tests/repeat_plan.test.mjs`); `RepeatPicker`'s optional `onPreview` gives it the dates.
 - An offering's `default_work_template_code` (set on create only; `PATCH /offerings` refuses it) is chosen on New project opened from its sale (`journey/useSaleTemplate`). A template task can bring in a saved service checklist.
 
 - A running project's Overview and Plan show `ProjectReadiness` (rules in `delivery/readiness.js`, `tests/readiness.test.mjs`): template, set up, checklists, people. It replaced the Plan tab's general flow strip.
@@ -417,3 +418,28 @@ Frontend for growth-fbos PR #112 (deploy that first: Identity → Delivery → R
 
 - `/initiatives` (`management/pages/Initiatives.jsx`: initiatives under a goal, with milestones and updates) and `/roadmap` (`Roadmap.jsx`), under Strategic Planning; `management.initiative.read` / `.manage`. Add and list only.
 - Left out on purpose, backend incomplete: Control approval policies and delegations (a step's only approver is the requester, who may not approve, so **create no policy on live**), audit trail and SLA (nothing feeds them), report runs and audit exports (no worker), notification preferences (not read when sending), document share links (placeholder address), KPI results / corrective actions / scenarios / skills.
+
+## Goal scope, webhook events, optional offering tax, client service margins (2026-12-09)
+
+- Goals are set for the whole company or one org unit (`scope.unit_id`: a branch, department or team) and may sit under a parent goal (`parent_goal_id`); Planning filters the list with `GET /goals?unit_id=`.
+- Webhooks: `WEBHOOK_EVENTS` (`features/communication/webhooksApi.js`) lists the exact event names the backend sends (subscriptions match exactly). Add a name there whenever a service starts raising a new notification event.
+- Offerings: the tax category is an optional default (editable from the list). Quotation lines send their own `tax_category_code` (blank: offering default, else the company default from Billing settings); invoice lines already did. Proposals carry no tax.
+- Client services have `price` (what the customer is charged, same currency as `cost`) and a computed `margin`; providers carry `usage` (customers, services, yearly cost and charge per currency). Renewal reminders are sent by revenue (`SERVICE_RENEWAL_REMINDER_DAYS`), not by the console.
+
+## Personal tasks carry a team (2026-12-10)
+
+- Delivery now files every task without a team under its assignee's home team, self-made tasks and logged calls included, so the Team column is filled. A personal task is told apart by the task's `personal` field, never by "no team": use `isPersonalTask` (`features/delivery/useTaskReviewers.js`), which falls back to "no team" only for a server without the field.
+
+## Job descriptions (2026-12-11)
+
+Frontend for `fbos_services` branch `feat/job-descriptions` (deploy that first: People migrations `h3b4c5d6e7f9` and `i4c5d6e7f8a1`, then restart Identity for the `people.job_description.write` / `.manage` codes, then the gateway).
+
+- **Designations** (`/people/designations`, `ACCESS.designations`: job description writers and managers, and employee managers): a JD status and holder count per designation, filters, the company switch card (`job-description-settings`, manage only; off by default, and off means nothing reaches employees), **Import** (`JobDescriptionImportDialog`, one call `{ rows, apply }`, check first; not the `CsvImportWizard` flow) and **Link by title**.
+- **Designation page** (`/people/designations/:id`, tabs `overview`, `description`, `versions`, `people` in `?tab=`): edit and retire the designation; the draft editor (`components/jobDescription/JobDescriptionEditor`: whole lists sent on save, rows checked by `draftProblems` first because People's errors name only the last part of a field); publish (manage); versions and compare; holders and acceptance (manage). Unsaved changes are guarded with `beforeunload` and `window.confirm` (the app uses `BrowserRouter`, so `useBlocker` is not available).
+- Pure helpers in `features/people/jobDescriptions.js` (no imports, tested in `tests/job_descriptions.test.mjs`). Access rules: `readJobDescriptions`, `writeJobDescriptions`, `manageJobDescriptions`, `linkDesignations`, `designations`.
+- **Employee page:** Posts has a Designation column and **Set designation** (`PUT /workers/{id}/posts/{post_ref}/job-profile`); a **job description** tab shows each live post's published JD.
+- **My job** (`/people/my-job`, any signed-in employee): the employee's JD per post and "I have read and accept it". The accept task (`attributes.automatic_event === 'people.job_description.accept'`) opens My job: the gateway sets `record_link` to `/people/my-job`, `recordRouteFor` prefers it, and `TaskDetail` links there.
+- **Change role:** a Designation select sends `new_job_profile_id`, fills access from the designation's `default_role_codes` while the roles are untouched, and shows old vs new duties. With job descriptions on, a linked post's title is locked (People refuses a typed title too). Openings fill their text from the seat's JD; interviews show the opening's requirements.
+- Print: `PrintableJobDescription` + `@media print` in `features/people/jobDescriptions.css` (no server PDF).
+- **Templates** (`/people/job-description-templates`, `ACCESS.writeJobDescriptions`; the Templates button on Designations, "Manage templates" in the picker): the company's own templates (`JobDescriptionTemplates`, editor `JobDescriptionTemplateEdit` at `/:id`, `/new` for a new one) above the 15 built-in starters, which are read-only and copied with "Copy and edit" (`from_code`). A published job description can be kept as one ("Save as template", `from_job_description_id`). The picker starts a draft with `templateId` (company) or `templateCode` (starter). Drafts get a copy, so changing or deleting a template changes no job description. Both editors share `JobDescriptionFields`; a template has no "Reports to". People migration `i4c5d6e7f8a1`.
+- Not built: a "Remind" button for people who have not accepted (no endpoint), designation hover on the org chart (`/org-chart` has no designation ids), a Data import card, repeating duties becoming tasks (later, J-11).

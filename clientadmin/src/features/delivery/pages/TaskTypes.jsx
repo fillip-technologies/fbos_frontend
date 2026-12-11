@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import '@/features/delivery/task-types.css'
 import { setupApi, workflowsApi } from '@/features/delivery/api.js'
 import AssignmentPolicies from '@/features/delivery/components/AssignmentPolicies.jsx'
+import AutomaticTasksSettings from '@/features/delivery/components/AutomaticTasksSettings.jsx'
 import DeliverySettings from '@/features/delivery/components/DeliverySettings.jsx'
 import RoutingRules from '@/features/delivery/components/RoutingRules.jsx'
 import TaskWorkflows from '@/features/delivery/components/TaskWorkflows.jsx'
@@ -31,6 +32,7 @@ import { invalidate, useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { PanelSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
+import { uniqueCode } from '@/shared/utils/codes.js'
 
 const KEY_PATTERN = /^[a-z][a-z0-9_]*$/
 const RESERVED_KEYS = new Set([
@@ -71,6 +73,7 @@ export default function TaskTypes() {
     ['types', 'Task types'],
     ...(canManage ? [['routing', 'Routing']] : []),
     ...(canManage && hasAccess(me, ACCESS.workflows) ? [['workflows', 'Stages (workflows)']] : []),
+    ...(canManage ? [['automatic', 'Automatic tasks']] : []),
     ...(canManage ? [['settings', 'Rules']] : []),
   ]
   const wantedTab = params.get('tab')
@@ -136,6 +139,9 @@ export default function TaskTypes() {
           <TaskWorkflows orgId={orgId} types={types} installed={ownTaskWorkflows} canDesign={hasAccess(me, ACCESS.designWorkflows)} />
         </>
       )}
+      {tab === 'automatic' && (
+        <AutomaticTasksSettings orgId={orgId} names={names} canManage={canManage} />
+      )}
       {tab === 'settings' && (
         <>
           <p className="muted small tt-lead">Company-wide switches for how tasks behave. Each one is off until you turn it on.</p>
@@ -151,6 +157,7 @@ export default function TaskTypes() {
               orgId={orgId}
               existing={editing.type}
               initial={editing.draft}
+              takenCodes={(types ?? []).map((t) => t.code)}
               onClose={() => setEditing(null)}
             />
           )}
@@ -462,16 +469,19 @@ function toBody(draft, isNew) {
   return body
 }
 
-function TaskTypeEditor({ orgId, existing, initial, onClose }) {
+function TaskTypeEditor({ orgId, existing, initial, takenCodes = [], onClose }) {
   const isNew = !existing
-  const [draft, setDraft] = useState(initial)
+  // "Site visit" -> "site_visit", or "site_visit_2" when a type already has it.
+  const codeFor = (name) => uniqueCode(toKey(name), takenCodes, { sep: '_' })
+  // A ready example's code can match a type made from it before: number it too.
+  const [draft, setDraft] = useState(() => (isNew && !initial.codeEdited && initial.code ? { ...initial, code: uniqueCode(initial.code, takenCodes, { sep: '_' }) } : initial))
   const [problems, setProblems] = useState({})
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const set = (key, value) => setDraft((d) => ({ ...d, [key]: value }))
   const fieldErrors = getFieldErrors(error)
 
-  const setName = (name) => setDraft((d) => ({ ...d, name, ...(isNew && !d.codeEdited ? { code: toKey(name) } : {}) }))
+  const setName = (name) => setDraft((d) => ({ ...d, name, ...(isNew && !d.codeEdited ? { code: codeFor(name) } : {}) }))
   const updateRow = (list, id, changes) => setDraft((d) => ({ ...d, [list]: d[list].map((r) => (r.id === id ? { ...r, ...changes } : r)) }))
   const removeRow = (list, id) => setDraft((d) => ({ ...d, [list]: d[list].filter((r) => r.id !== id) }))
   const moveRow = (list, id, delta) =>

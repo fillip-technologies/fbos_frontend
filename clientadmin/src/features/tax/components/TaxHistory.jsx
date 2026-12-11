@@ -2,6 +2,7 @@ import { taxConfigApi } from '@/features/tax/api.js'
 import { useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
+import { toDisplayDateTime } from '@/shared/utils/dates.js'
 
 // Every change to the tax configuration, newest first. Documents record the revision their
 // taxes were worked out under.
@@ -32,7 +33,7 @@ export default function TaxHistory({ orgId }) {
                 <td className="mono">{revision.revision}</td>
                 <td>{revision.summary}</td>
                 <td className="small">{revision.source === 'manual' ? 'Edited here' : revision.source.replace('pack:', 'Pack ')}</td>
-                <td className="small">{new Date(revision.changed_at).toLocaleString()}</td>
+                <td className="small">{toDisplayDateTime(revision.changed_at) ?? '—'}</td>
               </tr>
             ))
           )}

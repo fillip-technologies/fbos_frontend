@@ -174,7 +174,7 @@ export default function TaxConfigEntries({ orgId, canManage }) {
   }
 
   async function remove(entry) {
-    if (!window.confirm(`Delete ${entry.code} from ${entry.effective_from}? It hasn’t started yet.`)) return
+    if (!window.confirm(`Delete ${entry.code} from ${formatDate(entry.effective_from)}? It hasn’t started yet.`)) return
     setActionError(null)
     try {
       await taxConfigApi.remove(orgId, entry)

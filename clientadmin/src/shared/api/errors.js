@@ -55,6 +55,14 @@ const FRIENDLY = {
   POST_PRIMARY_REQUIRED: 'A person needs exactly one primary post. Make another post primary first.',
   POST_NOT_CONCURRENT: 'Only a concurrent post can become the primary post.',
   POST_NOT_FOUND: 'That post is no longer there. Reload and try again.',
+  JOB_PROFILE_NOT_FOUND: 'That designation no longer exists.',
+  JOB_DESCRIPTION_NOT_FOUND: 'There is no job description for this yet.',
+  JOB_DESCRIPTION_DRAFT_EXISTS: 'This designation already has a draft. Open it instead of starting another.',
+  JOB_DESCRIPTION_PUBLISHED: 'A published job description cannot be changed. Start a new draft from it.',
+  JOB_PROFILE_RETIRED: 'This designation is retired. Bring it back first.',
+  JOB_DESCRIPTIONS_OFF: 'Your company has not switched job descriptions on yet.',
+  JOB_DESCRIPTION_NOT_PUBLISHED: 'Only the published job description can be accepted. Reload the page.',
+  JOB_DESCRIPTION_TEMPLATE_NOT_FOUND: 'That template no longer exists. Someone may have deleted it.',
   NOT_AN_APPROVER: 'This change is waiting on someone else\'s approval, not yours.',
   // The backend says which kind (a role change, leave, a bonus, bank details...); fall back to the general rule.
   SELF_APPROVAL_FORBIDDEN: (err) => err.message || 'Someone else has to decide this: you can\'t approve your own request or one about yourself.',
@@ -87,6 +95,7 @@ const FRIENDLY = {
   DELEGATION_OVERLAP: 'You already have a delegation in that period.',
   ACCESS_APPROVER_MISSING: 'This gives a role you could not grant yourself. Name the access approver under Approvals first.',
   ROLE_MANAGED_BY_PEOPLE: 'This role comes from the person’s post in People. Change it with a role change there.',
+  USER_MANAGED_BY_PEOPLE: 'Change this on the employee’s record.',
 
   // ---- Org units ----
   ORG_UNIT_HIERARCHY_INVALID: 'That can\'t sit there. Branches sit directly under the company; departments go under a branch or another department; teams under a department.',
@@ -109,6 +118,7 @@ const FRIENDLY = {
   CLIENT_SERVICE_NOT_FOUND: 'This service record no longer exists.',
   DUPLICATE_NAME: 'That name is already in use. Choose a different one.',
   INVALID_DATE_RANGE: 'The end date must be on or after the start date.',
+  CURRENCY_MISMATCH: 'Our cost and the amount we charge must be in the same currency.',
   PROVIDER_IN_USE: 'This provider is used by client services, so it can\'t be deleted.',
   VERSION_CONFLICT: 'Someone else changed this in the meantime. Reload the page and try again.',
   PRECONDITION_REQUIRED: 'This change needs the latest version. Reload the page and try again.',

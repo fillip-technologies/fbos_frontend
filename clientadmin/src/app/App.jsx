@@ -38,6 +38,8 @@ const CustomerDetail = lazy(pages.CustomerDetail)
 const ClientServices = lazy(pages.ClientServices)
 const ServiceProviders = lazy(pages.ServiceProviders)
 const Leads = lazy(pages.Leads)
+const Campaigns = lazy(pages.Campaigns)
+const CampaignDetail = lazy(pages.CampaignDetail)
 const LeadCreate = lazy(pages.LeadCreate)
 const LeadDetail = lazy(pages.LeadDetail)
 const LeadImport = lazy(pages.LeadImport)
@@ -88,6 +90,7 @@ const Tasks = lazy(pages.Tasks)
 const TaskCreate = lazy(pages.TaskCreate)
 const TaskDetail = lazy(pages.TaskDetail)
 const TaskTypes = lazy(pages.TaskTypes)
+const AutomaticTasks = lazy(pages.AutomaticTasks)
 const TeamDashboard = lazy(pages.TeamDashboard)
 const PersonPerformance = lazy(pages.PersonPerformance)
 const Approvals = lazy(pages.Approvals)
@@ -132,6 +135,7 @@ const MyInterviews = lazy(pages.MyInterviews)
 const AttendanceBoard = lazy(pages.AttendanceBoard)
 const LeaveManager = lazy(pages.LeaveManager)
 const PayrollHub = lazy(pages.PayrollHub)
+const MyJob = lazy(pages.MyJob)
 const MyPayslips = lazy(pages.MyPayslips)
 const MySalary = lazy(pages.MySalary)
 const SeparationManager = lazy(pages.SeparationManager)
@@ -143,6 +147,9 @@ const ShiftManagement = lazy(pages.ShiftManagement)
 const Initiatives = lazy(pages.Initiatives)
 const Roadmap = lazy(pages.Roadmap)
 const Designations = lazy(pages.Designations)
+const DesignationDetail = lazy(pages.DesignationDetail)
+const JobDescriptionTemplates = lazy(pages.JobDescriptionTemplates)
+const JobDescriptionTemplateEdit = lazy(pages.JobDescriptionTemplateEdit)
 
 
 function RequireAuth({ children }) {
@@ -221,6 +228,8 @@ export default function App() {
           <Route path="/webhooks" element={<RequireAccess rule={ACCESS.manageWebhooks}><Webhooks /></RequireAccess>} />
           {/* Vertical packs were replaced by per-form custom fields and the Verticals page. */}
           <Route path="/vertical-packs/*" element={<Navigate to="/verticals" replace />} />
+          <Route path="/marketing/campaigns" element={<RequireAccess rule={ACCESS.campaigns}><Campaigns /></RequireAccess>} />
+          <Route path="/marketing/campaigns/:id" element={<RequireAccess rule={ACCESS.campaigns}><CampaignDetail /></RequireAccess>} />
           <Route path="/leads" element={<RequireAccess rule={ACCESS.leads}><Leads /></RequireAccess>} />
           <Route path="/leads/new" element={<RequireAccess rule={ACCESS.manageLeads}><LeadCreate /></RequireAccess>} />
           <Route path="/leads/import" element={<RequireAccess rule={ACCESS.importLeads}><LeadImport /></RequireAccess>} />
@@ -294,6 +303,7 @@ export default function App() {
           <Route path="/team-dashboard" element={<RequireAccess rule={ACCESS.teamDashboard}><TeamDashboard /></RequireAccess>} />
           <Route path="/tasks/:id" element={<RequireAccess rule={ACCESS.tasks}><TaskDetail /></RequireAccess>} />
           <Route path="/task-types" element={<RequireAccess rule={ACCESS.tasks}><TaskTypes /></RequireAccess>} />
+          <Route path="/automatic-tasks" element={<RequireAccess rule={ACCESS.deliverySetup}><AutomaticTasks /></RequireAccess>} />
           <Route path="/department-setup" element={<RequireAccess rule={ACCESS.departmentSetup}><DepartmentSetup /></RequireAccess>} />
           <Route path="/task-workflows/:code" element={<RequireAccess rule={ACCESS.designWorkflows}><WorkflowBuilder /></RequireAccess>} />
           <Route path="/requests" element={<RequireAccess rule={ACCESS.requestWork}><Requests /></RequireAccess>} />
@@ -313,6 +323,7 @@ export default function App() {
           <Route path="/people/attendance" element={<RequireAccess rule={ACCESS.attendance}><AttendanceBoard /></RequireAccess>} />
           <Route path="/people/leaves" element={<RequireAccess rule={ACCESS.leaves}><LeaveManager /></RequireAccess>} />
           <Route path="/people/payroll" element={<RequireAccess rule={null}><PayrollHub /></RequireAccess>} />
+          <Route path="/people/my-job" element={<RequireAccess rule={null}><MyJob /></RequireAccess>} />
           <Route path="/people/my-payslips" element={<RequireAccess rule={null}><MyPayslips /></RequireAccess>} />
           <Route path="/people/my-salary" element={<RequireAccess rule={null}><MySalary /></RequireAccess>} />
           <Route path="/people/offboarding" element={<RequireAccess rule={ACCESS.manageSeparation}><SeparationManager /></RequireAccess>} />
@@ -322,7 +333,10 @@ export default function App() {
           <Route path="/initiatives" element={<RequireAccess rule={ACCESS.initiatives}><Initiatives /></RequireAccess>} />
           <Route path="/roadmap" element={<RequireAccess rule={ACCESS.initiatives}><Roadmap /></RequireAccess>} />
           <Route path="/people/shifts" element={<RequireAccess rule={ACCESS.manageAttendance}><ShiftManagement /></RequireAccess>} />
-          <Route path="/people/designations" element={<RequireAccess rule={ACCESS.manageEmployees}><Designations /></RequireAccess>} />
+          <Route path="/people/designations" element={<RequireAccess rule={ACCESS.designations}><Designations /></RequireAccess>} />
+          <Route path="/people/designations/:id" element={<RequireAccess rule={ACCESS.designations}><DesignationDetail /></RequireAccess>} />
+          <Route path="/people/job-description-templates" element={<RequireAccess rule={ACCESS.writeJobDescriptions}><JobDescriptionTemplates /></RequireAccess>} />
+          <Route path="/people/job-description-templates/:id" element={<RequireAccess rule={ACCESS.writeJobDescriptions}><JobDescriptionTemplateEdit /></RequireAccess>} />
           <Route path="/people/post-report" element={<RequireAccess rule={ACCESS.people}><PostsReport /></RequireAccess>} />
           <Route path="/audit-log" element={<RequireAccess rule={ACCESS.auditLog}><AuditLog /></RequireAccess>} />
           <Route path="/profile" element={<Profile />} />

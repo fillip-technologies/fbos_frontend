@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useParams, Link, Navigate } from 'react-router-dom'
 import {
   getWorker,
+  updateWorker,
   getWorkerBalances,
   getLeavePlans,
   adjustLeaveBalance,
@@ -19,7 +20,7 @@ import {
   getOnboarding,
   getWorkerRoleChanges,
 } from '../api.js'
-import { formatCurrency, formatDate, formatDateTime, statusLabel, toItem, toList, todayISO, workerDisplayName } from '../utils.js'
+import { formatCurrency, formatDate, formatDateTime, identitySyncBadge, statusLabel, toItem, toList, todayISO, workerDisplayName } from '../utils.js'
 import { getFieldErrors } from '@/shared/api/errors.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
@@ -31,6 +32,7 @@ import EmployeeEditDialog from '../components/EmployeeEditDialog.jsx'
 import RoleChangeDialog from '../components/RoleChangeDialog.jsx'
 import RoleChangeList from '../components/RoleChangeList.jsx'
 import PostsTab from '../components/PostsTab.jsx'
+import EmployeeJobDescriptionTab from '../components/jobDescription/EmployeeJobDescriptionTab.jsx'
 import SeparationEditDialog from '../components/SeparationEditDialog.jsx'
 import IdentitySyncPanel from '../components/IdentitySyncPanel.jsx'
 import { invalidate } from '@/shared/api/useQuery.js'
@@ -40,10 +42,10 @@ import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import '@/features/people/people.css'
 
-const TABS = ['overview', 'posts', 'documents', 'bank', 'role changes', 'timeline', 'attendance', 'leaves', 'compensation', 'separation']
+const TABS = ['overview', 'posts', 'job description', 'documents', 'bank', 'role changes', 'timeline', 'attendance', 'leaves', 'compensation', 'separation']
 // The tabs, grouped the way a person's time with the company runs.
 const TAB_GROUPS = [
-  ['Profile', ['overview', 'posts', 'documents', 'bank']],
+  ['Profile', ['overview', 'posts', 'job description', 'documents', 'bank']],
   ['Work', ['role changes', 'timeline', 'attendance', 'leaves']],
   ['Pay', ['compensation']],
   ['Exit', ['separation']],
@@ -144,7 +146,16 @@ const Detail = ({ label, children }) => (
 
 // The employee record. It is its own page only for people without a login: anyone with one is kept on their
 // user page (Users and employees), which shows this with `embedded` under its Employee tab.
-export default function EmployeeDetail({ workerId, embedded = false, openRoleChange = false, onRoleChangeOpened, loginDeactivated = false }) {
+export default function EmployeeDetail({
+  workerId,
+  embedded = false,
+  openRoleChange = false,
+  onRoleChangeOpened,
+  openEdit = false,
+  onEditOpened,
+  onSaved,
+  loginDeactivated = false,
+}) {
   const params = useParams()
   const id = workerId ?? params.id
   const { user } = useAuth()
@@ -280,6 +291,27 @@ export default function EmployeeDetail({ workerId, embedded = false, openRoleCha
     setRoleDialogOpen(true)
     onRoleChangeOpened?.()
   }, [openRoleChange, canManage])
+
+  useEffect(() => {
+    if (!openEdit || !canManage || !worker) return
+    setEditOpen(true)
+    onEditOpened?.()
+  }, [openEdit, canManage, worker])
+
+  const markComplete = async () => {
+    try {
+      setSaving(true)
+      setError(null)
+      await updateWorker(id, { needs_completion: false, joining_date_needs_check: false })
+      await loadWorker()
+      onSaved?.()
+      setNotice('Employee record marked complete.')
+    } catch (err) {
+      setTabError(err)
+    } finally {
+      setSaving(false)
+    }
+  }
 
   // A form may be opened from any tab, so fetch what it needs when it opens.
   useEffect(() => {
@@ -438,23 +470,43 @@ export default function EmployeeDetail({ workerId, embedded = false, openRoleCha
   // except their exit, which may still be corrected.
   const closed = worker.status === 'exited' || loginDeactivated
   const canEdit = canManage && !closed
+  const canLinkDesignation = !closed && hasAccess(user, ACCESS.linkDesignations)
+  const canReadJD = hasAccess(user, ACCESS.readJobDescriptions)
   const canEditPay = canManagePay && !closed
   const exitOpen = separations.some((sep) => !['exited', 'withdrawn'].includes(sep.status)) || worker.status === 'noticed'
+  const syncBadge = identitySyncBadge(worker.identity_sync_status)
 
   return (
     <div>
       {!embedded && (
-        <p className="small" style={{ margin: '0 0 12px' }}>
+        <p className="small no-print" style={{ margin: '0 0 12px' }}>
           <Link to={hasAccess(user, ACCESS.users) ? '/users?view=no-login' : '/people/employees'}>← Employees</Link>
         </p>
       )}
 
-      <div className="panel profile-head">
+      {(worker.needs_completion || worker.joining_date_needs_check) && (
+        <div className="alert warning no-print" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 16 }}>
+          <div>
+            <strong>New employee to complete</strong>
+            {worker.completion_note && <div className="small">{worker.completion_note}</div>}
+          </div>
+          {canEdit && (
+            <div className="row-actions">
+              <button type="button" className="btn secondary" onClick={() => setEditOpen(true)}>Complete details</button>
+              <button type="button" className="btn" onClick={markComplete} disabled={saving}>Mark complete</button>
+            </div>
+          )}
+        </div>
+      )}
+
+      <div className="panel profile-head no-print">
         <div className="profile-id">
           <div className="avatar">{`${worker.first_name?.[0] || ''}${worker.last_name?.[0] || ''}`}</div>
           <div>
             <h1>
-              {displayName} <StatusBadge status={worker.status} label={statusLabel(worker.status)} />
+              {displayName}{' '}
+              <StatusBadge status={worker.status} label={statusLabel(worker.status)} />{' '}
+              {syncBadge && <StatusBadge status={syncBadge.status} label={syncBadge.label} />}
             </h1>
             <div>
               {worker.designation}
@@ -462,6 +514,7 @@ export default function EmployeeDetail({ workerId, embedded = false, openRoleCha
             </div>
             <div className="muted small">
               {worker.worker_code && <span className="mono">{worker.worker_code} · </span>}
+              {worker.attendance_code && <span className="mono">Machine {worker.attendance_code} · </span>}
               {worker.work_email} · Joined {formatDate(worker.date_of_joining)}
             </div>
             {onboarding && (
@@ -482,9 +535,9 @@ export default function EmployeeDetail({ workerId, embedded = false, openRoleCha
         </div>
       </div>
 
-      <div className="tab-bar emp-tabs" role="tablist">
+      <div className="tab-bar emp-tabs no-print" role="tablist">
         {TAB_GROUPS.map(([group, names]) => {
-          const shown = names.filter((tab) => (tab !== 'bank' || canSeeBank) && (tab !== 'compensation' || canSeePay))
+          const shown = names.filter((tab) => (tab !== 'bank' || canSeeBank) && (tab !== 'compensation' || canSeePay) && (tab !== 'job description' || canReadJD))
           if (shown.length === 0) return null
           return (
             <div className="emp-tab-group" key={group}>
@@ -509,7 +562,7 @@ export default function EmployeeDetail({ workerId, embedded = false, openRoleCha
       </div>
 
       <ErrorBanner error={tabError} onRetry={loadTabData} />
-      {notice && <div className="alert success">{notice}</div>}
+      {notice && <div className="alert success no-print">{notice}</div>}
 
       {activeTab === 'overview' && (
         <div className="two-col">
@@ -518,6 +571,7 @@ export default function EmployeeDetail({ workerId, embedded = false, openRoleCha
             <dl className="detail-list">
               <Detail label="Employment type"><span style={{ textTransform: 'capitalize' }}>{statusLabel(worker.employment_type)}</span></Detail>
               <Detail label="Job title">{worker.job_title || worker.designation}</Detail>
+              <Detail label="Works in">{worker.unit_id && (unitNames[worker.unit_id] || worker.unit_id)}</Detail>
               <Detail label="Manager">{worker.manager?.name || 'Top level'}</Detail>
               <Detail label="Direct reports">{String(worker.direct_reports_count || 0)}</Detail>
               <Detail label="Other posts">{worker.extra_post_count > 0 ? (
@@ -554,6 +608,7 @@ export default function EmployeeDetail({ workerId, embedded = false, openRoleCha
         <PostsTab
           workerId={id}
           canManage={canEdit}
+          canLinkDesignation={canLinkDesignation}
           canSeePay={canSeePay || canApproveRoleChanges}
           canMakePrimary={!worker.user_id}
           unitName={(unitId) => unitNames[unitId] || 'another department'}
@@ -561,7 +616,15 @@ export default function EmployeeDetail({ workerId, embedded = false, openRoleCha
             setRolePreset(preset)
             setRoleDialogOpen(true)
           }}
+          onLinked={() => {
+            loadWorker()
+            onSaved?.()
+          }}
         />
+      )}
+
+      {activeTab === 'job description' && canReadJD && (
+        <EmployeeJobDescriptionTab workerId={id} />
       )}
 
       {activeTab === 'documents' && (
@@ -634,7 +697,7 @@ export default function EmployeeDetail({ workerId, embedded = false, openRoleCha
               ) : (
                 attendance.map((att) => (
                   <tr key={att.id}>
-                    <td className="mono">{att.work_date}</td>
+                    <td className="mono">{formatDate(att.work_date)}</td>
                     <td>{formatDateTime(att.clock_in_time)}</td>
                     <td>{formatDateTime(att.clock_out_time)}</td>
                     <td>{att.working_minutes > 0 ? `${Math.floor(att.working_minutes / 60)}h ${att.working_minutes % 60}m` : '—'}</td>
@@ -698,7 +761,7 @@ export default function EmployeeDetail({ workerId, embedded = false, openRoleCha
                   ) : (
                     revisions.map((r) => (
                       <tr key={r.id}>
-                        <td className="mono">{r.effective_date}</td>
+                        <td className="mono">{formatDate(r.effective_date)}</td>
                         <td style={{ textTransform: 'capitalize' }}>{statusLabel(r.revision_type)}</td>
                         <td>{formatCurrency(r.previous_annual_ctc, salaryStruct?.currency)}</td>
                         <td className="amount-pos">+{r.increment_pct}%</td>
@@ -825,10 +888,12 @@ export default function EmployeeDetail({ workerId, embedded = false, openRoleCha
       {editOpen && (
         <EmployeeEditDialog
           worker={worker}
+          units={units}
           onClose={() => setEditOpen(false)}
           onSaved={() => {
             setEditOpen(false)
             loadWorker()
+            onSaved?.()
           }}
         />
       )}

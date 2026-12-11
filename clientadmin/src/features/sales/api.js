@@ -181,10 +181,10 @@ export const activitiesApi = {
   // `task`: { mode: 'record' | 'complete' | 'none', task_id, follow_up }; `follow_up`: { title, due_at }.
   // Answers the activity with `task` and `follow_up_task`.
   create: (orgId, body) => api.post(`${REVENUE}/activities`, body, { headers: inOrg(orgId) }),
-  // The tasks (delivery) about a lead, opportunity or contract (its timeline name, commercial.*),
+  // The tasks (delivery) about a lead, opportunity, contract, quotation, job or interview,
   // newest first; `opts` narrows them (assignee: 'me', status: [...]).
   tasks: (orgId, subjectType, subjectId, opts = {}, { signal } = {}) =>
-    api.get(`${DELIVERY}/tasks?${pageQuery({ subject_type: TASK_SUBJECTS[subjectType], subject_id: subjectId, limit: 50, ...opts })}`, {
+    api.get(`${DELIVERY}/tasks?${pageQuery({ subject_type: TASK_SUBJECTS[subjectType] || subjectType, ...(subjectId ? { subject_id: subjectId } : {}), limit: 50, ...opts })}`, {
       headers: inOrg(orgId),
       signal,
     }),

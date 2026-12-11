@@ -20,8 +20,8 @@
 
 .container:has(.hz-wrap) { max-width: none; }
 .hz-layout { position: relative; }
-.hz-scroll { position: relative; overflow-x: auto; overflow-y: visible; padding: 44px 18px 20px; background: linear-gradient(180deg, #fbfcfe, #f4f7fb); }
-.hz { width: max-content; min-width: 100%; --lc: #c3cddb; --gap: 22px; }
+.hz-scroll { position: relative; overflow-x: auto; overflow-y: visible; padding: 44px 18px 20px; background: linear-gradient(180deg, var(--surface-2), var(--canvas)); }
+.hz { width: max-content; min-width: 100%; --lc: var(--ou-line); --gap: 22px; }
 
 /* The lines: a stub out of each box, a bar joining its children, a stub into each child. */
 .hz ul { position: relative; list-style: none; margin: 0; padding: 0 0 0 var(--gap); display: flex; flex-direction: column; justify-content: center; }
@@ -38,7 +38,7 @@
 .hz-row { position: relative; display: flex; align-items: center; flex: none; }
 .hz-node {
   display: flex; align-items: center; gap: 8px; width: 196px; padding: 5px 8px 5px 6px; text-align: left; cursor: pointer; font: inherit; color: var(--ink);
-  background: #fff; border: 1px solid #e3e9f1; border-radius: 12px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+  background: var(--surface); border: 1px solid var(--td-line); border-radius: 12px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
   transition: box-shadow 0.18s var(--ease), transform 0.18s var(--ease), border-color 0.18s ease, background-color 0.18s ease;
 }
 .hz-node:hover { transform: translateY(-1px); background: var(--ou-tint); border-color: color-mix(in srgb, var(--ou) 55%, white); box-shadow: 0 8px 20px -10px color-mix(in srgb, var(--ou) 60%, transparent); }
@@ -60,7 +60,7 @@
 /* A person under a unit: a smaller, rounder box in the unit's colour. */
 .hz-person-node {
   display: flex; align-items: center; gap: 7px; width: 196px; padding: 3px 10px 3px 4px; text-align: left; cursor: pointer; font: inherit; color: var(--ink);
-  background: #fff; border: 1px dashed color-mix(in srgb, var(--ou) 50%, #cbd5e1); border-radius: 999px;
+  background: var(--surface); border: 1px dashed color-mix(in srgb, var(--ou) 50%, var(--line-strong)); border-radius: 999px;
   transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s var(--ease);
 }
 .hz-person-node:hover { background: var(--ou-tint); border-style: solid; border-color: var(--ou); transform: translateY(-1px); }
@@ -72,7 +72,7 @@
 /* Fold / unfold: a small round button on the line leaving the box. */
 .hz-fold {
   position: absolute; right: -14px; top: 50%; transform: translateY(-50%); z-index: 1; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px;
-  border: 2px solid var(--lc); background: #fff; color: var(--ou-ink); font: inherit; font-size: 12px; font-weight: 700; line-height: 1; cursor: pointer;
+  border: 2px solid var(--lc); background: var(--surface); color: var(--ou-ink); font: inherit; font-size: 12px; font-weight: 700; line-height: 1; cursor: pointer;
 }
 .hz-fold:hover { border-color: var(--ou); }
 
@@ -128,7 +128,7 @@
 
 .ouc-types { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .ouc-type {
-  position: relative; display: flex; flex-direction: column; gap: 4px; padding: 14px; cursor: pointer; background: #fff;
+  position: relative; display: flex; flex-direction: column; gap: 4px; padding: 14px; cursor: pointer; background: var(--surface);
   border: 1.5px solid var(--line); border-radius: 14px; transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
 }
 .ouc-type:hover { border-color: color-mix(in srgb, var(--ou) 55%, white); background: var(--ou-tint); }
@@ -147,10 +147,10 @@
 .ouc-path { list-style: none; margin: 0 0 14px; padding: 0; }
 .ouc-path li { position: relative; display: flex; align-items: center; gap: 8px; padding: 6px 10px; margin-left: 0; border-radius: 9px; background: var(--ou-tint); color: var(--ou-ink); font-size: 13px; font-weight: 600; word-break: break-word; }
 .ouc-path li + li { margin-top: 14px; margin-left: 14px; }
-.ouc-path li + li::before { content: ''; position: absolute; left: -9px; top: -14px; height: 26px; width: 9px; border-left: 2px solid #c3cddb; border-bottom: 2px solid #c3cddb; border-bottom-left-radius: 8px; }
+.ouc-path li + li::before { content: ''; position: absolute; left: -9px; top: -14px; height: 26px; width: 9px; border-left: 2px solid var(--ou-line); border-bottom: 2px solid var(--ou-line); border-bottom-left-radius: 8px; }
 .ouc-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: linear-gradient(135deg, var(--ou, #94a3b8), var(--ou-2, #64748b)); }
-.ouc-new { border: 1.5px dashed var(--ou, #94a3b8); background: #fff !important; }
-.ouc-path li:not(.ou-branch):not(.ou-department):not(.ou-team):not(.ou-company) { background: #f1f5f9; color: var(--muted); }
+.ouc-new { border: 1.5px dashed var(--ou, #94a3b8); background: var(--surface) !important; }
+.ouc-path li:not(.ou-branch):not(.ou-department):not(.ou-team):not(.ou-company) { background: var(--sunken); color: var(--muted); }
 .ouc-summary { margin: 0 0 12px; display: grid; gap: 8px; }
 .ouc-summary > div { display: grid; grid-template-columns: 74px 1fr; gap: 8px; font-size: 13px; }
 .ouc-summary dt { color: var(--muted); font-weight: 600; font-size: 12px; }

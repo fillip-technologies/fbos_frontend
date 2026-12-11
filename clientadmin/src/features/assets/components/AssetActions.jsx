@@ -90,7 +90,7 @@ export default function AssetActions({ orgId, asset, onChanged }) {
       {revealedSecret && (
         <div className="alert info" style={{ marginTop: 12 }}>
           <strong>Credential Secret:</strong>
-          <pre style={{ margin: '8px 0 0', padding: 8, background: '#fff', borderRadius: 4, userSelect: 'all' }}>
+          <pre style={{ margin: '8px 0 0', padding: 8, background: 'var(--surface)', borderRadius: 4, userSelect: 'all' }}>
             {revealedSecret.value}
           </pre>
           <div className="muted small" style={{ marginTop: 6 }}>

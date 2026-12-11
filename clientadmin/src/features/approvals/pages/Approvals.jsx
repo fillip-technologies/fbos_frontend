@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import '@/features/approvals/approvals.css'
 import { approvalRequestsApi } from '@/features/approvals/api.js'
+import { campaignsApi } from '@/features/marketing/api.js'
 import { unavailableInboxSources } from '@/features/approvals/approvals.js'
 import useApprovals from '@/features/approvals/useApprovals.js'
 import { tasksApi } from '@/features/delivery/api.js'
@@ -24,6 +25,7 @@ import { PanelSkeleton } from '@/shared/components/Skeleton.jsx'
 // Unified Approvals Dashboard fed by Gateway /api/bff/v1/approvals/inbox + claims/inventory.
 const KINDS = [
   ['quotations', 'Quotation & discount approvals'],
+  ['campaigns', 'Campaign approvals'],
   ['expenses', 'Expense approvals'],
   ['leave', 'Leave approvals'],
   ['roles', 'Salary & role approvals'],
@@ -166,6 +168,45 @@ export default function Approvals() {
           `Approve "${q.title}"?`,
           async () => quotationsApi.approve(orgId, await resolveQuotationTarget(q)),
           `Approved "${q.title}".`,
+        )}
+      </Row>
+    )),
+    campaigns: (items.campaigns || []).map((c) => (
+      <Row key={c.id} title={c.title} sub={metaLine(c)}>
+        {openLink(c)}
+        <button
+          type="button"
+          className="btn secondary small-btn"
+          disabled={busy === c.id}
+          onClick={() => {
+            const reason = window.prompt(`Why do you send "${c.title}" back?`)?.trim()
+            if (reason) {
+              act(
+                c.id,
+                null,
+                async () => {
+                  const cur = await campaignsApi.get(orgId, c.subject_id)
+                  const out = await campaignsApi.sendBack(orgId, cur.id, cur.version, reason)
+                  invalidate(['campaigns', orgId])
+                  return out
+                },
+                `Sent "${c.title}" back.`,
+              )
+            }
+          }}
+        >
+          Send back…
+        </button>
+        {approveBtn(
+          c.id,
+          `Approve "${c.title}"?`,
+          async () => {
+            const cur = await campaignsApi.get(orgId, c.subject_id)
+            const out = await campaignsApi.approve(orgId, cur.id, cur.version)
+            invalidate(['campaigns', orgId])
+            return out
+          },
+          `Approved "${c.title}".`,
         )}
       </Row>
     )),

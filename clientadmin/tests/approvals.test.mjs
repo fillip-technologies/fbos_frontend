@@ -70,9 +70,12 @@ describe('gateway inbox grouping', () => {
       { id: '6', kind: 'management.kpi_target' },
       { id: '7', kind: 'people.role_change' },
       { id: '8', kind: 'delivery.workflow_step' },
+      { id: '9', kind: 'revenue.ad_campaign' },
     ])
     assert.equal(inboxSectionKey({ kind: 'revenue.quotation' }), 'quotations')
+    assert.equal(inboxSectionKey({ kind: 'revenue.ad_campaign' }), 'campaigns')
     assert.equal(grouped.quotations.length, 1)
+    assert.equal(grouped.campaigns.length, 1)
     assert.equal(grouped.leave.length, 1)
     assert.equal(grouped.expenses.length, 1)
     assert.equal(grouped.tasks.length, 1)

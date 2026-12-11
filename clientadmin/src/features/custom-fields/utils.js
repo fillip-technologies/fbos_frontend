@@ -1,4 +1,4 @@
-import { CHOICE_TYPES, KEY_PATTERN } from '@/shared/utils/customFields.js'
+import { CHOICE_TYPES, KEY_PATTERN } from '../../shared/utils/customFields.js'
 
 let nextRowKey = 1
 export const blankRow = () => ({
@@ -12,6 +12,7 @@ export const blankRow = () => ({
   help: '',
   ruleInput: '',
   ruleValues: [],
+  category: '',
   allowCustomFields: false,
   subRows: [],
 })
@@ -29,6 +30,7 @@ export const toRow = (field) => ({
   help: field.help || '',
   ruleInput: field.show_when?.input || '',
   ruleValues: field.show_when?.values || [],
+  category: field.category || '',
   allowCustomFields: Boolean(field.allow_custom_fields),
   subRows: field.type === 'entries' ? (field.fields || []).map(toRow) : [],
 })
@@ -47,6 +49,7 @@ export const toField = (row, isSubField = false) => {
   if (isSubField) return base
   return {
     ...base,
+    category: row.category || null,
     fields: row.type === 'entries' ? (row.subRows || []).map((sr) => toField(sr, true)) : [],
     allow_custom_fields: row.type === 'entries' ? Boolean(row.allowCustomFields) : false,
   }
@@ -106,4 +109,45 @@ export function fieldCounts(definitions) {
     for (const key of Object.keys(definition.json_schema?.properties || {})) keys[definition.object_type].add(key)
   }
   return Object.fromEntries(Object.entries(keys).map(([type, set]) => [type, set.size]))
+}
+
+export const blankCategoryRow = () => ({
+  catKey: nextRowKey++,
+  key: '',
+  keyEdited: false,
+  label: '',
+  description: '',
+  showForKinds: [],
+  teamUnitId: '',
+})
+
+export const toCategoryRow = (cat) => ({
+  catKey: nextRowKey++,
+  key: cat.key || '',
+  keyEdited: true,
+  label: cat.label || '',
+  description: cat.description || '',
+  showForKinds: Array.isArray(cat.show_for_kinds) ? cat.show_for_kinds : [],
+  teamUnitId: cat.team_unit_id || '',
+})
+
+export const toCategoryPayload = (row) => ({
+  key: row.key.trim(),
+  label: row.label.trim(),
+  description: row.description.trim() || null,
+  show_for_kinds: row.showForKinds || [],
+  team_unit_id: row.teamUnitId || null,
+})
+
+export function categoryError(row, rows) {
+  if (!row.label.trim()) return 'Enter a category label.'
+  if (!KEY_PATTERN.test(row.key)) return 'Key must start with a letter and use only a–z, 0–9 and _.'
+  if (rows.filter((r) => r.key === row.key).length > 1) return 'Two categories use this key.'
+  return null
+}
+
+export function collectCategoryErrors(rows) {
+  const map = {}
+  for (const row of rows) map[row.catKey] = categoryError(row, rows)
+  return map
 }

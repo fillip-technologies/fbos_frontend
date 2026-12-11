@@ -1,5 +1,5 @@
-import { toIsoDate } from '@/shared/utils/dates.js'
-import { OPEN_TASK_STATUSES } from './projectTasks.js'
+import { toDisplayDateTime, toIsoDate } from '@/shared/utils/dates.js'
+import { departmentUnitParams, OPEN_TASK_STATUSES } from './projectTasks.js'
 
 // Labels for delivery's statuses and priorities. Badges take their colour from the status
 // code itself (`.badge.<code>` in styles.css), so these maps only carry the words.
@@ -38,7 +38,7 @@ export const TASK_STATUS_LABELS = {
   done: 'Done',
   cancelled: 'Cancelled',
 }
-export { OPEN_TASK_STATUSES }
+export { departmentUnitParams, OPEN_TASK_STATUSES }
 export const TASK_PRIORITY_LABELS = { p1: 'Urgent', p2: 'High', p3: 'Normal', p4: 'Low' }
 
 export const MILESTONE_STATUS_LABELS = {
@@ -80,19 +80,38 @@ export const SUBJECT_LABELS = {
   'work.work_unit': 'Project',
   'task.task': 'Task',
   'revenue.lead': 'Lead',
+  'revenue.opportunity': 'Opportunity',
+  'revenue.quotation': 'Quotation',
   'revenue.deal': 'Deal',
   'revenue.contract': 'Contract',
+  'revenue.campaign': 'Campaign',
+  'revenue.ad_campaign': 'Campaign',
   'billing.invoice': 'Invoice',
+  'people.requisition': 'Job opening',
+  'people.interview': 'Interview',
+  'people.offer': 'Offer',
+  'people.worker': 'Employee',
 }
 // The console page of a task's subject, when it has one (other services' records link by route).
 const SUBJECT_ROUTES = {
   'work.work_unit': '/projects/',
   'task.task': '/tasks/',
   'revenue.lead': '/leads/',
+  'revenue.opportunity': '/opportunities/',
+  'revenue.quotation': '/quotations/',
   'revenue.contract': '/contracts/',
+  'revenue.campaign': '/marketing/campaigns/',
+  'revenue.ad_campaign': '/marketing/campaigns/',
   'billing.invoice': '/invoices/',
+  'people.requisition': '/people/jobs/',
+  'people.worker': '/people/employees/',
 }
-export const subjectPath = (subject) => (subject && SUBJECT_ROUTES[subject.type] ? `${SUBJECT_ROUTES[subject.type]}${subject.id}` : null)
+export const subjectPath = (subject) => {
+  if (!subject) return null
+  if (subject.type === 'people.interview') return '/people/interviews'
+  if (subject.type === 'people.offer') return '/people/jobs'
+  return SUBJECT_ROUTES[subject.type] ? `${SUBJECT_ROUTES[subject.type]}${subject.id}` : null
+}
 export const subjectLabel = (subject) => (subject ? SUBJECT_LABELS[subject.type] || subject.type : null)
 
 // 90 -> "1h 30m", 45 -> "45m", 0/null -> "0m".
@@ -118,10 +137,10 @@ export function parseDuration(text) {
 export const toUpperCode = (text) =>
   text.trim().toUpperCase().replace(/[^A-Z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 100)
 
-// ISO date-time -> local date, or "—".
+// ISO date-time -> local "06-10-2026 10:15 am", or "—".
 export function formatDateTime(iso) {
   if (!iso) return '—'
-  return new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+  return toDisplayDateTime(iso) ?? iso
 }
 
 export function isOverdue(task) {
@@ -138,7 +157,7 @@ export function toDateInput(iso) {
   return iso ? toIsoDate(new Date(iso)) : ''
 }
 
-// ISO date-time -> "6 Oct", or "—".
+// ISO date-time -> "6 Oct" (day first, whatever the browser's locale), or "—".
 export function formatDay(iso) {
-  return iso ? new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '—'
+  return iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '—'
 }

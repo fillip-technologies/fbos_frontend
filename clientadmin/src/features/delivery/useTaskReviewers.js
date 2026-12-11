@@ -45,7 +45,10 @@ export function goesForReview(task, taskType, reviewRules = false) {
   return reviewRules
 }
 
-// A personal task: no team, kept by the person who created it (delivery's rule).
+// A personal task: made by someone for themselves and still theirs (delivery's `personal`). It
+// carries their home team now, so the team no longer tells; older servers without the field
+// still mean "no team".
 export function isPersonalTask(task) {
+  if (typeof task?.personal === 'boolean') return task.personal
   return !task?.owning_unit && Boolean(task?.created_by?.id) && task.created_by.id === task.assignee?.id
 }

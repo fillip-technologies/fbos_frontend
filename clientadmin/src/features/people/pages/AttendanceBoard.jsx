@@ -1,14 +1,15 @@
 import { useState, useEffect, useMemo } from 'react'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
-import { getAttendance, recordAttendance, getWorkers } from '../api.js'
-import { formatDateTime, statusLabel, toList, todayISO } from '../utils.js'
+import { getAttendance, recordAttendance, getWorkers, getWorkerImports } from '../api.js'
+import { formatDate, formatDateTime, statusLabel, toList, todayISO } from '../utils.js'
 import { getFieldErrors } from '@/shared/api/errors.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import FormDialog from '../components/FormDialog.jsx'
 import Field from '../components/Field.jsx'
 import SelfService from '../components/SelfService.jsx'
+import AttendanceImportModal from '../components/AttendanceImportModal.jsx'
 import { asUtc, WORK_LOCATIONS } from '../selfService.js'
 
 const newForm = () => ({
@@ -28,9 +29,11 @@ export default function AttendanceBoard() {
   const canManage = hasAccess(user, ACCESS.manageAttendance)
   const [records, setRecords] = useState([])
   const [workers, setWorkers] = useState([])
+  const [pastImports, setPastImports] = useState([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(null)
   const [modalOpen, setModalOpen] = useState(false)
+  const [importOpen, setImportOpen] = useState(false)
   const [form, setForm] = useState(newForm)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
@@ -42,9 +45,14 @@ export default function AttendanceBoard() {
     try {
       setLoading(true)
       setLoadError(null)
-      const [attRes, workerRes] = await Promise.all([getAttendance(), getWorkers({ limit: 100 }).catch(() => [])])
+      const [attRes, workerRes, importsRes] = await Promise.all([
+        getAttendance(),
+        getWorkers({ limit: 100 }).catch(() => []),
+        canManage ? getWorkerImports({ kind: 'attendance', limit: 10 }).catch(() => []) : Promise.resolve([]),
+      ])
       setRecords(toList(attRes))
       setWorkers(toList(workerRes))
+      setPastImports(toList(importsRes))
     } catch (err) {
       setLoadError(err)
     } finally {
@@ -98,9 +106,14 @@ export default function AttendanceBoard() {
           </p>
         </div>
         {canManage && (
-          <button type="button" className="btn" onClick={openForm}>
-            + Add attendance
-          </button>
+          <div className="row-actions wrap">
+            <button type="button" className="btn secondary" onClick={() => setImportOpen(true)}>
+              Import from machine
+            </button>
+            <button type="button" className="btn" onClick={openForm}>
+              + Add attendance
+            </button>
+          </div>
         )}
       </div>
 
@@ -130,7 +143,7 @@ export default function AttendanceBoard() {
             ) : (
               records.map((r) => (
                 <tr key={r.id}>
-                  <td className="mono">{r.work_date}</td>
+                  <td className="mono">{formatDate(r.work_date)}</td>
                   <td>{workerNames[r.worker_id] || <span className="mono muted">{r.worker_id}</span>}</td>
                   <td>{formatDateTime(asUtc(r.clock_in_time))}</td>
                   <td>{formatDateTime(asUtc(r.clock_out_time))}</td>
@@ -180,6 +193,7 @@ export default function AttendanceBoard() {
                 <option value="half_day">Half day</option>
                 <option value="absent">Absent</option>
                 <option value="holiday">Holiday</option>
+                <option value="weekly_off">Weekly off</option>
                 <option value="on_leave">On leave</option>
               </select>
             </Field>
@@ -215,6 +229,55 @@ export default function AttendanceBoard() {
             />
           </Field>
         </FormDialog>
+      )}
+
+      {canManage && pastImports.length > 0 && (
+        <div className="panel" style={{ marginTop: 18 }}>
+          <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Past attendance imports</h2>
+          <div style={{ overflowX: 'auto' }}>
+            <table className="table-plain">
+              <thead>
+                <tr>
+                  <th>File</th>
+                  <th>Month</th>
+                  <th>Status</th>
+                  <th>Employees</th>
+                  <th>When</th>
+                </tr>
+              </thead>
+              <tbody>
+                {pastImports.map((job) => (
+                  <tr key={job.id}>
+                    <td>{job.file_name}</td>
+                    <td className="mono">
+                      {job.options?.month && job.options?.year
+                        ? `${String(job.options.month).padStart(2, '0')}-${job.options.year}`
+                        : '—'}
+                    </td>
+                    <td>
+                      <StatusBadge
+                        status={job.status === 'checking' ? 'draft' : job.status === 'imported' ? 'done' : 'failed'}
+                        label={job.status === 'checking' ? 'Checked' : job.status === 'imported' ? 'Imported' : 'Failed'}
+                      />
+                    </td>
+                    <td className="small">
+                      {job.created} created · {job.updated} updated · {job.skipped} skipped
+                    </td>
+                    <td>{formatDateTime(asUtc(job.started_at))}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {importOpen && (
+        <AttendanceImportModal
+          workers={workers}
+          onClose={() => setImportOpen(false)}
+          onImported={() => loadData()}
+        />
       )}
     </div>
   )

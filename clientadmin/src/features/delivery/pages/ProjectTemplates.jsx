@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { setupApi } from '@/features/delivery/api.js'
 import { STARTER_TEMPLATES } from '@/features/delivery/starterTemplates.js'
 import { toUpperCode } from '@/features/delivery/utils.js'
+import { uniqueCode } from '@/shared/utils/codes.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
 import useDeliveryNames from '@/features/delivery/useDeliveryNames.js'
@@ -57,7 +58,7 @@ export default function ProjectTemplates() {
         </div>
       )}
       {creating && (
-        <NewTemplate key={creating.id ?? 'blank'} orgId={orgId} types={types} units={names.units} example={creating.id ? creating : null} onClose={() => setCreating(false)} />
+        <NewTemplate key={creating.id ?? 'blank'} orgId={orgId} types={types} units={names.units} takenCodes={templates.map((t) => t.code)} example={creating.id ? creating : null} onClose={() => setCreating(false)} />
       )}
 
       <ErrorBanner error={error} onRetry={reload} />
@@ -108,9 +109,11 @@ export default function ProjectTemplates() {
   )
 }
 
-function NewTemplate({ orgId, types, units, example, onClose }) {
+function NewTemplate({ orgId, types, units, takenCodes = [], example, onClose }) {
   const navigate = useNavigate()
-  const [form, setForm] = useState({ name: example?.name ?? '', code: example ? toUpperCode(example.name) : '', codeEdited: false, work_unit_type_code: 'project', owning_unit_id: '' })
+  // "Website build" -> "WEBSITE-BUILD", or "WEBSITE-BUILD-2" when a template already has it.
+  const codeFor = (name) => uniqueCode(toUpperCode(name), takenCodes)
+  const [form, setForm] = useState({ name: example?.name ?? '', code: example ? codeFor(example.name) : '', codeEdited: false, work_unit_type_code: 'project', owning_unit_id: '' })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const fieldErrors = getFieldErrors(error)
@@ -151,7 +154,7 @@ function NewTemplate({ orgId, types, units, example, onClose }) {
             maxLength={255}
             placeholder="e.g. Website build"
             value={form.name}
-            onChange={(e) => setForm((f) => ({ ...f, name: e.target.value, ...(f.codeEdited ? {} : { code: toUpperCode(e.target.value) }) }))}
+            onChange={(e) => setForm((f) => ({ ...f, name: e.target.value, ...(f.codeEdited && f.code ? {} : { code: codeFor(e.target.value), codeEdited: false }) }))}
           />
           {fieldErrors.name && <div className="field-error">{fieldErrors.name}</div>}
         </div>
@@ -162,11 +165,13 @@ function NewTemplate({ orgId, types, units, example, onClose }) {
             className="mono-input"
             required
             maxLength={100}
+            placeholder={codeFor(form.name) || 'e.g. WEBSITE-BUILD'}
             value={form.code}
-            onChange={(e) => setForm((f) => ({ ...f, code: e.target.value, codeEdited: true }))}
+            onChange={(e) => setForm((f) => ({ ...f, code: e.target.value, codeEdited: e.target.value !== '' }))}
+            onBlur={() => setForm((f) => (f.code.trim() ? f : { ...f, code: codeFor(f.name), codeEdited: false }))}
           />
           {(codeProblem || fieldErrors.code) && <div className="field-error">{codeProblem || fieldErrors.code}</div>}
-          <div className="hint">Can’t be changed later.</div>
+          <div className="hint">Filled in from the name as you type it, and unique. You can change it now, not later. Clear it to fill it in from the name again.</div>
         </div>
       </div>
       <div className="grid-2">

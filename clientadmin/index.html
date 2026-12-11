@@ -6,6 +6,17 @@
     <link rel="icon" type="image/png" href="/favicon.png" />
     <meta name="theme-color" content="#081C2E" />
     <title>FBOS Admin Console</title>
+    <script>
+      // Theme before the first paint (light unless dark or system was chosen); see src/shared/utils/theme.js.
+      (function () {
+        var c = 'light'
+        try { c = localStorage.getItem('fbos_theme') || 'light' } catch (e) {}
+        var dark = c === 'dark' || (c === 'system' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches)
+        var t = dark ? 'dark' : 'light'
+        document.documentElement.dataset.theme = t
+        document.documentElement.style.colorScheme = t
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

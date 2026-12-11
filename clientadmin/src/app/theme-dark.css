@@ -1,0 +1,143 @@
+/* =========================================================================
+   Dark theme. <html data-theme="dark"> (set by index.html and shared/utils/theme.js)
+   swaps the tokens from styles.css; the rules below cover the few places that
+   still name a light colour. Light is the default and is unchanged by this file.
+   New styles: use the tokens (--surface, --ink, --line, --*-bg / --*-fg …) and
+   they follow the theme without an entry here.
+   ========================================================================= */
+
+:root[data-theme='dark'] {
+  --brand: #3b7ddd;
+  --brand-hover: #2f6cc8;
+  --brand-tint: #13294a;
+  --brand-ring: #4d8dff;
+
+  --canvas: #0a131e;
+  --surface: #101b29;
+  --surface-2: #142132;
+  --sunken: #0d1725;
+  --night: #07111c;
+  --night-2: #0f2236;
+  --night-line: #1a3149;
+
+  --ink: #e6edf5;
+  --ink-2: #c3cfdd;
+  --muted: #8fa1b6;
+  --faint: #66798f;
+
+  --line: #213145;
+  --line-strong: #2e4259;
+
+  --signal-deep: #7dd3fc;
+  --signal-tint: #0f2a3d;
+
+  --green-bg: #12301f; --green-fg: #6ee7a0;
+  --amber-bg: #36280c; --amber-fg: #fbbf5a;
+  --red-bg: #3b1519;   --red-fg: #fca5a5;
+  --blue-bg: #12284a;  --blue-fg: #8ab8ff;
+  --violet-bg: #261d4d; --violet-fg: #c4b5fd;
+  --orange-bg: #38200e; --orange-fg: #fdba74;
+  --gray-bg: #1a2636;  --gray-fg: #a8b6c7;
+
+  --danger: #ef4444;
+  --ok: #22c55e;
+
+  --td-ink: #e6edf5; --td-ink-2: #d2dcea; --td-muted: #93a5bd;
+  --td-line: #213145; --td-line-soft: #1a293b; --td-sunken: #15233a; --td-hover: #172638; --td-canvas: #0a131e;
+  --td-blue-bg: #12284a;  --td-blue-fg: #8ab8ff;
+  --td-red-bg: #3b1519;   --td-red-fg: #fca5a5;
+  --td-amber-bg: #36280c; --td-amber-fg: #fbbf5a;
+  --td-green-bg: #12301f; --td-green-fg: #6ee7a0;
+  --td-gray-bg: #1a2636;  --td-gray-fg: #a8b6c7;
+  --td-gold-bg: #36290c;  --td-bad: #f87171;
+  --ou-line: #3a4d66;
+  --selection: #1e4a7a;
+
+  /* Names some pages read with a light fallback */
+  --fg: var(--ink);
+  --surface-alt: var(--surface-2);
+  --good: #4ade80;
+  --warning: #fbbf24;
+  --critical: #f87171;
+
+  --shadow-1: 0 1px 0 rgba(0, 0, 0, 0.25), 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-2: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 30px rgba(0, 0, 0, 0.35);
+  --shadow-3: 0 2px 6px rgba(0, 0, 0, 0.45), 0 24px 60px rgba(0, 0, 0, 0.55);
+  --ring: 0 0 0 1px var(--brand-ring), 0 0 0 4px rgba(77, 141, 255, 0.3);
+
+  color-scheme: dark;
+}
+
+/* Links: a lighter blue reads on dark surfaces (buttons keep their own colour). */
+:where([data-theme='dark']) a { color: #7cb1ff; }
+:where([data-theme='dark']) input[type='checkbox'],
+:where([data-theme='dark']) input[type='radio'] { accent-color: var(--brand); }
+
+/* The navy panels (home feature, last flow step, sign-in) sit on a dark page: give them an edge. */
+[data-theme='dark'] .home-feature,
+[data-theme='dark'] .flow-step:last-child a { border-color: var(--night-line); }
+
+/* Alerts and danger areas */
+[data-theme='dark'] .alert.error { background: #2a1114; border-color: #5a2228; color: #fecaca; }
+[data-theme='dark'] .alert.success { background: #0f2619; border-color: #1f4d33; color: #bbf7d0; }
+[data-theme='dark'] .alert.info { background: #0f1f38; border-color: #23406b; color: #bfdbfe; }
+[data-theme='dark'] .alert.warning,
+[data-theme='dark'] .alert.warn { background: #2b210b; border-color: #5c4614; color: #fde68a; }
+[data-theme='dark'] .btn.danger-outline { border-color: #6b2a2a; }
+[data-theme='dark'] .link-btn.danger { text-decoration-color: #6b2a2a; }
+[data-theme='dark'] .danger-zone { border-color: #5a2228; background: #1f1013; }
+[data-theme='dark'] .notice.unread .notice-dot.urgent { box-shadow: 0 0 0 3px #4a1c1c; }
+[data-theme='dark'] .outcome.chosen.success { border-color: #2f6b47; }
+[data-theme='dark'] .outcome.chosen.neutral { border-color: #4b3f86; }
+[data-theme='dark'] .outcome.chosen.failure { border-color: #7a2f2f; }
+[data-theme='dark'] .att-cell-error { background: #3b1519; color: #fca5a5; }
+
+/* Good / bad figures */
+[data-theme='dark'] .kpi-sub.bad,
+[data-theme='dark'] .flag.bad,
+[data-theme='dark'] .ins-stat-sub.bad,
+[data-theme='dark'] .ceo-fact.bad dd,
+[data-theme='dark'] .ins-gauge-text small.bad,
+[data-theme='dark'] .cc-delta.bad,
+[data-theme='dark'] .cc-stat-value.bad,
+[data-theme='dark'] .cc-ratio-value.bad { color: #f87171; }
+[data-theme='dark'] .kpi-sub.good,
+[data-theme='dark'] .flag.good,
+[data-theme='dark'] .ins-stat-sub.good,
+[data-theme='dark'] .ceo-fact.good dd,
+[data-theme='dark'] .cc-delta.good,
+[data-theme='dark'] .cc-stat-value.good { color: #4ade80; }
+[data-theme='dark'] .ceo-fact.warn dd,
+[data-theme='dark'] .ins-gauge-text small.warn,
+[data-theme='dark'] .cc-stat-value.warn,
+[data-theme='dark'] .cc-ratio-value.warn { color: #fbbf24; }
+
+/* Charts */
+[data-theme='dark'] .plot .grid { stroke: var(--line); }
+[data-theme='dark'] .plot .baseline { stroke: var(--line-strong); }
+[data-theme='dark'] .plot .col-group:hover .hit,
+[data-theme='dark'] .plot .col-group:focus-visible .hit { fill: rgba(255, 255, 255, 0.04); }
+[data-theme='dark'] .cc-map-state { stroke: var(--surface); }
+
+/* Access levels */
+[data-theme='dark'] .ac-full { background: #261d4d; color: #c4b5fd; border-color: #3d3175; }
+[data-theme='dark'] .ac-wide { background: #12284a; color: #93c5fd; border-color: #234272; }
+[data-theme='dark'] .ac-limited { background: #10223a; color: #a5c8f5; border-color: #1f3a5e; }
+[data-theme='dark'] .ac-minimal { background: #1a2636; color: #a8b6c7; border-color: #2e4259; }
+[data-theme='dark'] .perm-clear { color: #f87171; }
+[data-theme='dark'] .perm-clear:hover { background: #3b1519; }
+
+/* Review choices */
+[data-theme='dark'] .rv-opt.pass.chosen { background: #0f2619; }
+[data-theme='dark'] .rv-opt.fail.chosen { background: #2b210b; }
+
+/* Org structure: unit type tints and text */
+[data-theme='dark'] .ou-branch { --ou-tint: #33240b; --ou-ink: #fbbf5a; }
+[data-theme='dark'] .ou-department { --ou-tint: #1f1f4a; --ou-ink: #a5b4fc; }
+[data-theme='dark'] .ou-team { --ou-tint: #0f2e24; --ou-ink: #6ee7b7; }
+[data-theme='dark'] .ou-company { --ou-tint: #1a2636; --ou-ink: #cbd5e1; }
+
+/* Select arrow, lighter on dark */
+[data-theme='dark'] select:not([multiple]) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238fa1b6' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+}

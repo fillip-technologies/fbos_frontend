@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { projectsApi } from '@/features/delivery/api.js'
-import ProjectServices from '@/features/delivery/components/ProjectServices.jsx'
 import ProjectReadiness from '@/features/delivery/components/ProjectReadiness.jsx'
 import { TASK_PRIORITY_LABELS, TASK_STATUS_LABELS } from '@/features/delivery/utils.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
@@ -28,9 +27,8 @@ export default function ProjectPlan({ orgId, project, names }) {
   const { milestones, installed, can_edit: canEdit } = plan.data
   const canSetUp = hasAccess(me, ACCESS.setUpProjects) && !project.plan_installed_at
 
-  // What the project is missing, and what repeats for this client every month.
+  // What the project is missing.
   const flow = <ProjectReadiness orgId={orgId} project={project} names={names} />
-  const repeating = hasAccess(me, ACCESS.tasks) && <ProjectServices orgId={orgId} project={project} names={names} />
 
   if (milestones.length === 0) {
     return (
@@ -42,7 +40,6 @@ export default function ProjectPlan({ orgId, project, names }) {
         </p>
         {canSetUp && <Link className="btn" to={`/projects/${project.id}/setup`}>Set it up from a template</Link>}
       </div>
-      <div style={{ marginTop: 16 }}>{repeating}</div>
       </>
     )
   }
@@ -149,7 +146,6 @@ export default function ProjectPlan({ orgId, project, names }) {
           )
         })}
       </div>
-      <div style={{ marginTop: 16 }}>{repeating}</div>
     </div>
   )
 }

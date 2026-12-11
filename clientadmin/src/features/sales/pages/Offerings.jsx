@@ -14,6 +14,7 @@ import TaxCategorySelect from '@/features/tax/components/TaxCategorySelect.jsx'
 import { useTaxCategories } from '@/features/tax/useTaxConfig.js'
 import useVerticals from '@/features/sales/useVerticals.js'
 import { journeyApi } from '@/features/journey/api.js'
+import { followName, suggestCode } from '@/shared/utils/codes.js'
 import { BILLING_MODELS, FULFILMENTS, OFFERING_UNITS, PRODUCT_LINES } from '@/features/sales/utils.js'
 
 const EMPTY = (currency) => ({
@@ -31,14 +32,17 @@ const EMPTY = (currency) => ({
   currency,
 })
 
-function OfferingForm({ orgId, verticals, defaultCurrency, onCreated, onCancel }) {
+function OfferingForm({ orgId, verticals, takenCodes = [], defaultCurrency, onCreated, onCancel }) {
   const [form, setForm] = useState(() => EMPTY(defaultCurrency))
   const { categories } = useTaxCategories(orgId)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
   const fieldErrors = getFieldErrors(error)
   if (error?.code === 'DUPLICATE_CODE') fieldErrors.code = friendlyMessage(error)
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  // The code follows the name ("Website design" -> "WEBSITE-DESIGN") until it is typed by hand.
+  const codeFor = (name) => suggestCode(name, takenCodes)
+  const set = (k, v) =>
+    setForm((f) => (k === 'name' ? { ...f, name: v, code: followName(f.code, f.name, v, codeFor) } : { ...f, [k]: v }))
   // Without access to project templates the choice is simply left empty.
   const { data: templates } = useLookup(['project-templates', orgId], ({ signal }) => journeyApi.projectTemplates(orgId, { signal }), { enabled: Boolean(orgId) })
 
@@ -52,7 +56,7 @@ function OfferingForm({ orgId, verticals, defaultCurrency, onCreated, onCancel }
         name: form.name.trim(),
         vertical_id: form.vertical_id,
         ...(form.sac_code.trim() && { sac_code: form.sac_code.trim() }),
-        tax_category_code: form.tax_category_code,
+        ...(form.tax_category_code && { tax_category_code: form.tax_category_code }),
         unit: form.unit,
         billing_model: form.billing_model,
         fulfilment: form.fulfilment,
@@ -82,7 +86,7 @@ function OfferingForm({ orgId, verticals, defaultCurrency, onCreated, onCancel }
       {error && Object.keys(fieldErrors).length === 0 && <ErrorBanner error={error} />}
       <div className="grid-3">
         {field('name', 'Name *', { required: true, maxLength: 255 })}
-        {field('code', 'Code *', { required: true, maxLength: 100, className: 'mono-input' }, 'A short unique SKU.')}
+        {field('code', 'Code *', { required: true, maxLength: 100, className: 'mono-input' }, 'Filled in from the name and unique. You can change it.')}
         <div className="field">
           <label htmlFor="off-vertical">Business line *</label>
           <select id="off-vertical" required value={form.vertical_id} onChange={(e) => set('vertical_id', e.target.value)}>
@@ -165,9 +169,18 @@ function OfferingForm({ orgId, verticals, defaultCurrency, onCreated, onCancel }
       <div className="grid-2">
         {field('sac_code', 'SAC code', { maxLength: 20, className: 'mono-input' }, 'GST services code, e.g. 998313. Optional.')}
         <div className="field">
-          <label htmlFor="off-category">Tax category *</label>
-          <TaxCategorySelect id="off-category" required categories={categories} value={form.tax_category_code} onChange={(v) => set('tax_category_code', v)} />
-          <div className="hint">Decides its GST rate, by date: a change of rate is made once in Tax setup.</div>
+          <label htmlFor="off-category">Default tax (optional)</label>
+          <TaxCategorySelect
+            id="off-category"
+            blankLabel="None: decided when billing"
+            categories={categories}
+            value={form.tax_category_code}
+            onChange={(v) => set('tax_category_code', v)}
+          />
+          <div className="hint">
+            Only a starting point. Each quotation or invoice line can choose its own tax; with none here or there,
+            the company default from Billing settings is used.
+          </div>
           {fieldErrors.tax_category_code && <div className="field-error">{fieldErrors.tax_category_code}</div>}
         </div>
       </div>
@@ -185,6 +198,7 @@ export default function Offerings() {
   const { orgId, activeOrg } = useActiveOrg()
   const { verticals, verticalName } = useVerticals(orgId)
   const canManage = hasAccess(me, ACCESS.manageOfferings)
+  const { categories } = useTaxCategories(orgId)
   const { data, error, loading, reload } = useLookup(['offerings', orgId, 'all'], ({ signal }) => offeringsApi.listAll(orgId, { signal }), {
     enabled: Boolean(orgId),
   })
@@ -216,8 +230,8 @@ export default function Offerings() {
         <div>
           <h1>Offerings</h1>
           <p className="muted small" style={{ margin: '4px 0 0' }}>
-            What {activeOrg ? `“${activeOrg.name}”` : 'this company'} sells, with list prices and GST. Quotations are built
-            from these.
+            What {activeOrg ? `“${activeOrg.name}”` : 'this company'} sells, with list prices. Quotations are built from
+            these; tax is chosen when quoting and billing.
           </p>
         </div>
         <div className="row-actions">
@@ -232,6 +246,7 @@ export default function Offerings() {
         <OfferingForm
           orgId={orgId}
           verticals={verticals}
+          takenCodes={offerings.map((o) => o.code)}
           defaultCurrency={activeOrg?.base_currency || 'INR'}
           onCreated={() => {
             setAdding(false)
@@ -247,7 +262,7 @@ export default function Offerings() {
               <th>Offering</th>
               <th>Vertical</th>
               <th>List price</th>
-              <th>GST</th>
+              <th>Default tax</th>
               <th>Billing</th>
               <th>Product line</th>
               <th>Once won</th>
@@ -271,8 +286,23 @@ export default function Offerings() {
                     {formatMoney(o.list_price)} <span className="muted small">/ {OFFERING_UNITS[o.unit] || o.unit}</span>
                   </td>
                   <td>
-                    {o.gst_rate != null ? `${o.gst_rate}%` : '—'}
-                    {o.tax_category_code && <span className="muted small"> · {o.tax_category_code}</span>}
+                    {canManage ? (
+                      <TaxCategorySelect
+                        aria-label={`Default tax of ${o.name}`}
+                        blankLabel="None"
+                        categories={categories}
+                        value={o.tax_category_code || ''}
+                        disabled={savingId === o.id}
+                        onChange={(v) => saveOffering(o, { tax_category_code: v || null })}
+                      />
+                    ) : o.gst_rate != null ? (
+                      `${o.gst_rate}%`
+                    ) : (
+                      <span className="muted">None</span>
+                    )}
+                    {canManage && !o.tax_category_code && o.gst_rate != null && (
+                      <div className="muted small">Older {o.gst_rate}% rate in use</div>
+                    )}
                     {o.sac_code && <div className="muted small mono">SAC {o.sac_code}</div>}
                   </td>
                   <td>{BILLING_MODELS[o.billing_model] || o.billing_model}</td>

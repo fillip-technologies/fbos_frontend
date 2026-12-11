@@ -164,7 +164,7 @@ export default function ServiceForm({ orgId, service, providers, categories, def
 
       <div className="grid-3">
         <div className="field">
-          <label htmlFor="svc-cost">Cost</label>
+          <label htmlFor="svc-cost">Our cost</label>
           <div style={{ display: 'flex', gap: 6 }}>
             <input
               id="svc-cost"
@@ -183,6 +183,24 @@ export default function ServiceForm({ orgId, service, providers, categories, def
               onChange={(e) => set('cost_currency', e.target.value.toUpperCase())}
             />
           </div>
+          <div className="hint">What the provider charges for it, each billing period.</div>
+        </div>
+        <div className="field">
+          <label htmlFor="svc-price">We charge the customer</label>
+          <input
+            id="svc-price"
+            type="number"
+            min="0"
+            step="0.01"
+            value={form.price_amount}
+            onChange={(e) => set('price_amount', e.target.value)}
+          />
+          <div className="hint">
+            {form.cost_amount !== '' && form.price_amount !== ''
+              ? `Margin: ${(Number(form.price_amount) - Number(form.cost_amount)).toFixed(2)} ${form.cost_currency}`
+              : 'Optional. In the same currency as the cost.'}
+          </div>
+          {fieldErrors.price && <div className="field-error">{fieldErrors.price}</div>}
         </div>
         <div className="field">
           <label htmlFor="svc-cycle">Billed</label>

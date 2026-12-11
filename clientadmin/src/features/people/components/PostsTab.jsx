@@ -1,11 +1,15 @@
-import { useState } from 'react'
-import { getWorkerPosts } from '../api.js'
-import { POST_TYPE_LABELS, formatCurrency, formatDate, formatShare, statusLabel, toList } from '../utils.js'
+import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { ACCESS, hasAccess } from '@/features/auth/access.js'
+import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
-import { useQuery } from '@/shared/api/useQuery.js'
+import { useLookup, useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
+import { getJobProfiles, getWorkerPosts } from '../api.js'
+import { POST_TYPE_LABELS, formatCurrency, formatDate, formatShare, statusLabel, toList } from '../utils.js'
+import SetDesignationDialog from './jobDescription/SetDesignationDialog.jsx'
 
 // A role a post gives, with where it applies: "Sales Manager (its department)".
 const roleWithScope = (spec, unitName) => {
@@ -17,16 +21,42 @@ const roleWithScope = (spec, unitName) => {
 
 // The jobs a person holds: the primary post first, then the others, with earlier versions on request.
 // Posts change through role changes, so each action opens the Change role form already filled in.
-export default function PostsTab({ workerId, canManage, canSeePay, canMakePrimary = true, unitName, onChange }) {
+export default function PostsTab({
+  workerId,
+  canManage,
+  canLinkDesignation = false,
+  canSeePay,
+  canMakePrimary = true,
+  unitName,
+  onChange,
+  onLinked,
+}) {
+  const { user } = useAuth()
   const { orgId } = useActiveOrg()
   const [showEnded, setShowEnded] = useState(false)
+  const [linkingPost, setLinkingPost] = useState(null)
+
+  const canOpenDesignations = hasAccess(user, ACCESS.designations)
   const query = useQuery(
     ['worker-posts', orgId, workerId, { showEnded }],
     ({ signal }) => getWorkerPosts(workerId, { include_ended: showEnded }, { signal }),
     { enabled: Boolean(orgId), keepPrevious: true },
   )
+  const profilesQuery = useLookup(
+    ['job-profiles', orgId],
+    ({ signal }) => getJobProfiles({ signal }),
+    { enabled: Boolean(orgId) },
+  )
+
   const posts = toList(query.data)
   const live = posts.filter((p) => p.status === 'active')
+  const profiles = useMemo(() => toList(profilesQuery.data), [profilesQuery.data])
+  const profileById = useMemo(
+    () => Object.fromEntries(profiles.map((p) => [p.id, p])),
+    [profiles],
+  )
+  const showActions = canManage || canLinkDesignation
+  const colCount = 8 + (canSeePay ? 1 : 0) + (showActions ? 1 : 0)
 
   return (
     <div>
@@ -47,6 +77,7 @@ export default function PostsTab({ workerId, canManage, canSeePay, canMakePrimar
           <thead>
             <tr>
               <th>Post</th>
+              <th>Designation</th>
               <th>Type</th>
               <th>Department</th>
               <th>Reports to</th>
@@ -54,23 +85,37 @@ export default function PostsTab({ workerId, canManage, canSeePay, canMakePrimar
               {canSeePay && <th className="right">Allowance / month</th>}
               <th>Dates</th>
               <th>Status</th>
-              {canManage && <th className="right">Action</th>}
+              {showActions && <th className="right">Action</th>}
             </tr>
           </thead>
           <tbody>
             {query.loading ? (
-              <TableSkeleton cols={canManage ? 9 : 8} rows={3} />
+              <TableSkeleton cols={colCount} rows={3} />
             ) : posts.length === 0 ? (
-              <tr><td colSpan={9} className="center-note">No posts.</td></tr>
+              <tr><td colSpan={colCount} className="center-note">No posts.</td></tr>
             ) : (
               posts.map((post) => {
                 const active = post.status === 'active'
+                const profile = post.job_profile_id ? profileById[post.job_profile_id] : null
                 return (
                   <tr key={post.id} className={active ? undefined : 'post-ended'}>
                     <td>
                       <strong>{post.title}</strong>
                       {post.role_codes?.length > 0 && (
                         <div className="muted small">Gives: {post.role_codes.map((r) => roleWithScope(r, unitName)).join(', ')}</div>
+                      )}
+                    </td>
+                    <td>
+                      {post.job_profile_id ? (
+                        canOpenDesignations ? (
+                          <Link to={`/people/designations/${post.job_profile_id}`}>
+                            {profile?.title || 'Designation'}
+                          </Link>
+                        ) : (
+                          profile?.title || 'Designation'
+                        )
+                      ) : (
+                        <span className="muted">Not linked</span>
                       )}
                     </td>
                     <td>{POST_TYPE_LABELS[post.post_type] || post.post_type}</td>
@@ -82,22 +127,31 @@ export default function PostsTab({ workerId, canManage, canSeePay, canMakePrimar
                       {formatDate(post.start_date)}{post.end_date ? ` – ${formatDate(post.end_date)}` : ' –'}
                     </td>
                     <td><StatusBadge status={post.status} label={statusLabel(post.status)} /></td>
-                    {canManage && (
+                    {showActions && (
                       <td className="right">
                         {active && (
                           <div className="table-actions">
-                            <button type="button" className="btn secondary small-btn" onClick={() => onChange({ action: 'change', postRef: post.post_ref })}>
-                              Change
-                            </button>
-                            {post.post_type === 'concurrent' && canMakePrimary && (
-                              <button type="button" className="btn secondary small-btn" onClick={() => onChange({ action: 'make_primary', postRef: post.post_ref })}>
-                                Make primary
+                            {canLinkDesignation && (
+                              <button type="button" className="btn secondary small-btn" onClick={() => setLinkingPost(post)}>
+                                Set designation
                               </button>
                             )}
-                            {post.post_type !== 'primary' && (
-                              <button type="button" className="btn danger-outline small-btn" onClick={() => onChange({ action: 'end_post', postRef: post.post_ref })}>
-                                End
-                              </button>
+                            {canManage && (
+                              <>
+                                <button type="button" className="btn secondary small-btn" onClick={() => onChange({ action: 'change', postRef: post.post_ref })}>
+                                  Change
+                                </button>
+                                {post.post_type === 'concurrent' && canMakePrimary && (
+                                  <button type="button" className="btn secondary small-btn" onClick={() => onChange({ action: 'make_primary', postRef: post.post_ref })}>
+                                    Make primary
+                                  </button>
+                                )}
+                                {post.post_type !== 'primary' && (
+                                  <button type="button" className="btn danger-outline small-btn" onClick={() => onChange({ action: 'end_post', postRef: post.post_ref })}>
+                                    End
+                                  </button>
+                                )}
+                              </>
                             )}
                           </div>
                         )}
@@ -113,6 +167,20 @@ export default function PostsTab({ workerId, canManage, canSeePay, canMakePrimar
       <p className="muted small" style={{ marginTop: 8 }}>
         A person has one primary post and may hold more. Each change goes through approval, and a new post does not start until it is approved.
       </p>
+
+      {linkingPost && (
+        <SetDesignationDialog
+          orgId={orgId}
+          workerId={workerId}
+          post={linkingPost}
+          designations={profiles}
+          onClose={() => setLinkingPost(null)}
+          onSaved={() => {
+            setLinkingPost(null)
+            onLinked?.()
+          }}
+        />
+      )}
     </div>
   )
 }

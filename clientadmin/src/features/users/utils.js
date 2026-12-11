@@ -1,3 +1,5 @@
+import { toDisplayDate, toDisplayDateTime } from '../../shared/utils/dates.js'
+
 // Presentation helpers for user records.
 
 export const USER_TYPE_LABELS = {
@@ -17,14 +19,10 @@ export const INVITABLE_USER_TYPES = [
 // Backend timestamps are ISO-8601 UTC; shown in the viewer's local time.
 export function formatDateTime(iso) {
   if (!iso) return '—'
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return iso
-  return d.toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+  return toDisplayDateTime(iso) ?? iso
 }
 
 export function formatDate(iso) {
   if (!iso) return '—'
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return iso
-  return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+  return toDisplayDate(iso) ?? iso
 }

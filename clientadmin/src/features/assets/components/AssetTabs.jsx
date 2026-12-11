@@ -530,9 +530,9 @@ export function AssetCosts({ orgId, assetId }) {
   return (
     <div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16, marginBottom: 20 }}>
-        <div className="panel" style={{ background: '#f8fafc' }}>
+        <div className="panel" style={{ background: 'var(--surface-2)' }}>
           <div className="detail-label">Total Cost of Ownership (TCO)</div>
-          <div style={{ fontSize: 24, fontWeight: 700, color: '#0f172a', marginTop: 4 }}>
+          <div style={{ fontSize: 24, fontWeight: 700, color: 'var(--ink)', marginTop: 4 }}>
             {formatMoney(summary?.total_cost)}
           </div>
         </div>

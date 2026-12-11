@@ -96,6 +96,8 @@ export const ACCESS = {
   opportunities: { permissions: ['revenue.opportunity.read'] },
   manageOpportunities: { permissions: ['revenue.opportunity.write'] },
   approveQuotations: { permissions: ['revenue.quotation.approve'] },
+  campaigns: { permissions: ['revenue.campaign.read'] },
+  manageCampaigns: { permissions: ['revenue.campaign.manage'] },
   contracts: { permissions: ['revenue.contract.read'] },
   manageContracts: { permissions: ['revenue.contract.write'] },
   offerings: { permissions: ['revenue.offering.read'] },
@@ -140,7 +142,7 @@ export const ACCESS = {
   // Team dashboard: for those who give out, check or hand over a team's work (what they see is still
   // limited by delivery to the tasks they may read).
   // Everyone with tasks may be asked to check one; other approvals appear with their permissions.
-  approvalsPage: { anyPermissions: ['delivery.task.read', 'revenue.quotation.approve', 'people.leave.approve', 'people.role_change.approve', 'finance.expense.approve', 'people.compensation.manage', 'inventory.purchase_order.approve', 'inventory.stock_transfer.approve', 'inventory.repair_order.approve', 'inventory.disposal.approve', 'control.approval.read'] },
+  approvalsPage: { anyPermissions: ['delivery.task.read', 'revenue.quotation.approve', 'revenue.campaign.manage', 'people.leave.approve', 'people.role_change.approve', 'finance.expense.approve', 'people.compensation.manage', 'inventory.purchase_order.approve', 'inventory.stock_transfer.approve', 'inventory.repair_order.approve', 'inventory.disposal.approve', 'control.approval.read'] },
   // Deciding the approval requests Control sends to this person.
   decideRequests: { permissions: ['control.approval.read'] },
   manageApprovalPolicies: { permissions: ['control.approval.manage'] },
@@ -155,7 +157,7 @@ export const ACCESS = {
   decideChangeRequests: { permissions: ['delivery.change_request.approve'] },
   tasks: { permissions: ['delivery.task.read'] },
   manageTasks: { permissions: ['delivery.task.write'] },
-  // Keep your own tasks with no team (a personal to-do list); members have it.
+  // Keep your own tasks (a personal to-do list, filed under your home team); members have it.
   personalTasks: { permissions: ['delivery.task.personal'] },
   // The New task form: task managers, or anyone adding a personal task.
   createTasks: { anyPermissions: ['delivery.task.write', 'delivery.task.personal'] },
@@ -222,6 +224,15 @@ export const ACCESS = {
   // People (HCM, ATS, employees, attendance, leaves, payroll)
   people: { permissions: ['people.employee.read'] },
   manageEmployees: { permissions: ['people.employee.manage'] },
+  // Job descriptions of designations. Published ones are readable by every employee (people.employee.read is in the
+  // member preset); drafts only by writers.
+  readJobDescriptions: { anyPermissions: ['people.employee.read', 'people.recruitment.read', 'people.job_description.write', 'people.job_description.manage'] },
+  writeJobDescriptions: { anyPermissions: ['people.job_description.write', 'people.job_description.manage'] },
+  manageJobDescriptions: { permissions: ['people.job_description.manage'] },
+  // Saying which designation a post is.
+  linkDesignations: { anyPermissions: ['people.job_description.manage', 'people.employee.manage'] },
+  // The Designations page: HR tool (Q-J11).
+  designations: { anyPermissions: ['people.job_description.write', 'people.job_description.manage', 'people.employee.manage'] },
   importWorkers: { permissions: ['people.worker.import'] },
   dataImport: { anyPermissions: ['identity.org_unit.import', 'revenue.lead.import', 'revenue.client.import', 'delivery.work_unit.import', 'people.worker.import'] },
   recruitment: { permissions: ['people.recruitment.read'] },

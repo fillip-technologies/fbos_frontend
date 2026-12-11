@@ -2,8 +2,17 @@ import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { formFieldsApi } from '@/features/custom-fields/api.js'
 import { formByCode, loadInputOptions } from '@/features/custom-fields/forms.js'
+import CategoryRowsEditor from '@/features/custom-fields/components/CategoryRowsEditor.jsx'
 import FieldRowsEditor from '@/features/custom-fields/components/FieldRowsEditor.jsx'
-import { collectRowErrors, toField, toRow } from '@/features/custom-fields/utils.js'
+import {
+  collectCategoryErrors,
+  collectRowErrors,
+  toCategoryPayload,
+  toCategoryRow,
+  toField,
+  toRow,
+} from '@/features/custom-fields/utils.js'
+import { lookupsApi } from '@/features/delivery/api.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
@@ -27,26 +36,46 @@ export default function FormFields() {
   const optionsQuery = useLookup(['form-rule-options', orgId, code], ({ signal }) => loadInputOptions(form, orgId, { signal }), {
     enabled,
   })
+  const unitsQuery = useLookup(['units-for-form-cats', orgId], ({ signal }) => lookupsApi.units(orgId, { signal }), { enabled })
 
   const [draft, setDraft] = useState(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
   const [notice, setNotice] = useState('')
 
+  const baseCategories = useMemo(() => (query.data?.categories ?? []).map(toCategoryRow), [query.data])
+  const categoryRows = draft?.categories ?? baseCategories
   const baseRows = useMemo(() => (query.data?.fields ?? []).map(toRow), [query.data])
   const rows = draft?.rows ?? baseRows
   const optionsByInput = useMemo(() => optionsQuery.data ?? {}, [optionsQuery.data])
+  const activeUnits = useMemo(() => (unitsQuery.data ?? []).filter((u) => u.status !== 'inactive'), [unitsQuery.data])
 
   if (!form || !form.ready) return <Unavailable code={code} form={form} />
 
+  const categoryErrors = collectCategoryErrors(categoryRows)
   const errors = collectRowErrors(rows)
-  const hasErrors = Object.values(errors).some(Boolean)
+  const hasErrors = Object.values(errors).some(Boolean) || Object.values(categoryErrors).some(Boolean)
   const someoneSaved = Boolean(draft && query.data && query.data.revision !== draft.revision)
   const notes = query.data?.notes ?? []
+  const validCatKeys = new Set(categoryRows.map((c) => c.key).filter(Boolean))
+
+  const editCategories = (nextCategories) => {
+    setNotice('')
+    const nextValid = new Set(nextCategories.map((c) => c.key).filter(Boolean))
+    setDraft((current) => ({
+      revision: current?.revision ?? query.data.revision,
+      categories: nextCategories,
+      rows: (current?.rows ?? baseRows).map((r) => (r.category && !nextValid.has(r.category) ? { ...r, category: '' } : r)),
+    }))
+  }
 
   const edit = (nextRows) => {
     setNotice('')
-    setDraft((current) => ({ revision: current?.revision ?? query.data.revision, rows: nextRows }))
+    setDraft((current) => ({
+      revision: current?.revision ?? query.data.revision,
+      categories: current?.categories ?? baseCategories,
+      rows: nextRows.map((r) => (r.category && !validCatKeys.has(r.category) ? { ...r, category: '' } : r)),
+    }))
   }
   const discard = () => {
     setDraft(null)
@@ -58,7 +87,13 @@ export default function FormFields() {
     setNotice('')
     setSaving(true)
     try {
-      const saved = await formFieldsApi.save(orgId, code, draft.revision, rows.map((r) => toField(r, false)))
+      const saved = await formFieldsApi.save(
+        orgId,
+        code,
+        draft.revision,
+        rows.map((r) => toField(r, false)),
+        categoryRows.map(toCategoryPayload),
+      )
       query.setData(saved)
       setDraft(null)
       invalidate(['custom-fields', orgId])
@@ -99,6 +134,26 @@ export default function FormFields() {
         </div>
       )}
 
+      {canEdit && !query.loading && !query.error && (
+        <div className={`panel role-card${draft ? ' editing' : ''}`} style={{ marginBottom: 16 }}>
+          <div className="section-head">
+            <div>
+              <h2>Categories</h2>
+              <p className="muted small" style={{ margin: '2px 0 0' }}>
+                Group fields into cards, optionally restrict a card to specific kinds, or assign a team to fill it.
+              </p>
+            </div>
+          </div>
+          <CategoryRowsEditor
+            categories={categoryRows}
+            onChange={editCategories}
+            errors={categoryErrors}
+            kindOptions={optionsByInput.work_unit_type_code || []}
+            units={activeUnits}
+          />
+        </div>
+      )}
+
       <div className={`panel role-card${draft ? ' editing' : ''}`}>
         <div className="section-head">
           <div>
@@ -118,7 +173,14 @@ export default function FormFields() {
         ) : canEdit ? (
           <>
             {rows.length === 0 && <p className="muted">No custom fields on this form yet.</p>}
-            <FieldRowsEditor rows={rows} onChange={edit} errors={errors} inputs={form.inputs} optionsByInput={optionsByInput} />
+            <FieldRowsEditor
+              rows={rows}
+              onChange={edit}
+              errors={errors}
+              inputs={form.inputs}
+              optionsByInput={optionsByInput}
+              categories={categoryRows}
+            />
             <ErrorBanner error={error} />
             <div className="row-actions" style={{ marginTop: 14 }}>
               <button className="btn" type="button" onClick={save} disabled={!draft || hasErrors || saving} aria-busy={saving}>

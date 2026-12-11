@@ -74,7 +74,7 @@ function StandingApprovers({ orgId }) {
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '6px 0' }}>
             {(held[key] ?? []).length === 0 && <span className="muted small">Nobody set</span>}
             {(held[key] ?? []).map((id) => (
-              <span key={id} className="badge" style={{ background: '#eff6ff', color: '#1e40af' }}>
+              <span key={id} className="badge" style={{ background: 'var(--blue-bg)', color: 'var(--blue-fg)' }}>
                 {nameOf(id, id.slice(0, 8))}{' '}
                 <button type="button" className="link-btn" aria-label={`Remove ${nameOf(id, 'approver')}`} onClick={() => save(key, held[key].filter((u) => u !== id))}>×</button>
               </span>

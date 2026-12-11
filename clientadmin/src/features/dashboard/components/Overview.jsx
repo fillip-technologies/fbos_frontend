@@ -42,7 +42,7 @@ const money = (amount, currency = 'INR', compact = true) => {
 }
 const monthShort = new Intl.DateTimeFormat(undefined, { month: 'short' })
 const monthLong = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' })
-const dayShort = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' })
+const dayShort = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' })
 const monthOf = (key) => new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, 1)
 const pct = (part, whole) => (whole > 0 ? Math.round((part / whole) * 100) : 0)
 
@@ -54,7 +54,7 @@ const LABELS = {
   '31_60': '31–60 days late', '61_90': '61–90 days late', '90_plus': '90+ days late',
   planned: 'Planned', on_hold: 'On hold', completed: 'Completed', closed: 'Closed',
   active: 'Active', probation: 'Probation', on_leave: 'On leave', noticed: 'Serving notice', exited: 'Left',
-  present: 'Present', half_day: 'Half day', regularized: 'Regularized', absent: 'Absent', holiday: 'Holiday',
+  present: 'Present', half_day: 'Half day', regularized: 'Regularized', absent: 'Absent', holiday: 'Holiday', weekly_off: 'Weekly off',
   full_time: 'Full time', part_time: 'Part time', contractor: 'Contractor', intern: 'Intern', freelancer: 'Freelancer',
   website: 'Website', referral: 'Referral', campaign: 'Campaign', walk_in: 'Walk-in', partner: 'Partner', other: 'Other', unknown: 'Not recorded',
   bank_transfer: 'Bank transfer', upi: 'UPI', cheque: 'Cheque', card: 'Card', gateway: 'Online', cash: 'Cash',

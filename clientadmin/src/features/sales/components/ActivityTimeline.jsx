@@ -138,7 +138,7 @@ export default function ActivityTimeline({ orgId, subjectType, subjectId }) {
               form={form}
               set={set}
               setForm={setForm}
-              followUp={form.follow_up_on ? `for ${form.follow_up_on}${form.next_action.trim() ? `: “${form.next_action.trim()}”` : ''}` : null}
+              followUp={form.follow_up_on ? `for ${formatDate(form.follow_up_on)}${form.next_action.trim() ? `: “${form.next_action.trim()}”` : ''}` : null}
             />
           )}
           <div className="row-actions">

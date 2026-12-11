@@ -15,6 +15,7 @@ import { preloadPage } from '@/app/pages.js'
 import { PageSkeleton } from '@/shared/components/Skeleton.jsx'
 import TopProgress from '@/shared/components/TopProgress.jsx'
 import EnvFlag from '@/app/layout/EnvFlag.jsx'
+import { useTheme } from '@/shared/utils/theme.js'
 import ErrorBoundary from '@/shared/components/ErrorBoundary.jsx'
 import '@/app/layout/sidebar-rail.css'
 import fillipMark from '@/assets/brand/fillip-mark.png'
@@ -36,6 +37,8 @@ const ICONS = {
   signOut: svg(<><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></>),
   menu: svg(<><path d="M4 7h16M4 12h16M4 17h10" /></>, 20),
   rail: svg(<><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M9 4v16" /></>, 18),
+  sun: svg(<><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" /></>),
+  moon: svg(<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />),
   user: svg(<><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>),
   bell: svg(<><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></>),
 }
@@ -83,7 +86,7 @@ function subPageLabel(pathname, item) {
   return pathname.endsWith('/new') ? 'New' : 'Details'
 }
 
-const today = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
+const today = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
 
 // The console's frame with placeholders, shown while the session is restored on load
 // (a token refresh that can take a few seconds) so the page never sits blank.
@@ -190,6 +193,9 @@ export default function Layout() {
     })
   }
 
+  const { theme, toggle: toggleTheme } = useTheme()
+  const nextTheme = theme === 'dark' ? 'light' : 'dark'
+
   const handleLogout = useCallback(async () => {
     await logout()
     navigate('/login', { replace: true })
@@ -199,9 +205,10 @@ export default function Layout() {
     () => [
       { id: 'profile', label: 'My profile', hint: 'Account', icon: ICONS.user, run: () => navigate('/profile') },
       { id: 'notifications', label: 'Notifications', hint: 'Account', icon: ICONS.bell, run: () => navigate('/notifications') },
+      { id: 'theme', label: `Switch to ${nextTheme} theme`, hint: 'Appearance', icon: nextTheme === 'dark' ? ICONS.moon : ICONS.sun, run: toggleTheme },
       { id: 'signout', label: 'Sign out', hint: 'Account', icon: ICONS.signOut, run: handleLogout },
     ],
-    [navigate, handleLogout],
+    [navigate, handleLogout, nextTheme, toggleTheme],
   )
 
   const showHeaders = items.length > 6
@@ -325,6 +332,15 @@ export default function Layout() {
             {ICONS.search}
             <span>Search</span>
             <kbd>{shortcutLabel}</kbd>
+          </button>
+          <button
+            type="button"
+            className="pagebar-theme"
+            onClick={toggleTheme}
+            title={`Switch to ${nextTheme} theme`}
+            aria-label={`Switch to ${nextTheme} theme`}
+          >
+            {theme === 'dark' ? ICONS.sun : ICONS.moon}
           </button>
           <span className="pagebar-bell">
             <NotificationLink />

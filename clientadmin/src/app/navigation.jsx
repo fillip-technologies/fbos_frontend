@@ -168,7 +168,7 @@ const ALL_NAV_ITEMS = [
   {
     to: '/people/designations',
     label: 'Designations & Pay Bands',
-    access: ACCESS.manageEmployees,
+    access: ACCESS.designations,
     icon: icon(<><path d="M5 4h14v16H5z" /><path d="M9 9h6M9 13h6" /></>),
   },
   {
@@ -188,6 +188,12 @@ const ALL_NAV_ITEMS = [
     label: 'Salary & Reimbursement',
     access: ACCESS.compensation,
     icon: icon(<><rect x="2" y="5" width="20" height="14" rx="2" /><line x1="2" y1="10" x2="22" y2="10" /><path d="M6 15h2M12 15h6" /></>),
+  },
+  {
+    to: '/people/my-job',
+    label: 'My job',
+    access: null,
+    icon: icon(<><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /><line x1="3" y1="12" x2="21" y2="12" /></>),
   },
   {
     to: '/people/my-payslips',
@@ -266,6 +272,12 @@ const ALL_NAV_ITEMS = [
     label: 'Webhooks',
     access: ACCESS.manageWebhooks,
     icon: icon(<><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></>),
+  },
+  {
+    to: '/marketing/campaigns',
+    label: 'Campaigns',
+    access: ACCESS.campaigns,
+    icon: icon(<><path d="M3 11l14-6v14L3 13v-2z" /><path d="M7 14v5a2 2 0 0 0 2 2h1" /></>),
   },
   {
     to: '/leads',
@@ -362,6 +374,18 @@ const ALL_NAV_ITEMS = [
     label: 'Task types',
     access: ACCESS.deliverySetup,
     icon: icon(<><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><path d="M14 17.5h7M17.5 14v7" /></>),
+  },
+  {
+    to: '/playbooks',
+    label: 'Tasks checklist',
+    access: ACCESS.deliverySetup,
+    icon: icon(<><path d="M9 6h11M9 12h11M9 18h11" /><path d="M3.5 6l1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2" /></>),
+  },
+  {
+    to: '/automatic-tasks',
+    label: 'Automatic tasks',
+    access: ACCESS.deliverySetup,
+    icon: icon(<><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>),
   },
   {
     to: '/project-templates',
@@ -542,6 +566,7 @@ const DESCRIPTIONS = {
   '/forecasting': 'Linear trend forecasts and threshold metric alert rules.',
   '/policies': 'Controlled company policies & SOPs with versions and employee acknowledgements.',
   '/compliance': 'Enterprise risk register, compliance frameworks with evidence, and internal audits.',
+  '/marketing/campaigns': 'Marketing & ad campaigns: budgets, daily results, CSV imports, linked leads and ROAS.',
   '/tenders': 'Tender & bid management: go/no-bid checklists, EMD tracking and outcomes.',
   '/support': 'Support desk tickets, SLA response/resolution tracking, and customer surveys.',
   '/dev': 'Software requirements, sprint planning, Git PR links and releases.',
@@ -583,6 +608,7 @@ const DESCRIPTIONS = {
   '/contracts': 'Won customers being set up: the signed agreement, activation (which starts billing) and the project.',
   '/performance/me': 'How your work is going: what you are on, what is late, and how finished tasks went.',
   '/approvals': 'Everything waiting for your decision: purchase, leave, salary and role, quotation, expense and stock approvals, and task reviews.',
+  '/people/my-job': 'Your job description: what your job is and how it is measured.',
   '/people/my-payslips': 'Your monthly payslips issued from finalized payroll runs.',
   '/people/my-salary': 'Your active salary structure and monthly breakdown.',
   '/approvals/delegations': 'Delegate your approvals to a trusted colleague while you are away.',
@@ -593,7 +619,8 @@ const DESCRIPTIONS = {
   '/requests': 'Work you asked other teams to do, and where it stands.',
   '/department-setup': 'Pick a department and an operation (SEO audit, Social media post, Bug…), see what is set up and what is missing, and set it up.',
   '/task-types': 'Kinds of task, how work is routed to teams, and delivery settings.',
-  '/playbooks': 'A checklist for each service you give clients (SMM, SEO, Ads). Start it for a client and the team ticks it off.',
+  '/automatic-tasks': 'Switch automatic follow-up tasks on or off, set due offsets, and choose default owners.',
+  '/playbooks': 'Saved checklists of steps (SMM, SEO, Ads). Fill a new task\'s steps from one, or start it for a client and the team ticks it off.',
   '/project-templates': 'Ready-made project plans: phases, milestones and workflows.',
   '/inventory/devices': 'Every device you track, where it is installed and its history.',
   '/inventory/stock': 'What is in each store or warehouse.',
@@ -634,7 +661,7 @@ export const SECTIONS = [
     label: 'Employee Self-Service',
     startsOpen: true,
     hint: 'What is on your plate',
-    paths: ['/', '/team-dashboard', '/ceo', '/tasks', '/approvals', '/people/leaves', '/people/my-payslips', '/people/my-salary', '/performance/me', '/requests', '/people/interviews'],
+    paths: ['/', '/team-dashboard', '/ceo', '/tasks', '/approvals', '/people/leaves', '/people/my-job', '/people/my-payslips', '/people/my-salary', '/performance/me', '/requests', '/people/interviews'],
   },
   { id: 'delivery', label: 'Project & Delivery', hint: 'The work you deliver, and how it is done', ...grouped(PROJECT_GROUPS) },
   { id: 'company', label: 'Governance & Strategy', openFor: ACCESS.deliverySetup, hint: 'How the company is organised, its goals and procedures', ...grouped(GOVERNANCE_GROUPS) },
@@ -643,7 +670,7 @@ export const SECTIONS = [
   { id: 'people', label: 'Corporate Management', hint: 'People, pay, money and purchasing', ...grouped(CORPORATE_GROUPS) },
   { id: 'assets', label: 'Technology & Assurance', openFor: ACCESS.manageAssets, hint: 'Equipment, stock and security', ...grouped(TECHNOLOGY_GROUPS) },
   { id: 'plan', label: 'Customer & Intelligence', hint: 'Support, documents and analysis', ...grouped(CUSTOMER_GROUPS) },
-  { id: 'settings', label: 'Settings', openFor: ACCESS.deliverySetup, hint: 'Set once; change now and then', paths: ['/custom-fields', '/verticals', '/data-import', '/webhooks'] },
+  { id: 'settings', label: 'Settings', openFor: ACCESS.deliverySetup, hint: 'Set once; change now and then', paths: ['/custom-fields', '/verticals', '/data-import', '/webhooks', '/automatic-tasks'] },
   { id: 'help', label: 'Help', hint: 'How FBOS fits together', paths: ['/guide'] },
 ]
 // The end-to-end flows pages belong to, step by step. A page's intro shows its flow, so a person
