@@ -22,6 +22,7 @@ import SecretForm from '@/features/vault/components/SecretForm.jsx'
 import SecretList from '@/features/vault/components/SecretList.jsx'
 import { CUSTOMER_TYPES, addressFromForm, addressToForm, formatAddress } from '@/features/customers/utils.js'
 import useOwners from '@/features/customers/useOwners.js'
+import MeetingsPanel from '@/features/management/components/MeetingsPanel.jsx'
 
 const toForm = (c) => ({
   name: c.name || '',
@@ -243,6 +244,15 @@ export default function CustomerDetail() {
               <Detail label="Billing address">{formatAddress(customer.billing_address)}</Detail>
             </div>
           </div>
+
+          <MeetingsPanel
+            orgId={orgId}
+            relatedType="revenue.client"
+            relatedId={customer.id}
+            clientId={customer.id}
+            defaultKind="client"
+            defaultTitle={`${customer.name} meeting`}
+          />
 
           {canManage && (
             <>

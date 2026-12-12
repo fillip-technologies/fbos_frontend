@@ -3,7 +3,18 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert'
 
 import { ACCESS, hasAccess } from '../src/features/auth/access.js'
-import { byStart, covering, hours, money, percent, thisMonth } from '../src/features/management/utils.js'
+import {
+  byStart,
+  combineLocalDateTime,
+  covering,
+  hours,
+  money,
+  percent,
+  relatedRecordPath,
+  repeatRuleFromPreset,
+  splitIsoLocal,
+  thisMonth,
+} from '../src/features/management/utils.js'
 
 const member = (...permissions) => ({ user_type: 'employee', permissions, roles: [] })
 
@@ -16,6 +27,14 @@ describe('management access rules', () => {
     assert.equal(hasAccess(member('management.goal.read'), ACCESS.planning), true)
     assert.equal(hasAccess(member('management.fiscal_year.read'), ACCESS.planning), true)
     assert.equal(hasAccess(member('management.budget.read'), ACCESS.planning), false)
+  })
+  it('separates meeting read, write, and manage permissions', () => {
+    assert.equal(hasAccess(member('management.meeting.read'), ACCESS.meetings), true)
+    assert.equal(hasAccess(member('management.meeting.read'), ACCESS.meetingsWrite), false)
+    assert.equal(hasAccess(member('management.meeting.write'), ACCESS.meetingsWrite), true)
+    assert.equal(hasAccess(member('management.meeting.manage'), ACCESS.meetings), true)
+    assert.equal(hasAccess(member('management.meeting.manage'), ACCESS.manageMeetings), true)
+    assert.equal(hasAccess(member('management.meeting.write'), ACCESS.manageMeetings), false)
   })
   it('keeps managing budgets apart from reading them', () => {
     const reader = member('management.budget.read')
@@ -58,5 +77,29 @@ describe('years and periods', () => {
     assert.equal(covering([q1, q2], '2026-08-15').id, 'q2')
     assert.equal(covering([q1, q2], '2027-01-01').id, 'q2')
     assert.equal(covering([], '2026-08-15'), null)
+  })
+})
+
+describe('meeting helpers', () => {
+  it('round-trips local date and time through ISO timestamps', () => {
+    const iso = combineLocalDateTime('2026-12-15', '14:30')
+    assert.ok(iso && iso.endsWith('Z'))
+    assert.deepEqual(splitIsoLocal(iso), { date: '2026-12-15', time: '14:30' })
+    assert.equal(combineLocalDateTime('', '14:30'), null)
+  })
+
+  it('builds repeat rule presets', () => {
+    assert.equal(repeatRuleFromPreset('none'), null)
+    assert.deepEqual(repeatRuleFromPreset('weekly'), { frequency: 'weekly', interval: 1 })
+    assert.deepEqual(repeatRuleFromPreset('biweekly', '2027-03-31'), { frequency: 'weekly', interval: 2, ends_on: '2027-03-31' })
+    assert.deepEqual(repeatRuleFromPreset('monthly'), { frequency: 'monthly', interval: 1 })
+  })
+
+  it('resolves linked record routes', () => {
+    assert.equal(relatedRecordPath('revenue.client', 'c1'), '/customers/c1')
+    assert.equal(relatedRecordPath('delivery.work_unit', 'p1'), '/projects/p1')
+    assert.equal(relatedRecordPath('management.goal', 'g1'), '/planning')
+    assert.equal(relatedRecordPath('management.initiative', 'i1'), '/initiatives')
+    assert.equal(relatedRecordPath('unknown.type', 'x1'), null)
   })
 })
