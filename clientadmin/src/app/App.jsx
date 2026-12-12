@@ -112,6 +112,7 @@ const SoftwareDev = lazy(pages.SoftwareDev)
 const QaTesting = lazy(pages.QaTesting)
 const ItInfra = lazy(pages.ItInfra)
 const Webhooks = lazy(pages.Webhooks)
+const MailController = lazy(pages.MailController)
 const CommandCenter = lazy(pages.CommandCenter)
 const PrivateClients = lazy(pages.PrivateClients)
 const InternationalClients = lazy(pages.InternationalClients)
@@ -226,6 +227,7 @@ export default function App() {
           <Route path="/verticals" element={<RequireAccess rule={ACCESS.verticals}><Verticals /></RequireAccess>} />
           <Route path="/data-import" element={<RequireAccess rule={ACCESS.dataImport}><DataImport /></RequireAccess>} />
           <Route path="/webhooks" element={<RequireAccess rule={ACCESS.manageWebhooks}><Webhooks /></RequireAccess>} />
+          <Route path="/mail-controller" element={<RequireAccess rule={ACCESS.manageMailAccounts}><MailController /></RequireAccess>} />
           {/* Vertical packs were replaced by per-form custom fields and the Verticals page. */}
           <Route path="/vertical-packs/*" element={<Navigate to="/verticals" replace />} />
           <Route path="/marketing/campaigns" element={<RequireAccess rule={ACCESS.campaigns}><Campaigns /></RequireAccess>} />
