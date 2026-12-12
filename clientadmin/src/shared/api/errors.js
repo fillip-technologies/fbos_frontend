@@ -114,7 +114,7 @@ const FRIENDLY = {
   DUPLICATE_CLIENT: 'A customer with the same GSTIN already exists.',
   CONTACT_NOT_FOUND: 'This contact no longer exists.',
   SERVICE_CATEGORY_NOT_FOUND: 'That category no longer exists.',
-  SERVICE_PROVIDER_NOT_FOUND: 'That provider no longer exists.',
+  SERVICE_PROVIDER_NOT_FOUND: 'That supplier no longer exists.',
   CLIENT_SERVICE_NOT_FOUND: 'This subscription no longer exists.',
   DUPLICATE_NAME: 'That name is already in use. Choose a different one.',
   INVALID_DATE_RANGE: 'The end date must be on or after the start date.',

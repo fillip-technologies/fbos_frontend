@@ -128,7 +128,7 @@ function Categories({ orgId, categories, canManage, onChanged }) {
         <div>
           <h2 style={{ fontSize: 17 }}>Categories</h2>
           <p className="muted small" style={{ margin: '4px 0 0' }}>
-            Group subscriptions for filtering. A deactivated category stays on existing services but can't be picked for new ones.
+            Group subscriptions for filtering. A deactivated category stays on existing subscriptions but can't be picked for new ones.
           </p>
         </div>
       </div>

@@ -60,8 +60,8 @@ export default function ClientServices() {
         <div>
           <h1>Client subscriptions</h1>
           <p className="muted small" style={{ margin: '4px 0 0' }}>
-            Hosting, domains, insurance and other outside services your customers use. Add them from a customer's
-            Services tab.
+            Hosting, domains, insurance and other outside services your customers pay for. Add them from a customer's
+            Subscriptions tab.
           </p>
         </div>
         <div className="row-actions">
