@@ -154,6 +154,12 @@ const ALL_NAV_ITEMS = [
     icon: icon(<><path d="M5 21V4h11l-2 4 2 4H5" /></>),
   },
   {
+    to: '/meetings',
+    label: 'Meetings',
+    access: ACCESS.meetings,
+    icon: icon(<><rect x="3" y="4" width="18" height="17" rx="2" /><path d="M8 2v4M16 2v4M3 9h18" /><path d="M8 14h4M8 17h8" /></>),
+  },
+  {
     to: '/roadmap',
     label: 'Roadmap',
     access: ACCESS.initiatives,
@@ -613,6 +619,7 @@ const DESCRIPTIONS = {
   '/people/attendance': 'Who is in today, late or away.',
   '/people/shifts': 'Working shifts and the one attendance is checked against.',
   '/initiatives': 'The work behind each goal, with milestones and updates.',
+  '/meetings': 'Schedule meetings, record proceedings and decisions, and approve minutes.',
   '/roadmap': 'What is planned and when.',
   '/people/job-description-templates': 'Ready-made job descriptions the company writes once and links to designations.',
   '/people/designations': 'Designations and the salary range of each grade.',
@@ -837,6 +844,7 @@ export const CREATE_ACTIONS = [
   { to: '/users/new', label: 'User', hint: 'Invite someone to sign in', access: ACCESS.inviteUsers },
   { to: '/assets/new', label: 'Asset', hint: 'Equipment or software to track', access: ACCESS.manageAssets },
   { to: '/expenses?new=1', label: 'Expense', hint: 'Rent, travel, marketing or another running cost', access: ACCESS.manageExpenses },
+  { to: '/meetings?new=1', label: 'Meeting', hint: 'Schedule a meeting, invite attendees and set the agenda', access: ACCESS.meetingsWrite },
   ...(inventoryPageOn('purchasing')
     ? [{ to: '/inventory/purchase-orders/new', label: 'Purchase order', hint: 'Buy from a vendor', access: ACCESS.managePurchaseOrders }]
     : []),

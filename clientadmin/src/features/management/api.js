@@ -1,5 +1,5 @@
 import { api } from '@/shared/api/http.js'
-import { MANAGEMENT } from '@/shared/api/paths.js'
+import { DELIVERY, MANAGEMENT, REVENUE } from '@/shared/api/paths.js'
 import { inOrg, listAll, pageQuery } from '@/shared/api/query.js'
 
 const qs = (params = {}) =>
@@ -56,4 +56,58 @@ export const capacityApi = {
   bench: (orgId, params, { signal } = {}) => get(orgId, `/bench?${qs(params)}`, { signal }),
   resources: (orgId, opts, { signal } = {}) => get(orgId, `/resources?${pageQuery(opts)}`, { signal }),
   allocations: (orgId, opts = {}, { signal } = {}) => get(orgId, `/allocations?${pageQuery(opts)}`, { signal }),
+}
+
+const patch = (orgId, path, body) => api.patch(`${MANAGEMENT}${path}`, body, { headers: inOrg(orgId) })
+const put = (orgId, path, body) => api.put(`${MANAGEMENT}${path}`, body, { headers: inOrg(orgId) })
+const del = (orgId, path) => api.del(`${MANAGEMENT}${path}`, { headers: inOrg(orgId) })
+
+export const meetingsApi = {
+  people: (orgId, { signal } = {}) => get(orgId, '/meeting-people', { signal }),
+  list: (orgId, opts = {}, { signal } = {}) => get(orgId, `/meetings?${pageQuery(opts)}`, { signal }),
+  get: (orgId, id, { signal } = {}) => get(orgId, `/meetings/${id}`, { signal }),
+  create: (orgId, body) => post(orgId, '/meetings', body),
+  update: (orgId, id, body) => patch(orgId, `/meetings/${id}`, body),
+  cancel: (orgId, id, body) => post(orgId, `/meetings/${id}/cancel`, body),
+  setAttendees: (orgId, id, attendees) => put(orgId, `/meetings/${id}/attendees`, { attendees }),
+  setAgenda: (orgId, id, items) => put(orgId, `/meetings/${id}/agenda`, { items }),
+
+  setAttendance: (orgId, id, items) => put(orgId, `/meetings/${id}/attendance`, items),
+  updateProceedings: (orgId, id, itemId, proceedings) =>
+    patch(orgId, `/meetings/${id}/agenda/${itemId}/proceedings`, { proceedings }),
+  updateOtherBusiness: (orgId, id, otherBusiness) =>
+    patch(orgId, `/meetings/${id}/other-business`, { other_business: otherBusiness }),
+  createDecision: (orgId, id, body) => post(orgId, `/meetings/${id}/decisions`, body),
+  updateDecision: (orgId, id, decisionId, body) => patch(orgId, `/meetings/${id}/decisions/${decisionId}`, body),
+  deleteDecision: (orgId, id, decisionId) => del(orgId, `/meetings/${id}/decisions/${decisionId}`),
+  createActionItem: (orgId, id, body) => post(orgId, `/meetings/${id}/action-items`, body),
+  updateActionItem: (orgId, id, itemId, body) => patch(orgId, `/meetings/${id}/action-items/${itemId}`, body),
+  deleteActionItem: (orgId, id, itemId) => del(orgId, `/meetings/${id}/action-items/${itemId}`),
+  updateOwnActionItem: (orgId, itemId, body) => patch(orgId, `/meeting-action-items/${itemId}`, body),
+  listActionItems: (orgId, opts = {}, { signal } = {}) =>
+    get(orgId, `/meeting-action-items?${pageQuery(opts)}`, { signal }),
+
+  previewPdf: (orgId, id) => api.getBlob(`${MANAGEMENT}/meetings/${id}/minutes/preview.pdf`, { headers: inOrg(orgId) }),
+  submitMinutes: (orgId, id, body) => post(orgId, `/meetings/${id}/minutes/submit`, body),
+  approveMinutes: (orgId, id) => post(orgId, `/meetings/${id}/minutes/approve`),
+  sendBackMinutes: (orgId, id, body) => post(orgId, `/meetings/${id}/minutes/send-back`, body),
+  reopenMinutes: (orgId, id, body) => post(orgId, `/meetings/${id}/minutes/reopen`, body),
+  versionPdf: (orgId, id, version) =>
+    api.getBlob(`${MANAGEMENT}/meetings/${id}/minutes/${version}/pdf`, { headers: inOrg(orgId) }),
+  storeVersionPdf: (orgId, id, version) => post(orgId, `/meetings/${id}/minutes/${version}/store-pdf`),
+  sendVersionEmail: (orgId, id, version, body) => post(orgId, `/meetings/${id}/minutes/${version}/send`, body),
+  syncActionTasks: (orgId, id) => post(orgId, `/meetings/${id}/action-items/sync-tasks`),
+  syncHistory: (orgId, id) => post(orgId, `/meetings/${id}/history/sync`),
+
+  listSeries: (orgId, opts = {}, { signal } = {}) => get(orgId, `/meeting-series?${pageQuery(opts)}`, { signal }),
+  createSeries: (orgId, body) => post(orgId, '/meeting-series', body),
+  updateSeries: (orgId, seriesId, body) => patch(orgId, `/meeting-series/${seriesId}`, body),
+  nextSeriesMeeting: (orgId, seriesId, body) => post(orgId, `/meeting-series/${seriesId}/next`, body),
+  mattersArising: (orgId, id, opts = {}, { signal } = {}) =>
+    get(orgId, `/meetings/${id}/matters-arising?${pageQuery(opts)}`, { signal }),
+
+  clientOptions: (orgId, { signal } = {}) =>
+    listAll(`${REVENUE}/clients`, orgId, {}, { signal }),
+  projectOptions: (orgId, { signal } = {}) =>
+    listAll(`${DELIVERY}/work-units`, orgId, {}, { signal }),
 }

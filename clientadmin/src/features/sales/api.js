@@ -176,11 +176,18 @@ export const offeringsApi = {
   update: (orgId, id, body) => api.patch(`${REVENUE}/offerings/${id}`, body, { headers: inOrg(orgId) }),
 }
 
-// ---------- Activities: calls, meetings and notes on a lead / opportunity / contract ----------
+// ---------- Activities: calls, meetings and notes on a lead / opportunity / contract / customer ----------
 export const activitiesApi = {
-  list: (orgId, subjectType, subjectId) =>
-    api.get(`${REVENUE}/activities?${pageQuery({ limit: 100, subject_type: subjectType, subject_id: subjectId })}`, {
+  list: (orgId, subjectType, subjectId, opts = {}, { signal } = {}) =>
+    api.get(`${REVENUE}/activities?${pageQuery({ limit: 100, subject_type: subjectType, subject_id: subjectId, ...opts })}`, {
       headers: inOrg(orgId),
+      signal,
+    }),
+  // Unified timeline across customer, leads, opportunities and contracts (`{ client_id | lead_id | opportunity_id | contract_id, cursor, limit }`).
+  history: (orgId, opts = {}, { signal } = {}) =>
+    api.get(`${REVENUE}/activities/history?${pageQuery({ limit: 25, ...opts })}`, {
+      headers: inOrg(orgId),
+      signal,
     }),
   // `task`: { mode: 'record' | 'complete' | 'none', task_id, follow_up }; `follow_up`: { title, due_at }.
   // Answers the activity with `task` and `follow_up_task`.

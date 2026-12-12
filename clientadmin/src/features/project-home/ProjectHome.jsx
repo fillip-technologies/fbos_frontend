@@ -18,6 +18,7 @@ import { useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import { PanelSkeleton } from '@/shared/components/Skeleton.jsx'
+import MeetingsPanel from '@/features/management/components/MeetingsPanel.jsx'
 
 // A project at a glance: milestones, what is being worked on and by whom, what is late, the money,
 // the customer's domains and services, and what changed lately. Each part is asked for only when the
@@ -216,6 +217,15 @@ export default function ProjectHome({ orgId, project, names }) {
           )}
         </section>
       </div>
+
+      <MeetingsPanel
+        orgId={orgId}
+        relatedType="delivery.work_unit"
+        relatedId={project.id}
+        clientId={clientId || null}
+        defaultKind="review"
+        defaultTitle={`${project.name} sync`}
+      />
 
       {panel && (
         <TeamDrawer orgId={orgId} names={names} title={panel.title} tasks={panelTasks} initialTaskId={panelTasks.length === 1 ? panelTasks[0].id : null} onClose={closePanel} />

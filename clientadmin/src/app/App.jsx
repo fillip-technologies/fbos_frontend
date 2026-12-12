@@ -148,6 +148,8 @@ const OrgChart = lazy(pages.OrgChart)
 const PostsReport = lazy(pages.PostsReport)
 const ShiftManagement = lazy(pages.ShiftManagement)
 const Initiatives = lazy(pages.Initiatives)
+const Meetings = lazy(pages.Meetings)
+const MeetingDetail = lazy(pages.MeetingDetail)
 const Roadmap = lazy(pages.Roadmap)
 const Designations = lazy(pages.Designations)
 const DesignationDetail = lazy(pages.DesignationDetail)
@@ -337,6 +339,8 @@ export default function App() {
           <Route path="/people/approvals" element={<RequireAccess rule={ACCESS.roleChangeSetup}><RoleChangeSetup /></RequireAccess>} />
           <Route path="/people/org-chart" element={<RequireAccess rule={ACCESS.people}><OrgChart /></RequireAccess>} />
           <Route path="/initiatives" element={<RequireAccess rule={ACCESS.initiatives}><Initiatives /></RequireAccess>} />
+          <Route path="/meetings" element={<RequireAccess rule={ACCESS.meetings}><Meetings /></RequireAccess>} />
+          <Route path="/meetings/:id" element={<RequireAccess rule={ACCESS.meetings}><MeetingDetail /></RequireAccess>} />
           <Route path="/roadmap" element={<RequireAccess rule={ACCESS.initiatives}><Roadmap /></RequireAccess>} />
           <Route path="/people/shifts" element={<RequireAccess rule={ACCESS.manageAttendance}><ShiftManagement /></RequireAccess>} />
           <Route path="/people/designations" element={<RequireAccess rule={ACCESS.designations}><Designations /></RequireAccess>} />

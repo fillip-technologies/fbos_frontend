@@ -5,45 +5,105 @@ import { activitiesApi } from '@/features/sales/api.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import ActivityTaskChoice, { taskChoiceBody, taskChoiceDefaults } from '@/features/sales/components/ActivityTaskChoice.jsx'
+import MeetingPicker from '@/features/management/components/MeetingPicker.jsx'
 import { getFieldErrors } from '@/shared/api/errors.js'
 import { invalidate } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { formatDate } from '@/shared/utils/format.js'
-import { ACTIVITY_TYPES, TASK_SUBJECTS, formatDateTime, nowLocalInput } from '@/features/sales/utils.js'
+import {
+  ACTIVITY_TYPES,
+  SUBJECTS,
+  TASK_SUBJECTS,
+  applyPickedMeeting,
+  formatDateTime,
+  historyOriginTag,
+  nowLocalInput,
+} from '@/features/sales/utils.js'
 
 // Revenue keeps activity times in UTC without saying so: read them as UTC, not local time.
 const asUtc = (iso) => (iso && !/(Z|[+-]\d\d:?\d\d)$/.test(iso) ? `${iso}Z` : iso)
 
 const EMPTY = (canRecord) => ({
-  activity_type: 'call', occurred_at: nowLocalInput(), summary: '', outcome: '', next_action: '', follow_up_on: '',
+  activity_type: 'call', occurred_at: nowLocalInput(), meeting_id: '', summary: '', outcome: '', next_action: '', follow_up_on: '',
   ...taskChoiceDefaults(canRecord),
 })
 
-// Calls, meetings, emails, WhatsApp messages, site visits and notes logged on one lead,
-// opportunity or contract, each linked to a task (ActivityTaskChoice) when the record has tasks.
-export default function ActivityTimeline({ orgId, subjectType, subjectId }) {
+// Calls, meetings, emails, WhatsApp messages, site visits and notes logged on a customer, lead,
+// opportunity or contract; when `historyOf` is set, reads the unified sales chain history instead.
+export default function ActivityTimeline({ orgId, subjectType, subjectId, historyOf = null, clientId = null, recordName = '' }) {
   const { user: me } = useAuth()
   const canLog = hasAccess(me, ACCESS.logActivities)
+  const canSeeMeetings = hasAccess(me, ACCESS.meetings)
   const hasTasks = Boolean(TASK_SUBJECTS[subjectType])
+  const meetingRelatedType = TASK_SUBJECTS[subjectType] || null
+  const effectiveClientId = clientId || (subjectType === SUBJECTS.client ? subjectId : null)
   const canRecord = hasTasks && hasAccess(me, ACCESS.createTasks)
   const canSeeTasks = hasTasks && hasAccess(me, ACCESS.tasks)
   const [activities, setActivities] = useState([])
+  const [nextCursor, setNextCursor] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [loadingMore, setLoadingMore] = useState(false)
   const [error, setError] = useState(null)
   const [form, setForm] = useState(null)
   const [saving, setSaving] = useState(false)
   const fieldErrors = getFieldErrors(error)
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
 
-  const load = useCallback(() => {
+  const hClientId = historyOf?.client_id || ''
+  const hLeadId = historyOf?.lead_id || ''
+  const hOppId = historyOf?.opportunity_id || ''
+  const hContractId = historyOf?.contract_id || ''
+  const hasHistory = Boolean(hClientId || hLeadId || hOppId || hContractId)
+
+  const fetchPage = useCallback((cursor, signal) => {
+    if (hasHistory) {
+      const target = {
+        ...(hClientId ? { client_id: hClientId } : {}),
+        ...(hLeadId ? { lead_id: hLeadId } : {}),
+        ...(hOppId ? { opportunity_id: hOppId } : {}),
+        ...(hContractId ? { contract_id: hContractId } : {}),
+      }
+      return activitiesApi.history(orgId, { ...target, ...(cursor ? { cursor } : {}) }, { signal })
+    }
+    return activitiesApi.list(orgId, subjectType, subjectId, cursor ? { cursor } : {}, { signal })
+  }, [orgId, subjectType, subjectId, hasHistory, hClientId, hLeadId, hOppId, hContractId])
+
+  const load = useCallback((signal) => {
+    setError(null)
     setLoading(true)
-    activitiesApi
-      .list(orgId, subjectType, subjectId)
-      .then((res) => setActivities([...res.data].sort((a, b) => b.occurred_at.localeCompare(a.occurred_at))))
-      .catch(setError)
-      .finally(() => setLoading(false))
-  }, [orgId, subjectType, subjectId])
-  useEffect(load, [load])
+    fetchPage(null, signal)
+      .then((res) => {
+        setActivities(res.data)
+        setNextCursor(res.page?.has_more ? res.page.next_cursor : null)
+      })
+      .catch((err) => {
+        if (err?.name !== 'AbortError') setError(err)
+      })
+      .finally(() => {
+        if (!signal?.aborted) setLoading(false)
+      })
+  }, [fetchPage])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    load(controller.signal)
+    return () => controller.abort()
+  }, [load])
+
+  async function loadMore() {
+    if (!nextCursor || loadingMore) return
+    setError(null)
+    setLoadingMore(true)
+    try {
+      const res = await fetchPage(nextCursor)
+      setActivities((prev) => [...prev, ...res.data])
+      setNextCursor(res.page?.has_more ? res.page.next_cursor : null)
+    } catch (err) {
+      setError(err)
+    } finally {
+      setLoadingMore(false)
+    }
+  }
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -56,6 +116,7 @@ export default function ActivityTimeline({ orgId, subjectType, subjectId }) {
         occurred_at: new Date(form.occurred_at).toISOString(),
         summary: form.summary.trim(),
       }
+      if (form.activity_type === 'meeting' && form.meeting_id) body.meeting_id = form.meeting_id
       if (form.outcome.trim()) body.outcome = form.outcome.trim()
       if (form.follow_up_on) {
         body.follow_up = {
@@ -86,14 +147,25 @@ export default function ActivityTimeline({ orgId, subjectType, subjectId }) {
           <button type="button" className="btn secondary small-btn" onClick={() => setForm(EMPTY(canRecord))}>+ Log activity</button>
         )}
       </div>
-      {error && Object.keys(fieldErrors).length === 0 && <ErrorBanner error={error} onRetry={load} />}
+      {error && Object.keys(fieldErrors).length === 0 && <ErrorBanner error={error} onRetry={() => load()} />}
 
       {form && (
         <form className="inline-panel" onSubmit={handleSubmit} style={{ marginTop: 0, marginBottom: 14 }}>
           <div className="grid-2">
             <div className="field">
               <label htmlFor="act-type">Type</label>
-              <select id="act-type" value={form.activity_type} onChange={(e) => set('activity_type', e.target.value)}>
+              <select
+                id="act-type"
+                value={form.activity_type}
+                onChange={(e) => {
+                  const nextType = e.target.value
+                  setForm((f) => ({
+                    ...f,
+                    activity_type: nextType,
+                    ...(nextType !== 'meeting' ? { meeting_id: '' } : {}),
+                  }))
+                }}
+              >
                 {Object.entries(ACTIVITY_TYPES).map(([value, label]) => (
                   <option key={value} value={value}>{label}</option>
                 ))}
@@ -110,6 +182,18 @@ export default function ActivityTimeline({ orgId, subjectType, subjectId }) {
               />
             </div>
           </div>
+          {form.activity_type === 'meeting' && canSeeMeetings && meetingRelatedType && (
+            <MeetingPicker
+              orgId={orgId}
+              relatedType={meetingRelatedType}
+              relatedId={subjectId}
+              clientId={effectiveClientId}
+              defaultTitle={recordName ? `${recordName} meeting` : ''}
+              recordLabel={recordName}
+              value={form.meeting_id}
+              onChange={(picked) => setForm((f) => applyPickedMeeting(f, picked))}
+            />
+          )}
           <div className="field">
             <label htmlFor="act-summary">What happened *</label>
             <textarea id="act-summary" required rows={2} value={form.summary} onChange={(e) => set('summary', e.target.value)} />
@@ -154,32 +238,58 @@ export default function ActivityTimeline({ orgId, subjectType, subjectId }) {
       ) : activities.length === 0 ? (
         <p className="muted small" style={{ margin: 0 }}>Nothing logged yet.</p>
       ) : (
-        <table>
-          <tbody>
-            {activities.map((a) => (
-              <tr key={a.id} style={{ cursor: 'default' }}>
-                <td style={{ whiteSpace: 'nowrap', width: 1 }}>
-                  <span className="chip subtle">{ACTIVITY_TYPES[a.activity_type] || a.activity_type}</span>
-                </td>
-                <td>
-                  <div style={{ whiteSpace: 'pre-line' }}>{a.summary}</div>
-                  {a.outcome && <div className="muted small">Outcome: {a.outcome}</div>}
-                  {a.requirements && <div className="small" style={{ whiteSpace: 'pre-line' }}>Requirements: {a.requirements}</div>}
-                  {a.expectations && <div className="small" style={{ whiteSpace: 'pre-line' }}>Interests and expectations: {a.expectations}</div>}
-                  {(a.next_action || a.follow_up_on) && (
-                    <div className="muted small">
-                      Next: {[a.next_action, a.follow_up_on && `by ${formatDate(a.follow_up_on)}`].filter(Boolean).join(' ')}
-                    </div>
-                  )}
-                  {a.source?.type === 'task.task' && (
-                    <div className="small"><Link to={`/tasks/${a.source.id}`}>Its task</Link></div>
-                  )}
-                </td>
-                <td className="muted small" style={{ whiteSpace: 'nowrap' }}>{formatDateTime(asUtc(a.occurred_at))}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <>
+          <table>
+            <tbody>
+              {activities.map((a) => {
+                const origin = historyOriginTag(a.on, subjectType, subjectId)
+                return (
+                  <tr key={a.id} style={{ cursor: 'default' }}>
+                    <td style={{ whiteSpace: 'nowrap', width: 1 }}>
+                      <span className="chip subtle">{ACTIVITY_TYPES[a.activity_type] || a.activity_type}</span>
+                    </td>
+                    <td>
+                      {origin && (
+                        <div className="small" style={{ marginBottom: 4 }}>
+                          {origin.to ? (
+                            <Link to={origin.to} className="chip subtle" style={{ textDecoration: 'none' }}>
+                              {origin.text}
+                            </Link>
+                          ) : (
+                            <span className="chip subtle">{origin.text}</span>
+                          )}
+                        </div>
+                      )}
+                      <div style={{ whiteSpace: 'pre-line' }}>{a.summary}</div>
+                      {a.outcome && <div className="muted small">Outcome: {a.outcome}</div>}
+                      {a.requirements && <div className="small" style={{ whiteSpace: 'pre-line' }}>Requirements: {a.requirements}</div>}
+                      {a.expectations && <div className="small" style={{ whiteSpace: 'pre-line' }}>Interests and expectations: {a.expectations}</div>}
+                      {(a.next_action || a.follow_up_on) && (
+                        <div className="muted small">
+                          Next: {[a.next_action, a.follow_up_on && `by ${formatDate(a.follow_up_on)}`].filter(Boolean).join(' ')}
+                        </div>
+                      )}
+                      {a.meeting_id && canSeeMeetings && (
+                        <div className="small"><Link to={`/meetings/${a.meeting_id}`}>Open meeting</Link></div>
+                      )}
+                      {a.source?.type === 'task.task' && (
+                        <div className="small"><Link to={`/tasks/${a.source.id}`}>Its task</Link></div>
+                      )}
+                    </td>
+                    <td className="muted small" style={{ whiteSpace: 'nowrap' }}>{formatDateTime(asUtc(a.occurred_at))}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+          {nextCursor && (
+            <div className="row-actions" style={{ marginTop: 12 }}>
+              <button type="button" className="btn secondary small-btn" onClick={loadMore} disabled={loadingMore}>
+                {loadingMore ? 'Loading…' : 'Show older'}
+              </button>
+            </div>
+          )}
+        </>
       )}
     </div>
   )
