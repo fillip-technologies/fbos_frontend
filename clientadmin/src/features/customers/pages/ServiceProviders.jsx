@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { categoriesApi, providersApi } from '@/features/customers/api.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
@@ -60,7 +60,7 @@ function ProviderForm({ provider, categories, onSave, onCancel }) {
 
   return (
     <form className="inline-panel" onSubmit={handleSubmit} style={{ marginBottom: 14 }}>
-      <h3>{provider ? `Edit “${provider.name}”` : 'New provider'}</h3>
+      <h3>{provider ? `Edit “${provider.name}”` : 'New supplier'}</h3>
       {error && Object.keys(fieldErrors).length === 0 && <ErrorBanner error={error} />}
       <div className="grid-2">
         {input('name', 'Name *', { required: true, maxLength: 255, placeholder: 'e.g. Airtel, GoDaddy, LIC' })}
@@ -74,7 +74,7 @@ function ProviderForm({ provider, categories, onSave, onCancel }) {
                 <option key={c.id} value={c.id}>{c.name}</option>
               ))}
           </select>
-          <div className="hint">New services from this provider start in it.</div>
+          <div className="hint">New subscriptions from this supplier start in it.</div>
         </div>
       </div>
       <div className="grid-3">
@@ -88,7 +88,7 @@ function ProviderForm({ provider, categories, onSave, onCancel }) {
         <textarea id="provider-notes" rows={2} value={form.notes} onChange={(e) => set('notes', e.target.value)} />
       </div>
       <div className="row-actions">
-        <button className="btn" type="submit" disabled={saving}>{saving ? 'Saving…' : provider ? 'Save changes' : 'Add provider'}</button>
+        <button className="btn" type="submit" disabled={saving}>{saving ? 'Saving…' : provider ? 'Save changes' : 'Add supplier'}</button>
         <button type="button" className="btn secondary" onClick={onCancel} disabled={saving}>Cancel</button>
       </div>
     </form>
@@ -128,7 +128,7 @@ function Categories({ orgId, categories, canManage, onChanged }) {
         <div>
           <h2 style={{ fontSize: 17 }}>Categories</h2>
           <p className="muted small" style={{ margin: '4px 0 0' }}>
-            Group services for filtering. A deactivated category stays on existing services but can't be picked for new ones.
+            Group subscriptions for filtering. A deactivated category stays on existing subscriptions but can't be picked for new ones.
           </p>
         </div>
       </div>
@@ -188,12 +188,19 @@ function Categories({ orgId, categories, canManage, onChanged }) {
 export default function ServiceProviders() {
   const { user: me } = useAuth()
   const { orgId } = useActiveOrg()
+  const [params, setParams] = useSearchParams()
   const catalog = useServiceCatalog(orgId)
   const canManage = hasAccess(me, ACCESS.manageClientServices)
   // null: no form; 'new': adding; a provider: editing it.
   const [editing, setEditing] = useState(null)
   const [q, setQ] = useState('')
   const [error, setError] = useState(null)
+
+  const tabs = [
+    ['suppliers', 'Suppliers'],
+    ['categories', 'Categories'],
+  ]
+  const tab = tabs.some(([key]) => key === params.get('tab')) ? params.get('tab') : 'suppliers'
 
   async function save(body) {
     if (editing === 'new') await providersApi.create(orgId, body)
@@ -221,97 +228,116 @@ export default function ServiceProviders() {
     <div>
       <div className="page-head">
         <div>
-          <h1>Service providers</h1>
+          <h1>Suppliers</h1>
           <p className="muted small" style={{ margin: '4px 0 0' }}>
-            The companies that supply your customers' outside services, and the categories they fall into.
+            The companies behind your customers' subscriptions, and the categories they fall into.
           </p>
         </div>
         <div className="row-actions">
           <OrgSwitcher onChange={() => setEditing(null)} />
-          {canManage && !editing && <button className="btn" onClick={() => setEditing('new')}>+ New provider</button>}
+          {tab === 'suppliers' && canManage && !editing && <button className="btn" onClick={() => setEditing('new')}>+ New supplier</button>}
         </div>
       </div>
 
-      <ErrorBanner error={error || catalog.error} onRetry={catalog.reload} />
-      {editing && (
-        <ProviderForm
-          key={editing === 'new' ? 'new' : editing.id}
-          provider={editing === 'new' ? null : editing}
-          categories={catalog.categories}
-          onSave={save}
-          onCancel={() => setEditing(null)}
-        />
+      <div className="version-tabs" role="tablist">
+        {tabs.map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={tab === key}
+            className={`version-tab${tab === key ? ' active' : ''}`}
+            onClick={() => setParams(key === 'suppliers' ? {} : { tab: key }, { replace: true })}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <ErrorBanner error={tab === 'suppliers' ? (error || catalog.error) : catalog.error} onRetry={catalog.reload} />
+      {tab === 'suppliers' && (
+        <>
+          {editing && (
+            <ProviderForm
+              key={editing === 'new' ? 'new' : editing.id}
+              provider={editing === 'new' ? null : editing}
+              categories={catalog.categories}
+              onSave={save}
+              onCancel={() => setEditing(null)}
+            />
+          )}
+
+          <div className="toolbar">
+            <input placeholder="Search suppliers" value={q} onChange={(e) => setQ(e.target.value)} style={{ minWidth: 240 }} />
+          </div>
+          <div className="panel" style={{ padding: 0, overflowX: 'auto' }}>
+            <table>
+              <thead>
+                <tr>
+                  <th>Supplier</th>
+                  <th>Category</th>
+                  <th>Contact</th>
+                  <th>Website</th>
+                  <th>Used by</th>
+                  <th>Yearly cost</th>
+                  <th>Yearly charged</th>
+                  {canManage && <th />}
+                </tr>
+              </thead>
+              <tbody>
+                {catalog.loading ? (
+                  <TableSkeleton cols={8} />
+                ) : providers.length === 0 ? (
+                  <tr><td colSpan={8} className="center-note">No suppliers yet.</td></tr>
+                ) : (
+                  pagedProviders.rows.map((p) => (
+                    <tr key={p.id} style={{ cursor: 'default' }}>
+                      <td>
+                        <div style={{ fontWeight: 600 }}>{p.name}</div>
+                        {p.notes && <div className="muted small">{p.notes}</div>}
+                      </td>
+                      <td>{p.category?.name || <span className="muted">—</span>}</td>
+                      <td>
+                        {p.contact_name || <span className="muted">—</span>}
+                        {(p.phone || p.email) && <div className="muted small">{[p.phone, p.email].filter(Boolean).join(' · ')}</div>}
+                      </td>
+                      <td>
+                        {p.website ? (
+                          <a href={webHref(p.website)} target="_blank" rel="noreferrer">{p.website.replace(/^https?:\/\//, '')}</a>
+                        ) : (
+                          <span className="muted">—</span>
+                        )}
+                      </td>
+                      <td>
+                        {p.usage?.active_services ? (
+                          <Link to={`/client-services?provider_id=${p.id}`}>
+                            {plural(p.usage.clients, 'customer')} · {plural(p.usage.active_services, 'subscription')}
+                          </Link>
+                        ) : (
+                          <span className="muted">Not in use</span>
+                        )}
+                      </td>
+                      <td><Amounts list={p.usage?.yearly_cost} /></td>
+                      <td><Amounts list={p.usage?.yearly_price} /></td>
+                      {canManage && (
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          <button type="button" className="btn secondary small-btn" onClick={() => setEditing(p)}>Edit</button>{' '}
+                          <button type="button" className="btn danger-outline small-btn" onClick={() => remove(p)}>Delete</button>
+                        </td>
+                      )}
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+          <Pager {...pagedProviders.pagerProps} />
+        </>
       )}
 
-      <div className="toolbar">
-        <input placeholder="Search providers" value={q} onChange={(e) => setQ(e.target.value)} style={{ minWidth: 240 }} />
-      </div>
-      <div className="panel" style={{ padding: 0, overflowX: 'auto' }}>
-        <table>
-          <thead>
-            <tr>
-              <th>Provider</th>
-              <th>Category</th>
-              <th>Contact</th>
-              <th>Website</th>
-              <th>Used by</th>
-              <th>Yearly cost</th>
-              <th>Yearly charged</th>
-              {canManage && <th />}
-            </tr>
-          </thead>
-          <tbody>
-            {catalog.loading ? (
-              <TableSkeleton cols={8} />
-            ) : providers.length === 0 ? (
-              <tr><td colSpan={8} className="center-note">No providers yet.</td></tr>
-            ) : (
-              pagedProviders.rows.map((p) => (
-                <tr key={p.id} style={{ cursor: 'default' }}>
-                  <td>
-                    <div style={{ fontWeight: 600 }}>{p.name}</div>
-                    {p.notes && <div className="muted small">{p.notes}</div>}
-                  </td>
-                  <td>{p.category?.name || <span className="muted">—</span>}</td>
-                  <td>
-                    {p.contact_name || <span className="muted">—</span>}
-                    {(p.phone || p.email) && <div className="muted small">{[p.phone, p.email].filter(Boolean).join(' · ')}</div>}
-                  </td>
-                  <td>
-                    {p.website ? (
-                      <a href={webHref(p.website)} target="_blank" rel="noreferrer">{p.website.replace(/^https?:\/\//, '')}</a>
-                    ) : (
-                      <span className="muted">—</span>
-                    )}
-                  </td>
-                  <td>
-                    {p.usage?.active_services ? (
-                      <Link to={`/client-services?provider_id=${p.id}`}>
-                        {plural(p.usage.clients, 'customer')} · {plural(p.usage.active_services, 'service')}
-                      </Link>
-                    ) : (
-                      <span className="muted">Not in use</span>
-                    )}
-                  </td>
-                  <td><Amounts list={p.usage?.yearly_cost} /></td>
-                  <td><Amounts list={p.usage?.yearly_price} /></td>
-                  {canManage && (
-                    <td style={{ whiteSpace: 'nowrap' }}>
-                      <button type="button" className="btn secondary small-btn" onClick={() => setEditing(p)}>Edit</button>{' '}
-                      <button type="button" className="btn danger-outline small-btn" onClick={() => remove(p)}>Delete</button>
-                    </td>
-                  )}
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-      <Pager {...pagedProviders.pagerProps} />
-
-      <div style={{ marginTop: 20 }}>
+      {tab === 'categories' && (
         <Categories orgId={orgId} categories={catalog.categories} canManage={canManage} onChanged={catalog.reload} />
-      </div>
+      )}
     </div>
   )
 }

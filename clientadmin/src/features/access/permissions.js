@@ -40,7 +40,7 @@ export const ENTITY_LABELS = {
   job_description: 'Job descriptions',
   // Revenue, named as in the sidebar.
   client: 'Customers',
-  client_service: 'Client services',
+  client_service: 'Client subscriptions',
   lead: 'Leads',
   opportunity: 'Opportunities',
   quotation: 'Quotations',

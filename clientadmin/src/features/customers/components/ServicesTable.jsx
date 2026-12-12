@@ -36,9 +36,9 @@ export default function ServicesTable({ services, loading, refreshing = false, c
       <table>
         <thead>
           <tr>
-            <th>Service</th>
+            <th>Subscription</th>
             {showCustomer && <th>Customer</th>}
-            <th>Provider</th>
+            <th>Supplier</th>
             <th>Category</th>
             <th>Managed</th>
             <th>Renewal</th>
@@ -52,7 +52,7 @@ export default function ServicesTable({ services, loading, refreshing = false, c
           {loading ? (
             <TableSkeleton cols={columns} />
           ) : services.length === 0 ? (
-            <tr><td colSpan={columns} className="center-note">No services found.</td></tr>
+            <tr><td colSpan={columns} className="center-note">No subscriptions found.</td></tr>
           ) : (
             services.map((s) => (
               <tr key={s.id} style={{ cursor: 'default' }}>

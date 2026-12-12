@@ -158,9 +158,9 @@ export default function ProjectHome({ orgId, project, names }) {
                 )}
         </section>
         <section className="td-box">
-          <header><h2>Domain, Hosting &amp; Services</h2>{clientId && may(ACCESS.clientServices) && <Link to="?tab=services">Manage</Link>}</header>
-          {!clientId ? <p className="center-note">An internal project: no customer services.</p>
-            : !may(ACCESS.clientServices) ? <p className="center-note">You don’t have access to client services.</p>
+          <header><h2>Subscriptions</h2>{clientId && may(ACCESS.clientServices) && <Link to="?tab=services">Manage</Link>}</header>
+          {!clientId ? <p className="center-note">An internal project: no customer subscriptions.</p>
+            : !may(ACCESS.clientServices) ? <p className="center-note">You don’t have access to client subscriptions.</p>
               : services.error ? <ErrorBanner error={services.error} onRetry={services.reload} />
                 : outside.length === 0 ? <p className="center-note">Nothing recorded for this customer.</p>
                   : (
@@ -182,7 +182,7 @@ export default function ProjectHome({ orgId, project, names }) {
                       </table>
                     </div>
                   )}
-          {clientId && outside.length > 0 && <p className="td-note">These are all the customer’s services, not only this project’s.</p>}
+          {clientId && outside.length > 0 && <p className="td-note">These are all the customer’s subscriptions, not only this project’s.</p>}
         </section>
       </div>
 

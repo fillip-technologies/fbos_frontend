@@ -10,7 +10,7 @@ export const WEBHOOK_EVENTS = [
   { code: 'revenue.quotation.approved.v1', label: 'A quotation discount is approved' },
   { code: 'revenue.quotation.sent_back.v1', label: 'A quotation is sent back for changes' },
   { code: 'revenue.opportunity.won.v1', label: 'An opportunity is won' },
-  { code: 'revenue.client_service.renewal_due.v1', label: "A customer's outside service renews soon" },
+  { code: 'revenue.client_service.renewal_due.v1', label: 'A client subscription renews soon' },
   { code: 'delivery.task.assigned.v1', label: 'A task is assigned to someone' },
   { code: 'delivery.task.requested.v1', label: 'Someone asks for a task' },
   { code: 'delivery.task.sent_back.v1', label: 'A task is sent back' },

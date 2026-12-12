@@ -47,12 +47,13 @@ export const CORPORATE_GROUPS = [
   { label: '5. Pay', paths: ['/people/payroll'] },
   { label: '6. Exit', paths: ['/people/offboarding'] },
   { label: 'Finance & Accounts', paths: ['/billing-schedules', '/invoices', '/payments', '/collections', '/expenses', '/investments', '/tax-reports', '/tax-setup', '/finance-setup'] },
-  { label: 'Procurement & Vendors', paths: ['/inventory/purchase-orders', '/inventory/catalog', '/service-providers'] },
+  { label: 'Procurement & Vendors', paths: ['/inventory/purchase-orders', '/inventory/catalog'] },
+  { label: 'Suppliers & subscriptions', paths: ['/service-providers', '/client-services'] },
 ]
 
 export const TECHNOLOGY_GROUPS = [
   { label: 'Inventory & Assets', paths: ['/assets', '/inventory/stock', '/inventory/devices', '/inventory/transfers', '/inventory/disposals'] },
-  { label: 'IT Infrastructure & DevOps', paths: ['/client-services', '/it-infra'] },
+  { label: 'IT Infrastructure & DevOps', paths: ['/it-infra'] },
   { label: 'Security & Compliance', paths: ['/roles', '/audit-log'] },
 ]
 

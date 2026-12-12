@@ -23,4 +23,9 @@ describe('project tabs by phase', () => {
     assert.equal(projectTabs('services', { services: true }).tab, 'services')
     assert.equal(projectTabs(null).tab, 'overview')
   })
+
+  it('labels the services tab as Subscriptions', () => {
+    const tab = PROJECT_PHASES.flatMap(([, tabs]) => tabs).find(([key]) => key === 'services')
+    assert.deepEqual(tab, ['services', 'Subscriptions'])
+  })
 })

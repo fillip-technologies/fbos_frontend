@@ -162,7 +162,7 @@ export const PAYMENT_TRIGGERS = {
 export const FULFILMENTS = {
   none: 'Nothing to set up',
   project: 'A delivery project',
-  service: 'A customer service',
+  service: 'A client subscription',
 }
 
 // The kind of business an offering is (revenue's offerings.product_line): revenue by product line on

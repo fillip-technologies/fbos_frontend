@@ -48,7 +48,7 @@ export default function OnboardingChecklist({ orgId, contract }) {
     )
   }
   if (fulfilment.includes('service')) {
-    steps.push({ key: 'service', label: 'Services recorded on the customer', state: 'check', note: <Link to={`/customers/${contract.client.id}?tab=services`}>Check the customer’s services</Link> })
+    steps.push({ key: 'service', label: 'Subscriptions recorded on the customer', state: 'check', note: <Link to={`/customers/${contract.client.id}?tab=services`}>Check the customer’s subscriptions</Link> })
   }
   steps.push(
     !canSeeInvoices
