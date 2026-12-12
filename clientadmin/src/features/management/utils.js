@@ -113,6 +113,14 @@ export const STANDALONE_RELATED_TYPES = [
   'management.initiative',
 ]
 
+export const PREFILLED_ONLY_RELATED_TYPES = [
+  'revenue.lead',
+  'revenue.opportunity',
+  'revenue.contract',
+]
+
+export const isReadonlyRelatedType = (relatedType) => PREFILLED_ONLY_RELATED_TYPES.includes(relatedType)
+
 // Sales lead/opportunity/contract links appear in ScheduleMeetingDialog only when prefilled from that record.
 export function visibleRelatedTypes(currentType = '', prefilledType = '') {
   return Object.entries(RELATED_TYPE_LABELS).filter(
@@ -159,4 +167,94 @@ export function relatedRecordPath(relatedType, relatedId) {
   if (relatedType === 'management.goal') return '/planning'
   if (relatedType === 'management.initiative') return '/initiatives'
   return null
+}
+
+// Validates and submits ScheduleMeetingDialog's form while stopping React's synthetic submit event
+// from bubbling through portals into any enclosing form (such as ActivityTimeline).
+export async function submitScheduleMeeting(
+  event,
+  {
+    form,
+    isEdit = false,
+    initialMeetingId = null,
+    orgId,
+    createMeeting,
+    updateMeeting,
+    onSaved,
+    onError,
+    setSaving,
+  }
+) {
+  event?.preventDefault?.()
+  event?.stopPropagation?.()
+  onError(null)
+  const startsAt = combineLocalDateTime(form.date, form.startTime)
+  const endsAt = combineLocalDateTime(form.date, form.endTime)
+  if (!startsAt || !endsAt || endsAt <= startsAt) {
+    onError({ message: 'End time must be after start time.' })
+    return null
+  }
+  const relatedType = form.relatedType || null
+  const relatedId = relatedType && form.relatedId ? form.relatedId.trim() : null
+  if (relatedType && !relatedId) {
+    onError({ message: 'Choose the related record or clear the related record type.' })
+    return null
+  }
+
+  setSaving(true)
+  try {
+    const base = {
+      title: form.title.trim(),
+      kind: form.kind,
+      starts_at: startsAt,
+      ends_at: endsAt,
+      location: form.location.trim() || null,
+      meeting_link: form.meetingLink.trim() || null,
+      chair_user_id: form.chairUserId,
+      minute_taker_user_id: form.minuteTakerUserId || null,
+      client_id: form.clientId || (relatedType === 'revenue.client' ? relatedId : null),
+      related_type: relatedType,
+      related_id: relatedId,
+      purpose: form.purpose.trim() || null,
+    }
+
+    if (isEdit) {
+      const updated = await updateMeeting(orgId, initialMeetingId, base)
+      onSaved(updated)
+      return updated
+    }
+
+    const internalIds = new Set(form.internalUserIds)
+    if (form.chairUserId) internalIds.add(form.chairUserId)
+    if (form.minuteTakerUserId) internalIds.add(form.minuteTakerUserId)
+
+    const attendees = [
+      ...[...internalIds].map((uid) => ({ user_id: uid })),
+      ...form.guests
+        .filter((g) => g.external_email.trim())
+        .map((g) => ({
+          external_name: g.external_name.trim() || null,
+          external_email: g.external_email.trim(),
+          external_company: g.external_company.trim() || null,
+        })),
+    ]
+    const agenda = form.agenda
+      .filter((a) => a.title.trim())
+      .map((a) => ({
+        title: a.title.trim(),
+        presenter_user_id: a.presenter_user_id || null,
+        duration_minutes: a.duration_minutes ? Number(a.duration_minutes) : null,
+        standing: Boolean(a.standing),
+      }))
+
+    const repeat = repeatRuleFromPreset(form.repeatPreset, form.endsOn || null)
+    const created = await createMeeting(orgId, { ...base, attendees, agenda, repeat })
+    onSaved(created)
+    return created
+  } catch (err) {
+    onError(err)
+    return null
+  } finally {
+    setSaving(false)
+  }
 }

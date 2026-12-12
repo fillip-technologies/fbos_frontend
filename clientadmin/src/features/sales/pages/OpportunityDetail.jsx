@@ -159,11 +159,12 @@ export default function OpportunityDetail() {
     ({ signal }) => customersApi.get(orgId, clientId, { signal }),
     { enabled: Boolean(orgId && clientId) && hasAccess(me, ACCESS.customers) }
   )
+  const canSeeLeads = hasAccess(me, ACCESS.leads)
   const leadId = oppQuery.data?.lead_id
   const { data: sourceLead } = useQuery(
     ['lead', orgId, leadId],
     ({ signal }) => leadsApi.get(orgId, leadId, { signal }),
-    { enabled: Boolean(orgId && leadId) && hasAccess(me, ACCESS.leads) }
+    { enabled: Boolean(orgId && leadId) && canSeeLeads }
   )
   const contractsQuery = useQuery(
     ['contracts', orgId, { opportunity_id: id }],
@@ -480,7 +481,7 @@ export default function OpportunityDetail() {
           </h1>
           <p className="muted small" style={{ margin: '4px 0 0' }}>
             <span className="mono">{opp.code}</span> · <Link to={`/customers/${opp.client.id}`}>{opp.client.name}</Link>
-            {opp.lead_id && (
+            {opp.lead_id && canSeeLeads && (
               <>
                 {' · '}
                 <Link to={`/leads/${opp.lead_id}`}>

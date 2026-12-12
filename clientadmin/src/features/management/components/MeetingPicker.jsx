@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { createPortal } from 'react-dom'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { meetingsApi } from '@/features/management/api.js'
@@ -67,7 +68,7 @@ export default function MeetingPicker({
       </div>
       {query.error && <ErrorBanner error={query.error} onRetry={query.reload} />}
 
-      {scheduleOpen && (
+      {scheduleOpen && createPortal(
         <ScheduleMeetingDialog
           orgId={orgId}
           defaults={{
@@ -85,7 +86,8 @@ export default function MeetingPicker({
             invalidate(['meetings', orgId])
             onChange(saved)
           }}
-        />
+        />,
+        document.body,
       )}
     </div>
   )

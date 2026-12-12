@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { initiativesApi, meetingsApi, planningApi } from '@/features/management/api.js'
@@ -6,9 +7,11 @@ import { useMeetingUsers } from '@/features/management/useMeetingUsers.js'
 import {
   MEETING_KIND_LABELS,
   RELATED_TYPE_LABELS,
-  combineLocalDateTime,
+  isReadonlyRelatedType,
+  relatedRecordPath,
   repeatRuleFromPreset,
   splitIsoLocal,
+  submitScheduleMeeting,
   visibleRelatedTypes,
 } from '@/features/management/utils.js'
 import { getFieldErrors } from '@/shared/api/errors.js'
@@ -105,6 +108,13 @@ export default function ScheduleMeetingDialog({
   const prefilledRelatedId = initialMeeting?.related_id || defaults.related_id || ''
   const relatedTypeChoices = visibleRelatedTypes(form.relatedType, prefilledRelatedType)
 
+  const readonlyRelated = isReadonlyRelatedType(form.relatedType)
+  const readonlyRelatedPath = readonlyRelated ? relatedRecordPath(form.relatedType, form.relatedId) : null
+  const readonlyRelatedLabel =
+    defaults.related_label && form.relatedType === prefilledRelatedType && form.relatedId === prefilledRelatedId
+      ? defaults.related_label
+      : RELATED_TYPE_LABELS[form.relatedType] || form.relatedType
+
   const recordOptions = (() => {
     if (form.relatedType === 'revenue.client') return (customersQ.data || []).map((c) => ({ id: c.id, label: c.name }))
     if (form.relatedType === 'delivery.work_unit') return (projectsQ.data || []).map((p) => ({ id: p.id, label: p.name }))
@@ -151,75 +161,17 @@ export default function ScheduleMeetingDialog({
   }
 
   async function handleSubmit(e) {
-    e.preventDefault()
-    setError(null)
-    const startsAt = combineLocalDateTime(form.date, form.startTime)
-    const endsAt = combineLocalDateTime(form.date, form.endTime)
-    if (!startsAt || !endsAt || endsAt <= startsAt) {
-      setError({ message: 'End time must be after start time.' })
-      return
-    }
-    const relatedType = form.relatedType || null
-    const relatedId = relatedType && form.relatedId ? form.relatedId.trim() : null
-    if (relatedType && !relatedId) {
-      setError({ message: 'Choose the related record or clear the related record type.' })
-      return
-    }
-
-    setSaving(true)
-    try {
-      const base = {
-        title: form.title.trim(),
-        kind: form.kind,
-        starts_at: startsAt,
-        ends_at: endsAt,
-        location: form.location.trim() || null,
-        meeting_link: form.meetingLink.trim() || null,
-        chair_user_id: form.chairUserId,
-        minute_taker_user_id: form.minuteTakerUserId || null,
-        client_id: form.clientId || (relatedType === 'revenue.client' ? relatedId : null),
-        related_type: relatedType,
-        related_id: relatedId,
-        purpose: form.purpose.trim() || null,
-      }
-
-      if (isEdit) {
-        const updated = await meetingsApi.update(orgId, initialMeeting.id, base)
-        onSaved(updated)
-        return
-      }
-
-      const internalIds = new Set(form.internalUserIds)
-      if (form.chairUserId) internalIds.add(form.chairUserId)
-      if (form.minuteTakerUserId) internalIds.add(form.minuteTakerUserId)
-
-      const attendees = [
-        ...[...internalIds].map((uid) => ({ user_id: uid })),
-        ...form.guests
-          .filter((g) => g.external_email.trim())
-          .map((g) => ({
-            external_name: g.external_name.trim() || null,
-            external_email: g.external_email.trim(),
-            external_company: g.external_company.trim() || null,
-          })),
-      ]
-      const agenda = form.agenda
-        .filter((a) => a.title.trim())
-        .map((a) => ({
-          title: a.title.trim(),
-          presenter_user_id: a.presenter_user_id || null,
-          duration_minutes: a.duration_minutes ? Number(a.duration_minutes) : null,
-          standing: Boolean(a.standing),
-        }))
-
-      const repeat = repeatRuleFromPreset(form.repeatPreset, form.endsOn || null)
-      const created = await meetingsApi.create(orgId, { ...base, attendees, agenda, repeat })
-      onSaved(created)
-    } catch (err) {
-      setError(err)
-    } finally {
-      setSaving(false)
-    }
+    return submitScheduleMeeting(e, {
+      form,
+      isEdit,
+      initialMeetingId: initialMeeting?.id,
+      orgId,
+      createMeeting: meetingsApi.create,
+      updateMeeting: meetingsApi.update,
+      onSaved,
+      onError: setError,
+      setSaving,
+    })
   }
 
   return (
@@ -332,8 +284,9 @@ export default function ScheduleMeetingDialog({
               id="m-rel-type"
               value={form.relatedType}
               onChange={(e) => {
-                setField('relatedType', e.target.value)
-                setField('relatedId', '')
+                const nextType = e.target.value
+                setField('relatedType', nextType)
+                setField('relatedId', nextType === prefilledRelatedType ? prefilledRelatedId : '')
               }}
             >
               <option value="">None</option>
@@ -344,23 +297,40 @@ export default function ScheduleMeetingDialog({
           </div>
           {form.relatedType && (
             <div className="field">
-              <label htmlFor="m-rel-id">Select {RELATED_TYPE_LABELS[form.relatedType]?.toLowerCase() || 'record'}</label>
-              {recordOptions.length > 0 ? (
-                <select id="m-rel-id" value={form.relatedId} onChange={(e) => setField('relatedId', e.target.value)}>
-                  <option value="">Choose…</option>
-                  {recordOptions.map((o) => (
-                    <option key={o.id} value={o.id}>{o.label}</option>
-                  ))}
-                </select>
-              ) : defaults.related_label && form.relatedType === prefilledRelatedType && form.relatedId === prefilledRelatedId ? (
-                <input id="m-rel-id" readOnly value={defaults.related_label} />
+              {readonlyRelated ? (
+                <>
+                  <span>Linked {RELATED_TYPE_LABELS[form.relatedType]?.toLowerCase() || 'record'}</span>
+                  <div className="inline-panel" style={{ margin: '6px 0 0', padding: '8px 10px' }}>
+                    <span>{readonlyRelatedLabel}</span>
+                    {readonlyRelatedPath && (
+                      <>
+                        {' · '}
+                        <Link to={readonlyRelatedPath} onClick={onClose}>
+                          Open {RELATED_TYPE_LABELS[form.relatedType]?.toLowerCase() || 'record'}
+                        </Link>
+                      </>
+                    )}
+                  </div>
+                </>
               ) : (
-                <input
-                  id="m-rel-id"
-                  value={form.relatedId}
-                  onChange={(e) => setField('relatedId', e.target.value)}
-                  placeholder="Record UUID"
-                />
+                <>
+                  <label htmlFor="m-rel-id">Select {RELATED_TYPE_LABELS[form.relatedType]?.toLowerCase() || 'record'}</label>
+                  {recordOptions.length > 0 ? (
+                    <select id="m-rel-id" value={form.relatedId} onChange={(e) => setField('relatedId', e.target.value)}>
+                      <option value="">Choose…</option>
+                      {recordOptions.map((o) => (
+                        <option key={o.id} value={o.id}>{o.label}</option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input
+                      id="m-rel-id"
+                      value={form.relatedId}
+                      onChange={(e) => setField('relatedId', e.target.value)}
+                      placeholder="Record UUID"
+                    />
+                  )}
+                </>
               )}
             </div>
           )}

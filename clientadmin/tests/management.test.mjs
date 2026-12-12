@@ -9,11 +9,13 @@ import {
   combineLocalDateTime,
   covering,
   hours,
+  isReadonlyRelatedType,
   money,
   percent,
   relatedRecordPath,
   repeatRuleFromPreset,
   splitIsoLocal,
+  submitScheduleMeeting,
   thisMonth,
   visibleRelatedTypes,
 } from '../src/features/management/utils.js'
@@ -118,5 +120,95 @@ describe('meeting helpers', () => {
     )
     assert.ok(visibleRelatedTypes('revenue.lead', 'revenue.lead').some(([k]) => k === 'revenue.lead'))
     assert.ok(visibleRelatedTypes('', 'revenue.opportunity').some(([k]) => k === 'revenue.opportunity'))
+  })
+
+  it('marks sales lead, opportunity, and contract links read-only in meeting dialogs', () => {
+    for (const t of ['revenue.lead', 'revenue.opportunity', 'revenue.contract']) {
+      assert.equal(isReadonlyRelatedType(t), true)
+    }
+    for (const t of ['revenue.client', 'delivery.work_unit', 'management.goal', 'management.initiative', '']) {
+      assert.equal(isReadonlyRelatedType(t), false)
+    }
+  })
+
+  it('stops submit event propagation and prevents default on invalid and valid submissions', async () => {
+    const baseForm = {
+      title: 'QBR with Nile',
+      kind: 'client',
+      date: '2026-12-15',
+      startTime: '10:00',
+      endTime: '11:00',
+      location: '',
+      meetingLink: '',
+      chairUserId: 'u1',
+      minuteTakerUserId: '',
+      clientId: 'c1',
+      relatedType: 'revenue.client',
+      relatedId: 'c1',
+      purpose: '',
+      internalUserIds: ['u2'],
+      guests: [{ external_name: 'Priya', external_email: 'priya@nile.test', external_company: 'Nile' }],
+      agenda: [{ title: 'Roadmap', presenter_user_id: 'u1', duration_minutes: '20', standing: false }],
+      repeatPreset: 'none',
+      endsOn: '',
+    }
+
+    const mkEvent = () => {
+      const log = { prevented: false, stopped: false }
+      return {
+        log,
+        preventDefault() { log.prevented = true },
+        stopPropagation() { log.stopped = true },
+      }
+    }
+
+    const badEvent = mkEvent()
+    let badError = null
+    let savingToggle = []
+    const badRes = await submitScheduleMeeting(badEvent, {
+      form: { ...baseForm, endTime: '09:00' },
+      orgId: 'org1',
+      createMeeting: async () => { throw new Error('should not call') },
+      updateMeeting: async () => { throw new Error('should not call') },
+      onSaved: () => { throw new Error('should not save') },
+      onError: (err) => { badError = err },
+      setSaving: (v) => savingToggle.push(v),
+    })
+    assert.equal(badRes, null)
+    assert.equal(badEvent.log.prevented, true)
+    assert.equal(badEvent.log.stopped, true)
+    assert.deepEqual(badError, { message: 'End time must be after start time.' })
+    assert.deepEqual(savingToggle, [])
+
+    const okEvent = mkEvent()
+    const createdArgs = []
+    const saved = []
+    savingToggle = []
+    const createdMeeting = { id: 'm1', title: 'QBR with Nile', starts_at: '2026-12-15T10:00:00Z' }
+    const okRes = await submitScheduleMeeting(okEvent, {
+      form: baseForm,
+      orgId: 'org1',
+      createMeeting: async (orgId, body) => {
+        createdArgs.push({ orgId, body })
+        return createdMeeting
+      },
+      updateMeeting: async () => { throw new Error('should not update') },
+      onSaved: (m) => saved.push(m),
+      onError: () => {},
+      setSaving: (v) => savingToggle.push(v),
+    })
+    assert.equal(okEvent.log.prevented, true)
+    assert.equal(okEvent.log.stopped, true)
+    assert.deepEqual(savingToggle, [true, false])
+    assert.equal(okRes, createdMeeting)
+    assert.deepEqual(saved, [createdMeeting])
+    assert.equal(createdArgs[0].orgId, 'org1')
+    assert.equal(createdArgs[0].body.client_id, 'c1')
+    assert.equal(createdArgs[0].body.related_type, 'revenue.client')
+    assert.deepEqual(createdArgs[0].body.attendees, [
+      { user_id: 'u2' },
+      { user_id: 'u1' },
+      { external_name: 'Priya', external_email: 'priya@nile.test', external_company: 'Nile' },
+    ])
   })
 })

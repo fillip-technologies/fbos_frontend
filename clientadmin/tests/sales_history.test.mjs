@@ -47,11 +47,13 @@ describe('customer and sales activity subjects', () => {
     assert.equal(historyRecordPath('commercial.unknown', 'x'), null)
   })
 
-  it('gates customer history reading and logging on activity permissions', () => {
+  it('gates customer history reading and logging on activity permissions, and lead links on lead read', () => {
     assert.equal(hasAccess(member('revenue.client.read'), ACCESS.activities), false)
     assert.equal(hasAccess(member('revenue.activity.read'), ACCESS.activities), true)
     assert.equal(hasAccess(member('revenue.activity.read'), ACCESS.logActivities), false)
     assert.equal(hasAccess(member('revenue.activity.write'), ACCESS.logActivities), true)
+    assert.equal(hasAccess(member('revenue.opportunity.read'), ACCESS.leads), false)
+    assert.equal(hasAccess(member('revenue.opportunity.read', 'revenue.lead.read'), ACCESS.leads), true)
   })
 
   it('prefills meeting_id, occurred_at, and empty summary from a picked meeting', () => {
