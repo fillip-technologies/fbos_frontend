@@ -7,10 +7,10 @@ import { ABILITIES, entityLabel } from '../src/features/access/permissions.js'
 const member = (...perms) => ({ user_type: 'employee', permissions: perms, roles: [] })
 
 describe('Secrets Vault access rules and labels', () => {
-  it('gates vault visibility on read/write/manage and actions on write/manage', () => {
+  it('gates vault page on assets.vault.read and actions on write/manage', () => {
     assert.equal(hasAccess(member('assets.vault.read'), ACCESS.vault), true)
-    assert.equal(hasAccess(member('assets.vault.write'), ACCESS.vault), true)
-    assert.equal(hasAccess(member('assets.vault.manage'), ACCESS.vault), true)
+    assert.equal(hasAccess(member('assets.vault.write'), ACCESS.vault), false)
+    assert.equal(hasAccess(member('assets.vault.manage'), ACCESS.vault), false)
     assert.equal(hasAccess(member('assets.asset.read'), ACCESS.vault), false)
 
     assert.equal(hasAccess(member('assets.vault.read'), ACCESS.vaultWrite), false)
@@ -19,11 +19,12 @@ describe('Secrets Vault access rules and labels', () => {
     assert.equal(hasAccess(member('assets.vault.write'), ACCESS.vaultManage), false)
     assert.equal(hasAccess(member('assets.vault.manage'), ACCESS.vaultManage), true)
 
+    assert.equal(hasAccess({ user_type: 'client_admin', permissions: [], roles: [] }, ACCESS.vault), true)
     assert.equal(hasAccess({ user_type: 'client_admin', permissions: [], roles: [] }, ACCESS.vaultManage), true)
   })
 
   it('defines plain entity label and role ability for vault', () => {
-    assert.equal(entityLabel('vault'), 'Secrets vault')
+    assert.equal(entityLabel('vault', 'assets'), 'Secrets vault')
     const ability = ABILITIES.find((a) => a.key === 'vault')
     assert.ok(ability)
     assert.deepEqual(ability.codes, ['assets.vault.write', 'assets.vault.manage'])

@@ -100,7 +100,7 @@ export default function SecretList({
   )
 
   const rows = data?.data ?? []
-  const colCount = showScopeColumn ? 7 : 6
+  const colCount = showScopeColumn ? 8 : 7
 
   useEffect(() => () => clearTimeout(debounceTimer.current), [])
 
@@ -186,10 +186,11 @@ export default function SecretList({
             <tr>
               <th>Secret</th>
               <th>Kind</th>
-              {showScopeColumn && <th>{scope === 'client' ? 'Customer' : scope === 'project' ? 'Project' : 'Scope'}</th>}
-              <th>Username / URL</th>
-              <th>My access</th>
+              {showScopeColumn && <th>{scope === 'client' ? 'Customer' : scope === 'project' ? 'Project' : 'Client / Project'}</th>}
+              <th>Username</th>
+              <th>URL</th>
               <th>Updated</th>
+              <th>My access</th>
               <th />
             </tr>
           </thead>
@@ -229,7 +230,9 @@ export default function SecretList({
                       </td>
                     )}
                     <td>
-                      {item.username && <div className="mono">{item.username}</div>}
+                      {item.username ? <span className="mono">{item.username}</span> : <span className="muted">—</span>}
+                    </td>
+                    <td>
                       {href ? (
                         <a
                           href={href}
@@ -242,16 +245,16 @@ export default function SecretList({
                         </a>
                       ) : item.url ? (
                         <span className="muted small">{item.url}</span>
-                      ) : !item.username ? (
+                      ) : (
                         <span className="muted">—</span>
-                      ) : null}
-                    </td>
-                    <td>
-                      <VaultAccessBadge level={item.my_level} canManage={canBreakGlass} />
+                      )}
                     </td>
                     <td title={formatDateTime(item.updated_at)}>
                       <span className="mono">v{item.current_version ?? 1}</span>
                       <div className="muted small">{timeAgo(item.updated_at)}</div>
+                    </td>
+                    <td>
+                      <VaultAccessBadge level={item.my_level} canManage={canBreakGlass} />
                     </td>
                     <td style={{ textAlign: 'right' }}>
                       <button

@@ -18,6 +18,7 @@ export default function SecretForm({
   orgId,
   secret = null,
   initialRevealed = null,
+  initialScope = 'company',
   fixedScope = null,
   fixedClientId = null,
   fixedWorkUnitId = null,
@@ -29,7 +30,7 @@ export default function SecretForm({
 
   const [name, setName] = useState(secret?.name || '')
   const [kind, setKind] = useState(secret?.kind || 'login')
-  const [scope, setScope] = useState(secret?.scope || fixedScope || 'company')
+  const [scope, setScope] = useState(secret?.scope || fixedScope || initialScope || 'company')
   const [clientId, setClientId] = useState(secret?.client_id || fixedClientId || '')
   const [workUnitId, setWorkUnitId] = useState(secret?.work_unit_id || fixedWorkUnitId || '')
   const [username, setUsername] = useState(secret?.username || '')
@@ -48,7 +49,10 @@ export default function SecretForm({
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
 
-  const fieldErrors = getFieldErrors(error)
+  const detailIssues = Object.fromEntries(
+    (error?.details?.detail?.details || []).filter((d) => d?.field).map((d) => [d.field, d.issue])
+  )
+  const fieldErrors = { ...detailIssues, ...getFieldErrors(error) }
   const effectiveScope = isEdit ? secret.scope : fixedScope || scope
   const effectiveClientId = fixedClientId || clientId
   const effectiveWorkUnitId = fixedWorkUnitId || workUnitId

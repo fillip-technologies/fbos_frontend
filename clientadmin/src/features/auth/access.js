@@ -222,7 +222,7 @@ export const ACCESS = {
   requestItInfra: { anyPermissions: ['assets.infra.request', 'assets.infra.write'] },
   manageItInfra: { permissions: ['assets.infra.write'] },
   // Secrets vault: team-shared passwords, API keys, SSH keys and recovery notes.
-  vault: { anyPermissions: ['assets.vault.read', 'assets.vault.write', 'assets.vault.manage'] },
+  vault: { permissions: ['assets.vault.read'] },
   vaultWrite: { permissions: ['assets.vault.write'] },
   vaultManage: { permissions: ['assets.vault.manage'] },
   // People (HCM, ATS, employees, attendance, leaves, payroll)

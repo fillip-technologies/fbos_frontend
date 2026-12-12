@@ -557,7 +557,10 @@ function SharingTab({ orgId, secret, lookups }) {
   const canSubmit =
     !secret.archived_at &&
     (principalType === 'project_team' ? Boolean(secret.work_unit_id) : Boolean(principalId))
-  const fieldErrors = getFieldErrors(formError)
+  const detailIssues = Object.fromEntries(
+    (formError?.details?.detail?.details || []).filter((d) => d?.field).map((d) => [d.field, d.issue])
+  )
+  const fieldErrors = { ...detailIssues, ...getFieldErrors(formError) }
 
   return (
     <div>
