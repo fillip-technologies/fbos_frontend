@@ -23,6 +23,8 @@ import SecretList from '@/features/vault/components/SecretList.jsx'
 import { CUSTOMER_TYPES, addressFromForm, addressToForm, formatAddress } from '@/features/customers/utils.js'
 import useOwners from '@/features/customers/useOwners.js'
 import MeetingsPanel from '@/features/management/components/MeetingsPanel.jsx'
+import ActivityTimeline from '@/features/sales/components/ActivityTimeline.jsx'
+import { SUBJECTS } from '@/features/sales/utils.js'
 
 const toForm = (c) => ({
   name: c.name || '',
@@ -111,10 +113,12 @@ export default function CustomerDetail() {
   const canManage = hasAccess(me, ACCESS.manageCustomers)
   const canSeeServices = hasAccess(me, ACCESS.clientServices)
   const canSeeVault = hasAccess(me, ACCESS.vault)
+  const canSeeHistory = hasAccess(me, ACCESS.activities)
 
   const tabs = [
     ['overview', 'Overview'],
     ['contacts', 'Contacts'],
+    ...(canSeeHistory ? [['history', 'History']] : []),
     ...(canSeeServices ? [['services', 'Subscriptions']] : []),
     ...(canSeeVault ? [['credentials', 'Credentials']] : []),
     ['tax', 'Tax'],
@@ -279,6 +283,16 @@ export default function CustomerDetail() {
       )}
 
       {tab === 'contacts' && <CustomerContacts orgId={orgId} customer={customer} canManage={canManage} onAdded={reload} />}
+
+      {tab === 'history' && canSeeHistory && (
+        <ActivityTimeline
+          key={`${orgId}-${customer.id}`}
+          orgId={orgId}
+          subjectType={SUBJECTS.client}
+          subjectId={customer.id}
+          historyOf={{ client_id: customer.id }}
+        />
+      )}
 
       {tab === 'tax' && <CustomerTaxProfile orgId={orgId} customerId={customer.id} canManage={canManage} />}
 

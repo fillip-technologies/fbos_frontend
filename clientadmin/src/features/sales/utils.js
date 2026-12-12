@@ -200,12 +200,42 @@ export const SUBJECTS = {
   lead: 'commercial.lead',
   opportunity: 'commercial.opportunity',
   contract: 'commercial.contract',
+  client: 'commercial.client',
 }
 // Delivery's names for the same records, which tasks are about.
 export const TASK_SUBJECTS = {
   'commercial.lead': 'revenue.lead',
   'commercial.opportunity': 'revenue.opportunity',
   'commercial.contract': 'revenue.contract',
+  'commercial.client': 'revenue.client',
+}
+
+export const HISTORY_RECORD_TYPES = {
+  'commercial.lead': 'lead',
+  'commercial.opportunity': 'opportunity',
+  'commercial.contract': 'contract',
+  'commercial.client': 'customer',
+}
+
+export function historyRecordPath(type, id) {
+  if (!type || !id) return null
+  if (type === 'commercial.lead') return `/leads/${id}`
+  if (type === 'commercial.opportunity') return `/opportunities/${id}`
+  if (type === 'commercial.contract') return `/contracts/${id}`
+  if (type === 'commercial.client' || type === 'client') return `/customers/${id}`
+  return null
+}
+
+// Builds the "On <record>" origin badge for items in a unified history that were logged on another record.
+export function historyOriginTag(on, currentSubjectType, currentSubjectId) {
+  if (!on?.type || !on?.id) return null
+  const normType = on.type === 'client' ? 'commercial.client' : on.type
+  if (normType === currentSubjectType && on.id === currentSubjectId) return null
+  const kind = HISTORY_RECORD_TYPES[normType] || normType
+  return {
+    text: on.label ? `On ${kind} · ${on.label}` : `On ${kind}`,
+    to: historyRecordPath(normType, on.id),
+  }
 }
 
 export const humanize = (s) => (s ? (s[0].toUpperCase() + s.slice(1)).replaceAll('_', ' ') : s)

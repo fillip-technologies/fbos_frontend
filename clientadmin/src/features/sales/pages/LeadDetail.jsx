@@ -435,7 +435,7 @@ export default function LeadDetail() {
         />
       )}
       {hasAccess(me, ACCESS.activities) && (
-        <ActivityTimeline key={timelineKey} orgId={orgId} subjectType={SUBJECTS.lead} subjectId={lead.id} />
+        <ActivityTimeline key={timelineKey} orgId={orgId} subjectType={SUBJECTS.lead} subjectId={lead.id} historyOf={{ lead_id: lead.id }} />
       )}
       <LeadHistory orgId={orgId} leadId={lead.id} version={lead.version} personName={personName} />
     </div>

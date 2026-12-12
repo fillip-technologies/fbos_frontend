@@ -263,7 +263,13 @@ export default function ContractDetail() {
 
       {hasAccess(me, ACCESS.tasks) && <RecordTasks orgId={orgId} subjectType={SUBJECTS.contract} subjectId={contract.id} />}
       {hasAccess(me, ACCESS.activities) && (
-        <ActivityTimeline key={timelineKey} orgId={orgId} subjectType={SUBJECTS.contract} subjectId={contract.id} />
+        <ActivityTimeline
+          key={timelineKey}
+          orgId={orgId}
+          subjectType={SUBJECTS.contract}
+          subjectId={contract.id}
+          historyOf={{ contract_id: contract.id }}
+        />
       )}
     </div>
   )
