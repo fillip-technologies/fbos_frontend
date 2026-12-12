@@ -9,6 +9,7 @@ import {
   combineLocalDateTime,
   repeatRuleFromPreset,
   splitIsoLocal,
+  visibleRelatedTypes,
 } from '@/features/management/utils.js'
 import { getFieldErrors } from '@/shared/api/errors.js'
 import { useLookup } from '@/shared/api/useQuery.js'
@@ -99,6 +100,10 @@ export default function ScheduleMeetingDialog({
     ({ signal }) => initiativesApi.list(orgId, { signal }).then((r) => r.data || []).catch(() => []),
     { enabled: Boolean(orgId && hasAccess(me, ACCESS.initiatives)) },
   )
+
+  const prefilledRelatedType = initialMeeting?.related_type || defaults.related_type || ''
+  const prefilledRelatedId = initialMeeting?.related_id || defaults.related_id || ''
+  const relatedTypeChoices = visibleRelatedTypes(form.relatedType, prefilledRelatedType)
 
   const recordOptions = (() => {
     if (form.relatedType === 'revenue.client') return (customersQ.data || []).map((c) => ({ id: c.id, label: c.name }))
@@ -332,7 +337,7 @@ export default function ScheduleMeetingDialog({
               }}
             >
               <option value="">None</option>
-              {Object.entries(RELATED_TYPE_LABELS).map(([k, label]) => (
+              {relatedTypeChoices.map(([k, label]) => (
                 <option key={k} value={k}>{label}</option>
               ))}
             </select>
@@ -347,6 +352,8 @@ export default function ScheduleMeetingDialog({
                     <option key={o.id} value={o.id}>{o.label}</option>
                   ))}
                 </select>
+              ) : defaults.related_label && form.relatedType === prefilledRelatedType && form.relatedId === prefilledRelatedId ? (
+                <input id="m-rel-id" readOnly value={defaults.related_label} />
               ) : (
                 <input
                   id="m-rel-id"

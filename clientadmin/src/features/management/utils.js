@@ -98,9 +98,26 @@ export const ACTION_PRIORITY_LABELS = {
 
 export const RELATED_TYPE_LABELS = {
   'revenue.client': 'Customer',
+  'revenue.lead': 'Lead',
+  'revenue.opportunity': 'Opportunity',
+  'revenue.contract': 'Contract',
   'delivery.work_unit': 'Project',
   'management.goal': 'Goal',
   'management.initiative': 'Initiative',
+}
+
+export const STANDALONE_RELATED_TYPES = [
+  'revenue.client',
+  'delivery.work_unit',
+  'management.goal',
+  'management.initiative',
+]
+
+// Sales lead/opportunity/contract links appear in ScheduleMeetingDialog only when prefilled from that record.
+export function visibleRelatedTypes(currentType = '', prefilledType = '') {
+  return Object.entries(RELATED_TYPE_LABELS).filter(
+    ([key]) => STANDALONE_RELATED_TYPES.includes(key) || key === currentType || key === prefilledType
+  )
 }
 
 // Combines YYYY-MM-DD and HH:MM local inputs into an ISO timestamp with explicit offset.
@@ -135,6 +152,9 @@ export function repeatRuleFromPreset(preset, endsOn = null) {
 export function relatedRecordPath(relatedType, relatedId) {
   if (!relatedType || !relatedId) return null
   if (relatedType === 'revenue.client') return `/customers/${relatedId}`
+  if (relatedType === 'revenue.lead') return `/leads/${relatedId}`
+  if (relatedType === 'revenue.opportunity') return `/opportunities/${relatedId}`
+  if (relatedType === 'revenue.contract') return `/contracts/${relatedId}`
   if (relatedType === 'delivery.work_unit') return `/projects/${relatedId}`
   if (relatedType === 'management.goal') return '/planning'
   if (relatedType === 'management.initiative') return '/initiatives'

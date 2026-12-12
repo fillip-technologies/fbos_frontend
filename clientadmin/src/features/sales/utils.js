@@ -240,11 +240,32 @@ export function historyOriginTag(on, currentSubjectType, currentSubjectId) {
 
 export const humanize = (s) => (s ? (s[0].toUpperCase() + s.slice(1)).replaceAll('_', ' ') : s)
 
+function toLocalDateTimeInput(date) {
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000)
+  return local.toISOString().slice(0, 16)
+}
+
 // "2026-11-30T10:15" for a datetime-local input, in local time.
 export function nowLocalInput() {
-  const d = new Date()
-  d.setMinutes(d.getMinutes() - d.getTimezoneOffset())
-  return d.toISOString().slice(0, 16)
+  return toLocalDateTimeInput(new Date())
+}
+
+export function isoToLocalInput(iso) {
+  if (!iso) return ''
+  const d = new Date(iso)
+  return Number.isNaN(d.getTime()) ? '' : toLocalDateTimeInput(d)
+}
+
+// Pre-fills the log-activity form from a chosen meeting without clobbering user notes.
+export function applyPickedMeeting(form, meeting) {
+  if (!meeting) return { ...form, meeting_id: '' }
+  const when = isoToLocalInput(meeting.starts_at)
+  return {
+    ...form,
+    meeting_id: meeting.id,
+    ...(when ? { occurred_at: when } : {}),
+    ...(!form.summary?.trim() && meeting.title ? { summary: meeting.title } : {}),
+  }
 }
 
 export function formatDateTime(iso) {

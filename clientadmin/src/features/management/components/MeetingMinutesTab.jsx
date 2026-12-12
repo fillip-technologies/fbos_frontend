@@ -156,6 +156,19 @@ export default function MeetingMinutesTab({ orgId, meeting, onUpdated }) {
     }
   }
 
+  async function handleSyncHistory() {
+    setError(null)
+    setBusy(true)
+    try {
+      const updated = await meetingsApi.syncHistory(orgId, meeting.id)
+      onUpdated(updated)
+    } catch (err) {
+      setError(err)
+    } finally {
+      setBusy(false)
+    }
+  }
+
   function openEmailModal(version) {
     setError(null)
     setEmailDialog({
@@ -242,6 +255,17 @@ export default function MeetingMinutesTab({ orgId, meeting, onUpdated }) {
           {canSyncTasks && (
             <button type="button" className="btn small-btn" disabled={busy} onClick={handleSyncTasks}>
               Retry task sync
+            </button>
+          )}
+        </div>
+      )}
+
+      {meeting.history_sync === 'failed' && (
+        <div className="alert warn" style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+          <span>{"Not added to the customer's history yet."}</span>
+          {canSyncTasks && (
+            <button type="button" className="btn small-btn" disabled={busy} onClick={handleSyncHistory}>
+              Retry
             </button>
           )}
         </div>

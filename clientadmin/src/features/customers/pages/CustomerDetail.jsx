@@ -291,6 +291,8 @@ export default function CustomerDetail() {
           subjectType={SUBJECTS.client}
           subjectId={customer.id}
           historyOf={{ client_id: customer.id }}
+          clientId={customer.id}
+          recordName={customer.name || customer.code || ''}
         />
       )}
 

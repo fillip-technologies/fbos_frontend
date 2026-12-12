@@ -97,6 +97,7 @@ export const meetingsApi = {
   storeVersionPdf: (orgId, id, version) => post(orgId, `/meetings/${id}/minutes/${version}/store-pdf`),
   sendVersionEmail: (orgId, id, version, body) => post(orgId, `/meetings/${id}/minutes/${version}/send`, body),
   syncActionTasks: (orgId, id) => post(orgId, `/meetings/${id}/action-items/sync-tasks`),
+  syncHistory: (orgId, id) => post(orgId, `/meetings/${id}/history/sync`),
 
   listSeries: (orgId, opts = {}, { signal } = {}) => get(orgId, `/meeting-series?${pageQuery(opts)}`, { signal }),
   createSeries: (orgId, body) => post(orgId, '/meeting-series', body),

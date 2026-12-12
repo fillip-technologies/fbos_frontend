@@ -5,26 +5,38 @@ import { activitiesApi } from '@/features/sales/api.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import ActivityTaskChoice, { taskChoiceBody, taskChoiceDefaults } from '@/features/sales/components/ActivityTaskChoice.jsx'
+import MeetingPicker from '@/features/management/components/MeetingPicker.jsx'
 import { getFieldErrors } from '@/shared/api/errors.js'
 import { invalidate } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { formatDate } from '@/shared/utils/format.js'
-import { ACTIVITY_TYPES, TASK_SUBJECTS, formatDateTime, historyOriginTag, nowLocalInput } from '@/features/sales/utils.js'
+import {
+  ACTIVITY_TYPES,
+  SUBJECTS,
+  TASK_SUBJECTS,
+  applyPickedMeeting,
+  formatDateTime,
+  historyOriginTag,
+  nowLocalInput,
+} from '@/features/sales/utils.js'
 
 // Revenue keeps activity times in UTC without saying so: read them as UTC, not local time.
 const asUtc = (iso) => (iso && !/(Z|[+-]\d\d:?\d\d)$/.test(iso) ? `${iso}Z` : iso)
 
 const EMPTY = (canRecord) => ({
-  activity_type: 'call', occurred_at: nowLocalInput(), summary: '', outcome: '', next_action: '', follow_up_on: '',
+  activity_type: 'call', occurred_at: nowLocalInput(), meeting_id: '', summary: '', outcome: '', next_action: '', follow_up_on: '',
   ...taskChoiceDefaults(canRecord),
 })
 
 // Calls, meetings, emails, WhatsApp messages, site visits and notes logged on a customer, lead,
 // opportunity or contract; when `historyOf` is set, reads the unified sales chain history instead.
-export default function ActivityTimeline({ orgId, subjectType, subjectId, historyOf = null }) {
+export default function ActivityTimeline({ orgId, subjectType, subjectId, historyOf = null, clientId = null, recordName = '' }) {
   const { user: me } = useAuth()
   const canLog = hasAccess(me, ACCESS.logActivities)
+  const canSeeMeetings = hasAccess(me, ACCESS.meetings)
   const hasTasks = Boolean(TASK_SUBJECTS[subjectType])
+  const meetingRelatedType = TASK_SUBJECTS[subjectType] || null
+  const effectiveClientId = clientId || (subjectType === SUBJECTS.client ? subjectId : null)
   const canRecord = hasTasks && hasAccess(me, ACCESS.createTasks)
   const canSeeTasks = hasTasks && hasAccess(me, ACCESS.tasks)
   const [activities, setActivities] = useState([])
@@ -104,6 +116,7 @@ export default function ActivityTimeline({ orgId, subjectType, subjectId, histor
         occurred_at: new Date(form.occurred_at).toISOString(),
         summary: form.summary.trim(),
       }
+      if (form.activity_type === 'meeting' && form.meeting_id) body.meeting_id = form.meeting_id
       if (form.outcome.trim()) body.outcome = form.outcome.trim()
       if (form.follow_up_on) {
         body.follow_up = {
@@ -141,7 +154,18 @@ export default function ActivityTimeline({ orgId, subjectType, subjectId, histor
           <div className="grid-2">
             <div className="field">
               <label htmlFor="act-type">Type</label>
-              <select id="act-type" value={form.activity_type} onChange={(e) => set('activity_type', e.target.value)}>
+              <select
+                id="act-type"
+                value={form.activity_type}
+                onChange={(e) => {
+                  const nextType = e.target.value
+                  setForm((f) => ({
+                    ...f,
+                    activity_type: nextType,
+                    ...(nextType !== 'meeting' ? { meeting_id: '' } : {}),
+                  }))
+                }}
+              >
                 {Object.entries(ACTIVITY_TYPES).map(([value, label]) => (
                   <option key={value} value={value}>{label}</option>
                 ))}
@@ -158,6 +182,18 @@ export default function ActivityTimeline({ orgId, subjectType, subjectId, histor
               />
             </div>
           </div>
+          {form.activity_type === 'meeting' && canSeeMeetings && meetingRelatedType && (
+            <MeetingPicker
+              orgId={orgId}
+              relatedType={meetingRelatedType}
+              relatedId={subjectId}
+              clientId={effectiveClientId}
+              defaultTitle={recordName ? `${recordName} meeting` : ''}
+              recordLabel={recordName}
+              value={form.meeting_id}
+              onChange={(picked) => setForm((f) => applyPickedMeeting(f, picked))}
+            />
+          )}
           <div className="field">
             <label htmlFor="act-summary">What happened *</label>
             <textarea id="act-summary" required rows={2} value={form.summary} onChange={(e) => set('summary', e.target.value)} />
@@ -232,6 +268,9 @@ export default function ActivityTimeline({ orgId, subjectType, subjectId, histor
                         <div className="muted small">
                           Next: {[a.next_action, a.follow_up_on && `by ${formatDate(a.follow_up_on)}`].filter(Boolean).join(' ')}
                         </div>
+                      )}
+                      {a.meeting_id && canSeeMeetings && (
+                        <div className="small"><Link to={`/meetings/${a.meeting_id}`}>Open meeting</Link></div>
                       )}
                       {a.source?.type === 'task.task' && (
                         <div className="small"><Link to={`/tasks/${a.source.id}`}>Its task</Link></div>

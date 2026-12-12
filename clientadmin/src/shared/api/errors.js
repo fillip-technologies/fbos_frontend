@@ -395,6 +395,7 @@ const FRIENDLY = {
   MEETING_SERIES_NOT_FOUND: 'This recurring meeting series no longer exists, or you don’t have access to it.',
   MEETING_MINUTES_NOT_FOUND: 'That approved minutes version was not found.',
   MEETING_CANCELLED: 'This meeting was cancelled and cannot be changed.',
+  MEETING_ALREADY_LOGGED: "This meeting is already on this record's history.",
   AGENDA_ITEM_HAS_MINUTES: 'Cannot remove an agenda item that already has proceedings, decisions, or action items.',
   MINUTES_LOCKED: 'These minutes are submitted or approved and cannot be edited.',
   NOT_MINUTE_TAKER: 'Only the meeting’s minute-taker or chair may record minutes.',

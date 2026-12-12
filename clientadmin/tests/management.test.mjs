@@ -4,6 +4,7 @@ import assert from 'node:assert'
 
 import { ACCESS, hasAccess } from '../src/features/auth/access.js'
 import {
+  RELATED_TYPE_LABELS,
   byStart,
   combineLocalDateTime,
   covering,
@@ -14,6 +15,7 @@ import {
   repeatRuleFromPreset,
   splitIsoLocal,
   thisMonth,
+  visibleRelatedTypes,
 } from '../src/features/management/utils.js'
 
 const member = (...permissions) => ({ user_type: 'employee', permissions, roles: [] })
@@ -95,11 +97,26 @@ describe('meeting helpers', () => {
     assert.deepEqual(repeatRuleFromPreset('monthly'), { frequency: 'monthly', interval: 1 })
   })
 
-  it('resolves linked record routes', () => {
+  it('resolves linked record routes and labels for sales records', () => {
     assert.equal(relatedRecordPath('revenue.client', 'c1'), '/customers/c1')
+    assert.equal(relatedRecordPath('revenue.lead', 'l1'), '/leads/l1')
+    assert.equal(relatedRecordPath('revenue.opportunity', 'o1'), '/opportunities/o1')
+    assert.equal(relatedRecordPath('revenue.contract', 'ct1'), '/contracts/ct1')
     assert.equal(relatedRecordPath('delivery.work_unit', 'p1'), '/projects/p1')
     assert.equal(relatedRecordPath('management.goal', 'g1'), '/planning')
     assert.equal(relatedRecordPath('management.initiative', 'i1'), '/initiatives')
     assert.equal(relatedRecordPath('unknown.type', 'x1'), null)
+    assert.equal(RELATED_TYPE_LABELS['revenue.lead'], 'Lead')
+    assert.equal(RELATED_TYPE_LABELS['revenue.opportunity'], 'Opportunity')
+    assert.equal(RELATED_TYPE_LABELS['revenue.contract'], 'Contract')
+  })
+
+  it('offers sales record types only when prefilled', () => {
+    assert.deepEqual(
+      visibleRelatedTypes().map(([k]) => k),
+      ['revenue.client', 'delivery.work_unit', 'management.goal', 'management.initiative']
+    )
+    assert.ok(visibleRelatedTypes('revenue.lead', 'revenue.lead').some(([k]) => k === 'revenue.lead'))
+    assert.ok(visibleRelatedTypes('', 'revenue.opportunity').some(([k]) => k === 'revenue.opportunity'))
   })
 })

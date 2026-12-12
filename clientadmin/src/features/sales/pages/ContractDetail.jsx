@@ -269,6 +269,8 @@ export default function ContractDetail() {
           subjectType={SUBJECTS.contract}
           subjectId={contract.id}
           historyOf={{ contract_id: contract.id }}
+          clientId={contract.client?.id || null}
+          recordName={contract.contract_no || ''}
         />
       )}
     </div>

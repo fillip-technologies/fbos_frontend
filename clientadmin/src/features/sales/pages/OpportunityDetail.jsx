@@ -909,6 +909,8 @@ export default function OpportunityDetail() {
           subjectType={SUBJECTS.opportunity}
           subjectId={opp.id}
           historyOf={{ opportunity_id: opp.id }}
+          clientId={opp.client?.id || null}
+          recordName={opp.name || opp.code || ''}
         />
       )}
     </div>
