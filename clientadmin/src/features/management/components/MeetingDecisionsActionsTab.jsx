@@ -39,7 +39,7 @@ function ownerFieldsFromChoice(choice) {
 
 export default function MeetingDecisionsActionsTab({ orgId, meeting, onReload }) {
   const { user: me } = useAuth()
-  const { users } = useMeetingUsers(orgId)
+  const { users, error: peopleError } = useMeetingUsers(orgId)
   const canRecord = Boolean(meeting.can_take_minutes)
   const canSyncTasks =
     meeting.status === 'approved' &&
@@ -217,7 +217,7 @@ export default function MeetingDecisionsActionsTab({ orgId, meeting, onReload })
 
   return (
     <div>
-      <ErrorBanner error={error} />
+      <ErrorBanner error={error || peopleError} />
 
       {failedSyncCount > 0 && (
         <div className="alert warn" style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
@@ -419,7 +419,7 @@ export default function MeetingDecisionsActionsTab({ orgId, meeting, onReload })
           onClose={() => setActionDialog(null)}
         >
           <form onSubmit={submitActionDialog}>
-            <ErrorBanner error={error} />
+            <ErrorBanner error={error || peopleError} />
 
             {actionDialog.mode !== 'own' && (
               <>

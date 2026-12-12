@@ -20,7 +20,7 @@ function agendaRows(meeting) {
 }
 
 export default function MeetingAgendaTab({ orgId, meeting, onUpdated }) {
-  const { users } = useMeetingUsers(orgId)
+  const { users, error: peopleError } = useMeetingUsers(orgId)
   const [editing, setEditing] = useState(false)
   const [rows, setRows] = useState(() => agendaRows(meeting))
   const [saving, setSaving] = useState(false)
@@ -126,7 +126,7 @@ export default function MeetingAgendaTab({ orgId, meeting, onUpdated }) {
             <button type="button" className="btn secondary small-btn" onClick={startEdit}>Edit agenda</button>
           )}
         </div>
-        <ErrorBanner error={error} />
+        <ErrorBanner error={error || peopleError} />
 
         {editing ? (
           <form onSubmit={saveAgenda}>

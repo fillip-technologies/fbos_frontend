@@ -33,11 +33,12 @@ export default function MeetingsPanel({
 
   if (!canRead) return null
   const rows = query.data?.data ?? []
+  const hasMore = Boolean(query.data?.page?.has_more)
 
   return (
     <div className="panel" style={{ marginTop: 16 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-        <h3 style={{ margin: 0 }}>Meetings ({rows.length})</h3>
+        <h3 style={{ margin: 0 }}>Meetings ({rows.length}{hasMore ? '+' : ''})</h3>
         {canWrite && (
           <button type="button" className="btn secondary small-btn" onClick={() => setOpen(true)}>
             + Schedule meeting

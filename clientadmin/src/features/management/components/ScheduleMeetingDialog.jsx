@@ -73,7 +73,7 @@ export default function ScheduleMeetingDialog({
 }) {
   const { user: me } = useAuth()
   const isEdit = Boolean(initialMeeting)
-  const { users, canListAllUsers } = useMeetingUsers(orgId)
+  const { users, error: peopleError } = useMeetingUsers(orgId)
   const [form, setForm] = useState(() => defaultScheduleState(me, defaults, initialMeeting))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
@@ -81,12 +81,12 @@ export default function ScheduleMeetingDialog({
 
   const customersQ = useLookup(
     ['customers', orgId, 'options'],
-    ({ signal }) => meetingsApi.clientOptions(orgId, { signal }).then((r) => r.data || []).catch(() => []),
+    ({ signal }) => meetingsApi.clientOptions(orgId, { signal }),
     { enabled: Boolean(orgId && hasAccess(me, ACCESS.customers)) },
   )
   const projectsQ = useLookup(
     ['projects', orgId, 'options'],
-    ({ signal }) => meetingsApi.projectOptions(orgId, { signal }).catch(() => []),
+    ({ signal }) => meetingsApi.projectOptions(orgId, { signal }),
     { enabled: Boolean(orgId && hasAccess(me, ACCESS.projects)) },
   )
   const goalsQ = useLookup(
@@ -220,7 +220,7 @@ export default function ScheduleMeetingDialog({
   return (
     <Dialog title={isEdit ? 'Edit meeting details' : 'Schedule meeting'} onClose={onClose} wide={true}>
       <form onSubmit={handleSubmit}>
-        <ErrorBanner error={error} />
+        <ErrorBanner error={error || peopleError || customersQ.error || projectsQ.error} />
 
         <div className="grid-2">
           <div className="field">
@@ -292,7 +292,6 @@ export default function ScheduleMeetingDialog({
                 <option key={u.id} value={u.id}>{u.name || u.email}</option>
               ))}
             </select>
-            {!canListAllUsers && <div className="hint">People listing needs directory access; showing signed-in user.</div>}
           </div>
           <div className="field">
             <label htmlFor="m-taker">Minute-taker</label>

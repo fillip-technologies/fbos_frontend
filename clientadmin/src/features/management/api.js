@@ -63,6 +63,7 @@ const put = (orgId, path, body) => api.put(`${MANAGEMENT}${path}`, body, { heade
 const del = (orgId, path) => api.del(`${MANAGEMENT}${path}`, { headers: inOrg(orgId) })
 
 export const meetingsApi = {
+  people: (orgId, { signal } = {}) => get(orgId, '/meeting-people', { signal }),
   list: (orgId, opts = {}, { signal } = {}) => get(orgId, `/meetings?${pageQuery(opts)}`, { signal }),
   get: (orgId, id, { signal } = {}) => get(orgId, `/meetings/${id}`, { signal }),
   create: (orgId, body) => post(orgId, '/meetings', body),
@@ -105,7 +106,7 @@ export const meetingsApi = {
     get(orgId, `/meetings/${id}/matters-arising?${pageQuery(opts)}`, { signal }),
 
   clientOptions: (orgId, { signal } = {}) =>
-    api.get(`${REVENUE}/clients?limit=100`, { headers: inOrg(orgId), signal }),
+    listAll(`${REVENUE}/clients`, orgId, {}, { signal }),
   projectOptions: (orgId, { signal } = {}) =>
     listAll(`${DELIVERY}/work-units`, orgId, {}, { signal }),
 }

@@ -6,7 +6,7 @@ import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 
 export default function MeetingAttendanceTab({ orgId, meeting, onUpdated }) {
-  const { users } = useMeetingUsers(orgId)
+  const { users, error: peopleError } = useMeetingUsers(orgId)
   const attendees = meeting.attendees || []
 
   const [marks, setMarks] = useState(() =>
@@ -112,7 +112,7 @@ export default function MeetingAttendanceTab({ orgId, meeting, onUpdated }) {
         </div>
       )}
 
-      <ErrorBanner error={error} />
+      <ErrorBanner error={error || peopleError} />
 
       {editingPeople ? (
         <form onSubmit={saveRoster} style={{ marginBottom: 16 }}>
