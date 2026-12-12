@@ -21,6 +21,12 @@ describe('grouped sections', () => {
     assert.deepEqual(shape(sidebarRows([page('/brand-new')], TECHNOLOGY_GROUPS)), ['Security & Compliance', 'brand-new'])
     assert.deepEqual(shape(sidebarRows([page('/leads'), page('/customers')])), ['leads', 'customers'])
   })
+
+  it('places Suppliers & subscriptions under Corporate Management and removes /client-services from Technology', () => {
+    const group = CORPORATE_GROUPS.find((g) => g.label === 'Suppliers & subscriptions')
+    assert.deepEqual(group?.paths, ['/service-providers', '/client-services'])
+    assert.ok(!pathsOf(TECHNOLOGY_GROUPS).includes('/client-services'))
+  })
 })
 
 describe('who comes first', () => {

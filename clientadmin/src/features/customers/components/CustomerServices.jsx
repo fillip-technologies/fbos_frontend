@@ -71,7 +71,7 @@ export default function CustomerServices({ orgId, customerId, canManage, default
           Hosting, domains, insurance, telecom and anything else this customer uses, with renewal dates.
         </p>
         {canManage && !editing && (
-          <button type="button" className="btn" onClick={() => openForm('new')}>+ Add service</button>
+          <button type="button" className="btn" onClick={() => openForm('new')}>+ Add subscription</button>
         )}
       </div>
 

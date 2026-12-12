@@ -50,7 +50,7 @@ export default function CustomerDetail() {
   const tabs = [
     ['overview', 'Overview'],
     ['contacts', 'Contacts'],
-    ...(canSeeServices ? [['services', 'Services']] : []),
+    ...(canSeeServices ? [['services', 'Subscriptions']] : []),
     ['tax', 'Tax'],
   ]
   const tab = tabs.some(([key]) => key === params.get('tab')) ? params.get('tab') : 'overview'

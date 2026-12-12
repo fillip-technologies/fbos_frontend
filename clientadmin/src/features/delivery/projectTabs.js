@@ -2,7 +2,7 @@
 // tested in tests/project_tabs.test.mjs. Every tab keeps its own ?tab= address.
 export const PROJECT_PHASES = [
   ['Overview', [['overview', 'Overview']]],
-  ['Initiation', [['details', 'Details'], ['documents', 'Documents'], ['services', 'Domain & services']]],
+  ['Initiation', [['details', 'Details'], ['documents', 'Documents'], ['services', 'Subscriptions']]],
   ['Planning', [['plan', 'Plan'], ['milestones', 'Milestones'], ['workstreams', 'Workstreams'], ['team', 'Team']]],
   ['Execution', [['tasks', 'Tasks'], ['board', 'Board']]],
   ['Monitoring', [['insights', 'Insights'], ['risks', 'Risks'], ['changes', 'Change requests']]],

@@ -58,7 +58,7 @@ export default function ClientServices() {
     <div>
       <div className="page-head">
         <div>
-          <h1>Client services</h1>
+          <h1>Client subscriptions</h1>
           <p className="muted small" style={{ margin: '4px 0 0' }}>
             Hosting, domains, insurance and other outside services your customers use. Add them from a customer's
             Services tab.
@@ -66,7 +66,7 @@ export default function ClientServices() {
         </div>
         <div className="row-actions">
           <OrgSwitcher onChange={resetPaging} />
-          <Link className="btn secondary" to="/service-providers">Providers &amp; categories</Link>
+          <Link className="btn secondary" to="/service-providers">Suppliers &amp; categories</Link>
         </div>
       </div>
 
@@ -77,7 +77,7 @@ export default function ClientServices() {
           ))}
         </select>
         <select value={filters.provider_id} onChange={(e) => setFilter('provider_id', e.target.value)}>
-          <option value="">Any provider</option>
+          <option value="">Any supplier</option>
           {catalog.providers.map((p) => (
             <option key={p.id} value={p.id}>{p.name}</option>
           ))}

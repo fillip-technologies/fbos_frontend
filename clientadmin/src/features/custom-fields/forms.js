@@ -26,9 +26,9 @@ export const FORMS = [
   { code: 'revenue.client', name: 'Customer', group: 'Customers', screens: 'New customer, customer pages' },
   {
     code: 'revenue.client_service',
-    name: 'Client service',
+    name: 'Client subscription',
     group: 'Customers',
-    screens: 'Client service form',
+    screens: 'Client subscription form',
     ready: true,
     inputs: [
       {

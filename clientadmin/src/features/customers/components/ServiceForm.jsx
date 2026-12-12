@@ -66,8 +66,8 @@ export default function ServiceForm({ orgId, service, providers, categories, def
     return (
       <div className="inline-panel">
         <p className="muted" style={{ margin: 0 }}>
-          Add a provider first (the company that supplies the service, e.g. Airtel or GoDaddy) on the{' '}
-          <Link to="/service-providers">Service providers</Link> page.
+          Add a supplier first (the company behind the subscription, e.g. Airtel or GoDaddy) on the{' '}
+          <Link to="/service-providers">Suppliers</Link> page.
         </p>
         <div className="row-actions" style={{ marginTop: 10 }}>
           <button type="button" className="btn secondary" onClick={onCancel}>Close</button>
@@ -78,7 +78,7 @@ export default function ServiceForm({ orgId, service, providers, categories, def
 
   return (
     <form className="inline-panel" onSubmit={handleSubmit}>
-      <h3>{service ? `Edit “${service.name}”` : 'Add a service'}</h3>
+      <h3>{service ? `Edit “${service.name}”` : 'Add a subscription'}</h3>
       {error && Object.keys(fieldErrors).length === 0 && <ErrorBanner error={error} />}
 
       <div className="grid-2">
@@ -103,7 +103,7 @@ export default function ServiceForm({ orgId, service, providers, categories, def
 
       <div className="grid-3">
         <div className="field">
-          <label htmlFor="svc-provider">Provider *</label>
+          <label htmlFor="svc-provider">Supplier *</label>
           <select id="svc-provider" required value={form.provider_id} onChange={(e) => pickProvider(e.target.value)}>
             <option value="">— Choose —</option>
             {providers.map((p) => (
@@ -114,7 +114,7 @@ export default function ServiceForm({ orgId, service, providers, categories, def
         <div className="field">
           <label htmlFor="svc-category">Category</label>
           <select id="svc-category" value={form.category_id} onChange={(e) => set('category_id', e.target.value)}>
-            <option value="">{service ? '— None —' : "— Provider's category —"}</option>
+            <option value="">{service ? '— None —' : "— Supplier's category —"}</option>
             {activeCategories.map((c) => (
               <option key={c.id} value={c.id}>{c.name}</option>
             ))}
@@ -183,7 +183,7 @@ export default function ServiceForm({ orgId, service, providers, categories, def
               onChange={(e) => set('cost_currency', e.target.value.toUpperCase())}
             />
           </div>
-          <div className="hint">What the provider charges for it, each billing period.</div>
+          <div className="hint">What the supplier charges for it, each billing period.</div>
         </div>
         <div className="field">
           <label htmlFor="svc-price">We charge the customer</label>
@@ -237,7 +237,7 @@ export default function ServiceForm({ orgId, service, providers, categories, def
 
       <div className="row-actions">
         <button className="btn" type="submit" disabled={saving}>
-          {saving ? 'Saving…' : service ? 'Save changes' : 'Add service'}
+          {saving ? 'Saving…' : service ? 'Save changes' : 'Add subscription'}
         </button>
         <button type="button" className="btn secondary" onClick={onCancel} disabled={saving}>Cancel</button>
       </div>

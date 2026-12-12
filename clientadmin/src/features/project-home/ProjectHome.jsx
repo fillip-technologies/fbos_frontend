@@ -160,7 +160,7 @@ export default function ProjectHome({ orgId, project, names }) {
         <section className="td-box">
           <header><h2>Domain, Hosting &amp; Services</h2>{clientId && may(ACCESS.clientServices) && <Link to="?tab=services">Manage</Link>}</header>
           {!clientId ? <p className="center-note">An internal project: no customer services.</p>
-            : !may(ACCESS.clientServices) ? <p className="center-note">You don’t have access to client services.</p>
+            : !may(ACCESS.clientServices) ? <p className="center-note">You don’t have access to client subscriptions.</p>
               : services.error ? <ErrorBanner error={services.error} onRetry={services.reload} />
                 : outside.length === 0 ? <p className="center-note">Nothing recorded for this customer.</p>
                   : (
