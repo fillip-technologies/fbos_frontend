@@ -181,6 +181,15 @@ const FRIENDLY = {
   ATTACHMENTS_TOO_LARGE: 'The chosen files are too large for one email. Untick some and try again.',
   MAIL_SERVICE_UNAVAILABLE: 'Email can\'t be sent right now. Nothing was sent; please try again shortly.',
   MAIL_NOT_CONFIGURED: 'Email sending isn\'t set up on this server yet. Nothing was sent.',
+  ENCRYPTION_UNAVAILABLE: 'Mail account passwords can\'t be saved or used right now. Ask an administrator to set up field encryption; nothing was sent.',
+  PEOPLE_DIRECTORY_UNAVAILABLE: 'The list of people couldn\'t be loaded right now. Try again shortly.',
+  MAIL_ACCOUNT_NOT_FOUND: 'This mail account no longer exists.',
+  MAIL_NOT_FOUND: 'This email record no longer exists.',
+  MAIL_ACCOUNT_NAME_TAKEN: 'A mail account with this name already exists in this company. Choose a different name.',
+  MAIL_ACCOUNT_PAUSED: 'This mail account is paused. Resume it or choose another account; nothing was sent.',
+  MAIL_ACCOUNT_NOT_ASSIGNED: 'You don\'t have access to send from this mail account. Nothing was sent.',
+  MAIL_ACCOUNT_REQUIRED: 'No mail account is set up for this company yet. Ask an administrator to add one in Mail accounts and make it the default. Nothing was sent.',
+  MAIL_HOST_NOT_ALLOWED: 'Use a public mail server host name or address (local or private network addresses aren\'t allowed).',
   MAIL_SEND_FAILED: (err) => {
     const reason = err.details?.detail?.meta?.reason
     return `The mail server didn't accept the email, so nothing was sent.${reason ? ` It said: ${reason}` : ' Check the addresses and try again.'}`

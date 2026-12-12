@@ -280,6 +280,18 @@ const ALL_NAV_ITEMS = [
     icon: icon(<><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></>),
   },
   {
+    to: '/mail-controller',
+    label: 'Mail accounts',
+    access: ACCESS.manageMailAccounts,
+    icon: icon(<><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 7l9 6 9-6" /></>),
+  },
+  {
+    to: '/mail',
+    label: 'Send email',
+    access: ACCESS.sendMail,
+    icon: icon(<><path d="M22 2L11 13" /><path d="M22 2l-7 20-4-9-9-4 20-7z" /></>),
+  },
+  {
     to: '/marketing/campaigns',
     label: 'Campaigns',
     access: ACCESS.campaigns,
@@ -609,6 +621,8 @@ const DESCRIPTIONS = {
   '/verticals': 'Your business lines (e.g. IT services, solar), kept for leads, opportunities, offerings and reporting.',
   '/data-import': 'Check and import CSV files for org units, leads, customers, projects, milestones, employees, leave balances, salaries and bank details.',
   '/webhooks': 'Signed outbound HTTPS webhooks for company events, secret rotation and test deliveries.',
+  '/mail-controller': 'Company SMTP mail accounts, sender permissions and sent email log.',
+  '/mail': 'Compose and send email from your assigned company mail accounts, and view what you have sent.',
   '/leads': 'New enquiries. Claim one, log your calls, then qualify the good ones into opportunities.',
   '/opportunities': 'Sales you are working on: quotations, negotiation, won or lost.',
   '/customers': 'Everyone you sell to: contacts, contracts, invoices and subscriptions in one place.',
@@ -668,7 +682,7 @@ export const SECTIONS = [
     label: 'Employee Self-Service',
     startsOpen: true,
     hint: 'What is on your plate',
-    paths: ['/', '/team-dashboard', '/ceo', '/tasks', '/approvals', '/people/leaves', '/people/my-job', '/people/my-payslips', '/people/my-salary', '/performance/me', '/requests', '/people/interviews'],
+    paths: ['/', '/team-dashboard', '/ceo', '/tasks', '/approvals', '/people/leaves', '/people/my-job', '/people/my-payslips', '/people/my-salary', '/performance/me', '/requests', '/people/interviews', '/mail'],
   },
   { id: 'delivery', label: 'Project & Delivery', hint: 'The work you deliver, and how it is done', ...grouped(PROJECT_GROUPS) },
   { id: 'company', label: 'Governance & Strategy', openFor: ACCESS.deliverySetup, hint: 'How the company is organised, its goals and procedures', ...grouped(GOVERNANCE_GROUPS) },
@@ -677,7 +691,7 @@ export const SECTIONS = [
   { id: 'people', label: 'Corporate Management', hint: 'People, pay, money and purchasing', ...grouped(CORPORATE_GROUPS) },
   { id: 'assets', label: 'Technology & Assurance', openFor: ACCESS.manageAssets, hint: 'Equipment, stock and security', ...grouped(TECHNOLOGY_GROUPS) },
   { id: 'plan', label: 'Customer & Intelligence', hint: 'Support, documents and analysis', ...grouped(CUSTOMER_GROUPS) },
-  { id: 'settings', label: 'Settings', openFor: ACCESS.deliverySetup, hint: 'Set once; change now and then', paths: ['/custom-fields', '/verticals', '/data-import', '/webhooks', '/automatic-tasks'] },
+  { id: 'settings', label: 'Settings', openFor: ACCESS.deliverySetup, hint: 'Set once; change now and then', paths: ['/custom-fields', '/verticals', '/data-import', '/webhooks', '/mail-controller', '/automatic-tasks'] },
   { id: 'help', label: 'Help', hint: 'How FBOS fits together', paths: ['/guide'] },
 ]
 // The end-to-end flows pages belong to, step by step. A page's intro shows its flow, so a person

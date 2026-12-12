@@ -5,10 +5,9 @@ import { getFieldErrors } from '@/shared/api/errors.js'
 import { useQuery } from '@/shared/api/useQuery.js'
 import AddressNeeded from '@/features/customers/components/AddressNeeded.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
+import RecipientField from '@/shared/components/RecipientField.jsx'
 import { PanelSkeleton } from '@/shared/components/Skeleton.jsx'
 
-// Loose on purpose: the mail server is the real judge, this only catches typing slips.
-const EMAIL = /^[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+$/
 const LISTS = [
   ['to', 'To'],
   ['cc', 'Cc'],
@@ -16,54 +15,14 @@ const LISTS = [
 ]
 const same = (a, b) => a.toLowerCase() === b.toLowerCase()
 
-// Chosen addresses as removable chips, plus a box to type more (Enter, comma or leaving the box adds them).
-function RecipientField({ id, label, values, onAdd, onRemove, required, serverError }) {
-  const [text, setText] = useState('')
-  const [invalid, setInvalid] = useState(null)
-
-  function commit() {
-    const parts = text.split(/[\s,;]+/).filter(Boolean)
-    if (!parts.length) return
-    const bad = parts.filter((p) => !EMAIL.test(p))
-    parts.filter((p) => EMAIL.test(p)).forEach(onAdd)
-    setText(bad.join(', '))
-    setInvalid(bad.length ? `${bad.join(', ')} ${bad.length > 1 ? 'are not email addresses' : 'is not an email address'}` : null)
-  }
-
-  return (
-    <div className="field">
-      <label htmlFor={id}>{label}{required && ' *'}</label>
-      <div className="recipient-box">
-        {values.map((address) => (
-          <span key={address} className="recipient-chip">
-            {address}
-            <button type="button" aria-label={`Remove ${address}`} onClick={() => onRemove(address)}>×</button>
-          </span>
-        ))}
-        <input
-          id={id}
-          type="text"
-          inputMode="email"
-          placeholder={values.length ? 'Add another…' : 'Type an email address'}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          onBlur={commit}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ',' || e.key === ';') {
-              e.preventDefault()
-              commit()
-            } else if (e.key === 'Backspace' && !text && values.length) {
-              onRemove(values[values.length - 1])
-            }
-          }}
-        />
-      </div>
-      {(invalid || serverError) && <div className="field-error">{invalid || serverError}</div>}
-    </div>
-  )
-}
-
 function Form({ draft, files, canSeeFiles, sendFn, onSent, onCancel }) {
+  const accounts = draft.sender?.accounts || []
+  const hasAccounts = accounts.length > 0
+  const [mailAccountId, setMailAccountId] = useState(() => {
+    if (!accounts.length) return null
+    const def = draft.sender?.default_account_id
+    return def && accounts.some((a) => a.id === def) ? def : accounts[0].id
+  })
   const [recipients, setRecipients] = useState({ to: draft.to, cc: [], bcc: [] })
   const [subject, setSubject] = useState(draft.subject)
   const [message, setMessage] = useState(draft.message)
@@ -104,6 +63,7 @@ function Form({ draft, files, canSeeFiles, sendFn, onSent, onCancel }) {
         subject: subject.trim(),
         message,
         document_ids: chosenFiles.map((d) => d.id),
+        ...(hasAccounts && mailAccountId ? { mail_account_id: mailAccountId } : {}),
       })
       onSent(sent)
     } catch (err) {
@@ -112,20 +72,38 @@ function Form({ draft, files, canSeeFiles, sendFn, onSent, onCancel }) {
     }
   }
 
-  const from = draft.sender.address ? `${draft.sender.name} <${draft.sender.address}>` : null
+  const selectedAccount = hasAccounts ? accounts.find((a) => a.id === mailAccountId) || accounts[0] : null
+  const from = hasAccounts
+    ? `${selectedAccount.from_name} <${selectedAccount.from_address}>`
+    : draft.sender.address
+      ? `${draft.sender.name} <${draft.sender.address}>`
+      : null
 
   return (
     <form onSubmit={handleSubmit}>
       <ErrorBanner error={error} />
       <AddressNeeded error={error} />
       {!draft.sender.enabled && (
-        <div className="alert warn">Email sending isn't set up on this server, so this email can't go out yet.</div>
+        <div className="alert warn">No mail account is set up for you yet. Ask an administrator to add one in Mail accounts, assign it to you or make it the default.</div>
       )}
 
-      <div className="field">
-        <div className="detail-label">From</div>
-        <div className="detail-value">{from || <span className="muted">Not set up</span>}</div>
-      </div>
+      {hasAccounts ? (
+        <div className="field">
+          <label htmlFor="customer-email-from">From</label>
+          <select id="customer-email-from" value={mailAccountId || ''} onChange={(e) => setMailAccountId(e.target.value)}>
+            {accounts.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name} — {a.from_name} &lt;{a.from_address}&gt;{a.is_default ? ' (default)' : ''}
+              </option>
+            ))}
+          </select>
+        </div>
+      ) : (
+        <div className="field">
+          <div className="detail-label">From</div>
+          <div className="detail-value">{from || <span className="muted">Not set up</span>}</div>
+        </div>
+      )}
 
       {draft.contacts.length > 0 && (
         <div className="field">

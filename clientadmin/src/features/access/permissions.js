@@ -15,6 +15,7 @@ export const SERVICE_LABELS = {
   assets: 'Assets',
   finance: 'Expenses & investments',
   insight: 'Insight & dashboards',
+  communication: 'Email',
 }
 
 export const ENTITY_LABELS = {
@@ -102,6 +103,10 @@ export const ENTITY_LABELS = {
   // Finance: operating expenses, investments and income outside sales.
   expense: 'Operating expenses (rent, travel, marketing…)',
   investment: 'Investments & other income',
+  // Communication: Mail Controller and outbound email.
+  mail_account: 'Mail accounts (SMTP)',
+  mail: 'Email',
+  mail_log: 'Sent email log',
 }
 
 // Where two services use the same entity name for different things: `<service>.<entity>` wins.
@@ -334,6 +339,7 @@ export const ABILITIES = [
   { key: 'expenseApproval', label: 'Approve expenses', codes: ['finance.expense.approve'] },
   { key: 'assets', label: 'Manage assets and stock', codes: ['assets.asset.write', 'inventory.device.write', 'inventory.purchase_order.write'] },
   { key: 'documents', label: 'Upload and share documents', codes: ['document.upload', 'document.share'] },
+  { key: 'mailAccounts', label: 'Set up mail accounts and choose who sends from them', codes: ['communication.mail_account.manage'] },
   { key: 'users', label: 'Invite people and manage roles', codes: ['identity.user.create', 'identity.user.update', 'identity.role.create', 'identity.role.update'] },
   { key: 'ceo', label: 'See the CEO dashboard', codes: ['insight.ceo_dashboard.read'] },
   { key: 'ceoMoney', label: 'See money figures on the CEO dashboard', codes: ['insight.ceo_dashboard.financials'] },
