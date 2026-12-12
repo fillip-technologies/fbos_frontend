@@ -12,6 +12,7 @@ import Pager from '@/shared/components/Pager.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import MoreMenu from '@/shared/components/MoreMenu.jsx'
+import RecordLink from '@/shared/components/RecordLink.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import { formatDate } from '@/shared/utils/format.js'
 import { DOC_TYPES, isPastDue } from '@/features/billing/utils.js'
@@ -132,7 +133,7 @@ export default function Invoices() {
                     <div className="mono">{inv.invoice_no || <span className="muted">Draft</span>}</div>
                     {inv.doc_type !== 'tax_invoice' && <div className="muted small">{DOC_TYPES[inv.doc_type]}</div>}
                   </td>
-                  <td>{inv.client.name}</td>
+                  <td><RecordLink kind="customer" id={inv.client.id}>{inv.client.name}</RecordLink></td>
                   <td>{formatDate(inv.issue_date)}</td>
                   <td>
                     {formatDate(inv.due_date)}

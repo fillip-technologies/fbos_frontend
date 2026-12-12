@@ -80,7 +80,7 @@ export function DonutLegend({ rows, fmt }) {
       {rows.map((r, i) => (
         <li key={r.key}>
           <span className="cc-dot" style={{ background: r.color ?? PALETTE[i % PALETTE.length] }} />
-          <span className="cc-legend-name">{r.label}</span>
+          <span className="cc-legend-name">{r.to ? <Link to={r.to} className="cc-link" title="See these customers">{r.label}</Link> : r.label}</span>
           <span className="cc-legend-pct">{r.pct}%</span>
           {fmt && <span className="cc-legend-val">{fmt(r.value)}</span>}
         </li>
@@ -97,7 +97,7 @@ export function MiniBars({ rows, format = (v) => `${v}%`, empty = 'Nothing recor
     <ul className="cc-bars">
       {rows.map((r, i) => (
         <li key={r.key}>
-          <span className="cc-bars-name">{r.label}</span>
+          <span className="cc-bars-name">{r.to ? <Link to={r.to} className="cc-link" title="See these customers">{r.label}</Link> : r.label}</span>
           <span className="cc-bars-track">
             <span style={{ width: `${(num(r.value) / max) * 100}%`, background: r.color ?? PALETTE[i % PALETTE.length] }} />
           </span>

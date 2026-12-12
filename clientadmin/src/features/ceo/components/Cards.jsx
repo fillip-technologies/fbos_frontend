@@ -1,3 +1,4 @@
+import RecordLink from '@/shared/components/RecordLink.jsx'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import IndiaMap, { mapIdFor } from '@/features/ceo/components/IndiaMap.jsx'
@@ -12,12 +13,18 @@ const pct = (n) => `${n}%`
 
 // 1. Revenue by business segment: one segment per invoice line (they add up to the revenue),
 // plus income outside sales.
+// A business segment named like "private_india" opens that sector's customers; the others have no customer list.
+const segmentLink = (key) => {
+  const m = /^(government|private)_(india|international)$/.exec(key)
+  return m ? `/customers?sector=${m[1]}&market=${m[2]}` : undefined
+}
+
 export function SegmentDonut({ n, screen, fmt, rangeLabel }) {
   const section = screen.revenue
   const lines = section.by_business_segment ?? []
   const base = lines.length
-    ? lines.map((r) => ({ key: r.key, label: segmentName(r.key), value: num(r.amount) }))
-    : (section.by_segment ?? []).map((s) => ({ key: `${s.sector}-${s.market}`, label: segmentLabel(s), value: num(s.amount) }))
+    ? lines.map((r) => ({ key: r.key, label: segmentName(r.key), value: num(r.amount), to: segmentLink(r.key) }))
+    : (section.by_segment ?? []).map((s) => ({ key: `${s.sector}-${s.market}`, label: segmentLabel(s), value: num(s.amount), to: `/customers?sector=${s.sector}&market=${s.market}` }))
   const other = screen.finance.available && screen.finance.other_income ? num(screen.finance.other_income.amount) : 0
   const rows = shares([...base, ...(other > 0 ? [{ key: 'other-income', label: 'Other Income (FD, MF, Investment)', value: other }] : [])]
     .filter((r) => r.value > 0)).sort((a, b) => b.value - a.value)
@@ -77,7 +84,7 @@ export function CompaniesTable({ n, screen, fmt, rangeLabel }) {
         <tbody>
           {rows.map((r) => (
             <tr key={r.organization_id}>
-              <td>{r.name}</td>
+              <td><RecordLink kind="company" id={r.organization_id}>{r.name}</RecordLink></td>
               <td className="r">{fmt(r.revenue.amount)}</td>
               <td className="r">{total > 0 ? `${Math.round((num(r.revenue.amount) / total) * 100)}%` : '—'}</td>
               <td className="r"><Delta value={r.revenue.amount} previous={r.revenue.previous} /></td>
@@ -110,7 +117,7 @@ export function AssociatesTable({ n, screen, fmt, rangeLabel }) {
           <tbody>
             {rows.map((r) => (
               <tr key={r.organization_id}>
-                <td>{r.name}</td>
+                <td><RecordLink kind="company" id={r.organization_id}>{r.name}</RecordLink></td>
                 <td className="r">{count(r.projects)}</td>
                 {withMoney && (
                   <>
@@ -138,14 +145,14 @@ export function Geography({ n, screen, names, fmt }) {
     projects: (section.projects_by_state?.rows ?? []).map((r) => ({ key: r.key, value: num(r.count) })),
     clients: (section.clients_by_state ?? []).map((r) => ({ key: r.key, value: num(r.count) })),
   }
-  const rows = sources[tab].filter((r) => r.key !== 'none').map((r) => ({ ...r, label: names.place(r.key) })).sort((a, b) => b.value - a.value)
+  const rows = sources[tab].filter((r) => r.key !== 'none').map((r) => ({ ...r, label: names.place(r.key), to: `/customers?state=${encodeURIComponent(r.key)}` })).sort((a, b) => b.value - a.value)
   const top = rows.slice(0, 5)
   const least = rows.length > 5 ? rows.slice(-Math.min(5, rows.length - 5)).reverse() : []
   const format = tab === 'revenue' ? fmt : count
   const onMap = {}
   for (const r of rows) {
     const id = mapIdFor(r.key, r.label)
-    if (id) onMap[id] = { value: (onMap[id]?.value ?? 0) + r.value }
+    if (id) onMap[id] = { value: (onMap[id]?.value ?? 0) + r.value, to: r.to }
   }
   const figure = (v, r) => (
     <>
@@ -182,7 +189,7 @@ export function Geography({ n, screen, names, fmt }) {
 // 6. Client type and segment.
 export function ClientDonut({ n, screen, rangeLabel }) {
   const section = screen.revenue
-  const segments = (section.clients_by_segment ?? []).map((s) => ({ key: `${s.sector}-${s.market}`, label: segmentLabel(s), value: num(s.count) }))
+  const segments = (section.clients_by_segment ?? []).map((s) => ({ key: `${s.sector}-${s.market}`, label: segmentLabel(s), value: num(s.count), to: `/customers?sector=${s.sector}&market=${s.market}` }))
   const amc = section.amc?.clients ?? 0
   const rows = shares([...segments, ...(amc > 0 ? [{ key: 'amc', label: 'AMC clients', value: amc }] : [])].filter((r) => r.value > 0))
   const total = segments.reduce((sum, r) => sum + r.value, 0)

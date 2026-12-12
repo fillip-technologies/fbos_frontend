@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import RecordLink from '@/shared/components/RecordLink.jsx'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { projectsApi } from '@/features/delivery/api.js'
 import useDeliveryNames from '@/features/delivery/useDeliveryNames.js'
@@ -141,7 +142,7 @@ export default function Projects() {
                       {p.workstream_count > 0 && ` · ${p.workstream_count} workstream${p.workstream_count === 1 ? '' : 's'}`}
                     </div>
                   </td>
-                  <td>{p.client ? names.customerName(p.client) : <span className="muted">Internal</span>}</td>
+                  <td>{p.client ? <RecordLink kind="customer" id={typeof p.client === 'string' ? p.client : p.client.id}>{names.customerName(p.client)}</RecordLink> : <span className="muted">Internal</span>}</td>
                   <td>{names.personName(p.manager)}</td>
                   <td>{names.unitName(p.owning_unit)}</td>
                   <td><StatusBadge status={p.status} label={PROJECT_STATUS_LABELS[p.status]} /></td>

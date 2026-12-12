@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom'
 import india from '@svg-maps/india'
 
 // GST state codes (the place of supply Revenue keeps) → the map's state ids. Ladakh (38) has no
@@ -19,6 +20,7 @@ export function mapIdFor(key, name) {
 
 // India by state, each shaded by its value (darker = more). `values` is { mapId: { value } }.
 export default function IndiaMap({ values, format, title }) {
+  const navigate = useNavigate()
   const max = Math.max(0, ...Object.values(values).map((v) => v.value))
   return (
     <svg className="cc-map" viewBox={india.viewBox} role="img" aria-label={title}>
@@ -26,7 +28,13 @@ export default function IndiaMap({ values, format, title }) {
         const v = values[l.id]
         const level = v && max > 0 ? 0.25 + 0.75 * (v.value / max) : 0
         return (
-          <path key={l.id} d={l.path} className="cc-map-state" style={{ fill: v ? `rgba(2, 66, 162, ${level.toFixed(2)})` : undefined }}>
+          <path
+            key={l.id}
+            d={l.path}
+            className="cc-map-state"
+            style={{ fill: v ? `rgba(2, 66, 162, ${level.toFixed(2)})` : undefined, cursor: v?.to ? 'pointer' : undefined }}
+            {...(v?.to ? { role: 'link', tabIndex: 0, onClick: () => navigate(v.to), onKeyDown: (e) => { if (e.key === 'Enter') navigate(v.to) } } : {})}
+          >
             <title>{v ? `${l.name}: ${format(v.value)}` : `${l.name}: none`}</title>
           </path>
         )

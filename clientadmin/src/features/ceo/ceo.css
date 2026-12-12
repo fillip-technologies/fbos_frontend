@@ -181,3 +181,9 @@ a.cc-ratio:hover { border-color: var(--line-strong); border-left-color: var(--br
 /* Client-segment dashboards: the list of things still waiting for the backend. */
 .segment-waiting-list { margin: 8px 0 0; padding-left: 18px; font-size: 13px; color: var(--muted, #64748b); }
 .segment-waiting-list li { padding: 2px 0; }
+
+/* Names in the Command Center that open the records behind them. */
+.cc-link { color: inherit; text-decoration: none; border-bottom: 1px dashed var(--line-strong); }
+.cc-link:hover, .cc-link:focus-visible { color: var(--brand); border-bottom-color: var(--brand); }
+.cc-map-state[role='link'] { outline: none; }
+.cc-map-state[role='link']:hover, .cc-map-state[role='link']:focus-visible { stroke: var(--brand); stroke-width: 1.5; }

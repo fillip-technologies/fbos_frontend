@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import '@/features/ceo/ceo.css'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { ceoApi } from '@/features/ceo/api.js'
@@ -16,6 +17,7 @@ export const SEGMENTS = {
     title: 'Private Clients – Overview',
     intro: 'Private-sector clients, in India and abroad.',
     keep: (s) => s.sector === 'private',
+    clientsLink: '/customers?sector=private',
     splitBy: 'market',
     waiting: ['Active projects', 'Leads and pipeline', 'Top clients', 'Revenue by service', 'Receivables and profit'],
   },
@@ -23,6 +25,7 @@ export const SEGMENTS = {
     title: 'International Clients – Overview',
     intro: 'Clients outside India, private and government.',
     keep: (s) => s.market === 'international',
+    clientsLink: '/customers?market=international',
     splitBy: 'sector',
     waiting: ['Revenue by country', 'Active projects', 'Leads and pipeline', 'Top clients', 'Revenue by service', 'Receivables and profit'],
   },
@@ -30,6 +33,7 @@ export const SEGMENTS = {
     title: 'Government Tenders – Overview',
     intro: 'Government clients. Open the Tenders page for the tenders themselves.',
     keep: (s) => s.sector === 'government',
+    clientsLink: '/customers?sector=government',
     splitBy: 'market',
     waiting: ['Tender totals on this screen (open, won, lost, EMD)', 'Active projects', 'Receivables and profit'],
   },
@@ -90,8 +94,9 @@ function Body({ screen, config, rangeLabel }) {
         <Panel title="Revenue" state={section} rangeLabel={rangeLabel}>
           <Stat label="Invoiced in the period" value={fmt(totalRevenue)} />
         </Panel>
-        <Panel title="Clients" state={section}>
+        <Panel title="Clients" state={section} to={config.clientsLink}>
           <Stat label="All clients in this segment" value={count(totalClients)} />
+          <Link to={config.clientsLink} className="muted small">See these customers</Link>
         </Panel>
       </div>
       <div className="cc-row cols-2">

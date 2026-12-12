@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import RecordLink from '@/shared/components/RecordLink.jsx'
 import { useNavigate } from 'react-router-dom'
 import { contractsApi } from '@/features/sales/api.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
@@ -84,7 +85,7 @@ export default function Contracts() {
               contracts.map((c) => (
                 <tr key={c.id} onClick={() => navigate(`/contracts/${c.id}`)}>
                   <td className="mono">{c.contract_no}</td>
-                  <td>{c.client.name}</td>
+                  <td><RecordLink kind="customer" id={c.client.id}>{c.client.name}</RecordLink></td>
                   <td>{CONTRACT_TYPES[c.contract_type] || c.contract_type}</td>
                   <td>{formatMoney(c.total_value)}</td>
                   <td className="small">

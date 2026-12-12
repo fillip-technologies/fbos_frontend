@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import RecordLink from '@/shared/components/RecordLink.jsx'
 import { Link, useNavigate } from 'react-router-dom'
 import { paymentsApi } from '@/features/billing/api.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
@@ -93,7 +94,7 @@ export default function Payments() {
               payments.map((p) => (
                 <tr key={p.id} onClick={() => navigate(`/payments/${p.id}`)}>
                   <td className="mono">{p.code}</td>
-                  <td>{p.client.name}</td>
+                  <td><RecordLink kind="customer" id={p.client.id}>{p.client.name}</RecordLink></td>
                   <td>{formatDate(p.received_on)}</td>
                   <td>{PAYMENT_METHODS[p.method] || p.method}</td>
                   <td style={{ textAlign: 'right' }}>{formatMoney(p.amount)}</td>

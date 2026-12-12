@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { customersApi } from '@/features/customers/api.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
@@ -11,9 +11,12 @@ import Pager from '@/shared/components/Pager.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import MoreMenu from '@/shared/components/MoreMenu.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
+import '@/shared/components/filter-chips.css'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import { CUSTOMER_TYPES, capitalize } from '@/features/customers/utils.js'
 import useOwners from '@/features/customers/useOwners.js'
+import { hasSegmentFilter, matchesSegment } from '@/features/customers/segments.js'
+import { useTaxEntries } from '@/features/tax/useTaxConfig.js'
 
 // Prospects (qualified leads still to accept a quotation) are kept apart from customers.
 const TABS = [
@@ -34,12 +37,29 @@ export default function Customers() {
   const { page: pageNo, limit: pageLimit } = paging
   const notice = location.state?.notice
 
-  const { data, error, loading, refreshing, reload } = useQuery(
+  // Opened from the Command Center (a state on the map, a segment in a chart): ?state=10, ?sector=government,
+  // ?market=international. The customer list can't filter these on the server, so every customer is loaded
+  // and the ones that fit are shown, in all statuses.
+  const [searchParams] = useSearchParams()
+  const segment = { state: searchParams.get('state') || '', sector: searchParams.get('sector') || '', market: searchParams.get('market') || '' }
+  const filtered = hasSegmentFilter(segment)
+  const { entries: places } = useTaxEntries(orgId, 'jurisdiction')
+  const stateName = (code) => places.find((p) => p.code === code)?.data?.name ?? code
+
+  const { data, error: listError, loading: listLoading, refreshing, reload: listReload } = useQuery(
     ['customers', orgId, { pageNo, pageLimit, status }],
     ({ signal }) => customersApi.list(orgId, { limit: pageLimit, page: pageNo, status }, { signal }),
-    { enabled: Boolean(orgId), keepPrevious: true }
+    { enabled: Boolean(orgId) && !filtered, keepPrevious: true }
   )
-  const customers = data?.data ?? []
+  const everyone = useQuery(
+    ['customers-segment', orgId],
+    ({ signal }) => customersApi.listAll(orgId, { signal }),
+    { enabled: Boolean(orgId) && filtered }
+  )
+  const customers = filtered ? (everyone.data ?? []).filter((c) => matchesSegment(c, segment)) : (data?.data ?? [])
+  const error = filtered ? everyone.error : listError
+  const loading = filtered ? everyone.loading : listLoading
+  const reload = filtered ? everyone.reload : listReload
 
   function resetPaging() {
     paging.reset()
@@ -67,6 +87,15 @@ export default function Customers() {
 
       {notice && <div className="alert success">{notice}</div>}
 
+      {filtered ? (
+        <div className="filter-chips" role="group" aria-label="Showing">
+          {segment.state && <span className="filter-chip active">State: {stateName(segment.state)}</span>}
+          {segment.sector && <span className="filter-chip active">{segment.sector === 'government' ? 'Government' : 'Private'}</span>}
+          {segment.market && <span className="filter-chip active">{segment.market === 'india' ? 'India' : 'International'}</span>}
+          <Link to="/customers" className="small">Show all customers</Link>
+          {!loading && <span className="muted small">{customers.length} {customers.length === 1 ? 'customer' : 'customers'}, in every status</span>}
+        </div>
+      ) : (
       <div className="version-tabs" role="tablist">
         {TABS.map(([key, label]) => (
           <button
@@ -84,7 +113,8 @@ export default function Customers() {
           </button>
         ))}
       </div>
-      {status === 'prospect' && (
+      )}
+      {!filtered && status === 'prospect' && (
         <p className="muted small">Qualified from leads; each becomes a customer when it accepts a quotation.</p>
       )}
 
@@ -124,7 +154,7 @@ export default function Customers() {
           </tbody>
         </table>
       </div>
-      <Pager {...paging.pagerProps(data)} disabled={loading || refreshing} />
+      {!filtered && <Pager {...paging.pagerProps(data)} disabled={loading || refreshing} />}
     </div>
   )
 }

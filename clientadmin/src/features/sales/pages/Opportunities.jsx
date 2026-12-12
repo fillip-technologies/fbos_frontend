@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import RecordLink from '@/shared/components/RecordLink.jsx'
 import { Link, useNavigate } from 'react-router-dom'
 import { opportunitiesApi } from '@/features/sales/api.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
@@ -103,7 +104,7 @@ export default function Opportunities() {
                     <div style={{ fontWeight: 600 }}>{o.name}</div>
                     <div className="muted small mono">{o.code}</div>
                   </td>
-                  <td>{o.client.name}</td>
+                  <td><RecordLink kind="customer" id={o.client.id}>{o.client.name}</RecordLink></td>
                   <td>
                     <StatusBadge status={o.stage} />
                     <div className="muted small">{o.probability}%</div>
