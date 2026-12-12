@@ -98,6 +98,7 @@ export const ENTITY_LABELS = {
   policy: 'Policies & SOPs',
   compliance: 'Risk, compliance & audit',
   infra: 'IT infrastructure & helpdesk',
+  vault: 'Secrets vault',
   corrective_action: 'KPI corrective actions',
   // Finance: operating expenses, investments and income outside sales.
   expense: 'Operating expenses (rent, travel, marketing…)',
@@ -333,6 +334,7 @@ export const ABILITIES = [
   { key: 'expenses', label: 'Record expenses', codes: ['finance.expense.write'] },
   { key: 'expenseApproval', label: 'Approve expenses', codes: ['finance.expense.approve'] },
   { key: 'assets', label: 'Manage assets and stock', codes: ['assets.asset.write', 'inventory.device.write', 'inventory.purchase_order.write'] },
+  { key: 'vault', label: 'Store and share passwords and keys', codes: ['assets.vault.write', 'assets.vault.manage'] },
   { key: 'documents', label: 'Upload and share documents', codes: ['document.upload', 'document.share'] },
   { key: 'users', label: 'Invite people and manage roles', codes: ['identity.user.create', 'identity.user.update', 'identity.role.create', 'identity.role.update'] },
   { key: 'ceo', label: 'See the CEO dashboard', codes: ['insight.ceo_dashboard.read'] },

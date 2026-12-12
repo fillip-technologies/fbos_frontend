@@ -346,6 +346,12 @@ const ALL_NAV_ITEMS = [
     icon: icon(<><rect x="3" y="4" width="18" height="6" rx="1" /><rect x="3" y="14" width="18" height="6" rx="1" /><circle cx="7" cy="7" r="1" /><circle cx="7" cy="17" r="1" /></>),
   },
   {
+    to: '/vault',
+    label: 'Secrets vault',
+    access: ACCESS.vault,
+    icon: icon(<><rect x="3" y="11" width="18" height="10" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /><circle cx="12" cy="16" r="1" /></>),
+  },
+  {
     to: '/approvals',
     label: 'Approval Dashboard',
     access: ACCESS.approvalsPage,
@@ -578,6 +584,7 @@ const DESCRIPTIONS = {
   '/dev': 'Software requirements, sprint planning, Git PR links and releases.',
   '/qa': 'QA test cases, execution runs, defects and release QA signoffs.',
   '/it-infra': 'Domains, SSL certificates, cloud services with expiry tracking, and internal IT helpdesk tickets.',
+  '/vault': 'Team-shared passwords, API keys, SSH keys and recovery notes for company systems, customers and projects — encrypted with reveal and sharing audit logs.',
   '/ceo': 'Every company on one screen: revenue, money owed, projects, people, costs and what needs a decision.',
   '/organizations': 'The companies in your account, and switching between them.',
   '/org-units': 'Branches, departments and teams, and who belongs to each.',

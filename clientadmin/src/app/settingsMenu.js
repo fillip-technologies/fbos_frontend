@@ -54,7 +54,7 @@ export const CORPORATE_GROUPS = [
 export const TECHNOLOGY_GROUPS = [
   { label: 'Inventory & Assets', paths: ['/assets', '/inventory/stock', '/inventory/devices', '/inventory/transfers', '/inventory/disposals'] },
   { label: 'IT Infrastructure & DevOps', paths: ['/it-infra'] },
-  { label: 'Security & Compliance', paths: ['/roles', '/audit-log'] },
+  { label: 'Security & Compliance', paths: ['/vault', '/roles', '/audit-log'] },
 ]
 
 export const CUSTOMER_GROUPS = [

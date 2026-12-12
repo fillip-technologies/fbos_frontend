@@ -111,6 +111,7 @@ const SupportDesk = lazy(pages.SupportDesk)
 const SoftwareDev = lazy(pages.SoftwareDev)
 const QaTesting = lazy(pages.QaTesting)
 const ItInfra = lazy(pages.ItInfra)
+const Vault = lazy(pages.Vault)
 const Webhooks = lazy(pages.Webhooks)
 const CommandCenter = lazy(pages.CommandCenter)
 const PrivateClients = lazy(pages.PrivateClients)
@@ -207,6 +208,7 @@ export default function App() {
           <Route path="/dev" element={<RequireAccess rule={ACCESS.softwareDev}><SoftwareDev /></RequireAccess>} />
           <Route path="/qa" element={<RequireAccess rule={ACCESS.qa}><QaTesting /></RequireAccess>} />
           <Route path="/it-infra" element={<RequireAccess rule={ACCESS.itInfra}><ItInfra /></RequireAccess>} />
+          <Route path="/vault" element={<RequireAccess rule={ACCESS.vault}><Vault /></RequireAccess>} />
           <Route path="/ceo" element={<RequireAccess rule={ACCESS.ceoDashboard}><CommandCenter /></RequireAccess>} />
           <Route path="/business/private" element={<RequireAccess rule={ACCESS.ceoDashboard}><PrivateClients /></RequireAccess>} />
           <Route path="/business/international" element={<RequireAccess rule={ACCESS.ceoDashboard}><InternationalClients /></RequireAccess>} />

@@ -381,6 +381,20 @@ const FRIENDLY = {
   RISK_NOT_FOUND: 'This risk register entry no longer exists.',
   IT_TICKET_NOT_FOUND: 'This IT helpdesk ticket no longer exists.',
 
+  // ---- Secrets Vault ----
+  VAULT_UNAVAILABLE: 'Secrets vault is temporarily unavailable.',
+  VAULT_INTEGRITY_ERROR: 'Could not verify this stored secret. Contact your administrator.',
+  VAULT_LOOKUP_UNAVAILABLE: 'Could not verify the customer or project right now. Try again shortly.',
+  VAULT_REVEAL_LIMIT: 'Too many secret reveals in a short time. Wait a few minutes and try again.',
+  VAULT_REASON_REQUIRED: 'Enter a reason (at least 10 characters) to view this secret.',
+  VAULT_LAST_MANAGER: 'At least one active manager must keep access to this secret.',
+  VAULT_INVALID_SCOPE: 'Choose whether this belongs to the company, a customer, or a project.',
+  VAULT_CLIENT_NOT_FOUND: 'That customer was not found.',
+  VAULT_PROJECT_NOT_FOUND: 'That project was not found.',
+  VAULT_GRANT_EXISTS: 'This person, unit, or project team already has access.',
+  VAULT_SELF_GRANT: 'You cannot grant yourself access without already managing this secret.',
+  VAULT_SECRET_NOT_FOUND: 'This secret was not found or you no longer have access to it.',
+
   // ---- Validation / rate limiting ----
   VALIDATION_ERROR: 'Please fix the highlighted fields and try again.',
   RATE_LIMIT_EXCEEDED: 'Too many requests. Please wait a moment and try again.',
