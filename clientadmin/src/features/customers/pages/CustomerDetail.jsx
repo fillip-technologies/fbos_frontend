@@ -16,6 +16,10 @@ import CustomerContacts from '@/features/customers/components/CustomerContacts.j
 import CustomerFields from '@/features/customers/components/CustomerFields.jsx'
 import CustomerServices from '@/features/customers/components/CustomerServices.jsx'
 import CustomerTaxProfile from '@/features/customers/components/CustomerTaxProfile.jsx'
+import { invalidateVault } from '@/features/vault/api.js'
+import SecretDrawer from '@/features/vault/components/SecretDrawer.jsx'
+import SecretForm from '@/features/vault/components/SecretForm.jsx'
+import SecretList from '@/features/vault/components/SecretList.jsx'
 import { CUSTOMER_TYPES, addressFromForm, addressToForm, formatAddress } from '@/features/customers/utils.js'
 import useOwners from '@/features/customers/useOwners.js'
 
@@ -37,6 +41,65 @@ function Detail({ label, children }) {
   )
 }
 
+function CustomerCredentials({ orgId, customerId }) {
+  const [createScope, setCreateScope] = useState(null) // 'client' | 'project' | null
+  const [selectedSecret, setSelectedSecret] = useState(null)
+
+  return (
+    <div>
+      <SecretList
+        orgId={orgId}
+        scope="client"
+        clientId={customerId}
+        title="Customer credentials"
+        subtitle="Account logins, portal keys, and credentials tied directly to this customer."
+        addLabel="+ Add customer credential"
+        showScopeColumn={false}
+        onAdd={() => setCreateScope('client')}
+        onSelect={setSelectedSecret}
+      />
+
+      <div style={{ marginTop: 28 }}>
+        <SecretList
+          orgId={orgId}
+          scope="project"
+          clientId={customerId}
+          title="Project credentials for this customer"
+          subtitle="Credentials scoped to delivery projects for this customer."
+          addLabel="+ Add project credential"
+          showScopeColumn={true}
+          onAdd={() => setCreateScope('project')}
+          onSelect={setSelectedSecret}
+        />
+      </div>
+
+      {createScope && (
+        <SecretForm
+          orgId={orgId}
+          fixedScope={createScope}
+          fixedClientId={customerId}
+          onClose={() => setCreateScope(null)}
+          onSaved={(saved) => {
+            setCreateScope(null)
+            invalidateVault(orgId, saved.id)
+            setSelectedSecret(saved)
+          }}
+        />
+      )}
+
+      {selectedSecret && (
+        <SecretDrawer
+          orgId={orgId}
+          secretId={selectedSecret.id}
+          initialData={selectedSecret}
+          onClose={() => setSelectedSecret(null)}
+          onChanged={() => invalidateVault(orgId, selectedSecret.id)}
+        />
+      )}
+    </div>
+  )
+}
+
 export default function CustomerDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
@@ -46,11 +109,13 @@ export default function CustomerDetail() {
   const { owners, ownerName } = useOwners(orgId)
   const canManage = hasAccess(me, ACCESS.manageCustomers)
   const canSeeServices = hasAccess(me, ACCESS.clientServices)
+  const canSeeVault = hasAccess(me, ACCESS.vault)
 
   const tabs = [
     ['overview', 'Overview'],
     ['contacts', 'Contacts'],
     ...(canSeeServices ? [['services', 'Subscriptions']] : []),
+    ...(canSeeVault ? [['credentials', 'Credentials']] : []),
     ['tax', 'Tax'],
   ]
   const tab = tabs.some(([key]) => key === params.get('tab')) ? params.get('tab') : 'overview'
@@ -214,6 +279,10 @@ export default function CustomerDetail() {
           canManage={hasAccess(me, ACCESS.manageClientServices)}
           defaultCurrency={activeOrg?.base_currency || 'INR'}
         />
+      )}
+
+      {tab === 'credentials' && canSeeVault && (
+        <CustomerCredentials key={`${orgId}-${customer.id}`} orgId={orgId} customerId={customer.id} />
       )}
     </div>
   )
