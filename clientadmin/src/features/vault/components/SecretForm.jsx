@@ -37,9 +37,9 @@ export default function SecretForm({
   const [url, setUrl] = useState(secret?.url || '')
   const [description, setDescription] = useState(secret?.description || '')
   const [secretValue, setSecretValue] = useState('')
-  const [replaceNotes, setReplaceNotes] = useState(Boolean(!isEdit || initialRevealed))
+  const [replaceNotes, setReplaceNotes] = useState(!isEdit)
   const [notes, setNotes] = useState(initialRevealed?.notes || '')
-  const [replaceExtraFields, setReplaceExtraFields] = useState(Boolean(!isEdit || initialRevealed))
+  const [replaceExtraFields, setReplaceExtraFields] = useState(!isEdit)
   const [extraFields, setExtraFields] = useState(
     () => (initialRevealed?.extra_fields || []).map((f) => ({ label: f.label || '', value: f.value || '' }))
   )
@@ -130,8 +130,17 @@ export default function SecretForm({
           description: description.trim() || null,
         }
         if (secretValue) body.secret = secretValue
-        if (replaceNotes) body.notes = notes.trim() || null
-        if (replaceExtraFields) body.extra_fields = extraCheck.items
+        if (replaceNotes) {
+          const nextNotes = notes.trim() || null
+          const prevNotes = initialRevealed?.notes?.trim() || null
+          if (!initialRevealed || nextNotes !== prevNotes) body.notes = nextNotes
+        }
+        if (replaceExtraFields) {
+          const prevExtra = initialRevealed?.extra_fields || []
+          if (!initialRevealed || JSON.stringify(extraCheck.items) !== JSON.stringify(prevExtra)) {
+            body.extra_fields = extraCheck.items
+          }
+        }
         saved = await vaultApi.update(orgId, secret.id, body)
       } else {
         const body = {
@@ -227,7 +236,7 @@ export default function SecretForm({
             {fixedClientId ? (
               <input id="vault-client" readOnly disabled value={lookups.customerName(fixedClientId)} />
             ) : lookups.customers === null ? (
-              <div className="hint">You do not have customer list permission here. Open the customer&apos;s Credentials tab to add a customer secret.</div>
+              <div className="hint">Customer list is unavailable here. Open the customer&apos;s Credentials tab to add a customer secret.</div>
             ) : (
               <select
                 id="vault-client"
@@ -251,7 +260,7 @@ export default function SecretForm({
               {fixedWorkUnitId ? (
                 <input id="vault-project" readOnly disabled value={lookups.projectName(fixedWorkUnitId)} />
               ) : lookups.projects === null ? (
-                <div className="hint">You do not have project list permission here. Open the project&apos;s Credentials tab to add a project secret.</div>
+                <div className="hint">Project list is unavailable here. Open the project&apos;s Credentials tab to add a project secret.</div>
               ) : availableProjects.length === 0 ? (
                 <div className="hint">{fixedClientId ? 'No projects found for this customer yet.' : 'No projects available.'}</div>
               ) : (

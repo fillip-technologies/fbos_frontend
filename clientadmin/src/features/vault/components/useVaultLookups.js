@@ -30,10 +30,10 @@ export default function useVaultLookups(orgId) {
     { enabled: enabled && hasAccess(me, ACCESS.projects) }
   )
 
-  const users = usersQuery.data ?? null
-  const units = unitsQuery.data ?? null
-  const customers = customersQuery.data ?? null
-  const projects = projectsQuery.data ?? null
+  const users = usersQuery.error ? null : (usersQuery.data ?? null)
+  const units = unitsQuery.error ? null : (unitsQuery.data ?? null)
+  const customers = customersQuery.error ? null : (customersQuery.data ?? null)
+  const projects = projectsQuery.error ? null : (projectsQuery.data ?? null)
 
   const userMap = byId(users)
   const unitMap = byId(units)

@@ -32,15 +32,13 @@ export const LEVEL_LABELS = Object.fromEntries(VAULT_LEVELS.map((l) => [l.value,
 
 export const EVENT_LABELS = {
   create: 'Created',
-  read_meta: 'Viewed details',
+  update: 'Updated details',
+  update_value: 'Updated secret value',
+  archive: 'Archived',
   reveal: 'Revealed secret',
   break_glass_reveal: 'Break-glass reveal',
-  reveal_denied: 'Reveal denied',
-  update: 'Updated details',
-  rotate_value: 'Updated secret value',
   grant_add: 'Access granted',
   grant_remove: 'Access revoked',
-  archive: 'Archived',
 }
 
 export const vaultApi = {
@@ -71,13 +69,13 @@ export const vaultApi = {
 
 export const vaultLookupsApi = {
   users: (orgId, { signal } = {}) =>
-    listAll(`${IDENTITY}/users`, orgId, { status: 'active' }, { signal }).catch(() => []),
+    listAll(`${IDENTITY}/users`, orgId, { status: 'active' }, { signal }),
   orgUnits: (orgId, { signal } = {}) =>
-    listAll(`${IDENTITY}/org-units`, orgId, {}, { signal }).catch(() => []),
+    listAll(`${IDENTITY}/org-units`, orgId, {}, { signal }),
   customers: (orgId, { signal } = {}) =>
     listAll(`${REVENUE}/clients`, orgId, {}, { signal }).catch(() => []),
   projects: (orgId, { signal } = {}) =>
-    listAll(`${DELIVERY}/work-units`, orgId, {}, { signal }).catch(() => []),
+    listAll(`${DELIVERY}/work-units`, orgId, {}, { signal }),
 }
 
 export function invalidateVault(orgId, secretId = null) {

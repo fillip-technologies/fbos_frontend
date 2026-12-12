@@ -14,6 +14,7 @@ import {
 import SecretForm from '@/features/vault/components/SecretForm.jsx'
 import { VaultAccessBadge } from '@/features/vault/components/SecretList.jsx'
 import useVaultLookups from '@/features/vault/components/useVaultLookups.js'
+import { copyAndScheduleWipe } from '@/features/vault/clipboard.js'
 import '@/features/vault/vault.css'
 import { getFieldErrors } from '@/shared/api/errors.js'
 import { useNumberedPaging } from '@/shared/api/usePaging.js'
@@ -47,7 +48,6 @@ export default function SecretDrawer({ orgId, secretId, initialData = null, onCl
   const [revealError, setRevealError] = useState(null)
   const [copiedKey, setCopiedKey] = useState(null)
 
-  const clipboardTimerRef = useRef(null)
   const copiedStatusTimerRef = useRef(null)
 
   const detailQuery = useQuery(
@@ -79,8 +79,8 @@ export default function SecretDrawer({ orgId, secretId, initialData = null, onCl
     clearRevealed()
   }, [secretId, clearRevealed])
 
+  // Keep the 30s clipboard wipe timer active even if the drawer closes right after copying (F1).
   useEffect(() => () => {
-    clearTimeout(clipboardTimerRef.current)
     clearTimeout(copiedStatusTimerRef.current)
   }, [])
 
@@ -109,28 +109,25 @@ export default function SecretDrawer({ orgId, secretId, initialData = null, onCl
     return () => window.removeEventListener('keydown', onKey)
   }, [editing, handleClose])
 
-  async function copyValue(key, value) {
+  async function copyValue(key, value, { wipeAfterUse = true } = {}) {
     if (!value) return
-    clearTimeout(clipboardTimerRef.current)
     clearTimeout(copiedStatusTimerRef.current)
     try {
-      if (navigator.clipboard?.writeText) {
+      let ok = false
+      if (wipeAfterUse) {
+        ok = await copyAndScheduleWipe(value)
+      } else if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(value)
+        ok = true
+      }
+      if (!ok) {
+        setCopiedKey(null)
+        return
       }
       setCopiedKey(key)
       copiedStatusTimerRef.current = setTimeout(() => {
         setCopiedKey((cur) => (cur === key ? null : cur))
       }, 3000)
-      clipboardTimerRef.current = setTimeout(() => {
-        if (!navigator.clipboard?.readText || !navigator.clipboard?.writeText) return
-        navigator.clipboard
-          .readText()
-          .then((current) => {
-            if (current === value) return navigator.clipboard.writeText('')
-            return undefined
-          })
-          .catch(() => {})
-      }, REVEAL_TTL_SECONDS * 1000)
     } catch {
       setCopiedKey(null)
     }
@@ -356,7 +353,7 @@ export default function SecretDrawer({ orgId, secretId, initialData = null, onCl
                             <button
                               type="button"
                               className="btn secondary small-btn"
-                              onClick={() => copyValue('username', secret.username)}
+                              onClick={() => copyValue('username', secret.username, { wipeAfterUse: false })}
                             >
                               {copiedKey === 'username' ? 'Copied' : 'Copy'}
                             </button>
@@ -576,7 +573,7 @@ function SharingTab({ orgId, secret, lookups }) {
         <form className="panel" style={{ marginBottom: 16 }} onSubmit={handleAddGrant}>
           <div className="vault-share-form">
             <div className="field" style={{ marginBottom: 0 }}>
-              <label htmlFor="share-type">Principal type</label>
+              <label htmlFor="share-type">Share with</label>
               <select
                 id="share-type"
                 value={principalType}
@@ -592,7 +589,7 @@ function SharingTab({ orgId, secret, lookups }) {
             </div>
 
             <div className="field" style={{ marginBottom: 0 }}>
-              <label htmlFor="share-principal">Who</label>
+              <label htmlFor="share-principal">Recipient</label>
               {principalType === 'project_team' ? (
                 <input
                   id="share-principal"
@@ -602,7 +599,7 @@ function SharingTab({ orgId, secret, lookups }) {
                 />
               ) : principalType === 'user' ? (
                 lookups.users === null ? (
-                  <input id="share-principal" readOnly disabled value="No user list permission" />
+                  <input id="share-principal" readOnly disabled value="User list unavailable" />
                 ) : (
                   <select id="share-principal" required value={principalId} onChange={(e) => setPrincipalId(e.target.value)}>
                     <option value="">Select person…</option>
@@ -612,7 +609,7 @@ function SharingTab({ orgId, secret, lookups }) {
                   </select>
                 )
               ) : lookups.units === null ? (
-                <input id="share-principal" readOnly disabled value="No org-unit list permission" />
+                <input id="share-principal" readOnly disabled value="Org-unit list unavailable" />
               ) : (
                 <select id="share-principal" required value={principalId} onChange={(e) => setPrincipalId(e.target.value)}>
                   <option value="">Select unit…</option>
