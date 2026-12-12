@@ -101,6 +101,17 @@ export default function MailController() {
         <>
           <MailErrorBanner error={error || accountsQuery.error} onRetry={accountsQuery.reload} />
 
+          {!accountsQuery.loading &&
+            !accountsQuery.error &&
+            rows.length > 0 &&
+            page === 1 &&
+            !accountsQuery.data?.page?.has_more &&
+            !rows.some((a) => a.is_default && a.status === 'active') && (
+              <div className="alert info" role="status">
+                No default account. Invitations and password resets go out from the server address, and only people assigned to an account can email proposals, quotations and contracts. Make one account the default.
+              </div>
+            )}
+
           <div className={`panel${accountsQuery.refreshing ? ' is-refreshing' : ''}`} style={{ padding: 0, overflowX: 'auto' }}>
             <table>
               <thead>
@@ -120,7 +131,9 @@ export default function MailController() {
                   <TableSkeleton cols={8} rows={4} />
                 ) : rows.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="center-note">No mail accounts configured yet.</td>
+                    <td colSpan={8} className="center-note">
+                      No mail accounts yet — without one, invitations and password resets use the server address and proposals, quotations and contracts can&apos;t be emailed until you add an account and make it the default or assign users.
+                    </td>
                   </tr>
                 ) : (
                   rows.map((acc) => {

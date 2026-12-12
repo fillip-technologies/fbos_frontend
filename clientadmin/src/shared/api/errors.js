@@ -188,6 +188,7 @@ const FRIENDLY = {
   MAIL_ACCOUNT_NAME_TAKEN: 'A mail account with this name already exists in this company. Choose a different name.',
   MAIL_ACCOUNT_PAUSED: 'This mail account is paused. Resume it or choose another account; nothing was sent.',
   MAIL_ACCOUNT_NOT_ASSIGNED: 'You don\'t have access to send from this mail account. Nothing was sent.',
+  MAIL_ACCOUNT_REQUIRED: 'No mail account is set up for this company yet. Ask an administrator to add one in Mail accounts and make it the default. Nothing was sent.',
   MAIL_HOST_NOT_ALLOWED: 'Use a public mail server host name or address (local or private network addresses aren\'t allowed).',
   MAIL_SEND_FAILED: (err) => {
     const reason = err.details?.detail?.meta?.reason

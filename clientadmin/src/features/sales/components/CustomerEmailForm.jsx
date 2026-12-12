@@ -84,7 +84,7 @@ function Form({ draft, files, canSeeFiles, sendFn, onSent, onCancel }) {
       <ErrorBanner error={error} />
       <AddressNeeded error={error} />
       {!draft.sender.enabled && (
-        <div className="alert warn">Email sending isn't set up on this server, so this email can't go out yet.</div>
+        <div className="alert warn">No mail account is set up for you yet. Ask an administrator to add one in Mail accounts, assign it to you or make it the default.</div>
       )}
 
       {hasAccounts ? (
