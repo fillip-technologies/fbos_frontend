@@ -4,10 +4,17 @@ import assert from 'node:assert'
 import { PROJECT_PHASES, projectTabs } from '../src/features/delivery/projectTabs.js'
 
 describe('project tabs by phase', () => {
-  it('keeps all thirteen tabs, each in one phase', () => {
+  it('keeps all fourteen tabs, each in one phase', () => {
     const keys = PROJECT_PHASES.flatMap(([, tabs]) => tabs.map(([key]) => key))
-    assert.equal(keys.length, 13)
-    assert.equal(new Set(keys).size, 13)
+    assert.equal(keys.length, 14)
+    assert.equal(new Set(keys).size, 14)
+  })
+
+  it('shows the credentials tab only when credentials access is enabled', () => {
+    assert.equal(projectTabs('credentials').tab, 'overview')
+    const shown = projectTabs('credentials', { credentials: true })
+    assert.equal(shown.tab, 'credentials')
+    assert.equal(shown.phase.label, 'Execution')
   })
 
   it('opens the phase of the asked tab', () => {

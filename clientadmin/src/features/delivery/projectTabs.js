@@ -4,13 +4,13 @@ export const PROJECT_PHASES = [
   ['Overview', [['overview', 'Overview']]],
   ['Initiation', [['details', 'Details'], ['documents', 'Documents'], ['services', 'Subscriptions']]],
   ['Planning', [['plan', 'Plan'], ['milestones', 'Milestones'], ['workstreams', 'Workstreams'], ['team', 'Team']]],
-  ['Execution', [['tasks', 'Tasks'], ['board', 'Board']]],
+  ['Execution', [['tasks', 'Tasks'], ['board', 'Board'], ['credentials', 'Credentials']]],
   ['Monitoring', [['insights', 'Insights'], ['risks', 'Risks'], ['changes', 'Change requests']]],
 ]
 
 // The phases with only the tabs this project and person have, and the tab to show.
-export function projectTabs(requested, { workstream = false, services = false } = {}) {
-  const hidden = new Set([workstream && 'workstreams', !services && 'services'].filter(Boolean))
+export function projectTabs(requested, { workstream = false, services = false, credentials = false } = {}) {
+  const hidden = new Set([workstream && 'workstreams', !services && 'services', !credentials && 'credentials'].filter(Boolean))
   const phases = PROJECT_PHASES.map(([label, tabs]) => ({ label, tabs: tabs.filter(([key]) => !hidden.has(key)) }))
   const phase = phases.find((p) => p.tabs.some(([key]) => key === requested)) ?? phases[0]
   const tab = phase.tabs.some(([key]) => key === requested) ? requested : 'overview'

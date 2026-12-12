@@ -23,6 +23,11 @@ import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import { invalidate, useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import JourneyPath from '@/features/journey/components/JourneyPath.jsx'
+import { invalidateVault } from '@/features/vault/api.js'
+import SecretDrawer from '@/features/vault/components/SecretDrawer.jsx'
+import SecretForm from '@/features/vault/components/SecretForm.jsx'
+import SecretList from '@/features/vault/components/SecretList.jsx'
+import { useState } from 'react'
 import { ProjectInsights } from '@/features/insights/panels.jsx'
 import { DetailSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
@@ -64,7 +69,12 @@ export default function ProjectDetail() {
 
   const tabProps = { orgId, project, setProject, names }
   const showServices = Boolean(project.client?.id) && hasAccess(me, ACCESS.clientServices)
-  const { phases, phase, tab } = projectTabs(params.get('tab'), { workstream: Boolean(project.parent), services: showServices })
+  const showCredentials = hasAccess(me, ACCESS.vault)
+  const { phases, phase, tab } = projectTabs(params.get('tab'), {
+    workstream: Boolean(project.parent),
+    services: showServices,
+    credentials: showCredentials,
+  })
   const open = (key) => setParams(key === 'overview' ? {} : { tab: key }, { replace: true })
   const tabButton = (key, label, selected, to) => (
     <button key={key} type="button" role="tab" aria-selected={selected} className={`version-tab${selected ? ' active' : ''}`} onClick={() => open(to)}>
@@ -172,6 +182,54 @@ export default function ProjectDetail() {
         ) : (
           <div className="panel muted">You do not have access to view documents.</div>
         )
+      )}
+      {tab === 'credentials' && showCredentials && (
+        <ProjectCredentials key={`${orgId}-${project.id}`} orgId={orgId} project={project} />
+      )}
+    </div>
+  )
+}
+
+function ProjectCredentials({ orgId, project }) {
+  const [creating, setCreating] = useState(false)
+  const [selectedSecret, setSelectedSecret] = useState(null)
+
+  return (
+    <div>
+      <SecretList
+        orgId={orgId}
+        scope="project"
+        workUnitId={project.id}
+        title="Project credentials"
+        subtitle="Credentials scoped to this project. Project team sharing starts off by default on each secret."
+        addLabel="+ Add project credential"
+        showScopeColumn={false}
+        onAdd={() => setCreating(true)}
+        onSelect={setSelectedSecret}
+      />
+
+      {creating && (
+        <SecretForm
+          orgId={orgId}
+          fixedScope="project"
+          fixedWorkUnitId={project.id}
+          onClose={() => setCreating(false)}
+          onSaved={(saved) => {
+            setCreating(false)
+            invalidateVault(orgId, saved.id)
+            setSelectedSecret(saved)
+          }}
+        />
+      )}
+
+      {selectedSecret && (
+        <SecretDrawer
+          orgId={orgId}
+          secretId={selectedSecret.id}
+          initialData={selectedSecret}
+          onClose={() => setSelectedSecret(null)}
+          onChanged={() => invalidateVault(orgId, selectedSecret.id)}
+        />
       )}
     </div>
   )
