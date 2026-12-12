@@ -59,3 +59,84 @@ export function covering(items, today) {
   if (!items?.length) return null
   return items.find((i) => i.start_date <= today && today <= i.end_date) ?? items[items.length - 1]
 }
+
+export const MEETING_KIND_LABELS = {
+  internal: 'Internal',
+  client: 'Client',
+  board: 'Board',
+  review: 'Review',
+}
+
+export const MEETING_STATUS_LABELS = {
+  scheduled: 'Scheduled',
+  held: 'Held',
+  minutes_review: 'Waiting for approval',
+  approved: 'Approved',
+  cancelled: 'Cancelled',
+}
+
+export const ATTENDANCE_LABELS = {
+  invited: 'Invited',
+  present: 'Present',
+  absent: 'Absent',
+  apologies: 'Apologies',
+}
+
+export const ACTION_STATUS_LABELS = {
+  open: 'Open',
+  in_progress: 'In progress',
+  done: 'Done',
+  dropped: 'Dropped',
+}
+
+export const ACTION_PRIORITY_LABELS = {
+  p1: 'P1 · Urgent',
+  p2: 'P2 · High',
+  p3: 'P3 · Normal',
+  p4: 'P4 · Low',
+}
+
+export const RELATED_TYPE_LABELS = {
+  'revenue.client': 'Customer',
+  'delivery.work_unit': 'Project',
+  'management.goal': 'Goal',
+  'management.initiative': 'Initiative',
+}
+
+// Combines YYYY-MM-DD and HH:MM local inputs into an ISO timestamp with explicit offset.
+export function combineLocalDateTime(dateStr, timeStr) {
+  if (!dateStr || !timeStr) return null
+  const [y, m, d] = dateStr.split('-').map(Number)
+  const [hh, mm] = timeStr.split(':').map(Number)
+  const dt = new Date(y, m - 1, d, hh, mm, 0, 0)
+  return Number.isNaN(dt.getTime()) ? null : dt.toISOString()
+}
+
+export function splitIsoLocal(iso) {
+  if (!iso) return { date: '', time: '' }
+  const dt = new Date(iso)
+  if (Number.isNaN(dt.getTime())) return { date: '', time: '' }
+  const pad = (n) => String(n).padStart(2, '0')
+  return {
+    date: `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`,
+    time: `${pad(dt.getHours())}:${pad(dt.getMinutes())}`,
+  }
+}
+
+export function repeatRuleFromPreset(preset, endsOn = null) {
+  if (!preset || preset === 'none') return null
+  const base = endsOn ? { ends_on: endsOn } : {}
+  if (preset === 'weekly') return { frequency: 'weekly', interval: 1, ...base }
+  if (preset === 'biweekly') return { frequency: 'weekly', interval: 2, ...base }
+  if (preset === 'monthly') return { frequency: 'monthly', interval: 1, ...base }
+  return null
+}
+
+export function relatedRecordPath(relatedType, relatedId) {
+  if (!relatedType || !relatedId) return null
+  if (relatedType === 'revenue.client') return `/customers/${relatedId}`
+  if (relatedType === 'delivery.work_unit') return `/projects/${relatedId}`
+  if (relatedType === 'management.goal') return '/planning'
+  if (relatedType === 'management.initiative') return '/initiatives'
+  return null
+}

@@ -16,6 +16,12 @@ export const WEBHOOK_EVENTS = [
   { code: 'delivery.task.sent_back.v1', label: 'A task is sent back' },
   { code: 'delivery.handover.requested.v1', label: 'A project handover is requested' },
   { code: 'approval.waiting', label: 'An approval is waiting for someone' },
+  { code: 'management.meeting.scheduled.v1', label: 'A meeting is scheduled' },
+  { code: 'management.meeting.updated.v1', label: 'A meeting time or place is changed' },
+  { code: 'management.meeting.cancelled.v1', label: 'A meeting is cancelled' },
+  { code: 'management.meeting.minutes_submitted.v1', label: 'Meeting minutes are submitted for review' },
+  { code: 'management.meeting.minutes_sent_back.v1', label: 'Meeting minutes are sent back' },
+  { code: 'management.meeting.minutes_approved.v1', label: 'Meeting minutes are approved' },
 ]
 
 export const webhooksApi = {

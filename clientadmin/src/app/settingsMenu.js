@@ -12,7 +12,7 @@ export const WORK_TABS = [
 // module names. `as` folds a group's pages into one entry.
 export const GOVERNANCE_GROUPS = [
   { label: 'Corporate Governance', paths: ['/organizations', '/org-units', '/approvals/policies'] },
-  { label: 'Strategic Planning', paths: ['/planning', '/initiatives', '/roadmap', '/budgets'] },
+  { label: 'Strategic Planning', paths: ['/planning', '/initiatives', '/meetings', '/roadmap', '/budgets'] },
   { label: 'Policy & SOP', paths: ['/policies'] },
   { label: 'Enterprise Risk & Compliance', paths: ['/compliance'] },
 ]

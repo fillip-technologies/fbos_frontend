@@ -390,6 +390,19 @@ const FRIENDLY = {
   RISK_NOT_FOUND: 'This risk register entry no longer exists.',
   IT_TICKET_NOT_FOUND: 'This IT helpdesk ticket no longer exists.',
 
+  // ---- Meetings & minutes ----
+  MEETING_NOT_FOUND: 'This meeting no longer exists, or you don’t have access to it.',
+  MEETING_SERIES_NOT_FOUND: 'This recurring meeting series no longer exists, or you don’t have access to it.',
+  MEETING_MINUTES_NOT_FOUND: 'That approved minutes version was not found.',
+  MEETING_CANCELLED: 'This meeting was cancelled and cannot be changed.',
+  AGENDA_ITEM_HAS_MINUTES: 'Cannot remove an agenda item that already has proceedings, decisions, or action items.',
+  MINUTES_LOCKED: 'These minutes are submitted or approved and cannot be edited.',
+  NOT_MINUTE_TAKER: 'Only the meeting’s minute-taker or chair may record minutes.',
+  NOT_CHAIR: 'Only the meeting’s chair may approve, send back, or reopen minutes.',
+  MINUTES_INCOMPLETE: 'Mark at least one attendee Present and fill all agenda proceedings (or confirm empty) before submitting.',
+  EMAIL_NOT_CONFIGURED: 'Email sending is not set up for your company yet. Configure an active mail account first.',
+  PEOPLE_DIRECTORY_UNAVAILABLE: 'Could not look up participant names right now. Try again in a minute.',
+
   // ---- Secrets Vault ----
   VAULT_UNAVAILABLE: 'Secrets vault is temporarily unavailable.',
   VAULT_INTEGRITY_ERROR: 'Could not verify this stored secret. Contact your administrator.',
