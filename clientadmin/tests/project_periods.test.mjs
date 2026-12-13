@@ -9,6 +9,7 @@ import {
   periodMonthRange,
   profitByMonth,
   profitGaps,
+  monthWork,
   ruleProgress,
   spendByMonth,
 } from '../src/features/delivery/periods.js'
@@ -71,5 +72,25 @@ describe('project profit by month', () => {
       profitGaps({ fees: 'ok', ad_spend: 'unavailable', cost_entries: 'ok', expenses: 'no_access' }),
       "You can't see expenses; ad spend can't be read right now, so profit isn't shown.",
     )
+  })
+
+  it('counts a month against what the contract includes', () => {
+    const period = {
+      status: 'closed',
+      rules: [
+        { rule_id: 'r1', title: 'Post', task_key: 'posts', done: 9, made: 10, expected: 10 },
+        { rule_id: 'r2', title: 'Check-in call', task_key: null, done: 1, made: 1, expected: 1 },
+      ],
+    }
+    const inclusions = [
+      { label: 'Instagram posts', quantity: 12, task_key: 'posts' },
+      { label: 'Monthly report', quantity: null, task_key: null },
+      { label: 'Reels', quantity: 4, task_key: 'reels' },
+    ]
+    const { lines, alsoIncluded } = monthWork(period, inclusions)
+    assert.deepStrictEqual(lines.map((l) => l.text), ['Instagram posts: 9 of 12 done', 'Check-in call: 1 of 1 done'])
+    assert.strictEqual(lines[0].short, true)
+    assert.deepStrictEqual(alsoIncluded, ['Monthly report', '4 × Reels'])
+    assert.deepStrictEqual(monthWork({ rules: [] }).lines, [])
   })
 })

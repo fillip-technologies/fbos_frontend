@@ -54,3 +54,28 @@ export function profitGaps(sources = {}) {
   if (down.length) parts.push(`${down.join(', ')} can't be read right now`)
   return parts.length ? `${parts.join('; ')}, so profit isn't shown.` : ''
 }
+
+// A month's repeating work against what the contract includes each month (retainer plan O4, Q-R18):
+// an inclusion whose `task_key` names a rule's template task is counted by it ("Instagram posts:
+// 9 of 12 done", the target being its quantity); rules no inclusion names are shown as before,
+// and inclusions with no task are only listed ("Also included: Monthly report").
+export function monthWork(period, inclusions = []) {
+  const rules = period?.rules ?? []
+  const counted = new Set()
+  const lines = []
+  for (const inc of inclusions) {
+    const rule = inc.task_key ? rules.find((r) => r.task_key === inc.task_key) : null
+    if (!rule) continue
+    counted.add(rule.rule_id)
+    const target = inc.quantity ?? Math.max(rule.expected ?? 0, rule.made ?? 0)
+    lines.push({ key: rule.rule_id, text: `${inc.label}: ${rule.done ?? 0} of ${target} done`, short: (rule.done ?? 0) < target && period?.status === 'closed' })
+  }
+  for (const r of rules) {
+    if (!counted.has(r.rule_id)) lines.push({ key: r.rule_id, text: `${r.title || 'Repeating task'}: ${ruleProgress(r)}`, short: false })
+  }
+  const printed = inclusions.filter((inc) => !inc.task_key || !rules.some((r) => r.task_key === inc.task_key))
+  return {
+    lines,
+    alsoIncluded: printed.map((inc) => (inc.quantity ? `${inc.quantity} × ${inc.label}` : inc.label)),
+  }
+}

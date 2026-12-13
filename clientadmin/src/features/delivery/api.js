@@ -56,6 +56,9 @@ export const projectsApi = {
   // not_applicable), other_currencies, months: [{ month, fees_billed, spend_rebilled, revenue, drafted, paid,
   // balance_due, cost_entries, expenses, ad_spend_paid_by_us, costs, profit, margin_pct }], totals }. A figure is
   // null when its part couldn't be read; profit is null unless every part was.
+  // What each month of the project's contract includes: [{ label, quantity, task_key }] (revenue's contract read).
+  contractInclusions: async (orgId, contractId, { signal } = {}) =>
+    (await api.get(`${REVENUE}/contracts/${contractId}`, { headers: inOrg(orgId), signal })).inclusions ?? [],
   profit: (orgId, id, { from, to } = {}, { signal } = {}) =>
     api.get(`${BFF}/screens/projects/${id}/profit?${new URLSearchParams({ from, to })}`, { headers: inOrg(orgId), signal }),
   // A task card to a stage of its milestone's board: { column_id, after_task_id? | before_task_id? }.

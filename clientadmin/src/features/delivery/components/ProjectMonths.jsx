@@ -1,7 +1,7 @@
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { projectsApi } from '@/features/delivery/api.js'
-import { periodLine, periodMonth, periodMonthRange, profitByMonth, profitGaps, ruleProgress, spendByMonth } from '@/features/delivery/periods.js'
+import { monthWork, periodLine, periodMonth, periodMonthRange, profitByMonth, profitGaps, spendByMonth } from '@/features/delivery/periods.js'
 import { campaignsApi } from '@/features/marketing/api.js'
 import { formatMoney } from '@/features/marketing/campaigns.js'
 import { formatDay } from '@/features/delivery/utils.js'
@@ -35,6 +35,12 @@ export default function ProjectMonths({ orgId, project }) {
   )
   const profitMonths = profitByMonth(profit?.months)
   const gaps = profitGaps(profit?.sources)
+  // Targets from the contract ("12 posts a month"); without contract access the rules show as they are.
+  const { data: inclusions = [] } = useQuery(
+    ['project', orgId, project.id, 'inclusions', project.contract?.id],
+    ({ signal }) => projectsApi.contractInclusions(orgId, project.contract.id, { signal }),
+    { enabled: Boolean(orgId) && Boolean(project.contract?.id) && hasAccess(me, ACCESS.contracts) }
+  )
   const cols = 4 + (showSpend ? 1 : 0) + (showProfit ? 1 : 0)
 
   return (
@@ -73,11 +79,7 @@ export default function ProjectMonths({ orgId, project }) {
                     <div className="muted small">{formatDay(p.starts_on)} – {formatDay(p.ends_on)}</div>
                   </td>
                   <td>{periodLine(p)}</td>
-                  <td>
-                    {p.rules.length === 0 ? <span className="muted">—</span> : p.rules.map((r) => (
-                      <div key={r.rule_id} className="small">{r.title || 'Repeating task'}: {ruleProgress(r)}</div>
-                    ))}
-                  </td>
+                  <td><MonthWork period={p} inclusions={inclusions} /></td>
                   {showSpend && (
                     <td>
                       {(spendMonths[periodMonth(p)] ?? []).length === 0 ? <span className="muted">—</span> : spendMonths[periodMonth(p)].map((m) => (
@@ -97,6 +99,20 @@ export default function ProjectMonths({ orgId, project }) {
           </tbody>
         </table>
       </div>
+    </>
+  )
+}
+
+// A month's repeating work, counted against what the contract includes each month.
+function MonthWork({ period, inclusions }) {
+  const { lines, alsoIncluded } = monthWork(period, inclusions)
+  if (lines.length === 0 && alsoIncluded.length === 0) return <span className="muted">—</span>
+  return (
+    <>
+      {lines.map((l) => (
+        <div key={l.key} className="small" style={l.short ? { color: 'var(--danger)' } : undefined}>{l.text}</div>
+      ))}
+      {alsoIncluded.length > 0 && <div className="muted small">Also included: {alsoIncluded.join(', ')}</div>}
     </>
   )
 }

@@ -187,10 +187,10 @@ function StatusChange({ orgId, project, setProject }) {
           <input id="status_reason" required value={reason} onChange={(e) => setReason(e.target.value)} />
         </div>
       </div>
-      {toStatus === 'on_hold' && project.contract_id && (
+      {toStatus === 'on_hold' && project.contract?.id && (
         <div className="hint">
           A hold doesn’t stop the customer’s monthly fee. To skip this month’s fee, open the{' '}
-          <Link to={`/billing-schedules?contract=${project.contract_id}`}>billing schedule</Link> and choose “Skip this month”.
+          <Link to={`/billing-schedules?contract=${project.contract.id}`}>billing schedule</Link> and choose “Skip this month”.
         </div>
       )}
       {toStatus === 'closed' && (
