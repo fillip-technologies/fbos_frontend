@@ -108,9 +108,16 @@ export function termsProblems(form, recurring) {
 }
 
 // A contract's ongoing fee term in words: "₹40,000 every month, billed in advance, a part month for its days".
-export function feeTermLine(term, money) {
+// A fee on ad spend: "15% of the month's ad spend, at least ₹15,000, billed after the month" or
+// "The ad spend we pay each month, billed after the month". `minimum` is the formatted minimum fee.
+export function feeTermLine(term, money, minimum = null) {
   const period = PERIOD_LABELS[term.billing_period] || 'month'
   const timing = term.bill_timing === 'arrears' ? 'billed after the ' + period : 'billed in advance'
+  if (term.fee_type === 'spend_rebill') return `The ad spend we pay each ${period}, billed after the ${period}`
+  if (term.fee_type === 'percent_of_spend') {
+    const least = minimum ? `, at least ${minimum}${term.prorate === false ? '' : ` (a part ${period} for its days)`}` : ''
+    return `${term.fee_percent}% of the ${period}’s ad spend${least}, billed after the ${period}`
+  }
   return `${money} every ${period}, ${timing}${term.prorate === false ? '' : `, a part ${period} for its days`}`
 }
 

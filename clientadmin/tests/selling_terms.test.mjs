@@ -72,3 +72,14 @@ describe('ongoing fees on a contract', () => {
     assert.deepEqual(oneTimeLines(quotation).map((i) => i.line_no), [2])
   })
 })
+
+describe('fees on ad spend', () => {
+  it('describes a fee on ad spend', () => {
+    assert.equal(feeTermLine({ billing_period: 'month', fee_type: 'spend_rebill', bill_timing: 'arrears' }, '₹0'), 'The ad spend we pay each month, billed after the month')
+    assert.equal(
+      feeTermLine({ billing_period: 'month', fee_type: 'percent_of_spend', fee_percent: 15, prorate: true }, '₹0', '₹15,000'),
+      '15% of the month’s ad spend, at least ₹15,000 (a part month for its days), billed after the month',
+    )
+    assert.equal(feeTermLine({ billing_period: 'month', fee_type: 'percent_of_spend', fee_percent: 10 }, '₹0'), '10% of the month’s ad spend, billed after the month')
+  })
+})

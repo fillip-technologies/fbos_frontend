@@ -96,6 +96,11 @@ export default function BillingSchedules() {
         {line.billable && (
           <button className="btn small-btn" disabled={busy} onClick={() => bill(scheduleId, line)}>Draft invoice</button>
         )}
+        {line.status === 'no_spend' && (
+          <button className="btn secondary small-btn" disabled={busy} title="Spend recorded late? Count it again and draft the invoice." onClick={() => bill(scheduleId, line)}>
+            Count spend again
+          </button>
+        )}
         {line.status === 'planned' && !line.billable && (
           <button className="btn secondary small-btn" disabled={busy} onClick={() => act(() => billingSchedulesApi.updateLine(orgId, scheduleId, line, { status: 'ready' }))}>
             {line.milestone_type === 'milestone' ? 'Milestone reached' : 'Bill early'}

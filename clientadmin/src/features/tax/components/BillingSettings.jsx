@@ -20,6 +20,7 @@ const toForm = (settings) => ({
   ad_campaign_approval_limit: settings.ad_campaign_approval_limit == null ? '' : String(settings.ad_campaign_approval_limit),
   subscription_renewal_task_days: String(settings.subscription_renewal_task_days ?? 15),
   recurring_fee_drafts: settings.recurring_fee_drafts ?? true,
+  spend_wait_days: String(settings.spend_wait_days ?? 3),
 })
 
 // How the company runs billing. Every setting starts at its default (version 0) until saved.
@@ -54,7 +55,7 @@ export default function BillingSettings({ orgId, canManage }) {
       const changes = {}
       for (const [k, v] of Object.entries(current)) {
         if (v === base[k]) continue
-        if (k === 'default_payment_terms_days' || k === 'quotation_approval_discount_pct' || k === 'subscription_renewal_task_days') changes[k] = Number(v)
+        if (k === 'default_payment_terms_days' || k === 'quotation_approval_discount_pct' || k === 'subscription_renewal_task_days' || k === 'spend_wait_days') changes[k] = Number(v)
         else if (k === 'ad_campaign_approval_limit') changes[k] = v === '' ? null : Number(v)
         else if (typeof v === 'string') changes[k] = v === '' ? null : v
         else changes[k] = v
@@ -134,6 +135,11 @@ export default function BillingSettings({ orgId, canManage }) {
       <p className="muted small" style={{ margin: '4px 0 14px' }}>
         Only a draft: someone checks and issues it. Off: the fee just shows as ready to bill.
       </p>
+      <div className="field" style={{ maxWidth: 360 }}>
+        <label htmlFor="fs-spend-wait">Days to wait for ad spend after a month ends</label>
+        <input id="fs-spend-wait" type="number" min="0" max="31" step="1" disabled={disabled} value={current.spend_wait_days} onChange={(e) => set('spend_wait_days', e.target.value)} />
+        <div className="hint">A fee worked out from ad spend is drafted this many days after its month, so spend entered late still counts.</div>
+      </div>
 
       <div className="grid-3">
         <div className="field">

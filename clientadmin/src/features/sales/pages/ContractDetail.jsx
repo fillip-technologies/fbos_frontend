@@ -241,7 +241,7 @@ export default function ContractDetail() {
                   {t.milestone_code && <span className="muted"> · {t.milestone_code}</span>}
                 </td>
                 <td>
-                  {t.trigger_type === 'recurring' ? feeTermLine(t, formatMoney(t.amount)) : t.percent != null ? `${t.percent}%` : formatMoney(t.amount)}
+                  {t.trigger_type === 'recurring' ? feeTermLine(t, formatMoney(t.amount), t.minimum_fee ? formatMoney(t.minimum_fee) : null) : t.percent != null ? `${t.percent}%` : formatMoney(t.amount)}
                 </td>
                 <td className="muted small">{t.due_offset_days} days after invoice</td>
               </tr>

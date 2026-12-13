@@ -19,7 +19,7 @@ export const DEBIT_REASONS = {
   additional_charges: 'Additional charges',
   other: 'Other',
 }
-export const SCHEDULE_LINE_STATUSES = { planned: 'Planned', ready: 'Ready', invoiced: 'Invoiced', cancelled: 'Cancelled' }
+export const SCHEDULE_LINE_STATUSES = { planned: 'Planned', ready: 'Ready', invoiced: 'Invoiced', cancelled: 'Cancelled', no_spend: 'No spend' }
 export const PAYMENT_METHODS = {
   bank_transfer: 'Bank transfer',
   upi: 'UPI',

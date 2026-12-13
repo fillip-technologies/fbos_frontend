@@ -161,6 +161,9 @@ export default function CampaignForm({
               <option key={p.id} value={p.id}>{p.code ? `${p.code} · ` : ''}{p.name}</option>
             ))}
           </select>
+          {form.for_whom === 'customer' && (
+            <div className="hint">A contract’s fees on ad spend count only campaigns on its projects.</div>
+          )}
         </div>
       </div>
 

@@ -96,7 +96,7 @@ export default function ContractForm({ orgId, quotation, onCreated, onCancel }) 
           <ul className="small" style={{ margin: '0 0 8px', paddingLeft: 18 }}>
             {fees.map((item) => (
               <li key={item.line_no}>
-                {item.description || `Line ${item.line_no}`}: {feeTermLine(item.terms, formatMoney(item.taxable_value))}
+                {item.description || `Line ${item.line_no}`}: {feeTermLine(item.terms, formatMoney(item.taxable_value), item.terms.minimum_fee != null ? formatMoney({ amount: item.terms.minimum_fee, currency: item.taxable_value?.currency }) : null)}
                 {item.terms.minimum_term_periods ? ` · minimum ${item.terms.minimum_term_periods} ${item.terms.billing_period}s` : ''}
               </li>
             ))}
