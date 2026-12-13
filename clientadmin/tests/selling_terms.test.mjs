@@ -57,3 +57,18 @@ describe('the offering form', () => {
     assert.deepEqual(termsProblems(form, false), [])
   })
 })
+
+import { feeTermLine, oneTimeLines, recurringLines } from '../src/features/sales/sellingTerms.js'
+
+describe('ongoing fees on a contract', () => {
+  it('describes a fee term', () => {
+    assert.equal(feeTermLine({ billing_period: 'month', bill_timing: 'advance', prorate: true }, '₹40,000'), '₹40,000 every month, billed in advance, a part month for its days')
+    assert.equal(feeTermLine({ billing_period: 'quarter', bill_timing: 'arrears', prorate: false }, '₹1'), '₹1 every quarter, billed after the quarter')
+  })
+
+  it('splits a quotation into fees and one-time lines', () => {
+    const quotation = { items: [{ line_no: 1, terms: { billing_period: 'month' } }, { line_no: 2, terms: null }] }
+    assert.deepEqual(recurringLines(quotation).map((i) => i.line_no), [1])
+    assert.deepEqual(oneTimeLines(quotation).map((i) => i.line_no), [2])
+  })
+})

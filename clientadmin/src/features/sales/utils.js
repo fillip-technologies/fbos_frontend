@@ -156,7 +156,10 @@ export const PAYMENT_TRIGGERS = {
   date: 'On a date',
   monthly: 'Monthly',
   on_completion: 'On completion',
+  recurring: 'Every period (ongoing fee)',
 }
+// Chosen on the contract form; an ongoing fee is made from its quotation line instead.
+export const ONE_TIME_TRIGGERS = Object.fromEntries(Object.entries(PAYMENT_TRIGGERS).filter(([key]) => key !== 'recurring'))
 
 // What a won contract for an offering is delivered as; the contract page offers the next step.
 export const FULFILMENTS = {

@@ -17,6 +17,7 @@ import RecordTasks from '@/features/sales/components/RecordTasks.jsx'
 import CustomerEmailForm, { contractEmailProps } from '@/features/sales/components/CustomerEmailForm.jsx'
 import DocumentPanel from '@/features/documents/components/DocumentPanel.jsx'
 import { DOCUMENT_SUBJECTS } from '@/features/documents/api.js'
+import { feeTermLine } from '@/features/sales/sellingTerms.js'
 import { CONTRACT_EMAILABLE, CONTRACT_TYPES, PAYMENT_TRIGGERS, SUBJECTS, formatDateTime } from '@/features/sales/utils.js'
 
 function Detail({ label, children }) {
@@ -239,7 +240,9 @@ export default function ContractDetail() {
                   {PAYMENT_TRIGGERS[t.trigger_type] || t.trigger_type}
                   {t.milestone_code && <span className="muted"> · {t.milestone_code}</span>}
                 </td>
-                <td>{t.percent != null ? `${t.percent}%` : formatMoney(t.amount)}</td>
+                <td>
+                  {t.trigger_type === 'recurring' ? feeTermLine(t, formatMoney(t.amount)) : t.percent != null ? `${t.percent}%` : formatMoney(t.amount)}
+                </td>
                 <td className="muted small">{t.due_offset_days} days after invoice</td>
               </tr>
             ))}

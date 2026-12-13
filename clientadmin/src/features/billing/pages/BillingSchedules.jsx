@@ -15,7 +15,7 @@ import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import { formatDate } from '@/shared/utils/format.js'
 import { SCHEDULE_LINE_STATUSES } from '@/features/billing/utils.js'
 
-const TRIGGERS = { advance: 'Advance', milestone: 'Milestone', date: 'On a date', on_completion: 'On completion', monthly: 'Monthly' }
+const TRIGGERS = { advance: 'Advance', milestone: 'Milestone', date: 'On a date', on_completion: 'On completion', monthly: 'Monthly', recurring: 'Ongoing fee' }
 
 // Each line of a contract's billing schedule is invoiced on its own, when it falls due or its
 // milestone is reached, so GST is owed on what is billed now, not on the whole contract.
@@ -124,6 +124,7 @@ export default function BillingSchedules() {
         {TRIGGERS[line.milestone_type] || line.milestone_type}
         {line.milestone_code && ` · ${line.milestone_code}`}
         {line.percent != null && ` · ${line.percent}%`}
+        {line.period_start && ` · ${formatDate(line.period_start)} – ${formatDate(line.period_end)}`}
       </div>
     </>
   )

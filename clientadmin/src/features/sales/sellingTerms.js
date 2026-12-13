@@ -106,3 +106,14 @@ export function termsProblems(form, recurring) {
   if (form.inclusions.some((i) => !i.label.trim() && (i.quantity || i.task_key))) found.push('Every inclusion needs a name.')
   return found
 }
+
+// A contract's ongoing fee term in words: "₹40,000 every month, billed in advance, a part month for its days".
+export function feeTermLine(term, money) {
+  const period = PERIOD_LABELS[term.billing_period] || 'month'
+  const timing = term.bill_timing === 'arrears' ? 'billed after the ' + period : 'billed in advance'
+  return `${money} every ${period}, ${timing}${term.prorate === false ? '' : `, a part ${period} for its days`}`
+}
+
+// The quotation lines that become ongoing fees on a contract.
+export const recurringLines = (quotation) => (quotation?.items || []).filter((item) => item.terms)
+export const oneTimeLines = (quotation) => (quotation?.items || []).filter((item) => !item.terms)
