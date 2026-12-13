@@ -475,6 +475,9 @@ export default function InvoiceDetail() {
         <div className="details-grid">
           <Detail label="Issued">{invoice.issue_date && formatDate(invoice.issue_date)}</Detail>
           <Detail label="Due">{invoice.due_date && formatDate(invoice.due_date)}</Detail>
+          {invoice.service_period_start && (
+            <Detail label="Service period">{formatDate(invoice.service_period_start)} – {formatDate(invoice.service_period_end)}</Detail>
+          )}
           <Detail label="Total">{formatMoney(invoice.totals.grand_total)}</Detail>
           {!isProforma && <Detail label="Paid (incl. TDS withheld)">{formatMoney(invoice.amount_settled)}</Detail>}
           {invoice.sent_at && <Detail label="Sent">{formatDate(invoice.sent_at.slice(0, 10))}</Detail>}

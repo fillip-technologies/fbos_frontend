@@ -19,6 +19,7 @@ const toForm = (settings) => ({
   quotation_approval_discount_pct: String(settings.quotation_approval_discount_pct ?? 10),
   ad_campaign_approval_limit: settings.ad_campaign_approval_limit == null ? '' : String(settings.ad_campaign_approval_limit),
   subscription_renewal_task_days: String(settings.subscription_renewal_task_days ?? 15),
+  recurring_fee_drafts: settings.recurring_fee_drafts ?? true,
 })
 
 // How the company runs billing. Every setting starts at its default (version 0) until saved.
@@ -126,6 +127,13 @@ export default function BillingSettings({ orgId, canManage }) {
         Collections chase the balance less the TDS the customer is expected to withhold
       </label>
       <p className="muted small" style={{ margin: '4px 0 14px' }}>Customers keep TDS by law, so chasing it only annoys them.</p>
+      <label className="inline-check">
+        <input type="checkbox" disabled={disabled} checked={current.recurring_fee_drafts} onChange={(e) => set('recurring_fee_drafts', e.target.checked)} />
+        Make the draft invoice of an ongoing fee on its billing day
+      </label>
+      <p className="muted small" style={{ margin: '4px 0 14px' }}>
+        Only a draft: someone checks and issues it. Off: the fee just shows as ready to bill.
+      </p>
 
       <div className="grid-3">
         <div className="field">
