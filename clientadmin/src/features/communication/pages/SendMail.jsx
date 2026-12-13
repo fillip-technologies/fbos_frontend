@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { MAIL_FROM_HINT, defaultMailAccountId, mailAccountLabel } from '@/shared/utils/mailAccounts.js'
 import { MAX_ATTACHMENT_FILES, readFileAsBase64, validateAttachments } from '@/features/communication/attachments.js'
 import MailErrorBanner from '@/features/communication/components/MailErrorBanner.jsx'
 import SentMailPanel from '@/features/communication/components/SentMailPanel.jsx'
@@ -7,15 +8,10 @@ import { formatFileSize } from '@/features/documents/api.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
 import { invalidate, useQuery } from '@/shared/api/useQuery.js'
-import RecipientField from '@/shared/components/RecipientField.jsx'
+import RecipientField, { useRecipients } from '@/shared/components/RecipientField.jsx'
+import { RECIPIENT_LISTS as LISTS } from '@/shared/utils/recipients.js'
 import { PanelSkeleton } from '@/shared/components/Skeleton.jsx'
 
-const LISTS = [
-  ['to', 'To'],
-  ['cc', 'Cc'],
-  ['bcc', 'Bcc'],
-]
-const same = (a, b) => a.toLowerCase() === b.toLowerCase()
 let nextAttachmentKey = 1
 
 export default function SendMail() {
@@ -28,7 +24,7 @@ export default function SendMail() {
         <div>
           <h1>Send email</h1>
           <p className="muted small" style={{ margin: '4px 0 0' }}>
-            Send email from your assigned company mail accounts and review messages you have sent.
+            Send email from the company’s default mail account or the accounts assigned to you, and review messages you have sent.
           </p>
         </div>
         <div className="row-actions">
@@ -69,10 +65,10 @@ function ComposeForm({ orgId }) {
     { enabled: Boolean(orgId) },
   )
   const accounts = accountsQuery.data?.data ?? []
-  const defaultAccountId = accounts.find((a) => a.is_default)?.id || accounts[0]?.id || ''
+  const defaultAccountId = defaultMailAccountId(accounts) || ''
 
   const [mailAccountId, setMailAccountId] = useState('')
-  const [recipients, setRecipients] = useState({ to: [], cc: [], bcc: [] })
+  const lists = useRecipients({ to: [], cc: [], bcc: [] })
   const [subject, setSubject] = useState('')
   const [message, setMessage] = useState('')
   const [attachments, setAttachments] = useState([])
@@ -84,18 +80,6 @@ function ComposeForm({ orgId }) {
 
   const selectedAccountId = accounts.some((a) => a.id === mailAccountId) ? mailAccountId : defaultAccountId
 
-  function put(list, address) {
-    setRecipients((r) => {
-      const next = { to: [], cc: [], bcc: [] }
-      for (const [key] of LISTS) next[key] = r[key].filter((a) => !same(a, address))
-      next[list] = [...next[list], address]
-      return next
-    })
-  }
-
-  function removeRecipient(list, address) {
-    setRecipients((r) => ({ ...r, [list]: r[list].filter((a) => !same(a, address)) }))
-  }
 
   async function handleFiles(e) {
     const picked = Array.from(e.target.files || [])
@@ -129,7 +113,10 @@ function ComposeForm({ orgId }) {
 
   async function handleSubmit(e) {
     e.preventDefault()
-    if (!selectedAccountId || recipients.to.length === 0) return
+    if (!selectedAccountId) return
+    // The chips plus anything still typed in a box; stops here when a box holds something that isn't an address.
+    const recipients = lists.final()
+    if (!recipients || recipients.to.length === 0) return
     setSendError(null)
     setSentNotice(null)
     setSending(true)
@@ -145,7 +132,7 @@ function ComposeForm({ orgId }) {
           content_base64,
         })),
       })
-      setRecipients({ to: [], cc: [], bcc: [] })
+      lists.reset()
       setSubject('')
       setMessage('')
       setAttachments([])
@@ -166,7 +153,7 @@ function ComposeForm({ orgId }) {
     return (
       <div className="panel">
         <p className="muted" style={{ margin: 0 }}>
-          No mail account is assigned to you yet. Ask an administrator to give you one in Mail accounts.
+          No mail account is set up for you yet. Ask an administrator to add one in Mail accounts and make it the company default, or assign one to you.
         </p>
       </div>
     )
@@ -187,10 +174,11 @@ function ComposeForm({ orgId }) {
           <select id="send-mail-from" value={selectedAccountId} onChange={(e) => setMailAccountId(e.target.value)}>
             {accounts.map((a) => (
               <option key={a.id} value={a.id}>
-                {a.name} — {a.from_name} &lt;{a.from_address}&gt;{a.is_default ? ' (default)' : ''}
+                {mailAccountLabel(a)}
               </option>
             ))}
           </select>
+          <div className="hint">{MAIL_FROM_HINT}</div>
         </div>
 
         {LISTS.map(([key, label]) => (
@@ -199,9 +187,7 @@ function ComposeForm({ orgId }) {
             id={`send-mail-${key}`}
             label={label}
             required={key === 'to'}
-            values={recipients[key]}
-            onAdd={(address) => put(key, address)}
-            onRemove={(address) => removeRecipient(key, address)}
+            {...lists.field(key)}
           />
         ))}
 
@@ -264,7 +250,7 @@ function ComposeForm({ orgId }) {
           <button
             type="submit"
             className="btn"
-            disabled={sending || readingFiles || recipients.to.length === 0}
+            disabled={sending || readingFiles || lists.count('to') === 0}
             aria-busy={sending}
           >
             {sending ? 'Sending…' : readingFiles ? 'Reading files…' : 'Send email'}

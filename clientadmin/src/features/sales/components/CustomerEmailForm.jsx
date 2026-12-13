@@ -6,25 +6,16 @@ import { getFieldErrors } from '@/shared/api/errors.js'
 import { useQuery } from '@/shared/api/useQuery.js'
 import AddressNeeded from '@/features/customers/components/AddressNeeded.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
-import RecipientField from '@/shared/components/RecipientField.jsx'
+import RecipientField, { useRecipients } from '@/shared/components/RecipientField.jsx'
+import { RECIPIENT_LISTS as LISTS } from '@/shared/utils/recipients.js'
+import { MAIL_FROM_HINT, defaultMailAccountId, mailAccountLabel } from '@/shared/utils/mailAccounts.js'
 import { PanelSkeleton } from '@/shared/components/Skeleton.jsx'
-
-const LISTS = [
-  ['to', 'To'],
-  ['cc', 'Cc'],
-  ['bcc', 'Bcc'],
-]
-const same = (a, b) => a.toLowerCase() === b.toLowerCase()
 
 function Form({ draft, files, canSeeFiles, filesError, marksSentNote, sendFn, onSent, onCancel }) {
   const accounts = draft.sender?.accounts || []
   const hasAccounts = accounts.length > 0
-  const [mailAccountId, setMailAccountId] = useState(() => {
-    if (!accounts.length) return null
-    const def = draft.sender?.default_account_id
-    return def && accounts.some((a) => a.id === def) ? def : accounts[0].id
-  })
-  const [recipients, setRecipients] = useState({ to: draft.to, cc: [], bcc: [] })
+  const [mailAccountId, setMailAccountId] = useState(() => defaultMailAccountId(accounts, draft.sender?.default_account_id))
+  const lists = useRecipients({ to: draft.to, cc: [], bcc: [] })
   const [subject, setSubject] = useState(draft.subject)
   const [message, setMessage] = useState(draft.message)
   // Extra files go only when picked, so an old or large file never rides along unnoticed.
@@ -33,17 +24,6 @@ function Form({ draft, files, canSeeFiles, filesError, marksSentNote, sendFn, on
   const [error, setError] = useState(null)
   const fieldErrors = getFieldErrors(error)
 
-  // An address sits in one list at most: adding it to Cc takes it out of To.
-  function put(list, address) {
-    setRecipients((r) => {
-      const next = { to: [], cc: [], bcc: [] }
-      for (const [key] of LISTS) next[key] = r[key].filter((a) => !same(a, address))
-      next[list] = [...next[list], address]
-      return next
-    })
-  }
-  const remove = (list, address) => setRecipients((r) => ({ ...r, [list]: r[list].filter((a) => !same(a, address)) }))
-  const listOf = (address) => LISTS.find(([key]) => recipients[key].some((a) => same(a, address)))?.[0]
 
   const toggleFile = (id) =>
     setChosen((s) => {
@@ -57,6 +37,13 @@ function Form({ draft, files, canSeeFiles, filesError, marksSentNote, sendFn, on
 
   async function handleSubmit(e) {
     e.preventDefault()
+    // The chips plus anything still typed in a box; stops here when a box holds something that isn't an address.
+    const recipients = lists.final()
+    if (!recipients) return
+    if (recipients.to.length === 0) {
+      setError(new Error('Add at least one address in To.'))
+      return
+    }
     setError(null)
     setSending(true)
     try {
@@ -95,10 +82,11 @@ function Form({ draft, files, canSeeFiles, filesError, marksSentNote, sendFn, on
           <select id="customer-email-from" value={mailAccountId || ''} onChange={(e) => setMailAccountId(e.target.value)}>
             {accounts.map((a) => (
               <option key={a.id} value={a.id}>
-                {a.name} — {a.from_name} &lt;{a.from_address}&gt;{a.is_default ? ' (default)' : ''}
+                {mailAccountLabel(a)}
               </option>
             ))}
           </select>
+          {accounts.length > 1 && <div className="hint">{MAIL_FROM_HINT}</div>}
         </div>
       ) : (
         <div className="field">
@@ -113,7 +101,7 @@ function Form({ draft, files, canSeeFiles, filesError, marksSentNote, sendFn, on
           <table className="contact-picker">
             <tbody>
               {draft.contacts.map((c) => {
-                const inList = listOf(c.email)
+                const inList = lists.listOf(c.email)
                 return (
                   <tr key={c.email} style={{ cursor: 'default' }}>
                     <td>
@@ -129,7 +117,7 @@ function Form({ draft, files, canSeeFiles, filesError, marksSentNote, sendFn, on
                             type="button"
                             className={inList === key ? 'active' : ''}
                             aria-pressed={inList === key}
-                            onClick={() => (inList === key ? remove(key, c.email) : put(key, c.email))}
+                            onClick={() => (inList === key ? lists.remove(key, c.email) : lists.move(key, c.email))}
                           >
                             {label}
                           </button>
@@ -150,9 +138,7 @@ function Form({ draft, files, canSeeFiles, filesError, marksSentNote, sendFn, on
           id={`customer-email-${key}`}
           label={label}
           required={key === 'to'}
-          values={recipients[key]}
-          onAdd={(address) => put(key, address)}
-          onRemove={(address) => remove(key, address)}
+          {...lists.field(key)}
           serverError={fieldErrors[key]}
         />
       ))}
@@ -192,10 +178,10 @@ function Form({ draft, files, canSeeFiles, filesError, marksSentNote, sendFn, on
           <b>Sending from:</b> {from || '—'}
         </div>
         <div>
-          <b>To:</b> {recipients.to.join(', ') || <span className="muted">nobody yet</span>}
+          <b>To:</b> {lists.preview.to.join(', ') || <span className="muted">nobody yet</span>}
         </div>
-        {recipients.cc.length > 0 && <div><b>Cc:</b> {recipients.cc.join(', ')}</div>}
-        {recipients.bcc.length > 0 && <div><b>Bcc:</b> {recipients.bcc.join(', ')}</div>}
+        {lists.preview.cc.length > 0 && <div><b>Cc:</b> {lists.preview.cc.join(', ')}</div>}
+        {lists.preview.bcc.length > 0 && <div><b>Bcc:</b> {lists.preview.bcc.join(', ')}</div>}
         <div>
           <b>Files:</b>{' '}
           {chosenFiles.length
@@ -209,7 +195,7 @@ function Form({ draft, files, canSeeFiles, filesError, marksSentNote, sendFn, on
         <button
           className="btn"
           type="submit"
-          disabled={sending || !draft.sender.enabled || recipients.to.length === 0}
+          disabled={sending || !draft.sender.enabled || lists.count('to') === 0}
           aria-busy={sending}
         >
           {sending ? 'Sending…' : 'Send email'}
