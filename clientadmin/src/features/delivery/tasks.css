@@ -13,9 +13,6 @@
 .task-strip-item.warn .task-strip-bar > span { background: #f59e0b; }
 .task-strip-item.bad .task-strip-bar > span { background: #dc2626; }
 
-.task-views { margin: 0 0 16px; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
-.task-views button { white-space: nowrap; }
-
 /* All tasks: the overview above the list. */
 .tov { margin: 0 0 18px; }
 .tov .task-strip { margin-bottom: 12px; }

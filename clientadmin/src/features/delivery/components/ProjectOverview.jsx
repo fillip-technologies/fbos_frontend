@@ -62,41 +62,169 @@ function useProjectFields(orgId, project, priority = project.priority) {
 export default function ProjectOverview({ orgId, project, setProject, names }) {
   const { user: me } = useAuth()
   const canManage = hasAccess(me, ACCESS.manageProjects)
+  const finished = ['closed', 'cancelled'].includes(project.status)
+  const nextStatuses = PROJECT_NEXT_STATUSES[project.status] || []
+  const canHandOver = hasAccess(me, ACCESS.manageHandovers) && Boolean(project.owning_unit) && !finished
+  // Inline panel mode: 'view' | 'edit' | 'status' | 'handover'
+  const [mode, setMode] = useState('view')
+  const [notice, setNotice] = useState(null) // { kind: 'saved' | 'status' | 'handover', text: string }
+
   const { data: summary, loading: summaryLoading } = useQuery(
     ['project', orgId, project.id, 'summary'],
     ({ signal }) => projectsApi.summary(orgId, project.id, { signal }),
     { enabled: Boolean(orgId) }
   )
 
+  const openMode = (nextMode) => {
+    setNotice(null)
+    setMode(nextMode)
+  }
+
+  const heading = mode === 'edit'
+    ? 'Edit project'
+    : mode === 'status'
+      ? 'Change status'
+      : mode === 'handover'
+        ? `Hand over from ${names.unitName(project.owning_unit)}`
+        : 'Project details'
+
+  const subheading = mode === 'edit'
+    ? 'Update the project name, objective, manager, priority, due date, or associate partner.'
+    : mode === 'status'
+      ? 'Move this project to another lifecycle state and record the reason.'
+      : mode === 'handover'
+        ? 'Ask another team to take ownership of this project and explain what they need to know.'
+        : project.objective
+
   return (
     <>
       <div className="panel">
-        <div className="details-grid">
-          <Detail label="Kind">{project.type.name}</Detail>
-          <Detail label="Template">{project.template?.name}</Detail>
-          <Detail label="Customer">
-            {project.client && <Link to={`/customers/${project.client.id}`}>{names.customerName(project.client)}</Link>}
-          </Detail>
-          <Detail label="Contract">{project.contract && <Link to={`/contracts/${project.contract.id}`}>Open contract</Link>}</Detail>
-          <Detail label="Manager">{names.personName(project.manager)}</Detail>
-          {project.partner_organization_id && <PartnerDetail orgId={orgId} partnerId={project.partner_organization_id} />}
-          <Detail label="Delivering team">{names.unitName(project.owning_unit)}</Detail>
-          <Detail label="Vertical">{project.vertical && names.verticalName(project.vertical)}</Detail>
-          <Detail label="Priority">{PROJECT_PRIORITY_LABELS[project.priority]}</Detail>
-          <Detail label="Planned">
-            {project.ongoing && !project.planned_end
-              ? `From ${formatDate(project.planned_start)}, ongoing (month by month)`
-              : `${formatDate(project.planned_start)} → ${formatDate(project.planned_end)}`}
-          </Detail>
-          <Detail label="Actual">
-            {project.actual_start && `${formatDate(project.actual_start)} → ${project.actual_end ? formatDate(project.actual_end) : 'ongoing'}`}
-          </Detail>
-          <Detail label="Billable">{project.billable ? 'Yes' : 'No'}</Detail>
-          <Detail label="Approved budget">{project.budget?.approved && formatMoney(project.budget.approved)}</Detail>
-          <Detail label="Progress">{`${Math.round(project.progress_pct)}%`}</Detail>
+        <div className="section-head">
+          <div>
+            <h2 style={{ fontSize: 17 }}>{heading}</h2>
+            {subheading && <p className="form-panel-sub">{subheading}</p>}
+          </div>
+          <div className="row-actions" style={{ margin: 0, flexWrap: 'wrap' }}>
+            {mode === 'view' ? (
+              <>
+                {canManage && (
+                  <button type="button" className="btn secondary small-btn" onClick={() => openMode('edit')}>
+                    Edit details
+                  </button>
+                )}
+                {canManage && nextStatuses.length > 0 && (
+                  <button type="button" className="btn secondary small-btn" onClick={() => openMode('status')}>
+                    Change status
+                  </button>
+                )}
+                {canHandOver && (
+                  <button type="button" className="btn secondary small-btn" onClick={() => openMode('handover')}>
+                    Hand over
+                  </button>
+                )}
+              </>
+            ) : (
+              <button type="button" className="btn secondary small-btn" onClick={() => setMode('view')}>
+                Close
+              </button>
+            )}
+          </div>
         </div>
-        {project.objective && <p style={{ marginBottom: 0 }}>{project.objective}</p>}
+
+        {mode === 'edit' && (
+          <EditProject
+            orgId={orgId}
+            project={project}
+            setProject={setProject}
+            names={names}
+            onSaved={(changed) => {
+              setMode('view')
+              if (changed) setNotice({ kind: 'saved', text: 'Project details saved.' })
+            }}
+            onCancel={() => setMode('view')}
+          />
+        )}
+
+        {mode === 'status' && (
+          <StatusChange
+            orgId={orgId}
+            project={project}
+            setProject={setProject}
+            onChanged={() => {
+              setMode('view')
+              setNotice({ kind: 'status', text: 'Project status updated.' })
+            }}
+            onCancel={() => setMode('view')}
+          />
+        )}
+
+        {mode === 'handover' && (
+          <HandOver
+            orgId={orgId}
+            subject={{ type: SUBJECT_TYPES.project, id: project.id }}
+            fromUnit={project.owning_unit}
+            names={names}
+            finished={finished}
+            embedded
+            onCancel={() => setMode('view')}
+            onSuccess={() => {
+              setMode('view')
+              setNotice({ kind: 'handover', text: 'Handover requested.' })
+            }}
+          />
+        )}
+
+        {mode === 'view' && (
+          <>
+            {notice && (
+              <div className="alert success" role="status" style={{ marginBottom: 14 }}>
+                {notice.text}
+                {notice.kind === 'handover' && (
+                  <>
+                    {' '}
+                    <Link to="/tasks?view=team&show=handovers">See what was passed over</Link>
+                  </>
+                )}
+              </div>
+            )}
+
+            <div className="project-meta-grid">
+              <Detail label="Customer">
+                {project.client && <Link to={`/customers/${project.client.id}`}>{names.customerName(project.client)}</Link>}
+              </Detail>
+              <Detail label="Contract">
+                {project.contract && <Link to={`/contracts/${project.contract.id}`}>Open contract</Link>}
+              </Detail>
+              <Detail label="Manager">{names.personName(project.manager)}</Detail>
+              <Detail label="Delivering team">{names.unitName(project.owning_unit)}</Detail>
+
+              <Detail label="Kind">{project.type.name}</Detail>
+              <Detail label="Vertical">{project.vertical && names.verticalName(project.vertical)}</Detail>
+              <Detail label="Priority">{PROJECT_PRIORITY_LABELS[project.priority]}</Detail>
+              <Detail label="Template">{project.template?.name}</Detail>
+
+              <Detail label="Planned">
+                {project.ongoing && !project.planned_end
+                  ? `From ${formatDate(project.planned_start)}, ongoing (month by month)`
+                  : `${formatDate(project.planned_start)} → ${formatDate(project.planned_end)}`}
+              </Detail>
+              <Detail label="Actual">
+                {project.actual_start && `${formatDate(project.actual_start)} → ${project.actual_end ? formatDate(project.actual_end) : 'ongoing'}`}
+              </Detail>
+              <Detail label="Billable">{project.billable ? 'Yes' : 'No'}</Detail>
+              <Detail label="Approved budget">{project.budget?.approved && formatMoney(project.budget.approved)}</Detail>
+            </div>
+
+            {project.partner_organization_id && (
+              <div className="form-subsection">
+                <PartnerDetail orgId={orgId} partnerId={project.partner_organization_id} />
+              </div>
+            )}
+          </>
+        )}
       </div>
+
+      {summaryLoading ? <PanelSkeleton /> : <DeliveryProgress project={project} summary={summary} />}
 
       <ProjectCategoryCards
         orgId={orgId}
@@ -105,47 +233,47 @@ export default function ProjectOverview({ orgId, project, setProject, names }) {
         names={names}
         canManage={canManage}
       />
-
-      {summaryLoading ? <PanelSkeleton /> : summary && <ProjectCounts summary={summary} />}
-      <HandOver
-        orgId={orgId}
-        subject={{ type: SUBJECT_TYPES.project, id: project.id }}
-        fromUnit={project.owning_unit}
-        names={names}
-        finished={['closed', 'cancelled'].includes(project.status)}
-      />
-      {/* Changing the project is now and then: folded so the overview reads as the project, not as two forms. */}
-      {canManage && (
-        <details className="td-more" style={{ marginTop: 12 }}>
-          <summary>Change this project: status, name, manager, due date</summary>
-          <StatusChange orgId={orgId} project={project} setProject={setProject} />
-          <EditProject orgId={orgId} project={project} setProject={setProject} names={names} />
-        </details>
-      )}
     </>
   )
 }
 
-function ProjectCounts({ summary }) {
-  const milestones = summary.milestones
+function DeliveryProgress({ project, summary }) {
+  const pct = Math.max(0, Math.min(100, Math.round(project.progress_pct ?? 0)))
+  const milestones = summary?.milestones ?? []
   const finished = milestones.filter((m) => ['accepted', 'completed'].includes(m.status)).length
-  const tasks = Object.entries(summary.tasks_by_status)
+  const tasks = Object.entries(summary?.tasks_by_status ?? {})
   return (
     <div className="panel">
-      <div className="details-grid">
-        {summary.phases.length > 0 && <Detail label="Phases">{summary.phases.map((p) => p.name).join(' → ')}</Detail>}
-        <Detail label="Milestones">{milestones.length ? `${finished} of ${milestones.length} done` : 'None yet'}</Detail>
-        <Detail label="Open risks">{String(summary.risks_open)}</Detail>
-        <Detail label="Changes waiting for a decision">{String(summary.pending_approvals)}</Detail>
+      <div className="section-head">
+        <div>
+          <h2 style={{ fontSize: 17 }}>Delivery progress</h2>
+          {summary?.phases?.length > 0 && (
+            <p className="form-panel-sub">Phases: {summary.phases.map((p) => p.name).join(' / ')}</p>
+          )}
+        </div>
+      </div>
+      <div className="project-progress-grid">
+        <div>
+          <div className="detail-label">Progress</div>
+          <div className="project-progress-value">
+            <span className="detail-value" style={{ fontWeight: 600 }}>{`${pct}%`}</span>
+            <div className="progress" aria-label={`Project progress ${pct}%`}>
+              <span style={{ width: `${pct}%` }} />
+            </div>
+          </div>
+        </div>
+        <Detail label="Milestones">{summary ? (milestones.length ? `${finished} of ${milestones.length} done` : 'None yet') : null}</Detail>
         <Detail label="Tasks">
-          {tasks.length ? tasks.map(([status, count]) => `${count} ${(TASK_STATUS_LABELS[status] || status).toLowerCase()}`).join(', ') : 'None yet'}
+          {summary ? (tasks.length ? tasks.map(([status, count]) => `${count} ${(TASK_STATUS_LABELS[status] || status).toLowerCase()}`).join(', ') : 'None yet') : null}
         </Detail>
+        <Detail label="Open risks">{summary ? String(summary.risks_open) : null}</Detail>
+        <Detail label="Pending changes">{summary ? String(summary.pending_approvals) : null}</Detail>
       </div>
     </div>
   )
 }
 
-function StatusChange({ orgId, project, setProject }) {
+function StatusChange({ orgId, project, setProject, onChanged, onCancel }) {
   const nextStatuses = PROJECT_NEXT_STATUSES[project.status] || []
   const [toStatus, setToStatus] = useState('')
   const [reason, setReason] = useState('')
@@ -161,6 +289,7 @@ function StatusChange({ orgId, project, setProject }) {
       setProject(await projectsApi.changeStatus(orgId, project, { to_status: toStatus, reason: reason.trim() }))
       setToStatus('')
       setReason('')
+      onChanged?.()
     } catch (err) {
       setError(err)
     } finally {
@@ -169,34 +298,44 @@ function StatusChange({ orgId, project, setProject }) {
   }
 
   return (
-    <form className="panel" onSubmit={handleSubmit}>
-      <h2 style={{ marginTop: 0, fontSize: 17 }}>Change status</h2>
+    <form onSubmit={handleSubmit}>
       <ErrorBanner error={error} />
       <div className="grid-3">
         <div className="field">
-          <label htmlFor="to_status">Move to</label>
+          <label htmlFor="to_status">Move to *</label>
           <select id="to_status" required value={toStatus} onChange={(e) => setToStatus(e.target.value)}>
-            <option value="">— Choose —</option>
+            <option value="">Choose status…</option>
             {nextStatuses.map((s) => (
               <option key={s} value={s}>{PROJECT_STATUS_LABELS[s]}</option>
             ))}
           </select>
         </div>
         <div className="field" style={{ gridColumn: 'span 2' }}>
-          <label htmlFor="status_reason">Why *</label>
-          <input id="status_reason" required value={reason} onChange={(e) => setReason(e.target.value)} />
+          <label htmlFor="status_reason">Reason *</label>
+          <input
+            id="status_reason"
+            required
+            placeholder="Why this status change is happening"
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+          />
         </div>
       </div>
       {toStatus === 'on_hold' && project.contract?.id && (
-        <div className="hint">
+        <div className="alert info" style={{ marginBottom: 14 }}>
           A hold doesn’t stop the customer’s monthly fee. To skip this month’s fee, open the{' '}
           <Link to={`/billing-schedules?contract=${project.contract.id}`}>billing schedule</Link> and choose “Skip this month”.
         </div>
       )}
       {toStatus === 'closed' && (
-        <div className="hint">A project closes only when its tasks, risks and change requests are settled and every milestone is done.</div>
+        <div className="alert info" style={{ marginBottom: 14 }}>
+          A project closes only when its tasks, risks and change requests are settled and every milestone is done.
+        </div>
       )}
-      <button className="btn" type="submit" disabled={busy} aria-busy={busy}>Change status</button>
+      <div className="form-actions">
+        <button className="btn" type="submit" disabled={busy} aria-busy={busy}>{busy ? 'Updating…' : 'Change status'}</button>
+        <button className="btn secondary" type="button" onClick={onCancel} disabled={busy}>Cancel</button>
+      </div>
     </form>
   )
 }
@@ -206,7 +345,7 @@ function PartnerDetail({ orgId, partnerId }) {
   return <Detail label="Associate doing the work">{partner?.name || 'Another company'}</Detail>
 }
 
-function EditProject({ orgId, project, setProject, names }) {
+function EditProject({ orgId, project, setProject, names, onSaved, onCancel }) {
   const { user: me } = useAuth()
   const { form, base, setForm, rebase } = useRecordForm(project, toForm)
   const customFields = useProjectFields(orgId, project, form?.priority)
@@ -214,15 +353,11 @@ function EditProject({ orgId, project, setProject, names }) {
   const [problems, setProblems] = useState({})
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
-  const [saved, setSaved] = useState(false)
   const fieldErrors = getFieldErrors(error)
   const partners = usePartnerOptions(orgId)
   if (!form) return null
   const values = customValues ?? toFormValues(customFields, base.attributes)
-  const set = (key, value) => {
-    setSaved(false)
-    setForm((f) => ({ ...f, [key]: value }))
-  }
+  const set = (key, value) => setForm((f) => ({ ...f, [key]: value }))
   // The plan's dates are fixed once work starts; after that they move by change request.
   const canMoveDueDate = ['draft', 'planned'].includes(base.status)
   const managers = names.people || [me].filter(Boolean)
@@ -235,7 +370,10 @@ function EditProject({ orgId, project, setProject, names }) {
     const changes = changedFields(toForm(base), form)
     const attributes = changedAttributes(customFields, values, base.attributes)
     if (Object.keys(attributes).length > 0) changes.attributes = attributes
-    if (Object.keys(changes).length === 0) return
+    if (Object.keys(changes).length === 0) {
+      onSaved?.(false)
+      return
+    }
     if ('objective' in changes) changes.objective = changes.objective.trim() // "" clears it; null would be ignored
     if ('partner_organization_id' in changes) changes.partner_organization_id = changes.partner_organization_id || null
     if ('planned_end' in changes) changes.planned_end = changes.planned_end || null // null: no due date (ongoing work only)
@@ -246,7 +384,7 @@ function EditProject({ orgId, project, setProject, names }) {
       setProject(updated)
       rebase(updated)
       setCustomValues(null)
-      setSaved(true)
+      onSaved?.(true)
     } catch (err) {
       setError(err)
     } finally {
@@ -255,17 +393,21 @@ function EditProject({ orgId, project, setProject, names }) {
   }
 
   return (
-    <form className="panel" onSubmit={handleSave}>
-      <h2 style={{ marginTop: 0, fontSize: 17 }}>Edit project</h2>
+    <form onSubmit={handleSave}>
       {error && Object.keys(fieldErrors).length === 0 && <ErrorBanner error={error} />}
-      {saved && <div className="alert success">Saved.</div>}
       <div className="field">
-        <label htmlFor="edit_name">Name</label>
+        <label htmlFor="edit_name">Name *</label>
         <input id="edit_name" required maxLength={255} value={form.name} onChange={(e) => set('name', e.target.value)} />
       </div>
       <div className="field">
         <label htmlFor="edit_objective">Objective</label>
-        <textarea id="edit_objective" rows={2} value={form.objective} onChange={(e) => set('objective', e.target.value)} />
+        <textarea
+          id="edit_objective"
+          rows={2}
+          placeholder="What success looks like for this project"
+          value={form.objective}
+          onChange={(e) => set('objective', e.target.value)}
+        />
       </div>
       <div className="grid-3">
         <div className="field">
@@ -291,7 +433,7 @@ function EditProject({ orgId, project, setProject, names }) {
             {form.planned_end ? (
               <>
                 <div className="detail-value">{formatDate(form.planned_end)}</div>
-                <button type="button" className="btn secondary small-btn" onClick={() => set('planned_end', '')}>Remove the due date</button>
+                <button type="button" className="btn secondary small-btn" style={{ marginTop: 6 }} onClick={() => set('planned_end', '')}>Remove due date</button>
                 <div className="hint">Ongoing work needs no due date.</div>
               </>
             ) : (
@@ -301,7 +443,7 @@ function EditProject({ orgId, project, setProject, names }) {
           </div>
         ) : (
           <div className="field">
-            <label htmlFor="edit_due">Due</label>
+            <label htmlFor="edit_due">Due date</label>
             <input
               id="edit_due"
               type="date"
@@ -317,7 +459,7 @@ function EditProject({ orgId, project, setProject, names }) {
         <div className="field">
           <label htmlFor="edit_partner">Associate doing the work</label>
           <select id="edit_partner" value={form.partner_organization_id} onChange={(e) => set('partner_organization_id', e.target.value)}>
-            <option value="">— None: our own team —</option>
+            <option value="">None — our own team</option>
             {partners.map((o) => (
               <option key={o.id} value={o.id}>{o.name}{o.relationship === 'associate' ? ' (associate)' : ''}</option>
             ))}
@@ -332,14 +474,14 @@ function EditProject({ orgId, project, setProject, names }) {
         formCode="work.work_unit"
         fields={customFields}
         values={values}
-        onChange={(next) => {
-          setSaved(false)
-          setCustomValues(next)
-        }}
+        onChange={setCustomValues}
         errors={{ ...fieldErrors, ...problems }}
         idPrefix="edit_cf"
       />
-      <button className="btn" type="submit" disabled={busy} aria-busy={busy}>Save changes</button>
+      <div className="form-actions">
+        <button className="btn" type="submit" disabled={busy} aria-busy={busy}>{busy ? 'Saving…' : 'Save changes'}</button>
+        <button className="btn secondary" type="button" onClick={onCancel} disabled={busy}>Cancel</button>
+      </div>
     </form>
   )
 }

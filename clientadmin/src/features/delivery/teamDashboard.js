@@ -88,8 +88,28 @@ export function pickTasks(tasks, filter, now = new Date()) {
     case 'review': return open.filter((t) => columnOf(t) === 'in_review')
     case 'blocked': return open.filter((t) => columnOf(t) === 'blocked')
     case 'unassigned': return open.filter((t) => !t.assignee)
+    case 'alerts': return teamAlerts(open, now).map((a) => a.task)
     default: return open
   }
+}
+
+// Urgent tasks for Alerts & Blockers, deduplicated once per task: blocked first, then most overdue, then unassigned.
+export function teamAlerts(tasks, now = new Date()) {
+  const open = tasks.filter((t) => columnOf(t))
+  const seen = new Set()
+  const out = []
+  const push = (t, kind, tone, tag) => {
+    if (seen.has(t.id)) return
+    seen.add(t.id)
+    out.push({ task: t, kind, tone, tag })
+  }
+  for (const t of open) if (columnOf(t) === 'blocked') push(t, 'blocked', 'critical', 'Blocked')
+  const due = (t) => (t.due_at ? new Date(t.due_at).getTime() : Number.MAX_SAFE_INTEGER)
+  for (const t of open.filter((x) => isLate(x, now)).sort((a, b) => due(a) - due(b))) {
+    push(t, 'overdue', 'critical', 'Overdue')
+  }
+  for (const t of open) if (!t.assignee) push(t, 'unassigned', 'warn', 'Unassigned')
+  return out
 }
 
 // Every open task that has an owner, the ones needing attention first: late, then by due day, then

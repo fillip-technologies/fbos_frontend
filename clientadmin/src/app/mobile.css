@@ -60,7 +60,7 @@ img, video, canvas { max-width: 100%; height: auto; }
   .btn { min-height: 40px; }
   .btn.small-btn { min-height: 34px; }
   .sidebar-link { padding-top: 10px; padding-bottom: 10px; }
-  .tab-bar button { min-height: 42px; }
+  .tab-bar button, a.version-tab, button.version-tab { min-height: 42px; }
 }
 
 /* The sign-in pages: the form fills the width instead of overflowing it. */

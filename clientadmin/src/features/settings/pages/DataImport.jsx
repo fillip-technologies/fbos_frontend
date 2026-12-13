@@ -48,13 +48,31 @@ export default function DataImport() {
         </div>
       </div>
 
-      <div className="version-tabs" role="tablist" aria-label="Data import views" style={{ marginBottom: 16 }}>
-        <button type="button" role="tab" aria-selected={tab === 'import'} className={`version-tab${tab === 'import' ? ' active' : ''}`} onClick={() => setTab('import')}>
-          Run import
-        </button>
-        <button type="button" role="tab" aria-selected={tab === 'history'} className={`version-tab${tab === 'history' ? ' active' : ''}`} onClick={() => setTab('history')}>
-          Past jobs
-        </button>
+      <div className="two-level-nav">
+        <div className="version-tabs" role="tablist" aria-label="Data import views">
+          <button type="button" role="tab" aria-selected={tab === 'import'} className={`version-tab${tab === 'import' ? ' active' : ''}`} onClick={() => setTab('import')}>
+            Run import
+          </button>
+          <button type="button" role="tab" aria-selected={tab === 'history'} className={`version-tab${tab === 'history' ? ' active' : ''}`} onClick={() => setTab('history')}>
+            Past jobs
+          </button>
+        </div>
+        {tab === 'import' && activeSpec && (
+          <div className="tab-bar sub-tabs" role="tablist" aria-label="Import kind">
+            {allowedSpecs.map((spec) => (
+              <button
+                key={spec.key}
+                type="button"
+                role="tab"
+                aria-selected={spec.key === activeSpec.key}
+                className={spec.key === activeSpec.key ? 'active' : undefined}
+                onClick={() => selectType(spec.key)}
+              >
+                {spec.label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {tab === 'history' ? (
@@ -62,24 +80,7 @@ export default function DataImport() {
       ) : !activeSpec ? (
         <div className="panel">No import types are available with your current access.</div>
       ) : (
-        <>
-          <div className="chips" style={{ marginBottom: 16 }} role="tablist" aria-label="Import kind">
-            {allowedSpecs.map((spec) => (
-              <button
-                key={spec.key}
-                type="button"
-                role="tab"
-                aria-selected={spec.key === activeSpec.key}
-                className={`chip${spec.key === activeSpec.key ? ' active' : ''}`}
-                style={spec.key === activeSpec.key ? { background: 'var(--accent)', color: '#fff', borderColor: 'var(--accent)' } : undefined}
-                onClick={() => selectType(spec.key)}
-              >
-                {spec.label}
-              </button>
-            ))}
-          </div>
-          <CsvImportWizard key={activeSpec.key} spec={activeSpec} embedded />
-        </>
+        <CsvImportWizard key={activeSpec.key} spec={activeSpec} embedded />
       )}
     </div>
   )

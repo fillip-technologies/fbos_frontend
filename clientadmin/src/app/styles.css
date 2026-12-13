@@ -766,20 +766,7 @@ table.compact tbody tr.clickable:hover { cursor: pointer; background: var(--surf
 .vertical-row, .form-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
 .vertical-row:first-child, .form-row:first-child { border-top: 0; }
 .vertical-row form input { padding: 6px 8px; font-size: 13.5px; border-radius: var(--r-sm); }
-.version-tabs {
-  display: inline-flex; flex-wrap: wrap; gap: 2px; align-items: center;
-  margin: 0 0 16px; padding: 3px;
-  background: var(--sunken); border: 1px solid var(--line); border-radius: 12px;
-}
-.version-tab {
-  background: transparent; border: 0; border-radius: 9px;
-  padding: 6px 12px; font: inherit; font-size: 13px; font-weight: 550; color: var(--muted);
-  cursor: pointer; display: inline-flex; gap: 6px; align-items: center;
-  transition: color 0.15s ease, background-color 0.2s ease, box-shadow 0.2s ease;
-}
-.version-tab:hover { color: var(--ink); }
-.version-tab.active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(8, 28, 46, 0.1), 0 0 0 1px var(--line); }
-.version-tabs > :not(.version-tab) { margin: 0 6px; }
+/* Page & dialog tab bars share one underline treatment below (.tab-bar, .version-tabs). */
 .field-cards { display: flex; flex-direction: column; gap: 10px; }
 .field-card { border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; background: var(--surface); transition: border-color 0.15s ease; }
 .field-card:hover { border-color: var(--line-strong); }
@@ -1183,19 +1170,47 @@ th.right, td.right { text-align: right; }
 .settlement-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-top: 8px; }
 .settlement-grid .stat-label { display: block; margin-bottom: 2px; }
 
-.tab-bar { position: relative; display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin-bottom: 20px; overflow-x: auto; scrollbar-width: none; }
-.tab-bar button {
-  position: relative; background: none; border: 0; padding: 11px 14px; font: inherit; font-size: 13.5px; font-weight: 600;
-  color: var(--muted); cursor: pointer; text-transform: capitalize; white-space: nowrap;
+.tab-bar,
+.version-tabs {
+  position: relative; display: flex; gap: 2px;
+  border-bottom: 1px solid var(--line); margin: 0 0 20px;
+  overflow-x: auto; scrollbar-width: none;
+}
+.tab-bar button,
+.version-tab {
+  position: relative; display: inline-flex; align-items: center; gap: 6px; flex: none;
+  background: none; border: 0; border-radius: 0; padding: 11px 14px;
+  font: inherit; font-size: 13.5px; font-weight: 600; color: var(--muted);
+  text-decoration: none; cursor: pointer; white-space: nowrap;
   transition: color 0.15s ease;
 }
-.tab-bar button::after {
-  content: ''; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 2.5px; border-radius: 2px 2px 0 0;
+.tab-bar button { text-transform: capitalize; }
+span.version-tab { cursor: default; }
+.tab-bar button::after,
+.version-tab::after {
+  content: ''; position: absolute; left: 10px; right: 10px; bottom: 0;
+  height: 2.5px; border-radius: 2px 2px 0 0;
   background: var(--brand); transform: scaleX(0); transition: transform 0.3s var(--ease);
 }
-.tab-bar button:hover { color: var(--ink); }
-.tab-bar button.active { color: var(--ink); }
-.tab-bar button.active::after { transform: scaleX(1); }
+.tab-bar button:hover,
+.version-tab:hover { color: var(--ink); text-decoration: none; }
+span.version-tab:not(.active):hover { color: var(--muted); }
+.tab-bar button.active,
+.version-tab.active { color: var(--ink); }
+.tab-bar button.active::after,
+.version-tab.active::after { transform: scaleX(1); }
+.version-tabs > :not(.version-tab) { margin: 0 6px; flex: none; }
+
+/* Two-level tab navigation: primary underline tabs with an attached borderless sub-strip underneath. */
+.two-level-nav { margin-bottom: 20px; }
+.two-level-nav > :is(.tab-bar, .version-tabs) { margin: 0; }
+.two-level-nav > .sub-tabs :is(button, .version-tab) {
+  padding: 8px 14px; font-size: 13px; font-weight: 500; text-transform: none;
+}
+.two-level-nav > .sub-tabs :is(button, .version-tab).active { font-weight: 600; }
+.two-level-nav > .sub-tabs :is(button, .version-tab)::after {
+  left: 12px; right: 12px; height: 2px; background: var(--ink-2);
+}
 
 .profile-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
 .profile-id { display: flex; gap: 16px; align-items: center; }
@@ -2078,12 +2093,8 @@ a.ins-stat:hover { transform: translateY(-2px); box-shadow: var(--shadow-2); tex
 .nav-subhead { margin: 0; padding: 10px 12px 3px; font-size: 11px; font-weight: 600; opacity: .8; color: #b7c5d5; }
 .sidebar-rail .nav-subhead { display: none; }
 .work-tabs { margin-bottom: 16px; }
-.work-tabs .version-tabs { margin-bottom: 6px; }
-.work-tabs a.version-tab { text-decoration: none; }
+.work-tabs .version-tabs { margin-bottom: 8px; }
 .work-tabs p { margin: 0; }
-
-/* A project phase's own pages, under the phase tabs. */
-.project-subtabs { margin-top: -6px; font-size: 13px; }
 
 /* Eight money columns have to fit a dialog. */
 .table-plain.payslips th, .table-plain.payslips td { padding-left: 8px; padding-right: 8px; font-size: 12.5px; }
@@ -2313,3 +2324,17 @@ a.ins-stat:hover { transform: translateY(-2px); box-shadow: var(--shadow-2); tex
 .onboarding-title { font-weight: 600; color: var(--ink); }
 .onboarding-step.is-done .onboarding-title { font-weight: 500; color: var(--ink-2); }
 .onboarding-note { margin-top: 3px; font-size: 12.5px; color: var(--muted); }
+
+/* ---------- Project details overview ---------- */
+.project-meta-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 24px; }
+.project-progress-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 18px 24px; align-items: start; }
+.project-progress-value { display: flex; align-items: center; gap: 10px; }
+.project-progress-value .progress { flex: 1; margin-top: 0; min-width: 72px; }
+@media (max-width: 1120px) {
+  .project-meta-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .project-progress-grid { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+}
+@media (max-width: 520px) {
+  .project-meta-grid,
+  .project-progress-grid { grid-template-columns: minmax(0, 1fr); }
+}

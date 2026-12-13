@@ -79,7 +79,7 @@ export default function ProjectDetail() {
   })
   const open = (key) => setParams(key === 'overview' ? {} : { tab: key }, { replace: true })
   const tabButton = (key, label, selected, to) => (
-    <button key={key} type="button" role="tab" aria-selected={selected} className={`version-tab${selected ? ' active' : ''}`} onClick={() => open(to)}>
+    <button key={key} type="button" role="tab" aria-selected={selected} className={selected ? 'active' : undefined} onClick={() => open(to)}>
       {label}
     </button>
   )
@@ -119,15 +119,17 @@ export default function ProjectDetail() {
       )}
       {project.contract?.id && <JourneyPath subject="project" id={project.id} contractId={project.contract.id} />}
 
-      {/* The project's phases, then the pages of the chosen one. */}
-      <div className="version-tabs" role="tablist" aria-label="Project phases">
-        {phases.map((p) => tabButton(p.label, p.label, p === phase, p.tabs[0][0]))}
-      </div>
-      {phase.tabs.length > 1 && (
-        <div className="version-tabs project-subtabs" role="tablist" aria-label={`${phase.label} pages`}>
-          {phase.tabs.map(([key, label]) => tabButton(key, label, tab === key, key))}
+      {/* The project's phases, then the attached sub-strip of pages for the active phase. */}
+      <div className="two-level-nav">
+        <div className="tab-bar" role="tablist" aria-label="Project phases">
+          {phases.map((p) => tabButton(p.label, p.label, p === phase, p.tabs[0][0]))}
         </div>
-      )}
+        {phase.tabs.length > 1 && (
+          <div className="tab-bar sub-tabs" role="tablist" aria-label={`${phase.label} pages`}>
+            {phase.tabs.map(([key, label]) => tabButton(key, label, tab === key, key))}
+          </div>
+        )}
+      </div>
 
       {tab === 'overview' && <ProjectHome key={`${orgId}-${project.id}`} {...tabProps} />}
       {tab === 'details' && <ProjectOverview {...tabProps} />}
