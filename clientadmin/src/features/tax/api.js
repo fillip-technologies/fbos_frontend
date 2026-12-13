@@ -52,6 +52,17 @@ export const billingSettingsApi = {
 }
 export const financeSettingsApi = billingSettingsApi
 
+// ---------- Letterhead: the top (header) and bottom (footer) images on proposal, quotation and proforma PDFs ----------
+export const letterheadApi = {
+  get: (orgId, { signal } = {}) => api.get(`${REVENUE}/letterhead`, { headers: inOrg(orgId), signal }),
+  // The image itself, as a Blob.
+  image: (orgId, part, { signal } = {}) => api.getBlob(`${REVENUE}/letterhead/${part}`, { headers: inOrg(orgId), signal }),
+  // contentBase64: the file read with readAsDataURL (the data: prefix is accepted).
+  set: (orgId, part, contentBase64) =>
+    api.put(`${REVENUE}/letterhead/${part}`, { content_base64: contentBase64 }, { headers: inOrg(orgId) }),
+  remove: (orgId, part) => api.del(`${REVENUE}/letterhead/${part}`, { headers: inOrg(orgId) }),
+}
+
 // ---------- Receivables: TDS customers withheld, and GST owed vs cash collected ----------
 export const taxReportsApi = {
   // Filters: client_id, status, fiscal_year.

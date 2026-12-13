@@ -4,6 +4,7 @@ import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
 import BillingSettings from '@/features/tax/components/BillingSettings.jsx'
+import Letterhead from '@/features/tax/components/Letterhead.jsx'
 import TaxConfigEntries from '@/features/tax/components/TaxConfigEntries.jsx'
 import TaxHistory from '@/features/tax/components/TaxHistory.jsx'
 import TaxPacks from '@/features/tax/components/TaxPacks.jsx'
@@ -11,6 +12,7 @@ import TaxRegistrations from '@/features/tax/components/TaxRegistrations.jsx'
 
 const TABS = [
   ['registrations', 'Registrations'],
+  ['letterhead', 'Letterhead'],
   ['billing', 'Billing settings'],
   ['config', 'Rates & rules'],
   ['packs', 'Packs'],
@@ -54,6 +56,7 @@ export default function TaxSettings() {
       </div>
 
       {tab === 'registrations' && <TaxRegistrations orgId={orgId} canManage={canManage} />}
+      {tab === 'letterhead' && <Letterhead key={orgId} orgId={orgId} canManage={canManage} />}
       {tab === 'billing' && <BillingSettings key={orgId} orgId={orgId} canManage={canManage} />}
       {tab === 'config' && <TaxConfigEntries orgId={orgId} canManage={canManage} />}
       {tab === 'packs' && <TaxPacks orgId={orgId} canManage={canManage} />}
