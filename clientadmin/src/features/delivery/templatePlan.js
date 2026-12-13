@@ -70,8 +70,28 @@ function taskRow(t = {}) {
     person: rule.kind === 'person' ? rule.user_id : '',
     reviewer: t.reviewer_user_id || '',
     dependsOn: [...(t.depends_on || [])],
+    // How it repeats once installed, as the API keeps it ({ rrule, rdates, timezone, due_in_days,
+    // until, mode }); null: made once.
+    repeat: t.repeat ? { ...t.repeat } : null,
   }
 }
+
+const FREQ_WORDS = { DAILY: 'daily', WEEKLY: 'weekly', MONTHLY: 'monthly', YEARLY: 'yearly', HOURLY: 'hourly' }
+
+// "Repeats · monthly" for a task card; '' for a task made once.
+export function repeatLabel(repeat) {
+  if (!repeat) return ''
+  const parts = Object.fromEntries(String(repeat.rrule || '').split(';').map((p) => p.split('=')))
+  const interval = Number(parts.INTERVAL) || 1
+  let word = FREQ_WORDS[parts.FREQ] || 'on set dates'
+  if (parts.FREQ === 'MONTHLY' && interval === 3) word = 'quarterly'
+  else if (parts.FREQ === 'MONTHLY' && interval === 6) word = 'half-yearly'
+  else if (interval > 1 && FREQ_WORDS[parts.FREQ]) word = `every ${interval} ${{ DAILY: 'days', WEEKLY: 'weeks', MONTHLY: 'months', YEARLY: 'years', HOURLY: 'hours' }[parts.FREQ]}`
+  return `Repeats · ${word}`
+}
+
+// When a repeating task stops, in words.
+export const UNTIL_LABELS = { milestone_end: 'End of its milestone', project_end: 'End of the project' }
 
 export const newMilestone = () => ({
   id: rowId(), key: '', name: '', start: '0', days: '7', weight: '', is_billing: false, requires_client_acceptance: false,
@@ -149,6 +169,7 @@ export function planStructure(milestones) {
           default_assignee: t.rule === 'person' && t.person ? { kind: 'person', user_id: t.person } : { kind: t.rule === 'team_head' ? 'team_head' : 'none' },
           ...(t.reviewer ? { reviewer_user_id: t.reviewer } : {}),
           depends_on: t.dependsOn,
+          ...(t.repeat ? { repeat: t.repeat } : {}),
         })),
       })),
     })),
@@ -180,6 +201,14 @@ export function planProblems(milestones) {
   }
   const keys = [...allKeys(milestones)]
   if (keys.some((k) => !KEY_PATTERN.test(k))) found.add('Some keys are not usable; remove and add the item again.')
+  // A repeating task neither waits for others nor is waited for (the backend refuses both).
+  const tasks = milestones.flatMap((m) => m.stages.flatMap((s) => s.tasks))
+  const repeating = new Set(tasks.filter((t) => t.repeat && t.key).map((t) => t.key))
+  for (const t of tasks) {
+    if (t.repeat && t.dependsOn.length) found.add(`“${t.title || 'A task'}” repeats, so it can’t wait for other tasks.`)
+    if (t.dependsOn.some((k) => repeating.has(k))) found.add(`“${t.title || 'A task'}” can’t wait for a repeating task.`)
+    if (t.repeat && !t.repeat.rrule && !(t.repeat.rdates || []).length) found.add(`“${t.title || 'A task'}” repeats but has no dates.`)
+  }
   return [...found]
 }
 
@@ -263,9 +292,18 @@ export function installRows(preview) {
       hours: t.estimate_minutes ? String(Math.round((t.estimate_minutes / 60) * 100) / 100) : '',
       priority: t.priority,
       dependsOn: t.depends_on,
+      // A repeating task: the template's repeat, and what the head makes of it (null: once).
+      templateRepeat: t.repeat || null,
+      repeat: t.repeat || null,
+      repeatSummary: t.repeat_summary || '',
+      nextDates: t.next_dates || [],
+      repeatEndsAt: t.repeat_ends_at || null,
     })),
   }))
 }
+
+// Whether the head changed how a task repeats (made it once, made it repeat, or changed it).
+export const repeatChanged = (t) => JSON.stringify(t.repeat ?? null) !== JSON.stringify(t.templateRepeat ?? null)
 
 // A milestone's tasks grouped under its stages, in the stages' order: [{ key, name, tasks }].
 // Tasks of a stage the milestone doesn't list come last, under their own stage name.
@@ -309,6 +347,7 @@ export function installBody(templateCode, versionNo, rows) {
           due_at: startOfDay(t.due),
           ...(t.hours ? { estimate_minutes: Math.round(Number(t.hours) * 60) } : {}),
           priority: t.priority,
+          ...(repeatChanged(t) ? { repeat: t.repeat ?? null } : {}),
         }
       : { key: t.key, skip: true }))),
   }

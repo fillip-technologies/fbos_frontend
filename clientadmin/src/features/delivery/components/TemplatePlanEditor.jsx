@@ -9,6 +9,7 @@ import {
   planProblems,
   planRows,
   planStructure,
+  repeatLabel,
   taskOptions,
   withKeys,
   withoutTask,
@@ -18,6 +19,7 @@ import { STARTER_TEMPLATES } from '@/features/delivery/starterTemplates.js'
 import { TASK_PRIORITY_LABELS } from '@/features/delivery/utils.js'
 import { invalidate, useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
+import TemplateTaskRepeat from '@/features/delivery/components/TemplateTaskRepeat.jsx'
 
 // A project template's plan: milestones, each split into stages in order (e.g. Wireframe → UI
 // design → Development), each stage holding its tasks, with everything a task needs set ahead
@@ -195,6 +197,7 @@ export default function TemplatePlanEditor({ orgId, template, start, example, na
                         <span className="task-card-sub">
                           Day {t.start || 0} · {t.days || 0}d{t.hours ? ` · ${t.hours}h` : ''} · {assigneeLabel(t, names)}
                           {t.dependsOn.length > 0 && ` · waits for ${t.dependsOn.length}`}
+                          {t.repeat && ` · ${repeatLabel(t.repeat)}`}
                         </span>
                       </button>
                     ))}
@@ -202,6 +205,7 @@ export default function TemplatePlanEditor({ orgId, template, start, example, na
                   </div>
                   {formHere && (
                     <TaskForm savedChecklists={savedChecklists ?? []}
+                      orgId={orgId}
                       milestone={m}
                       task={selectedTask}
                       allMilestones={milestones}
@@ -264,7 +268,7 @@ function assigneeLabel(task, names) {
   return task.rule === 'team_head' ? 'team head' : 'unassigned'
 }
 
-function TaskForm({ milestone, task, allMilestones, taskTypes, people, savedChecklists, set, moveTo, remove, close }) {
+function TaskForm({ orgId, milestone, task, allMilestones, taskTypes, people, savedChecklists, set, moveTo, remove, close }) {
   const saved = savedChecklists.filter((c) => c.checklist?.length)
   const bringIn = (id) => {
     const lines = task.checklist.split('\n').map((line) => line.trim()).filter(Boolean)
@@ -272,7 +276,9 @@ function TaskForm({ milestone, task, allMilestones, taskTypes, people, savedChec
     set({ checklist: [...lines, ...added].join('\n') })
   }
   const stageOf = milestone.stages.find((s) => s.tasks.some((t) => t.id === task.id))
-  const options = taskOptions(allMilestones, task.id).filter((o) => !task.dependsOn.includes(o.key))
+  const repeatingKeys = new Set(allMilestones.flatMap((m) => m.stages.flatMap((s) => s.tasks)).filter((t) => t.repeat && t.key).map((t) => t.key))
+  const waitedFor = Boolean(task.key) && allMilestones.some((m) => m.stages.some((s) => s.tasks.some((t) => t.dependsOn.includes(task.key))))
+  const options = taskOptions(allMilestones, task.id).filter((o) => !task.dependsOn.includes(o.key) && !repeatingKeys.has(o.key))
   const labelOf = (key) => taskOptions(allMilestones, task.id).find((o) => o.key === key)?.label || key
   const typeKnown = taskTypes.some((t) => t.code === task.type)
   return (
@@ -345,6 +351,15 @@ function TaskForm({ milestone, task, allMilestones, taskTypes, people, savedChec
           </select>
         </div>
       </div>
+      <TemplateTaskRepeat
+        key={task.id}
+        orgId={orgId}
+        idPrefix={`${task.id}-repeat`}
+        value={task.repeat}
+        onChange={(repeat) => set({ repeat })}
+        disabledReason={task.dependsOn.length > 0 ? 'A task that waits for others can’t repeat.' : waitedFor ? 'Another task waits for this one, so it can’t repeat.' : ''}
+      />
+      {!task.repeat && (
       <div className="field">
         <label htmlFor={`${task.id}-after`}>Waits for</label>
         {task.dependsOn.length > 0 && (
@@ -361,6 +376,7 @@ function TaskForm({ milestone, task, allMilestones, taskTypes, people, savedChec
           {options.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
         </select>
       </div>
+      )}
       <div className="grid-2">
         <div className="field">
           <label htmlFor={`${task.id}-description`}>Description</label>

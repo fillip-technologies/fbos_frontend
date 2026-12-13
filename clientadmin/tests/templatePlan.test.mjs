@@ -148,6 +148,7 @@ describe('install screen', () => {
     assert.deepStrictEqual(rows[0].tasks[0], {
       key: 'brief', title: 'Brief', stage: 'To do', stageKey: 'todo', include: true, assignee: PERSON, rule: 'team_head', reviewer: '',
       start: '2026-03-02', due: '2026-03-05', hours: '1.5', priority: 'p2', dependsOn: [],
+      templateRepeat: null, repeat: null, repeatSummary: '', nextDates: [], repeatEndsAt: null,
     })
     rows[0].tasks[1].include = false
     const body = installBody('SITE', 1, rows)
