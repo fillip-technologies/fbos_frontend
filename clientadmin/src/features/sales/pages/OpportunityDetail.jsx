@@ -666,7 +666,7 @@ export default function OpportunityDetail() {
             <div>
               <h2 style={{ fontSize: 17 }}>Proposal</h2>
               <p className="muted small" style={{ margin: '4px 0 0' }}>
-                What you will do for the customer, as a PDF they can read. Once they accept it, the quotation is made from it.
+                What you will do for the customer: written here (FBOS makes the PDF) or your own PDF or Word file. Once they accept it, the quotation is made from it.
               </p>
             </div>
           </div>
@@ -674,6 +674,8 @@ export default function OpportunityDetail() {
             orgId={orgId}
             opportunity={opp}
             canManage={canManage}
+            canSeeFiles={hasAccess(me, ACCESS.documents)}
+            canUploadFiles={hasAccess(me, ACCESS.uploadDocuments)}
             startSignal={startProposal}
             onChanged={() => {
               proposalsQuery.reload()

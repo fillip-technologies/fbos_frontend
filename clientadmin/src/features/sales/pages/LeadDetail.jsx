@@ -413,9 +413,13 @@ export default function LeadDetail() {
             orgId={orgId}
             opportunity={opportunity}
             canManage={hasAccess(me, ACCESS.manageOpportunities)}
+            canSeeFiles={hasAccess(me, ACCESS.documents)}
+            canUploadFiles={hasAccess(me, ACCESS.uploadDocuments)}
             onChanged={() => {
               invalidate(['opportunity', orgId])
               invalidate(['opportunities', orgId])
+              // Emailing, sending and the customer's answers write to the history shown below.
+              setTimelineKey((k) => k + 1)
             }}
           />
         </div>

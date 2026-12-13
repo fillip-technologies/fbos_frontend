@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { contractsApi, proposalsApi, quotationsApi } from '@/features/sales/api.js'
+import { isUploadedProposal, proposalSentFileIds } from '@/features/sales/utils.js'
 import { documentsApi, DOCUMENT_SUBJECTS, formatFileSize } from '@/features/documents/api.js'
 import { getFieldErrors } from '@/shared/api/errors.js'
 import { useQuery } from '@/shared/api/useQuery.js'
@@ -15,7 +16,7 @@ const LISTS = [
 ]
 const same = (a, b) => a.toLowerCase() === b.toLowerCase()
 
-function Form({ draft, files, canSeeFiles, sendFn, onSent, onCancel }) {
+function Form({ draft, files, canSeeFiles, filesError, marksSentNote, sendFn, onSent, onCancel }) {
   const accounts = draft.sender?.accounts || []
   const hasAccounts = accounts.length > 0
   const [mailAccountId, setMailAccountId] = useState(() => {
@@ -26,7 +27,8 @@ function Form({ draft, files, canSeeFiles, sendFn, onSent, onCancel }) {
   const [recipients, setRecipients] = useState({ to: draft.to, cc: [], bcc: [] })
   const [subject, setSubject] = useState(draft.subject)
   const [message, setMessage] = useState(draft.message)
-  const [chosen, setChosen] = useState(() => new Set(files.map((d) => d.id)))
+  // Extra files go only when picked, so an old or large file never rides along unnoticed.
+  const [chosen, setChosen] = useState(() => new Set())
   const [sending, setSending] = useState(false)
   const [error, setError] = useState(null)
   const fieldErrors = getFieldErrors(error)
@@ -167,7 +169,9 @@ function Form({ draft, files, canSeeFiles, sendFn, onSent, onCancel }) {
       {canSeeFiles && (
         <div className="field">
           <div className="detail-label">Files to attach</div>
-          {files.length === 0 ? (
+          {filesError ? (
+            <p className="muted small" style={{ margin: 0 }}>The files here couldn’t be loaded, so none can be added. The email can still go.</p>
+          ) : files.length === 0 ? (
             <p className="muted small" style={{ margin: 0 }}>No files are attached here yet.</p>
           ) : (
             files.map((d) => (
@@ -198,7 +202,7 @@ function Form({ draft, files, canSeeFiles, sendFn, onSent, onCancel }) {
             ? `${chosenFiles.map((d) => d.current_version?.file_name).join(', ')} (${formatFileSize(totalBytes)})`
             : 'none'}
         </div>
-        {draft.marks_sent && <div style={{ marginTop: 6 }}>Sending also marks this quotation as sent, so its lines can't be changed afterwards.</div>}
+        {draft.marks_sent && marksSentNote && <div style={{ marginTop: 6 }}>{marksSentNote}</div>}
       </div>
 
       <div className="row-actions">
@@ -222,7 +226,8 @@ function Form({ draft, files, canSeeFiles, sendFn, onSent, onCancel }) {
  * sends it (POST .../emails), `subject` is the record's documents subject `{ type, id }`.
  */
 export default function CustomerEmailForm({
-  orgId, title, subject, draftFn, sendFn, notEmailable, canSeeFiles, onSent, onCancel, note, excludeIds = [],
+  orgId, title, subject, draftFn, sendFn, notEmailable, canSeeFiles = false, onSent, onCancel, note, excludeIds = [],
+  marksSentNote,
 }) {
   const draftQuery = useQuery(['customer-email-draft', orgId, subject.type, subject.id], draftFn, { staleTime: 0 })
   // Same key as the record's DocumentPanel, so both share one request.
@@ -234,13 +239,14 @@ export default function CustomerEmailForm({
   const draft = draftQuery.data
   // The record's own PDF goes with the email anyway: it isn't offered again.
   const files = (filesQuery.data?.data ?? []).filter((d) => d.current_version && !excludeIds.includes(d.id))
-  const loading = draftQuery.loading || (canSeeFiles && filesQuery.loading)
+  // A file list that fails to load doesn't stop the email: the record's own file goes anyway.
+  const loading = draftQuery.loading || (canSeeFiles && filesQuery.loading && !filesQuery.error)
 
   return (
     <div className="inline-panel">
       <h3>{title}</h3>
       {note && <p className="muted small" style={{ marginTop: 0 }}>{note}</p>}
-      <ErrorBanner error={draftQuery.error || filesQuery.error} onRetry={() => { draftQuery.reload(); filesQuery.reload() }} />
+      <ErrorBanner error={draftQuery.error} onRetry={draftQuery.reload} />
       {loading ? (
         <PanelSkeleton />
       ) : draft && !draft.emailable ? (
@@ -254,6 +260,8 @@ export default function CustomerEmailForm({
             draft={draft}
             files={files}
             canSeeFiles={canSeeFiles}
+            filesError={Boolean(filesQuery.error)}
+            marksSentNote={marksSentNote}
             sendFn={sendFn}
             onSent={onSent}
             onCancel={onCancel}
@@ -264,13 +272,17 @@ export default function CustomerEmailForm({
   )
 }
 
-// The form's props for a proposal: its PDF is made (and kept) when it is first sent.
+// The form's props for a proposal: its PDF is made (and kept) when it is first sent; an uploaded
+// proposal's own file goes instead.
 export function proposalEmailProps(orgId, proposal) {
   return {
     title: `Email proposal · ${proposal.proposal_no} v${proposal.version_no}`,
-    note: 'The proposal goes as a PDF attachment, with any files you pick below.',
+    note: isUploadedProposal(proposal)
+      ? `Your proposal file${proposal.file?.file_name ? ` (${proposal.file.file_name})` : ''} goes as an attachment, with any files you pick below.`
+      : 'The proposal goes as a PDF attachment, with any files you pick below.',
+    marksSentNote: 'Sending also marks this proposal as sent, so it can’t be changed afterwards. Revise it to make a new version.',
     subject: { type: DOCUMENT_SUBJECTS.proposal, id: proposal.id },
-    excludeIds: proposal.pdf_document_id ? [proposal.pdf_document_id] : [],
+    excludeIds: proposalSentFileIds(proposal),
     draftFn: ({ signal }) => proposalsApi.emailDraft(orgId, proposal.id, { signal }),
     sendFn: (body) => proposalsApi.email(orgId, proposal, body),
     notEmailable: `This proposal can't be emailed while it is ${proposal.status.replaceAll('_', ' ')}.`,
@@ -283,6 +295,7 @@ export function quotationEmailProps(orgId, quote) {
     title: `Email quotation · ${quote.quote_no} rev ${quote.revision_no}`,
     note: 'The quotation goes as a PDF attachment, with any files you pick below.',
     excludeIds: quote.pdf_document_id ? [quote.pdf_document_id] : [],
+    marksSentNote: 'Sending also marks this quotation as sent, so its lines can’t be changed afterwards.',
     subject: { type: DOCUMENT_SUBJECTS.quotation, id: quote.id },
     draftFn: ({ signal }) => quotationsApi.emailDraft(orgId, quote.id, { signal }),
     sendFn: (body) => quotationsApi.email(orgId, quote, body),

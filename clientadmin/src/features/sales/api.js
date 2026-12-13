@@ -87,6 +87,10 @@ export const proposalsApi = {
     api.patch(`${REVENUE}/proposals/${proposal.id}`, body, { headers: ifMatch(orgId, proposal.version) }),
   // The PDF as a Blob: a "Draft" preview, or once sent, the copy the customer got.
   pdf: (orgId, id) => api.getBlob(`${REVENUE}/proposals/${id}/pdf`, { headers: inOrg(orgId) }),
+  // An uploaded draft's own file (a PDF or Word document already attached to the proposal), or clearing it.
+  setFile: (orgId, proposal, documentId) =>
+    api.put(`${REVENUE}/proposals/${proposal.id}/file`, { document_id: documentId }, { headers: ifMatch(orgId, proposal.version) }),
+  clearFile: (orgId, proposal) => api.del(`${REVENUE}/proposals/${proposal.id}/file`, { headers: ifMatch(orgId, proposal.version) }),
   // Marked sent when it reached the customer another way (its PDF is stored).
   send: (orgId, proposal) => proposalAction('send')(orgId, proposal),
   emailDraft: (orgId, id, { signal } = {}) => api.get(`${REVENUE}/proposals/${id}/email-draft`, { headers: inOrg(orgId), signal }),
