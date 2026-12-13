@@ -131,7 +131,7 @@ function ProjectCategoryCard({ orgId, project, setProject, names, card, canManag
           <h2 style={{ fontSize: 17 }}>
             {card.label}
             {teamLabel && teamLabel !== '—' && (
-              <span className="chip subtle" style={{ marginLeft: 8, fontWeight: 400 }}>{teamLabel}</span>
+              <span className="chip subtle cf-pill" style={{ marginLeft: 8, fontWeight: 400 }}>{teamLabel}</span>
             )}
           </h2>
           {card.description && <p className="form-panel-sub">{card.description}</p>}
@@ -162,6 +162,7 @@ function ProjectCategoryCard({ orgId, project, setProject, names, card, canManag
             onChange={setValues}
             errors={fieldErrors}
             idPrefix={`cat_${card.key}`}
+            hideHeader
           />
           <div className="form-actions">
             <button className="btn" type="submit" disabled={busy} aria-busy={busy}>

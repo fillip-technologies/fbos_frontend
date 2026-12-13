@@ -58,33 +58,18 @@ function FieldCell({ id, field, value, onChange, error, required }) {
   const wide = field.type === 'long_text' || field.type === 'multi_choice'
   return (
     <div className={`field${wide ? ' span-all' : ''}`}>
-      {field.type === 'boolean' ? (
-        <label className="inline-check" htmlFor={id} style={{ fontWeight: 600, fontSize: 13 }}>
-          <input
-            id={id}
-            type="checkbox"
-            checked={Boolean(value)}
-            onChange={(e) => onChange(e.target.checked)}
-          />
-          {field.label}
-          {required ? ' *' : ''}
-        </label>
-      ) : (
-        <>
-          <label htmlFor={id}>
-            {field.label}
-            {required ? ' *' : ''}
-            {field.custom && <span className="muted" style={{ fontWeight: 400 }}> · company field</span>}
-          </label>
-          <ScalarFieldInput
-            id={id}
-            field={field}
-            value={value}
-            onChange={onChange}
-            invalid={Boolean(error)}
-          />
-        </>
-      )}
+      <label htmlFor={id}>
+        {field.label}
+        {required ? ' *' : ''}
+        {field.custom && <span className="muted" style={{ fontWeight: 400 }}> · company field</span>}
+      </label>
+      <ScalarFieldInput
+        id={id}
+        field={field}
+        value={value}
+        onChange={onChange}
+        invalid={Boolean(error)}
+      />
       {field.help && <div className="hint">{field.help}</div>}
       {error && <div className="field-error">{error}</div>}
     </div>

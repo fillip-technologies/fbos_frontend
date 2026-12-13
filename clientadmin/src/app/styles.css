@@ -160,7 +160,7 @@ kbd {
 .panel + .panel, .panel + .form-section, .form-section + .panel { margin-top: 16px; }
 /* That margin is for panels stacked down the page. Panels side by side in a grid or a flex row are
    spaced by the row's gap; with the margin too, every panel after the first sat 16px lower. */
-:is(.cards, .two-col, .overview-grid, .stat-row, .guide-areas, .guide-tips, .cc-row, .cc-kpis,
+:is(.cards, .two-col, .overview-grid, .stat-row, .guide-areas, .guide-tips, .cc-row, .cc-kpis, .cf-forms-grid,
   [style*="display: grid"][style*="gap"], [style*="display: flex"][style*="gap"])
   > :is(.panel, .form-section) + :is(.panel, .form-section) { margin-top: 0; }
 
@@ -767,18 +767,81 @@ table.compact tbody tr.clickable:hover { cursor: pointer; background: var(--surf
 .vertical-row:first-child, .form-row:first-child { border-top: 0; }
 .vertical-row form input { padding: 6px 8px; font-size: 13.5px; border-radius: var(--r-sm); }
 /* Page & dialog tab bars share one underline treatment below (.tab-bar, .version-tabs). */
-.field-cards { display: flex; flex-direction: column; gap: 10px; }
-.field-card { border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; background: var(--surface); transition: border-color 0.15s ease; }
-.field-card:hover { border-color: var(--line-strong); }
-.field-card-main { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1.4fr) minmax(0, 1.2fr) auto auto; gap: 8px; align-items: center; }
-.field-card-more { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin-top: 8px; align-items: start; }
-.field-card input:not([type='checkbox']), .field-card select { width: 100%; padding: 6px 8px; font-size: 13px; border-radius: var(--r-sm); }
-.field-card .field-card-options { margin-top: 8px; }
-.field-rule-values { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; }
-.vertical-choices { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 4px 0 10px; }
-@media (max-width: 760px) {
-  .field-card-main, .field-card-more { grid-template-columns: minmax(0, 1fr); }
+.field-cards { display: flex; flex-direction: column; gap: 12px; }
+.field-card {
+  border: 1px solid var(--line); border-radius: var(--r-lg); padding: 14px 16px;
+  background: var(--surface); transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
+.field-card:hover { border-color: var(--line-strong); }
+.field-card.has-error { border-color: color-mix(in srgb, var(--danger) 55%, var(--line)); }
+.field-card-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid var(--line);
+}
+.field-card-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.field-card-num {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 24px; height: 24px; padding: 0 7px; border-radius: 999px;
+  background: var(--surface-2); border: 1px solid var(--line);
+  font-size: 11.5px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums;
+}
+.field-card-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr); gap: 10px 14px; align-items: end; }
+.field-card-more { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 14px; margin-top: 10px; align-items: start; }
+.field-card-meta { font-size: 12px; font-weight: 600; color: var(--muted); display: block; margin-bottom: 5px; }
+.field-card input:not([type='checkbox']), .field-card select { width: 100%; min-height: 36px; padding: 6px 10px; font-size: 13px; border-radius: var(--r-sm); }
+.field-card select { padding-right: 32px; }
+.field-card .field-card-options { margin-top: 10px; }
+.field-card-footer {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line);
+}
+.field-rule-values {
+  display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; padding: 8px 10px;
+  border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-2);
+}
+.vertical-choices { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 4px 0 10px; }
+@media (max-width: 820px) {
+  .field-card-grid, .field-card-more { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Custom fields directory (/custom-fields) & builder (/custom-fields/:form) */
+.cf-forms-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px; margin-bottom: 24px; align-items: stretch; }
+.cf-form-card {
+  display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
+  height: 100%; margin: 0; padding: 18px 20px; text-decoration: none; color: inherit;
+  transition: border-color 0.15s ease, box-shadow 0.2s ease, transform 0.2s var(--ease);
+}
+.cf-count-badge { text-transform: none; }
+.cf-pill,
+.field-card-title .chip,
+.dyn-entry-head .chip,
+.dyn-entry-view-head .chip,
+.dyn-entries-view .chip { border-radius: 999px; padding: 3px 10px; }
+.cf-form-card:hover { border-color: var(--line-strong); box-shadow: var(--shadow-2); transform: translateY(-1px); text-decoration: none; }
+.cf-form-card:focus-visible { outline: none; box-shadow: var(--ring); }
+.cf-form-card-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.cf-form-card-group { font-size: 12px; font-weight: 600; color: var(--muted); }
+.cf-form-card-title { margin: 4px 0 4px; font-size: 17px; font-weight: 700; color: var(--ink); letter-spacing: -0.015em; }
+.cf-form-card-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding-top: 10px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--muted);
+}
+.cf-form-card-cta { font-weight: 600; color: var(--brand); white-space: nowrap; }
+.cf-planned-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px 18px; }
+.cf-planned-item {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+  padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface-2);
+}
+.cf-save-bar {
+  position: sticky; bottom: 12px; z-index: 12;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  margin-top: 16px; padding: 12px 16px;
+  background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-lg);
+  box-shadow: var(--shadow-2);
+}
+.cf-save-bar-status { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--ink); }
+.cf-dirty-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--amber-fg); flex: none; }
+.cf-preview-controls { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 0 14px; }
 
 /* ---------- Loading ---------- */
 .top-progress {
@@ -879,23 +942,40 @@ td.skeleton-wait { border-bottom: 0; }
 .field .inline-check input, .field input[type='checkbox'] { width: auto; min-height: 0; }
 .task-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0 18px; }
 .span-all { grid-column: 1 / -1; }
-.subpanel { border: 1px dashed var(--line-strong); border-radius: var(--r); padding: 16px 18px 6px; margin-bottom: 16px; background: var(--surface-2); }
-.subpanel-title { font-size: 11px; font-weight: 700; color: var(--ink-2); margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.09em; }
-.subpanel-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.subpanel { border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px 6px; margin-bottom: 16px; background: var(--surface-2); }
+.subpanel-title { font-size: 13.5px; font-weight: 600; color: var(--ink); margin-bottom: 10px; }
+.subpanel-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 8px; }
+.subpanel-head .subpanel-title { margin-bottom: 0; }
+.boolean-toggle {
+  display: inline-flex; align-items: center; gap: 8px; width: 100%; min-height: 40px;
+  padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: var(--r);
+  background: var(--surface); color: var(--ink); font-size: 13.5px; font-weight: 500;
+  cursor: pointer; transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.boolean-toggle:hover { border-color: var(--muted); }
+.boolean-toggle input[type='checkbox'] { width: auto; min-height: 0; margin: 0; }
+.choice-chip {
+  cursor: pointer; border: 1px solid var(--line); border-radius: 999px; padding: 4px 11px;
+  background: var(--surface); color: var(--ink-2); font-size: 12.5px; font-weight: 500;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+.choice-chip:hover { border-color: var(--line-strong); color: var(--ink); }
+.choice-chip.is-selected { background: var(--brand-tint); border-color: var(--brand); color: var(--brand); font-weight: 600; }
 .needed { color: var(--amber-fg); text-transform: none; letter-spacing: 0; font-weight: 500; }
 
 /* Dynamic repeatable entries and runtime custom fields */
-.dyn-cf-block { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); }
+.dyn-cf-block { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .dyn-cf-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
-.dyn-cf-title { font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.dyn-cf-title { font-size: 13px; font-weight: 600; color: var(--ink); }
 .dyn-cf-list { display: grid; gap: 10px; margin-bottom: 8px; }
 .dyn-cf-row {
-  display: grid; grid-template-columns: minmax(150px, 1.2fr) minmax(130px, 0.9fr) minmax(160px, 1.4fr) auto;
-  gap: 10px; align-items: start; padding: 10px 12px;
+  display: grid; grid-template-columns: minmax(150px, 1.2fr) minmax(130px, 0.85fr) minmax(180px, 1.4fr) auto;
+  gap: 10px 12px; align-items: start; padding: 12px 14px;
   border: 1px solid var(--line); border-radius: var(--r); background: var(--surface);
 }
+.dyn-cf-row.is-wide { grid-template-columns: minmax(150px, 1.2fr) minmax(130px, 0.9fr) auto; }
 .dyn-cf-row .field { margin-bottom: 0; }
-.dyn-cf-remove { padding-top: 26px; }
+.dyn-cf-remove { padding-top: 26px; display: flex; align-items: center; }
 .dyn-entries-block { margin-top: 10px; }
 .dyn-entries-list { display: grid; gap: 12px; margin-bottom: 8px; }
 .dyn-entry-card {
