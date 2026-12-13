@@ -111,12 +111,16 @@ export default function BillingSchedules() {
             Not yet
           </button>
         )}
+        {/* A recurring fee's period (retainer plan B7): skipping a month is cancelling its line; it isn't made again. */}
         <button
           className="btn danger-outline small-btn"
           disabled={busy}
-          onClick={() => window.confirm('Cancel this line? It won’t be billed.') && act(() => billingSchedulesApi.updateLine(orgId, scheduleId, line, { status: 'cancelled' }))}
+          onClick={() =>
+            window.confirm(line.period_start ? 'Skip this period’s fee? It won’t be billed, now or later.' : 'Cancel this line? It won’t be billed.') &&
+            act(() => billingSchedulesApi.updateLine(orgId, scheduleId, line, { status: 'cancelled' }))
+          }
         >
-          Cancel
+          {line.period_start ? 'Skip this month' : 'Cancel'}
         </button>
       </div>
     )

@@ -178,6 +178,14 @@ export const contractsApi = {
     api.get(`${REVENUE}/contracts/${id}/email-draft`, { headers: inOrg(orgId), signal }),
   // { to, cc, bcc, subject, message, document_ids } → { from_address, to, cc, bcc, attachments, contract }; its status stays.
   email: (orgId, id, body) => api.post(`${REVENUE}/contracts/${id}/emails`, body, { headers: inOrg(orgId) }),
+  // Retainers (B7). { payment_term_seq, effective_from, amount | fee_percent / minimum_fee, reason } → the contract.
+  changeFee: (orgId, contract, body) =>
+    api.post(`${REVENUE}/contracts/${contract.id}/fee-changes`, body, { headers: ifMatch(orgId, contract.version) }),
+  // { notice_days, suggested_end_date, end_date, notice_given_on, end_reason }
+  ending: (orgId, id, { signal } = {}) => api.get(`${REVENUE}/contracts/${id}/ending`, { headers: inOrg(orgId), signal }),
+  // { end_date?, reason } → { contract, end_date, notice_days, lines_removed, billed_after_end[], delivery }
+  end: (orgId, contract, body) =>
+    api.put(`${REVENUE}/contracts/${contract.id}/ending`, body, { headers: ifMatch(orgId, contract.version) }),
 }
 
 // ---------- Offerings (what can be quoted) ----------

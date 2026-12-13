@@ -46,3 +46,45 @@ export function mrrMoves(summary, format = (n) => String(n)) {
   if (removed) parts.push(`−${format(removed)} ended or lowered`)
   return parts.join(' · ') || 'No change'
 }
+
+// ---------- Changing and ending (B7) ----------
+
+const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+
+// The first day of next month: where a fee change starts by default.
+export const firstOfNextMonth = (today = new Date()) => isoDay(new Date(today.getFullYear(), today.getMonth() + 1, 1))
+
+// The recurring fees that may still change: running today or later, and not ad spend billed back
+// (it has no fee). A term that ended before `today` was replaced by a later one.
+export function changeableFees(contract, today = new Date()) {
+  const day = isoDay(today)
+  return (contract?.payment_terms || []).filter(
+    (t) => t.trigger_type === 'recurring' && t.fee_type !== 'spend_rebill' && (!t.end_date || t.end_date >= day),
+  )
+}
+
+// Whether a contract can be changed or ended as a retainer: running, with a monthly fee.
+export const isRunningRetainer = (contract) =>
+  contract?.status === 'active' && (contract.payment_terms || []).some((t) => t.trigger_type === 'recurring')
+
+// A recurring term's dates in words: "from 1 Feb 2027", "until 31 Jan 2027", both or "".
+export function termDates(term, format = (d) => d) {
+  const parts = []
+  if (term.start_date) parts.push(`from ${format(term.start_date)}`)
+  if (term.end_date) parts.push(`until ${format(term.end_date)}`)
+  return parts.join(' ')
+}
+
+// What the fee change form sends: an amount for a fixed fee, the percentage and / or minimum for
+// a fee on spend. Blank values are left out (they stay as they were).
+export function feeChangeBody(term, form, currency) {
+  const body = { payment_term_seq: term.seq, effective_from: form.effective_from }
+  if (form.reason?.trim()) body.reason = form.reason.trim()
+  if (term.fee_type === 'percent_of_spend') {
+    if (form.fee_percent !== '' && form.fee_percent != null) body.fee_percent = Number(form.fee_percent)
+    if (form.minimum_fee !== '' && form.minimum_fee != null) body.minimum_fee = { amount: Number(form.minimum_fee), currency }
+  } else {
+    body.amount = { amount: Number(form.amount), currency }
+  }
+  return body
+}

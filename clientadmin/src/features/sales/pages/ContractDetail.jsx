@@ -18,6 +18,8 @@ import CustomerEmailForm, { contractEmailProps } from '@/features/sales/componen
 import DocumentPanel from '@/features/documents/components/DocumentPanel.jsx'
 import { DOCUMENT_SUBJECTS } from '@/features/documents/api.js'
 import { feeTermLine } from '@/features/sales/sellingTerms.js'
+import RetainerChanges from '@/features/sales/components/RetainerChanges.jsx'
+import { isRunningRetainer, termDates } from '@/features/sales/retainers.js'
 import { CONTRACT_EMAILABLE, CONTRACT_TYPES, PAYMENT_TRIGGERS, SUBJECTS, formatDateTime } from '@/features/sales/utils.js'
 
 function Detail({ label, children }) {
@@ -242,6 +244,7 @@ export default function ContractDetail() {
                 </td>
                 <td>
                   {t.trigger_type === 'recurring' ? feeTermLine(t, formatMoney(t.amount), t.minimum_fee ? formatMoney(t.minimum_fee) : null) : t.percent != null ? `${t.percent}%` : formatMoney(t.amount)}
+                  {t.trigger_type === 'recurring' && termDates(t, formatDate) && <div className="muted small">{termDates(t, formatDate)}</div>}
                 </td>
                 <td className="muted small">{t.due_offset_days} days after invoice</td>
               </tr>
@@ -263,6 +266,19 @@ export default function ContractDetail() {
           <p className="muted small" style={{ margin: '10px 0 0' }}>Once activated, each term is billed from the contract’s billing schedule as it falls due.</p>
         )}
       </div>
+
+      {isRunningRetainer(contract) && (
+        <RetainerChanges
+          orgId={orgId}
+          contract={contract}
+          canManage={canManage}
+          onSaved={(next) => {
+            setContract(next)
+            setTimelineKey((k) => k + 1)
+            invalidate(['retainers-screen', orgId])
+          }}
+        />
+      )}
 
       {hasAccess(me, ACCESS.tasks) && <RecordTasks orgId={orgId} subjectType={SUBJECTS.contract} subjectId={contract.id} />}
       {hasAccess(me, ACCESS.activities) && (
