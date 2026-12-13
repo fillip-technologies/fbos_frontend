@@ -201,11 +201,5 @@ export const activitiesApi = {
     }),
 }
 
-// For an offering's repeating work (S-5): the teams, task types and checklist templates its tasks
-// can use. Delivery and identity are read here, as `activitiesApi.tasks` does.
-export const teamOptions = (orgId, { signal } = {}) => listAll(`${IDENTITY}/org-units`, orgId, {}, { signal })
-export const taskTypeOptions = (orgId, { signal } = {}) => listAll(`${DELIVERY}/task-types`, orgId, {}, { signal })
-export const checklistTemplateOptions = (orgId, { signal } = {}) => listAll(`${DELIVERY}/templates`, orgId, {}, { signal })
-
 // The client's verticals (business lines); leads and offerings belong to one.
 export const verticalOptions = (orgId, { signal } = {}) => listAll(`${IDENTITY}/verticals`, orgId, { status: 'active' }, { signal })

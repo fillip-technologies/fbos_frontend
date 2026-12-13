@@ -18,8 +18,6 @@ import { followName, suggestCode } from '@/shared/utils/codes.js'
 import { BILLING_MODELS, FULFILMENTS, OFFERING_UNITS, PRODUCT_LINES } from '@/features/sales/utils.js'
 import { usePageSlice } from '@/shared/api/usePaging.js'
 import Pager from '@/shared/components/Pager.jsx'
-import RecurringWorkEditor from '@/features/sales/components/RecurringWorkEditor.jsx'
-import { recurringWorkPayload, rowsFromRecurringWork, rowsProblem } from '@/features/sales/recurringWork.js'
 
 const EMPTY = (currency) => ({
   code: '',
@@ -38,7 +36,6 @@ const EMPTY = (currency) => ({
 
 function OfferingForm({ orgId, verticals, takenCodes = [], defaultCurrency, onCreated, onCancel }) {
   const [form, setForm] = useState(() => EMPTY(defaultCurrency))
-  const [workRows, setWorkRows] = useState([])
   const { categories } = useTaxCategories(orgId)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
@@ -54,13 +51,7 @@ function OfferingForm({ orgId, verticals, takenCodes = [], defaultCurrency, onCr
   async function handleSubmit(e) {
     e.preventDefault()
     setError(null)
-    const problem = rowsProblem(workRows)
-    if (problem) {
-      setError({ message: problem })
-      return
-    }
     setSaving(true)
-    const recurringWork = recurringWorkPayload(workRows)
     try {
       await offeringsApi.create(orgId, {
         code: form.code.trim(),
@@ -74,7 +65,6 @@ function OfferingForm({ orgId, verticals, takenCodes = [], defaultCurrency, onCr
         ...(form.fulfilment === 'project' && form.default_work_template_code && { default_work_template_code: form.default_work_template_code }),
         ...(form.product_line && { product_line: form.product_line }),
         list_price: { amount: Number(form.price), currency: form.currency.trim().toUpperCase() },
-        ...(recurringWork && { recurring_work: recurringWork }),
       })
       onCreated()
     } catch (err) {
@@ -95,8 +85,7 @@ function OfferingForm({ orgId, verticals, takenCodes = [], defaultCurrency, onCr
   return (
     <form className="inline-panel" onSubmit={handleSubmit} style={{ marginTop: 0, marginBottom: 14 }}>
       <h3>New offering</h3>
-      {/* Errors for fields shown inline stay there; any other (e.g. recurring work) shows here. */}
-      {error && !['name', 'code', 'sac_code', 'tax_category_code'].some((k) => fieldErrors[k]) && <ErrorBanner error={error} />}
+      {error && Object.keys(fieldErrors).length === 0 && <ErrorBanner error={error} />}
       <div className="grid-3">
         {field('name', 'Name *', { required: true, maxLength: 255 })}
         {field('code', 'Code *', { required: true, maxLength: 100, className: 'mono-input' }, 'Filled in from the name and unique. You can change it.')}
@@ -197,49 +186,11 @@ function OfferingForm({ orgId, verticals, takenCodes = [], defaultCurrency, onCr
           {fieldErrors.tax_category_code && <div className="field-error">{fieldErrors.tax_category_code}</div>}
         </div>
       </div>
-      <RecurringWorkEditor orgId={orgId} rows={workRows} onChange={setWorkRows} disabled={saving} idPrefix="off-rw" />
       <div className="row-actions">
         <button className="btn" type="submit" disabled={saving}>{saving ? 'Adding…' : 'Add offering'}</button>
         <button type="button" className="btn secondary" onClick={onCancel} disabled={saving}>Cancel</button>
       </div>
     </form>
-  )
-}
-
-// Edit the repeating work of an offering that exists. Rules already made on projects don't change.
-function RecurringWorkPanel({ orgId, offering, onSaved, onCancel }) {
-  const [rows, setRows] = useState(() => rowsFromRecurringWork(offering.recurring_work))
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState(null)
-
-  async function save() {
-    const problem = rowsProblem(rows)
-    if (problem) {
-      setError({ message: problem })
-      return
-    }
-    setError(null)
-    setSaving(true)
-    try {
-      await offeringsApi.update(orgId, offering.id, { recurring_work: recurringWorkPayload(rows) })
-      onSaved()
-    } catch (err) {
-      setError(err)
-      setSaving(false)
-    }
-  }
-
-  return (
-    <div className="inline-panel" style={{ marginTop: 0, marginBottom: 14 }}>
-      <h3>Recurring work of “{offering.name}”</h3>
-      <ErrorBanner error={error} />
-      <RecurringWorkEditor orgId={orgId} rows={rows} onChange={setRows} disabled={saving} idPrefix={`rw-${offering.code}`} />
-      <p className="muted small">Projects already made keep the repeating tasks they have.</p>
-      <div className="row-actions">
-        <button type="button" className="btn" onClick={save} disabled={saving} aria-busy={saving}>{saving ? 'Saving…' : 'Save'}</button>
-        <button type="button" className="btn secondary" onClick={onCancel} disabled={saving}>Cancel</button>
-      </div>
-    </div>
   )
 }
 
@@ -256,8 +207,6 @@ export default function Offerings() {
   const offerings = data ?? []
   const pagedOfferings = usePageSlice(offerings)
   const [adding, setAdding] = useState(false)
-  const [editingWorkId, setEditingWorkId] = useState(null)
-  const editingWork = offerings.find((o) => o.id === editingWorkId)
   const [savingId, setSavingId] = useState(null)
   const [saveError, setSaveError] = useState(null)
 
@@ -289,7 +238,7 @@ export default function Offerings() {
           </p>
         </div>
         <div className="row-actions">
-          <OrgSwitcher onChange={() => { setAdding(false); setEditingWorkId(null) }} />
+          <OrgSwitcher onChange={() => setAdding(false)} />
           {canManage && !adding && <button className="btn" onClick={() => setAdding(true)}>+ New offering</button>}
         </div>
       </div>
@@ -309,18 +258,6 @@ export default function Offerings() {
           onCancel={() => setAdding(false)}
         />
       )}
-      {editingWork && (
-        <RecurringWorkPanel
-          key={editingWork.id}
-          orgId={orgId}
-          offering={editingWork}
-          onSaved={() => {
-            setEditingWorkId(null)
-            invalidate(['offerings', orgId])
-          }}
-          onCancel={() => setEditingWorkId(null)}
-        />
-      )}
       <div className="panel" style={{ padding: 0, overflowX: 'auto' }}>
         <table>
           <thead>
@@ -332,15 +269,14 @@ export default function Offerings() {
               <th>Billing</th>
               <th>Product line</th>
               <th>Once won</th>
-              <th>Recurring work</th>
               <th>Status</th>
             </tr>
           </thead>
           <tbody>
             {loading ? (
-              <TableSkeleton cols={9} />
+              <TableSkeleton cols={8} />
             ) : offerings.length === 0 ? (
-              <tr><td colSpan={9} className="center-note">No offerings yet.</td></tr>
+              <tr><td colSpan={8} className="center-note">No offerings yet.</td></tr>
             ) : (
               pagedOfferings.rows.map((o) => (
                 <tr key={o.id} style={{ cursor: 'default' }}>
@@ -404,16 +340,6 @@ export default function Offerings() {
                       </select>
                     ) : (
                       FULFILMENTS[o.fulfilment] || '—'
-                    )}
-                  </td>
-                  <td>
-                    {o.recurring_work?.items?.length ? `${o.recurring_work.items.length} repeating` : <span className="muted">None</span>}
-                    {canManage && (
-                      <div>
-                        <button type="button" className="btn secondary small-btn" onClick={() => setEditingWorkId(o.id)}>
-                          {o.recurring_work?.items?.length ? 'Edit' : 'Add'}
-                        </button>
-                      </div>
                     )}
                   </td>
                   <td><StatusBadge status={o.status} /></td>

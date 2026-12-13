@@ -483,9 +483,8 @@ Frontend for `fbos_services` branch `feat/meetings` (deploy `02_revenue` migrati
 - **Import exceptions:** `customers` (`CustomerDetail.jsx`) may import `sales`' `ActivityTimeline` and `SUBJECTS` (verified cycle-free: `ActivityTimeline` imports only `auth`, `shared/`, `sales/`, and `management`'s `MeetingPicker`, never `customers`). Any feature may import `management`'s `MeetingsPanel` and `MeetingPicker`, which import only `auth`, `organizations`, `shared/`, and `management`.
 
 
-## Offering recurring work, subscription renewal tasks (2026-12-13)
+## Subscription renewal tasks, rule source (2026-12-13)
 
-- An offering can carry `recurring_work` (S-2): tasks that repeat on a project made from a contract for it. It is never billed. The editor is `sales/components/RecurringWorkEditor.jsx` (on the new offering form, and through "Recurring work → Add/Edit" on each row). Its logic is in `sales/recurringWork.js` (tested in `tests/offering_recurring_work.test.mjs`).
-- **Decided:** the editor has its own simple repeat picker that makes plain RRULEs only (daily, weekly on days, monthly / every 3 months on a day, yearly), with tasks at 00:00 UTC. Delivery's `RepeatPicker` is not reused: Sales and Delivery link by route only, and the picker makes settings (custom dates, end dates, after-done, time zone) an item can't keep. Teams, task types and checklist templates are read through `sales/api.js` (`teamOptions`, `taskTypeOptions`, `checklistTemplateOptions`). "A position" is not offered (its picker lives in Delivery); a stored position rule is kept as it is.
-- Rules Delivery makes from it carry `source` (`{ type: 'revenue.contract_term', label }`), shown as "From offering: …" on the project's repeating-work list.
+- **Decided (retainer plan Q-R17):** repeating work is defined only in project templates, not on offerings. The offering "Recurring work" editor (S-5) was taken out before merge.
+- Rules Delivery makes automatically carry `source` (`{ type, id, label }`). A rule from a project template's repeating task (`type: 'delivery.template_task'`) shows "From template: …" on the project's repeating-work list.
 - Billing settings has "Renewal task for client subscriptions, days before (0 = off)" (`subscription_renewal_task_days`, 0–90, default 15). Tasks about a subscription are labelled "Client subscription" and have no page link. **Decided:** the subscription form does not show its renewal task (customers never imports delivery).
