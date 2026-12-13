@@ -104,9 +104,8 @@
   box-shadow: 0 0 0 1px var(--brand-ring), 0 6px 16px -6px rgba(96, 165, 250, 0.35);
 }
 
-/* The navy panels (home feature, last flow step, sign-in) sit on a dark page: give them an edge. */
-[data-theme='dark'] .home-feature,
-[data-theme='dark'] .flow-step:last-child a { border-color: var(--night-line); }
+/* The navy panels (home feature, sign-in) sit on a dark page: give them an edge. */
+[data-theme='dark'] .home-feature { border-color: var(--night-line); }
 
 /* Alerts and danger areas */
 [data-theme='dark'] .alert.error { background: #2d1216; border-color: #7c2d34; color: #fee2e2; }

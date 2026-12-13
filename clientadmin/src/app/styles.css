@@ -160,7 +160,7 @@ kbd {
 .panel + .panel, .panel + .form-section, .form-section + .panel { margin-top: 16px; }
 /* That margin is for panels stacked down the page. Panels side by side in a grid or a flex row are
    spaced by the row's gap; with the margin too, every panel after the first sat 16px lower. */
-:is(.cards, .two-col, .overview-grid, .stat-row, .guide-areas, .guide-tips, .cc-row, .cc-kpis, .cf-forms-grid,
+:is(.cards, .two-col, .overview-grid, .stat-row, .cc-row, .cc-kpis, .cf-forms-grid,
   [style*="display: grid"][style*="gap"], [style*="display: flex"][style*="gap"])
   > :is(.panel, .form-section) + :is(.panel, .form-section) { margin-top: 0; }
 
@@ -1617,7 +1617,7 @@ a.kpi:hover { transform: translateY(-2px); box-shadow: var(--shadow-2); border-c
 .stat-trio span { font-size: 12px; color: var(--muted); }
 
 @media (prefers-reduced-motion: reduce) {
-  .bar-fill, .seg, .stack-bar, .flow-step a { animation: none !important; }
+  .bar-fill, .seg, .stack-bar { animation: none !important; }
 }
 
 /* =========================================================================
@@ -1746,63 +1746,12 @@ a.ins-stat:hover { transform: translateY(-2px); box-shadow: var(--shadow-2); tex
 .auth-product { margin: 0 0 14px; font-size: 13px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #7dd3fc; }
 
 /* =========================================================================
-   Wayfinding (2026-11-03): page intros, flows, the New menu, the guide
+   Wayfinding (2026-11-03): breadcrumbs and the New menu
    ========================================================================= */
 
 /* Breadcrumbs: the list a record belongs to is a link back */
 .crumb-link { color: var(--muted); }
 .crumb-link:hover { color: var(--brand); }
-.crumb-about {
-  width: 20px; height: 20px; border-radius: 999px; border: 1px solid var(--line-strong);
-  background: var(--surface); color: var(--muted); font-size: 11px; font-weight: 700; line-height: 1;
-  cursor: pointer; flex: none;
-}
-.crumb-about:hover { color: var(--brand); border-color: var(--brand); }
-.crumb-about:focus-visible { box-shadow: var(--ring); outline: none; }
-
-/* What a page is for, and the flow it is a step of */
-.page-intro {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px;
-  margin: 0 0 22px; padding: 14px 16px 14px 18px;
-  background: linear-gradient(180deg, var(--surface) 0%, var(--surface-2) 100%);
-  border: 1px solid var(--line); border-left: 3px solid var(--sky); border-radius: var(--r-lg);
-  box-shadow: var(--shadow-1);
-}
-.page-intro-eyebrow { font-size: 11px; font-weight: 650; letter-spacing: 0.08em; text-transform: uppercase; color: var(--signal-deep); }
-.page-intro-eyebrow span { text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--muted); }
-.page-intro-text p { margin: 4px 0 0; font-size: 14.5px; color: var(--ink-2); }
-.page-intro-actions { display: flex; align-items: flex-start; gap: 10px; }
-.page-intro-link { font-size: 12.5px; font-weight: 550; white-space: nowrap; padding-top: 2px; }
-.page-intro-close {
-  display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px;
-  border: 0; border-radius: var(--r-sm); background: transparent; color: var(--faint); cursor: pointer;
-}
-.page-intro-close:hover { background: var(--sunken); color: var(--ink); }
-.page-intro-close:focus-visible { box-shadow: var(--ring); outline: none; }
-.page-intro-flow { grid-column: 1 / -1; margin-top: 8px; padding-top: 12px; border-top: 1px dashed var(--line); }
-.page-intro-flow-label { font-size: 11.5px; color: var(--muted); margin-bottom: 8px; }
-
-.flow-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; counter-reset: none; }
-.flow-step { position: relative; display: flex; align-items: center; }
-.flow-step + .flow-step::before { content: ''; width: 10px; height: 1px; background: var(--line-strong); margin-right: 6px; }
-.flow-step > a, .flow-step > span {
-  display: inline-flex; align-items: center; gap: 8px; padding: 5px 10px 5px 6px;
-  border: 1px solid var(--line); border-radius: 999px; background: var(--surface);
-  color: var(--ink-2); text-decoration: none; transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.2s var(--ease);
-}
-.flow-step > a:hover { border-color: var(--brand); color: var(--brand); transform: translateY(-1px); }
-.flow-step > a:focus-visible { box-shadow: var(--ring); outline: none; }
-.flow-step-no {
-  display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 999px;
-  background: var(--sunken); color: var(--ink-2); font-size: 11px; font-weight: 700; font-family: var(--font-mono);
-}
-.flow-step-text { display: flex; flex-direction: column; line-height: 1.15; }
-.flow-step-text strong { font-size: 12.5px; font-weight: 600; }
-.flow-step-text small { font-size: 11px; color: var(--muted); }
-.flow-step.here > span { background: var(--brand); border-color: var(--brand); color: #fff; }
-.flow-step.here .flow-step-no { background: rgba(255, 255, 255, 0.2); color: #fff; }
-.flow-step.here small { color: rgba(255, 255, 255, 0.8); }
-.flow-step.locked > span { opacity: 0.55; border-style: dashed; cursor: default; }
 
 /* "New" in the top bar */
 .new-menu { position: relative; }
@@ -1823,31 +1772,11 @@ a.ins-stat:hover { transform: translateY(-2px); box-shadow: var(--shadow-2); tex
 /* Command palette: what a page is for, under its name */
 .cmdk-label small { display: block; font-size: 11.5px; color: var(--muted); font-weight: 450; overflow: hidden; text-overflow: ellipsis; }
 
-/* The guide */
-.guide-hero { margin: 12px 0 8px; }
-.guide-flows { display: grid; gap: 16px; }
-.guide-flow h3, .guide-area h3, .guide-tip h3 { margin: 0 0 6px; font-size: 16px; font-weight: 650; letter-spacing: -0.01em; }
-.guide-flow p { margin: 0 0 14px; max-width: 80ch; }
-.guide-areas { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; align-items: start; }
-.guide-area-hint { margin: 0 0 10px; font-size: 13px; color: var(--muted); }
-.guide-area ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
-.guide-area a { display: flex; gap: 10px; align-items: flex-start; padding: 8px; margin: 0 -8px; border-radius: var(--r-sm); color: var(--ink); text-decoration: none; }
-.guide-area a:hover { background: var(--surface-2); }
-.guide-area a:hover .place-icon { background: var(--brand); color: #fff; }
-.guide-area a strong { display: block; font-size: 13.5px; font-weight: 600; }
-.guide-area a small { display: block; font-size: 12.5px; color: var(--muted); line-height: 1.35; }
-.guide-area .place-icon { width: 30px; height: 30px; }
-.guide-tips { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
-.guide-tip p { margin: 0 0 10px; font-size: 13.5px; }
-
 @media (max-width: 760px) {
-  .page-intro { grid-template-columns: 1fr; }
-  .page-intro-actions { justify-content: space-between; }
   .new-menu-pop { position: fixed; left: 12px; right: 12px; top: 64px; width: auto; }
 }
 @media (prefers-reduced-motion: reduce) {
   .new-menu-pop { animation: none; }
-  .flow-step > a:hover { transform: none; }
 }
 
 /* Text for screen readers only */
@@ -2124,44 +2053,6 @@ a.ins-stat:hover { transform: translateY(-2px); box-shadow: var(--shadow-2); tex
   background-color: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r);
 }
 :where(td) > :where(input, select, textarea):focus { outline: none; border-color: #0f6fff; box-shadow: 0 0 0 3px rgba(15, 111, 255, 0.15); }
-
-/* The page intro's flow (PageIntro): one row of equal steps joined by a line, so it never wraps into a
-   ragged second row. Elsewhere (the guide) the steps are pills. Narrow screens get 4, then 2, per row. */
-.page-intro-flow .flow-steps { display: grid; grid-template-columns: repeat(var(--steps, 8), minmax(0, 1fr)); gap: 0; }
-.page-intro-flow .flow-step { position: relative; display: block; min-width: 0; }
-.page-intro-flow .flow-step + .flow-step::before {
-  content: ""; position: absolute; top: 19px; left: -50%; width: 100%; height: 2px; margin: 0; border: 0;
-  background: var(--line); transform: none; z-index: 0;
-}
-.page-intro-flow .flow-step > a, .page-intro-flow .flow-step > span,
-.page-intro-flow .flow-step:first-child > a, .page-intro-flow .flow-step:last-child > a {
-  position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: auto;
-  padding: 6px 4px; border: 0; border-radius: var(--r); background: none; color: var(--ink-2); text-align: center;
-  text-decoration: none; animation: none; min-width: 0;
-}
-.page-intro-flow .flow-step .flow-step-no {
-  width: 26px; height: 26px; font-size: 12px; background: var(--surface); border: 2px solid var(--line-strong); color: var(--muted);
-}
-.page-intro-flow .flow-step-text { align-items: center; max-width: 100%; }
-.page-intro-flow .flow-step-text strong, .page-intro-flow .flow-step-text small {
-  display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-.page-intro-flow .flow-step-text strong { color: var(--ink); }
-.page-intro-flow .flow-step > a:hover, .page-intro-flow .flow-step:last-child > a:hover { background: var(--surface-2); color: var(--brand); transform: none; }
-.page-intro-flow .flow-step > a:hover .flow-step-no { border-color: var(--brand); color: var(--brand); }
-.page-intro-flow .flow-step.here > span { background: none; color: var(--brand); }
-.page-intro-flow .flow-step.here .flow-step-no { background: var(--brand); border-color: var(--brand); color: #fff; }
-.page-intro-flow .flow-step.here .flow-step-text strong { color: var(--brand); }
-.page-intro-flow .flow-step.here small { color: var(--muted); }
-@media (max-width: 900px) {
-  .page-intro-flow .flow-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 8px; }
-  .page-intro-flow .flow-step:nth-child(4n + 1)::before { display: none; }
-}
-@media (max-width: 560px) {
-  .page-intro-flow .flow-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .page-intro-flow .flow-step:nth-child(odd)::before { display: none; }
-  .page-intro-flow .flow-step:nth-child(4n + 1)::before { display: none; }
-}
 
 /* A link styled as a button inside an alert kept the alert's text colour (".alert a"), so a filled
    button's label vanished into its own background. Buttons keep button colours everywhere. */
