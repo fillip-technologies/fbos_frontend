@@ -39,7 +39,7 @@ const toForm = (p) => ({
   objective: p.objective || '',
   manager_user_id: p.manager.id,
   priority: p.priority,
-  planned_end: p.planned_end,
+  planned_end: p.planned_end || '',
   partner_organization_id: p.partner_organization_id || '',
 })
 
@@ -83,7 +83,11 @@ export default function ProjectOverview({ orgId, project, setProject, names }) {
           <Detail label="Delivering team">{names.unitName(project.owning_unit)}</Detail>
           <Detail label="Vertical">{project.vertical && names.verticalName(project.vertical)}</Detail>
           <Detail label="Priority">{PROJECT_PRIORITY_LABELS[project.priority]}</Detail>
-          <Detail label="Planned">{`${formatDate(project.planned_start)} → ${formatDate(project.planned_end)}`}</Detail>
+          <Detail label="Planned">
+            {project.ongoing && !project.planned_end
+              ? `From ${formatDate(project.planned_start)}, ongoing (month by month)`
+              : `${formatDate(project.planned_start)} → ${formatDate(project.planned_end)}`}
+          </Detail>
           <Detail label="Actual">
             {project.actual_start && `${formatDate(project.actual_start)} → ${project.actual_end ? formatDate(project.actual_end) : 'ongoing'}`}
           </Detail>
@@ -228,6 +232,7 @@ function EditProject({ orgId, project, setProject, names }) {
     if (Object.keys(changes).length === 0) return
     if ('objective' in changes) changes.objective = changes.objective.trim() // "" clears it; null would be ignored
     if ('partner_organization_id' in changes) changes.partner_organization_id = changes.partner_organization_id || null
+    if ('planned_end' in changes) changes.planned_end = changes.planned_end || null // null: no due date (ongoing work only)
     setError(null)
     setBusy(true)
     try {
@@ -274,17 +279,33 @@ function EditProject({ orgId, project, setProject, names }) {
             ))}
           </select>
         </div>
-        <div className="field">
-          <label htmlFor="edit_due">Due</label>
-          <input
-            id="edit_due"
-            type="date"
-            disabled={!canMoveDueDate}
-            value={form.planned_end}
-            onChange={(e) => set('planned_end', e.target.value)}
-          />
-          {!canMoveDueDate && <div className="hint">Work has started: move the date with a change request.</div>}
-        </div>
+        {base.ongoing ? (
+          <div className="field">
+            <div className="detail-label">Due</div>
+            {form.planned_end ? (
+              <>
+                <div className="detail-value">{formatDate(form.planned_end)}</div>
+                <button type="button" className="btn secondary small-btn" onClick={() => set('planned_end', '')}>Remove the due date</button>
+                <div className="hint">Ongoing work needs no due date.</div>
+              </>
+            ) : (
+              <div className="hint">None: ongoing work runs month by month.</div>
+            )}
+            {fieldErrors.planned_end && <div className="field-error">{fieldErrors.planned_end}</div>}
+          </div>
+        ) : (
+          <div className="field">
+            <label htmlFor="edit_due">Due</label>
+            <input
+              id="edit_due"
+              type="date"
+              disabled={!canMoveDueDate}
+              value={form.planned_end}
+              onChange={(e) => set('planned_end', e.target.value)}
+            />
+            {!canMoveDueDate && <div className="hint">Work has started: move the date with a change request.</div>}
+          </div>
+        )}
       </div>
       {(partners.length > 0 || form.partner_organization_id) && (
         <div className="field">

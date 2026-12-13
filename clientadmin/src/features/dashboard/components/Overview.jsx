@@ -681,7 +681,7 @@ function WorkSection({ q, names }) {
               <ul className="attention-list fill">
                 {projects.needs_attention.map((p) => {
                   const meta = HEALTH[p.health] || HEALTH.unknown
-                  const late = p.planned_end && new Date(`${p.planned_end}T00:00:00`) < new Date()
+                  const late = !p.ongoing && p.planned_end && new Date(`${p.planned_end}T00:00:00`) < new Date()
                   return (
                     <li key={p.id}>
                       <Ring value={p.progress_pct} color={meta.color} size={36} label={`${Math.round(p.progress_pct)}% done`} />

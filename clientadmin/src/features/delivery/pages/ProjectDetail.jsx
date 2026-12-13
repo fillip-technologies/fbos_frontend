@@ -3,6 +3,7 @@ import { projectsApi } from '@/features/delivery/api.js'
 import BoardView from '@/features/delivery/components/BoardView.jsx'
 import ProjectChangeRequests from '@/features/delivery/components/ProjectChangeRequests.jsx'
 import ProjectMilestones from '@/features/delivery/components/ProjectMilestones.jsx'
+import ProjectMonths from '@/features/delivery/components/ProjectMonths.jsx'
 import ProjectOverview from '@/features/delivery/components/ProjectOverview.jsx'
 import ProjectPlan from '@/features/delivery/components/ProjectPlan.jsx'
 import ProjectRisks from '@/features/delivery/components/ProjectRisks.jsx'
@@ -74,6 +75,7 @@ export default function ProjectDetail() {
     workstream: Boolean(project.parent),
     services: showServices,
     credentials: showCredentials,
+    ongoing: Boolean(project.ongoing),
   })
   const open = (key) => setParams(key === 'overview' ? {} : { tab: key }, { replace: true })
   const tabButton = (key, label, selected, to) => (
@@ -139,6 +141,7 @@ export default function ProjectDetail() {
       )}
       {tab === 'plan' && <ProjectPlan {...tabProps} />}
       {tab === 'workstreams' && <ProjectWorkstreams {...tabProps} />}
+      {tab === 'months' && <ProjectMonths {...tabProps} />}
       {tab === 'insights' && <ProjectInsights project={project} />}
       {tab === 'tasks' && <ProjectTasks key={`${orgId}-${project.id}`} {...tabProps} />}
       {tab === 'board' && (

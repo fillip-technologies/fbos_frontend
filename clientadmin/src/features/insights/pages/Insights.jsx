@@ -347,7 +347,7 @@ function buildRows(level, q, tree, names) {
           ? {
               running: managed.length,
               progressSum: managed.reduce((s, p) => s + p.progress_pct, 0),
-              late: managed.filter((p) => p.planned_end && new Date(`${p.planned_end}T00:00:00`) < new Date()).length,
+              late: managed.filter((p) => !p.ongoing && p.planned_end && new Date(`${p.planned_end}T00:00:00`) < new Date()).length,
             }
           : null,
       }

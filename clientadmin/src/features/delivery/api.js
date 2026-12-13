@@ -47,6 +47,10 @@ export const projectsApi = {
   installTemplate: (orgId, id, body) => api.post(`${DELIVERY}/work-units/${id}/template-installs`, body, { headers: inOrg(orgId) }),
   // { installed, can_edit, milestones: [{ ..., tasks_done, tasks_total, board_id, columns: [{ ..., tasks: [card] }] }] }
   plan: (orgId, id, { signal } = {}) => api.get(`${DELIVERY}/work-units/${id}/plan`, { headers: inOrg(orgId), signal }),
+  // An ongoing project's months, newest first: [{ id, month, label, starts_on, ends_on, status: open | closed,
+  // closed_at, tasks: { total, done, cancelled, open, missed, carried_over }, rules: [{ rule_id, title, done, made, expected }] }]
+  periods: (orgId, id, { limit = 12 } = {}, { signal } = {}) =>
+    api.get(`${DELIVERY}/work-units/${id}/periods?limit=${limit}`, { headers: inOrg(orgId), signal }),
   // A task card to a stage of its milestone's board: { column_id, after_task_id? | before_task_id? }.
   placeTask: (orgId, taskId, body) => api.put(`${DELIVERY}/tasks/${taskId}/board-position`, body, { headers: inOrg(orgId) }),
   workPackages: (orgId, id, { signal } = {}) => api.get(`${DELIVERY}/work-units/${id}/work-packages`, { headers: inOrg(orgId), signal }),

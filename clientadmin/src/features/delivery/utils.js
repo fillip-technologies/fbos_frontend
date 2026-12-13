@@ -23,6 +23,11 @@ export const PROJECT_NEXT_STATUSES = {
   closed: [],
   cancelled: [],
 }
+// A kind of project whose category is "retainer" is ongoing work, run month by month: it has no
+// due date and is never late (the API marks each such project `ongoing: true`).
+export const ONGOING_CATEGORY = 'retainer'
+export const isOngoingType = (type) => type?.category === ONGOING_CATEGORY
+
 export const PROJECT_PRIORITY_LABELS = { low: 'Low', medium: 'Medium', high: 'High', critical: 'Critical' }
 export const HEALTH_LABELS = { green: 'On track', amber: 'At risk', red: 'Off track', unknown: 'Unknown' }
 

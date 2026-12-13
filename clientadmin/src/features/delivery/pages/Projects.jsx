@@ -153,7 +153,7 @@ export default function Projects() {
                     </div>
                     <span className="muted small">{Math.round(p.progress_pct || 0)}%</span>
                   </td>
-                  <td className={`small ${p.planned_end && p.planned_end.slice(0, 10) < new Date().toISOString().slice(0, 10) && ['planned', 'active', 'on_hold'].includes(p.status) ? 'overdue' : 'muted'}`}>{formatDate(p.planned_end)}</td>
+                  <td className={`small ${!p.ongoing && p.planned_end && p.planned_end.slice(0, 10) < new Date().toISOString().slice(0, 10) && ['planned', 'active', 'on_hold'].includes(p.status) ? 'overdue' : 'muted'}`}>{p.ongoing && !p.planned_end ? 'Ongoing' : formatDate(p.planned_end)}</td>
                 </tr>
               ))
             )}
