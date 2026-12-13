@@ -5,6 +5,7 @@ import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import { formatMoney } from '@/features/customers/utils.js'
+import { inclusionsLine, splitTotals, termsLine } from '@/features/sales/sellingTerms.js'
 import { invalidate, useLookup, useQuery } from '@/shared/api/useQuery.js'
 import AddressNeeded from '@/features/customers/components/AddressNeeded.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
@@ -237,9 +238,11 @@ export default function QuotationDetail() {
                       <div>{offeringName(i.offering_id) || i.description || 'Offering'}</div>
                       {i.description && offeringName(i.offering_id) && <div className="muted small">{i.description}</div>}
                       {i.sac_code && <div className="muted small mono">SAC {i.sac_code}</div>}
+                      {i.terms && <div className="muted small">{termsLine(i.terms)}</div>}
+                      {inclusionsLine(i.terms) && <div className="muted small">{inclusionsLine(i.terms)}</div>}
                     </td>
                     <td>{i.quantity} {i.unit}</td>
-                    <td>{formatMoney(i.unit_price)}</td>
+                    <td>{formatMoney(i.unit_price)}{i.terms && <span className="muted small"> / {i.terms.billing_period}</span>}</td>
                     <td>{i.discount_pct ? `${i.discount_pct}%` : '—'}</td>
                     <td className="small"><LineTaxes line={i} /></td>
                     <td style={{ textAlign: 'right' }}>{formatMoney(i.line_total)}</td>
@@ -251,6 +254,14 @@ export default function QuotationDetail() {
         )}
         <div style={{ marginTop: 12 }}>
           <TaxTotals totals={quote.totals} withholding={quote.withholding} netReceivable={quote.net_receivable} />
+          {splitTotals(quote.totals).length > 0 && (
+            <div className="small" style={{ textAlign: 'right', marginTop: 6 }}>
+              <div className="muted">Before tax. The total above is the first bill.</div>
+              {splitTotals(quote.totals).map((r) => (
+                <div key={r.key}>{r.label}: <strong>{formatMoney(r.money)}</strong></div>
+              ))}
+            </div>
+          )}
           {itemsChanged && <p className="muted small" style={{ textAlign: 'right' }}>Totals update when the lines are saved.</p>}
         </div>
         <TaxNotes notes={quote.tax_notes} />

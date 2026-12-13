@@ -74,7 +74,8 @@ export default function QuotationItemsEditor({ rows, setRows, offerings, orgId, 
                   </select>
                   {offering && (
                     <div className="muted small">
-                      {formatMoney(offering.list_price)} / {offering.unit}
+                      {formatMoney(offering.list_price)} / {offering.billing_model === 'recurring' ? offering.billing_period || 'month' : offering.unit}
+                      {offering.billing_model === 'recurring' && offering.minimum_term_periods ? ` · minimum ${offering.minimum_term_periods} × ${offering.billing_period || 'month'}` : ''}
                       {offering.gst_rate != null && ` · default GST ${offering.gst_rate}%`}
                     </div>
                   )}
