@@ -9,6 +9,13 @@ export const campaignsApi = {
     api.get(`${REVENUE}/campaigns?${pageQuery({ limit: 50, ...opts })}`, { headers: inOrg(orgId), signal }),
   summary: (orgId, opts = {}, { signal } = {}) =>
     api.get(`${REVENUE}/campaigns/summary?${pageQuery(opts)}`, { headers: inOrg(orgId), signal }),
+  // Ad spend per project per calendar month: { from, to } as YYYY-MM, project_id (one or a list), client_id.
+  monthlySpend: (orgId, { from, to, project_id, client_id } = {}, { signal } = {}) => {
+    const params = new URLSearchParams({ from, to })
+    ;[project_id].flat().filter(Boolean).forEach((id) => params.append('project_id', id))
+    if (client_id) params.set('client_id', client_id)
+    return api.get(`${REVENUE}/campaigns/monthly-spend?${params}`, { headers: inOrg(orgId), signal })
+  },
   get: (orgId, id, { signal } = {}) =>
     api.get(`${REVENUE}/campaigns/${id}`, { headers: inOrg(orgId), signal }),
   create: (orgId, body) =>

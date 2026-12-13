@@ -1,5 +1,9 @@
+import { ACCESS, hasAccess } from '@/features/auth/access.js'
+import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { projectsApi } from '@/features/delivery/api.js'
-import { periodLine, ruleProgress } from '@/features/delivery/periods.js'
+import { periodLine, periodMonth, periodMonthRange, ruleProgress, spendByMonth } from '@/features/delivery/periods.js'
+import { campaignsApi } from '@/features/marketing/api.js'
+import { formatMoney } from '@/features/marketing/campaigns.js'
 import { formatDay } from '@/features/delivery/utils.js'
 import { useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
@@ -14,11 +18,21 @@ export default function ProjectMonths({ orgId, project }) {
     ({ signal }) => projectsApi.periods(orgId, project.id, { limit: 24 }, { signal }),
     { enabled: Boolean(orgId) }
   )
+  const { user: me } = useAuth()
+  const showSpend = hasAccess(me, ACCESS.campaigns)
+  const range = periodMonthRange(periods)
+  const { data: spend, error: spendError } = useQuery(
+    ['project', orgId, project.id, 'monthly-spend', range?.from, range?.to],
+    ({ signal }) => campaignsApi.monthlySpend(orgId, { ...range, project_id: project.id }, { signal }),
+    { enabled: Boolean(orgId) && showSpend && Boolean(range) }
+  )
+  const spendMonths = spendByMonth(spend?.months)
+  const cols = showSpend ? 5 : 4
 
   return (
     <>
-      <p className="muted small">Each month of this ongoing work: what its repeating tasks made, what was done, and what was missed.</p>
-      <ErrorBanner error={error} onRetry={reload} />
+      <p className="muted small">Each month of this ongoing work: what its repeating tasks made, what was done, what was missed, and what was spent on ads.</p>
+      <ErrorBanner error={error || spendError} onRetry={reload} />
       <div className={`panel${refreshing ? ' is-refreshing' : ''}`} style={{ padding: 0, overflowX: 'auto' }}>
         <table>
           <thead>
@@ -26,14 +40,15 @@ export default function ProjectMonths({ orgId, project }) {
               <th>Month</th>
               <th>Tasks</th>
               <th>Repeating work</th>
+              {showSpend && <th>Ad spend</th>}
               <th>Status</th>
             </tr>
           </thead>
           <tbody>
             {loading ? (
-              <TableSkeleton cols={4} rows={3} />
+              <TableSkeleton cols={cols} rows={3} />
             ) : periods.length === 0 ? (
-              <tr><td colSpan={4} className="center-note">No months yet. The first one opens when the project is active.</td></tr>
+              <tr><td colSpan={cols} className="center-note">No months yet. The first one opens when the project is active.</td></tr>
             ) : (
               periods.map((p) => (
                 <tr key={p.id} style={{ cursor: 'default' }}>
@@ -47,6 +62,17 @@ export default function ProjectMonths({ orgId, project }) {
                       <div key={r.rule_id} className="small">{r.title || 'Repeating task'}: {ruleProgress(r)}</div>
                     ))}
                   </td>
+                  {showSpend && (
+                    <td>
+                      {(spendMonths[periodMonth(p)] ?? []).length === 0 ? <span className="muted">—</span> : spendMonths[periodMonth(p)].map((m) => (
+                        <div key={`${m.currency}-${m.client_id ?? ""}`} className="small">
+                          <div style={{ fontWeight: 600 }}>{formatMoney(m.spend, m.currency)}</div>
+                          {m.spend_paid_by_agency > 0 && <div className="muted">Paid by us: {formatMoney(m.spend_paid_by_agency, m.currency)}</div>}
+                          {m.spend_paid_by_client > 0 && <div className="muted">Paid by the customer: {formatMoney(m.spend_paid_by_client, m.currency)}</div>}
+                        </div>
+                      ))}
+                    </td>
+                  )}
                   <td><StatusBadge status={p.status === 'open' ? 'active' : 'closed'} label={p.status === 'open' ? 'This month' : 'Over'} /></td>
                 </tr>
               ))

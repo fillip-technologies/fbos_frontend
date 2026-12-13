@@ -11,6 +11,12 @@ import {
 } from '../src/features/marketing/campaigns.js'
 
 describe('campaign helpers', () => {
+  it('sends who pays the ad platform: the customer by default, always us for our own campaigns', () => {
+    assert.equal(buildCampaignPayload({ name: 'x', client_id: 'c1' }).spend_paid_by, 'client')
+    assert.equal(buildCampaignPayload({ name: 'x', client_id: 'c1', spend_paid_by: 'agency' }).spend_paid_by, 'agency')
+    assert.equal(buildCampaignPayload({ name: 'x', for_whom: 'company', spend_paid_by: 'client' }).spend_paid_by, 'agency')
+  })
+
   it('checks budget against admin limit and already-approved cap', () => {
     assert.equal(campaignNeedsApproval(50000, null), false)
     assert.equal(campaignNeedsApproval(20000, 25000), false)

@@ -266,6 +266,7 @@ export default function CampaignDetail() {
               <>
                 {' · For '}
                 <Link to={`/customers/${campaign.client_id}`}>{campaign.client_name}</Link>
+                {campaign.spend_paid_by === 'agency' ? ' · Ad spend paid by us' : ' · Ad spend paid by the customer'}
               </>
             )}
           </p>

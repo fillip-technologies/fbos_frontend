@@ -20,3 +20,20 @@ export function periodLine(period) {
   if (period?.status === 'open' && tasks.carried_over) parts.push(`${tasks.carried_over} carried over`)
   return parts.join(' · ')
 }
+
+// Ad spend per month from GET /campaigns/monthly-spend, keyed "YYYY-MM" (a project may run
+// campaigns in more than one currency: each currency is its own entry).
+export function spendByMonth(months = []) {
+  const byMonth = {}
+  for (const m of months) (byMonth[m.month] ??= []).push(m)
+  return byMonth
+}
+
+// The month key of a period ("2026-12" for December 2026).
+export const periodMonth = (period) => String(period?.starts_on ?? '').slice(0, 7)
+
+// The months to ask spend for: the oldest and newest period shown.
+export function periodMonthRange(periods = []) {
+  const months = periods.map(periodMonth).filter(Boolean).sort()
+  return months.length ? { from: months[0], to: months[months.length - 1] } : null
+}

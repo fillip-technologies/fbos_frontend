@@ -22,6 +22,12 @@ export const CAMPAIGN_FOR_WHOM = {
   customer: 'For a customer',
 }
 
+// Who pays the ad platform. Our own campaigns are always paid by us.
+export const CAMPAIGN_SPEND_PAID_BY = {
+  client: 'The customer, on their own ad account',
+  agency: 'We pay, and bill it to the customer',
+}
+
 export const CAMPAIGN_BUDGET_TYPES = {
   daily: 'Daily',
   monthly: 'Monthly',
@@ -89,6 +95,7 @@ export function buildCampaignPayload(form) {
     currency: ((form.currency || 'INR').trim() || 'INR').toUpperCase(),
     checklist: Array.isArray(form.checklist) ? [...form.checklist] : [],
   }
+  payload.spend_paid_by = payload.for_whom === 'customer' ? (form.spend_paid_by || 'client') : 'agency'
   if (form.campaign_no?.trim()) payload.campaign_no = form.campaign_no.trim()
   payload.client_id = form.client_id || null
   payload.project_id = form.project_id || null
