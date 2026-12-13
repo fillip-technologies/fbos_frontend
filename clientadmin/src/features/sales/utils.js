@@ -131,6 +131,42 @@ export const PROPOSAL_EVENT_LABELS = {
   accepted: 'Customer accepted',
   rejected: 'Customer rejected',
   quoted: 'Quotation made from it',
+  file_set: 'File uploaded',
+  file_cleared: 'File removed',
+}
+
+// Uploaded proposals: the team's own file is what the customer gets (rules tested in tests/proposal_files.test.mjs).
+export const PROPOSAL_FILE_ACCEPT = '.pdf,.doc,.docx'
+const PROPOSAL_FILE_TYPES = {
+  pdf: 'application/pdf',
+  doc: 'application/msword',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+}
+const extensionOf = (name) => (name || '').split('.').pop().toLowerCase()
+
+// The file's type, from its name when the browser gives none (common for Word files); null if not allowed.
+export function proposalFileType(file) {
+  const byName = PROPOSAL_FILE_TYPES[extensionOf(file?.name)] || null
+  if (!byName) return null
+  return Object.values(PROPOSAL_FILE_TYPES).includes(file.type) ? file.type : byName
+}
+
+export const isUploadedProposal = (proposal) => proposal?.source === 'uploaded'
+
+// The proposal's own file and the PDF the customer got are sent anyway: not offered again as extra files.
+export const proposalSentFileIds = (proposal) =>
+  [proposal?.pdf_document_id, proposal?.file?.document_id].filter(Boolean).filter((id, i, all) => all.indexOf(id) === i)
+
+// What still stands between a draft and sending it, in the order to fix it; null when it can go.
+export function proposalDraftGap(proposal) {
+  const hasServices = (proposal?.items || []).length > 0
+  if (isUploadedProposal(proposal)) {
+    if (!proposal.file) return 'Upload the proposal file the customer will get.'
+    if (!hasServices) return 'Add the services and their prices: they give the opportunity’s value and the quotation’s lines.'
+    return null
+  }
+  if (!(proposal?.scope || '').trim() && !hasServices) return 'Add the scope of work or the services before sending it.'
+  return null
 }
 export const proposalLabel = (p) => `${p.proposal_no} v${p.version_no}`
 // The status in words, with the version that replaced it ("Replaced by v2").

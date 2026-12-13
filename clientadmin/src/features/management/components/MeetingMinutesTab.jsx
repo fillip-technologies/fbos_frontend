@@ -5,7 +5,7 @@ import { meetingsApi } from '@/features/management/api.js'
 import { personName } from '@/features/management/utils.js'
 import Dialog from '@/shared/components/Dialog.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
-import RecipientField from '@/shared/components/RecipientField.jsx'
+import RecipientField, { useRecipients } from '@/shared/components/RecipientField.jsx'
 import { formatDateTime } from '@/shared/utils/format.js'
 
 function PdfOpenButton({ label, load, className = 'btn secondary small-btn' }) {
@@ -60,7 +60,8 @@ export default function MeetingMinutesTab({ orgId, meeting, onUpdated }) {
   const [sendBackNote, setSendBackNote] = useState('')
   const [reopenOpen, setReopenOpen] = useState(false)
   const [reopenReason, setReopenReason] = useState('')
-  const [emailDialog, setEmailDialog] = useState(null) // null | { version, selectedGuests: string[], extraEmails: string[] }
+  const [emailDialog, setEmailDialog] = useState(null) // null | { version }
+  const extra = useRecipients({ to: [] })
 
   async function handleSubmit(allowEmpty = false) {
     setError(null)
@@ -171,16 +172,17 @@ export default function MeetingMinutesTab({ orgId, meeting, onUpdated }) {
 
   function openEmailModal(version) {
     setError(null)
-    setEmailDialog({
-      version,
-      extraEmails: [],
-    })
+    extra.reset()
+    setEmailDialog({ version })
   }
 
   async function handleSendEmail(e) {
     e.preventDefault()
     if (!emailDialog) return
-    if (guests.length === 0 && emailDialog.extraEmails.length === 0) {
+    // The chips plus anything still typed; stops here when the box holds something that isn't an address.
+    const typed = extra.final()
+    if (!typed) return
+    if (guests.length === 0 && typed.to.length === 0) {
       setError({ message: 'Add at least one recipient email address.' })
       return
     }
@@ -188,7 +190,7 @@ export default function MeetingMinutesTab({ orgId, meeting, onUpdated }) {
     setBusy(true)
     try {
       const updated = await meetingsApi.sendVersionEmail(orgId, meeting.id, emailDialog.version, {
-        extra_emails: emailDialog.extraEmails,
+        extra_emails: typed.to,
       })
       setEmailDialog(null)
       onUpdated(updated)
@@ -478,19 +480,7 @@ export default function MeetingMinutesTab({ orgId, meeting, onUpdated }) {
               id="extra-emails"
               label={guests.length > 0 ? 'Extra email addresses' : 'Recipient email addresses'}
               required={guests.length === 0}
-              values={emailDialog.extraEmails}
-              onAdd={(addr) =>
-                setEmailDialog((prev) => ({
-                  ...prev,
-                  extraEmails: prev.extraEmails.includes(addr) ? prev.extraEmails : [...prev.extraEmails, addr],
-                }))
-              }
-              onRemove={(addr) =>
-                setEmailDialog((prev) => ({
-                  ...prev,
-                  extraEmails: prev.extraEmails.filter((x) => x !== addr),
-                }))
-              }
+              {...extra.field('to')}
             />
 
             <div className="dialog-actions">

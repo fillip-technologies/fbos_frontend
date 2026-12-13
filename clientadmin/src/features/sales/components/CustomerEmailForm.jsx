@@ -1,47 +1,29 @@
 import { useState } from 'react'
 import { contractsApi, proposalsApi, quotationsApi } from '@/features/sales/api.js'
+import { isUploadedProposal, proposalSentFileIds } from '@/features/sales/utils.js'
 import { documentsApi, DOCUMENT_SUBJECTS, formatFileSize } from '@/features/documents/api.js'
 import { getFieldErrors } from '@/shared/api/errors.js'
 import { useQuery } from '@/shared/api/useQuery.js'
 import AddressNeeded from '@/features/customers/components/AddressNeeded.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
-import RecipientField from '@/shared/components/RecipientField.jsx'
+import RecipientField, { useRecipients } from '@/shared/components/RecipientField.jsx'
+import { RECIPIENT_LISTS as LISTS } from '@/shared/utils/recipients.js'
+import { MAIL_FROM_HINT, defaultMailAccountId, mailAccountLabel } from '@/shared/utils/mailAccounts.js'
 import { PanelSkeleton } from '@/shared/components/Skeleton.jsx'
 
-const LISTS = [
-  ['to', 'To'],
-  ['cc', 'Cc'],
-  ['bcc', 'Bcc'],
-]
-const same = (a, b) => a.toLowerCase() === b.toLowerCase()
-
-function Form({ draft, files, canSeeFiles, sendFn, onSent, onCancel }) {
+function Form({ draft, files, canSeeFiles, filesError, marksSentNote, sendFn, onSent, onCancel }) {
   const accounts = draft.sender?.accounts || []
   const hasAccounts = accounts.length > 0
-  const [mailAccountId, setMailAccountId] = useState(() => {
-    if (!accounts.length) return null
-    const def = draft.sender?.default_account_id
-    return def && accounts.some((a) => a.id === def) ? def : accounts[0].id
-  })
-  const [recipients, setRecipients] = useState({ to: draft.to, cc: [], bcc: [] })
+  const [mailAccountId, setMailAccountId] = useState(() => defaultMailAccountId(accounts, draft.sender?.default_account_id))
+  const lists = useRecipients({ to: draft.to, cc: [], bcc: [] })
   const [subject, setSubject] = useState(draft.subject)
   const [message, setMessage] = useState(draft.message)
-  const [chosen, setChosen] = useState(() => new Set(files.map((d) => d.id)))
+  // Extra files go only when picked, so an old or large file never rides along unnoticed.
+  const [chosen, setChosen] = useState(() => new Set())
   const [sending, setSending] = useState(false)
   const [error, setError] = useState(null)
   const fieldErrors = getFieldErrors(error)
 
-  // An address sits in one list at most: adding it to Cc takes it out of To.
-  function put(list, address) {
-    setRecipients((r) => {
-      const next = { to: [], cc: [], bcc: [] }
-      for (const [key] of LISTS) next[key] = r[key].filter((a) => !same(a, address))
-      next[list] = [...next[list], address]
-      return next
-    })
-  }
-  const remove = (list, address) => setRecipients((r) => ({ ...r, [list]: r[list].filter((a) => !same(a, address)) }))
-  const listOf = (address) => LISTS.find(([key]) => recipients[key].some((a) => same(a, address)))?.[0]
 
   const toggleFile = (id) =>
     setChosen((s) => {
@@ -55,6 +37,13 @@ function Form({ draft, files, canSeeFiles, sendFn, onSent, onCancel }) {
 
   async function handleSubmit(e) {
     e.preventDefault()
+    // The chips plus anything still typed in a box; stops here when a box holds something that isn't an address.
+    const recipients = lists.final()
+    if (!recipients) return
+    if (recipients.to.length === 0) {
+      setError(new Error('Add at least one address in To.'))
+      return
+    }
     setError(null)
     setSending(true)
     try {
@@ -93,10 +82,11 @@ function Form({ draft, files, canSeeFiles, sendFn, onSent, onCancel }) {
           <select id="customer-email-from" value={mailAccountId || ''} onChange={(e) => setMailAccountId(e.target.value)}>
             {accounts.map((a) => (
               <option key={a.id} value={a.id}>
-                {a.name} — {a.from_name} &lt;{a.from_address}&gt;{a.is_default ? ' (default)' : ''}
+                {mailAccountLabel(a)}
               </option>
             ))}
           </select>
+          {accounts.length > 1 && <div className="hint">{MAIL_FROM_HINT}</div>}
         </div>
       ) : (
         <div className="field">
@@ -111,7 +101,7 @@ function Form({ draft, files, canSeeFiles, sendFn, onSent, onCancel }) {
           <table className="contact-picker">
             <tbody>
               {draft.contacts.map((c) => {
-                const inList = listOf(c.email)
+                const inList = lists.listOf(c.email)
                 return (
                   <tr key={c.email} style={{ cursor: 'default' }}>
                     <td>
@@ -127,7 +117,7 @@ function Form({ draft, files, canSeeFiles, sendFn, onSent, onCancel }) {
                             type="button"
                             className={inList === key ? 'active' : ''}
                             aria-pressed={inList === key}
-                            onClick={() => (inList === key ? remove(key, c.email) : put(key, c.email))}
+                            onClick={() => (inList === key ? lists.remove(key, c.email) : lists.move(key, c.email))}
                           >
                             {label}
                           </button>
@@ -148,9 +138,7 @@ function Form({ draft, files, canSeeFiles, sendFn, onSent, onCancel }) {
           id={`customer-email-${key}`}
           label={label}
           required={key === 'to'}
-          values={recipients[key]}
-          onAdd={(address) => put(key, address)}
-          onRemove={(address) => remove(key, address)}
+          {...lists.field(key)}
           serverError={fieldErrors[key]}
         />
       ))}
@@ -167,7 +155,9 @@ function Form({ draft, files, canSeeFiles, sendFn, onSent, onCancel }) {
       {canSeeFiles && (
         <div className="field">
           <div className="detail-label">Files to attach</div>
-          {files.length === 0 ? (
+          {filesError ? (
+            <p className="muted small" style={{ margin: 0 }}>The files here couldn’t be loaded, so none can be added. The email can still go.</p>
+          ) : files.length === 0 ? (
             <p className="muted small" style={{ margin: 0 }}>No files are attached here yet.</p>
           ) : (
             files.map((d) => (
@@ -188,24 +178,24 @@ function Form({ draft, files, canSeeFiles, sendFn, onSent, onCancel }) {
           <b>Sending from:</b> {from || '—'}
         </div>
         <div>
-          <b>To:</b> {recipients.to.join(', ') || <span className="muted">nobody yet</span>}
+          <b>To:</b> {lists.preview.to.join(', ') || <span className="muted">nobody yet</span>}
         </div>
-        {recipients.cc.length > 0 && <div><b>Cc:</b> {recipients.cc.join(', ')}</div>}
-        {recipients.bcc.length > 0 && <div><b>Bcc:</b> {recipients.bcc.join(', ')}</div>}
+        {lists.preview.cc.length > 0 && <div><b>Cc:</b> {lists.preview.cc.join(', ')}</div>}
+        {lists.preview.bcc.length > 0 && <div><b>Bcc:</b> {lists.preview.bcc.join(', ')}</div>}
         <div>
           <b>Files:</b>{' '}
           {chosenFiles.length
             ? `${chosenFiles.map((d) => d.current_version?.file_name).join(', ')} (${formatFileSize(totalBytes)})`
             : 'none'}
         </div>
-        {draft.marks_sent && <div style={{ marginTop: 6 }}>Sending also marks this quotation as sent, so its lines can't be changed afterwards.</div>}
+        {draft.marks_sent && marksSentNote && <div style={{ marginTop: 6 }}>{marksSentNote}</div>}
       </div>
 
       <div className="row-actions">
         <button
           className="btn"
           type="submit"
-          disabled={sending || !draft.sender.enabled || recipients.to.length === 0}
+          disabled={sending || !draft.sender.enabled || lists.count('to') === 0}
           aria-busy={sending}
         >
           {sending ? 'Sending…' : 'Send email'}
@@ -222,7 +212,8 @@ function Form({ draft, files, canSeeFiles, sendFn, onSent, onCancel }) {
  * sends it (POST .../emails), `subject` is the record's documents subject `{ type, id }`.
  */
 export default function CustomerEmailForm({
-  orgId, title, subject, draftFn, sendFn, notEmailable, canSeeFiles, onSent, onCancel, note, excludeIds = [],
+  orgId, title, subject, draftFn, sendFn, notEmailable, canSeeFiles = false, onSent, onCancel, note, excludeIds = [],
+  marksSentNote,
 }) {
   const draftQuery = useQuery(['customer-email-draft', orgId, subject.type, subject.id], draftFn, { staleTime: 0 })
   // Same key as the record's DocumentPanel, so both share one request.
@@ -234,13 +225,14 @@ export default function CustomerEmailForm({
   const draft = draftQuery.data
   // The record's own PDF goes with the email anyway: it isn't offered again.
   const files = (filesQuery.data?.data ?? []).filter((d) => d.current_version && !excludeIds.includes(d.id))
-  const loading = draftQuery.loading || (canSeeFiles && filesQuery.loading)
+  // A file list that fails to load doesn't stop the email: the record's own file goes anyway.
+  const loading = draftQuery.loading || (canSeeFiles && filesQuery.loading && !filesQuery.error)
 
   return (
     <div className="inline-panel">
       <h3>{title}</h3>
       {note && <p className="muted small" style={{ marginTop: 0 }}>{note}</p>}
-      <ErrorBanner error={draftQuery.error || filesQuery.error} onRetry={() => { draftQuery.reload(); filesQuery.reload() }} />
+      <ErrorBanner error={draftQuery.error} onRetry={draftQuery.reload} />
       {loading ? (
         <PanelSkeleton />
       ) : draft && !draft.emailable ? (
@@ -254,6 +246,8 @@ export default function CustomerEmailForm({
             draft={draft}
             files={files}
             canSeeFiles={canSeeFiles}
+            filesError={Boolean(filesQuery.error)}
+            marksSentNote={marksSentNote}
             sendFn={sendFn}
             onSent={onSent}
             onCancel={onCancel}
@@ -264,13 +258,17 @@ export default function CustomerEmailForm({
   )
 }
 
-// The form's props for a proposal: its PDF is made (and kept) when it is first sent.
+// The form's props for a proposal: its PDF is made (and kept) when it is first sent; an uploaded
+// proposal's own file goes instead.
 export function proposalEmailProps(orgId, proposal) {
   return {
     title: `Email proposal · ${proposal.proposal_no} v${proposal.version_no}`,
-    note: 'The proposal goes as a PDF attachment, with any files you pick below.',
+    note: isUploadedProposal(proposal)
+      ? `Your proposal file${proposal.file?.file_name ? ` (${proposal.file.file_name})` : ''} goes as an attachment, with any files you pick below.`
+      : 'The proposal goes as a PDF attachment, with any files you pick below.',
+    marksSentNote: 'Sending also marks this proposal as sent, so it can’t be changed afterwards. Revise it to make a new version.',
     subject: { type: DOCUMENT_SUBJECTS.proposal, id: proposal.id },
-    excludeIds: proposal.pdf_document_id ? [proposal.pdf_document_id] : [],
+    excludeIds: proposalSentFileIds(proposal),
     draftFn: ({ signal }) => proposalsApi.emailDraft(orgId, proposal.id, { signal }),
     sendFn: (body) => proposalsApi.email(orgId, proposal, body),
     notEmailable: `This proposal can't be emailed while it is ${proposal.status.replaceAll('_', ' ')}.`,
@@ -283,6 +281,7 @@ export function quotationEmailProps(orgId, quote) {
     title: `Email quotation · ${quote.quote_no} rev ${quote.revision_no}`,
     note: 'The quotation goes as a PDF attachment, with any files you pick below.',
     excludeIds: quote.pdf_document_id ? [quote.pdf_document_id] : [],
+    marksSentNote: 'Sending also marks this quotation as sent, so its lines can’t be changed afterwards.',
     subject: { type: DOCUMENT_SUBJECTS.quotation, id: quote.id },
     draftFn: ({ signal }) => quotationsApi.emailDraft(orgId, quote.id, { signal }),
     sendFn: (body) => quotationsApi.email(orgId, quote, body),
