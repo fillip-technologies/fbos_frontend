@@ -1,7 +1,7 @@
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { projectsApi } from '@/features/delivery/api.js'
-import { periodLine, periodMonth, periodMonthRange, ruleProgress, spendByMonth } from '@/features/delivery/periods.js'
+import { periodLine, periodMonth, periodMonthRange, profitByMonth, profitGaps, ruleProgress, spendByMonth } from '@/features/delivery/periods.js'
 import { campaignsApi } from '@/features/marketing/api.js'
 import { formatMoney } from '@/features/marketing/campaigns.js'
 import { formatDay } from '@/features/delivery/utils.js'
@@ -27,12 +27,27 @@ export default function ProjectMonths({ orgId, project }) {
     { enabled: Boolean(orgId) && showSpend && Boolean(range) }
   )
   const spendMonths = spendByMonth(spend?.months)
-  const cols = showSpend ? 5 : 4
+  const showProfit = hasAccess(me, ACCESS.projectProfit)
+  const { data: profit, error: profitError } = useQuery(
+    ['project', orgId, project.id, 'profit', range?.from, range?.to],
+    ({ signal }) => projectsApi.profit(orgId, project.id, range, { signal }),
+    { enabled: Boolean(orgId) && showProfit && Boolean(range) }
+  )
+  const profitMonths = profitByMonth(profit?.months)
+  const gaps = profitGaps(profit?.sources)
+  const cols = 4 + (showSpend ? 1 : 0) + (showProfit ? 1 : 0)
 
   return (
     <>
       <p className="muted small">Each month of this ongoing work: what its repeating tasks made, what was done, what was missed, and what was spent on ads.</p>
-      <ErrorBanner error={error || spendError} onRetry={reload} />
+      <ErrorBanner error={error || spendError || profitError} onRetry={reload} />
+      {showProfit && profit && (
+        <p className="muted small">
+          {gaps || `Profit is fees billed for the month (before tax) less its project costs, expenses and the ad spend we paid.`}
+          {profit.fee_share != null && profit.fee_share < 1 && ` The contract's fees are shared equally by its ${profit.projects_on_contract} projects.`}
+          {profit.other_currencies?.length > 0 && ` Amounts in ${profit.other_currencies.join(', ')} are left out.`}
+        </p>
+      )}
       <div className={`panel${refreshing ? ' is-refreshing' : ''}`} style={{ padding: 0, overflowX: 'auto' }}>
         <table>
           <thead>
@@ -41,6 +56,7 @@ export default function ProjectMonths({ orgId, project }) {
               <th>Tasks</th>
               <th>Repeating work</th>
               {showSpend && <th>Ad spend</th>}
+              {showProfit && <th>Billed and profit</th>}
               <th>Status</th>
             </tr>
           </thead>
@@ -73,6 +89,7 @@ export default function ProjectMonths({ orgId, project }) {
                       ))}
                     </td>
                   )}
+                  {showProfit && <td><MonthMoney row={profitMonths[periodMonth(p)]} currency={profit?.currency} /></td>}
                   <td><StatusBadge status={p.status === 'open' ? 'active' : 'closed'} label={p.status === 'open' ? 'This month' : 'Over'} /></td>
                 </tr>
               ))
@@ -81,5 +98,20 @@ export default function ProjectMonths({ orgId, project }) {
         </table>
       </div>
     </>
+  )
+}
+
+// One month's billing and profit. A figure that couldn't be read is a dash, never zero.
+function MonthMoney({ row, currency }) {
+  if (!row) return <span className="muted">—</span>
+  return (
+    <div className="small">
+      <div style={{ fontWeight: 600 }}>Billed: {formatMoney(row.revenue, currency)}</div>
+      {row.drafted > 0 && <div className="muted">Drafts: {formatMoney(row.drafted, currency)}</div>}
+      <div className="muted">Costs: {formatMoney(row.costs, currency)}</div>
+      <div style={{ fontWeight: 600, color: row.profit < 0 ? 'var(--danger)' : undefined }}>
+        Profit: {formatMoney(row.profit, currency)}{row.margin_pct != null && ` (${row.margin_pct}%)`}
+      </div>
+    </div>
   )
 }

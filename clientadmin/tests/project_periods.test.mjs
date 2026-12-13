@@ -7,6 +7,8 @@ import {
   periodLine,
   periodMonth,
   periodMonthRange,
+  profitByMonth,
+  profitGaps,
   ruleProgress,
   spendByMonth,
 } from '../src/features/delivery/periods.js'
@@ -57,5 +59,17 @@ describe('ad spend per month', () => {
       { from: '2026-11', to: '2027-01' },
     )
     assert.equal(periodMonthRange([]), null)
+  })
+})
+
+describe('project profit by month', () => {
+  it('keys months and says why profit is missing', () => {
+    assert.deepStrictEqual(Object.keys(profitByMonth([{ month: '2027-01' }, { month: '2027-02' }])), ['2027-01', '2027-02'])
+    assert.strictEqual(profitGaps({ fees: 'ok', ad_spend: 'ok', cost_entries: 'ok', expenses: 'ok' }), '')
+    assert.strictEqual(profitGaps({ fees: 'not_applicable', ad_spend: 'ok', cost_entries: 'ok', expenses: 'ok' }), '')
+    assert.strictEqual(
+      profitGaps({ fees: 'ok', ad_spend: 'unavailable', cost_entries: 'ok', expenses: 'no_access' }),
+      "You can't see expenses; ad spend can't be read right now, so profit isn't shown.",
+    )
   })
 })

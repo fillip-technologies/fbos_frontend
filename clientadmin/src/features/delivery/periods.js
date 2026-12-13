@@ -37,3 +37,20 @@ export function periodMonthRange(periods = []) {
   const months = periods.map(periodMonth).filter(Boolean).sort()
   return months.length ? { from: months[0], to: months[months.length - 1] } : null
 }
+
+// The profit screen's months keyed "YYYY-MM" (GET /screens/projects/{id}/profit).
+export function profitByMonth(months = []) {
+  return Object.fromEntries(months.map((m) => [m.month, m]))
+}
+
+const PART_NAMES = { fees: 'fees', ad_spend: 'ad spend', cost_entries: 'project costs', expenses: 'expenses' }
+
+// Why profit can't be worked out, in words: "Can't see expenses; ad spend can't be read right now." Empty when it can.
+export function profitGaps(sources = {}) {
+  const hidden = Object.keys(PART_NAMES).filter((k) => sources[k] === 'no_access').map((k) => PART_NAMES[k])
+  const down = Object.keys(PART_NAMES).filter((k) => sources[k] === 'unavailable').map((k) => PART_NAMES[k])
+  const parts = []
+  if (hidden.length) parts.push(`You can't see ${hidden.join(', ')}`)
+  if (down.length) parts.push(`${down.join(', ')} can't be read right now`)
+  return parts.length ? `${parts.join('; ')}, so profit isn't shown.` : ''
+}
