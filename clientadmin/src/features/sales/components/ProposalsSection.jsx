@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { offeringsApi, proposalsApi } from '@/features/sales/api.js'
-import { DOCUMENT_SUBJECTS, uploadDocument } from '@/features/documents/api.js'
+import { DOCUMENT_SUBJECTS, documentsApi, uploadDocument } from '@/features/documents/api.js'
 import DocumentPanel from '@/features/documents/components/DocumentPanel.jsx'
 import useOwners from '@/features/customers/useOwners.js'
 import { formatMoney } from '@/features/customers/utils.js'
@@ -13,6 +13,7 @@ import {
   OPEN_STAGES,
   PROPOSAL_EVENT_LABELS,
   PROPOSAL_FILE_ACCEPT,
+  eligibleProposalFiles,
   formatDateTime,
   isUploadedProposal,
   proposalDraftGap,
@@ -32,13 +33,19 @@ import { formatDate } from '@/shared/utils/format.js'
 const asUtc = (iso) => (iso && !/(Z|[+-]\d\d:?\d\d)$/.test(iso) ? `${iso}Z` : iso)
 
 const SECTIONS = [
-  ['requirements', 'Requirements', 'What the customer needs. Starts from the requirements written down on the lead’s calls.'],
-  ['scope', 'Scope of work', 'What we will do, and what is not included.'],
-  ['timeline', 'Timeline', 'Phases and dates.'],
-  ['terms', 'Terms', 'Payment, validity and other terms.'],
+  ['requirements', 'Requirements', 'What the customer needs. Starts from the requirements written down on the lead’s calls.', 'Key goals, requirements, or background from your calls…'],
+  ['scope', 'Scope of work', 'What we will do, and what is not included.', 'Deliverables, responsibilities, and what is excluded…'],
+  ['timeline', 'Timeline', 'Phases and dates.', 'e.g. Week 1 kickoff, Weeks 2–4 implementation, Week 5 handover…'],
+  ['terms', 'Terms', 'Payment, validity and other terms.', 'e.g. Valid for 30 days; 50% advance on approval…'],
+]
+
+const SOURCE_MODES = [
+  ['online', 'Build PDF in FBOS'],
+  ['uploaded', 'Upload your own file'],
 ]
 
 function Editor({ orgId, proposal, onSaved, onCancel }) {
+  const clientId = proposal.client?.id || null
   const { data: offerings = [] } = useLookup(['offerings-all', orgId], ({ signal }) => offeringsApi.listAll(orgId, { signal }))
   const uploaded = isUploadedProposal(proposal)
   // An uploaded proposal's file says the scope and timeline; the services and prices still give the value.
@@ -66,33 +73,76 @@ function Editor({ orgId, proposal, onSaved, onCancel }) {
     }
   }
 
+  const servicesBlock = (
+    <div className={uploaded ? undefined : 'form-subsection'}>
+      <div className="form-subsection-title">Services &amp; estimate{uploaded ? ' *' : ''}</div>
+      <p className="form-subsection-hint">
+        {uploaded
+          ? 'The services and prices from your file. They set the deal value and copy into the quotation — the customer receives your file only.'
+          : 'Prices are before tax. Included in your proposal PDF and copied into the quotation when accepted.'}
+      </p>
+      <QuotationItemsEditor rows={rows} setRows={setRows} offerings={offerings} orgId={orgId} forProposal />
+    </div>
+  )
+
+  const sectionsBlock = sections.map(([key, label, hint, placeholder]) => (
+    <div className="field" key={key}>
+      <label htmlFor={`proposal-${key}`}>{label}</label>
+      <textarea
+        id={`proposal-${key}`}
+        rows={key === 'terms' || uploaded ? 3 : 4}
+        placeholder={placeholder}
+        value={form[key]}
+        onChange={(e) => set(key, e.target.value)}
+      />
+      <div className="hint">{hint}</div>
+    </div>
+  ))
+
   return (
     <form className="inline-panel" onSubmit={handleSubmit}>
-      <h3>Edit {proposalLabel(proposal)}</h3>
-      {error && <ErrorBanner error={error} />}
-      <AddressNeeded error={error} />
-      <div className="field">
-        <label htmlFor="proposal-title">Title *</label>
-        <input id="proposal-title" required maxLength={255} value={form.title} onChange={(e) => set('title', e.target.value)} />
-        {fieldErrors.title && <div className="field-error">{fieldErrors.title}</div>}
-      </div>
-      {sections.map(([key, label, hint]) => (
-        <div className="field" key={key}>
-          <label htmlFor={`proposal-${key}`}>{label}</label>
-          <textarea id={`proposal-${key}`} rows={key === 'terms' ? 3 : 4} value={form[key]} onChange={(e) => set(key, e.target.value)} />
-          <div className="hint">{hint}</div>
+      <div className="form-panel-head">
+        <div>
+          <h3>Edit {proposalLabel(proposal)}</h3>
+          <p className="form-panel-sub">
+            {uploaded
+              ? 'Add the priced services behind your file, plus any internal notes.'
+              : 'Update what builds the proposal PDF. Changes remain a draft until sent.'}
+          </p>
         </div>
-      ))}
-      <div className="field">
-        <div className="detail-label">Services and estimate{uploaded ? ' *' : ''}</div>
-        <QuotationItemsEditor rows={rows} setRows={setRows} offerings={offerings} orgId={orgId} forProposal />
-        <div className="hint">
-          {uploaded
-            ? 'The services and prices in your file. They give the opportunity’s value in the pipeline, and the quotation made from the accepted proposal copies them and adds the taxes. The customer gets your file, not this list.'
-            : 'Prices are before tax. The quotation made from the accepted proposal copies these lines and adds the taxes.'}
-        </div>
+        <button type="button" className="btn secondary small-btn" onClick={onCancel} disabled={saving}>Close</button>
       </div>
-      <div className="row-actions">
+
+      <div className="form-narrow">
+        <div className="field">
+          <label htmlFor="proposal-title">Title *</label>
+          <input
+            id="proposal-title"
+            required
+            maxLength={255}
+            placeholder="e.g. Annual IT Managed Services Proposal"
+            value={form.title}
+            onChange={(e) => set('title', e.target.value)}
+          />
+          {fieldErrors.title && <div className="field-error">{fieldErrors.title}</div>}
+        </div>
+        {!uploaded && sectionsBlock}
+      </div>
+
+      {servicesBlock}
+
+      {uploaded && sections.length > 0 && (
+        <div className="form-subsection form-narrow">
+          <div className="form-subsection-title">Internal notes &amp; terms (optional)</div>
+          <p className="form-subsection-hint">Kept inside FBOS for context and carried into the quotation — not added to your uploaded file.</p>
+          {sectionsBlock}
+        </div>
+      )}
+
+      <ErrorBanner error={error} />
+      <AddressNeeded error={error} clientId={clientId} onSaved={() => setError(null)} />
+
+      <div className="form-actions">
         <button className="btn" type="submit" disabled={saving} aria-busy={saving}>{saving ? 'Saving…' : 'Save draft'}</button>
         <button type="button" className="btn secondary" onClick={onCancel} disabled={saving}>Cancel</button>
       </div>
@@ -101,7 +151,7 @@ function Editor({ orgId, proposal, onSaved, onCancel }) {
 }
 
 // A note the customer gave (feedback, a reason to reject, words with a yes) or why we revise.
-function NoteForm({ title, label, required, submitLabel, danger, onSubmit, onCancel }) {
+function NoteForm({ title, label, placeholder = '', required, submitLabel, danger, clientId = null, onSubmit, onCancel }) {
   const [text, setText] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
@@ -120,14 +170,27 @@ function NoteForm({ title, label, required, submitLabel, danger, onSubmit, onCan
 
   return (
     <form className="inline-panel" onSubmit={handleSubmit}>
-      <h3>{title}</h3>
-      {error && <ErrorBanner error={error} />}
-      <AddressNeeded error={error} />
-      <div className="field">
-        <label htmlFor="proposal-note">{label}{required ? ' *' : ''}</label>
-        <textarea id="proposal-note" rows={3} required={required} maxLength={5000} value={text} onChange={(e) => setText(e.target.value)} />
+      <div className="form-panel-head">
+        <h3>{title}</h3>
+        <button type="button" className="btn secondary small-btn" onClick={onCancel} disabled={saving}>Close</button>
       </div>
-      <div className="row-actions">
+      <div className="form-narrow">
+        <div className="field" style={{ marginBottom: 0 }}>
+          <label htmlFor="proposal-note">{label}{required ? ' *' : ''}</label>
+          <textarea
+            id="proposal-note"
+            rows={3}
+            required={required}
+            maxLength={5000}
+            placeholder={placeholder}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+          />
+        </div>
+      </div>
+      <ErrorBanner error={error} />
+      <AddressNeeded error={error} clientId={clientId} onSaved={() => setError(null)} />
+      <div className="form-actions">
         <button className={`btn${danger ? ' danger' : ''}`} type="submit" disabled={saving} aria-busy={saving}>{submitLabel}</button>
         <button type="button" className="btn secondary" onClick={onCancel} disabled={saving}>Cancel</button>
       </div>
@@ -157,12 +220,18 @@ function History({ orgId, proposal }) {
   )
 }
 
-// An uploaded proposal's own file: what the customer gets. Set, replaced or removed while it is a draft.
-function ProposalFileBlock({ orgId, proposal, canChange, canUploadFiles, onChanged }) {
+// What the customer receives for this proposal version: FBOS's generated PDF or the uploaded file.
+function ProposalDeliverable({ orgId, proposal, uploaded, status, canChange, canUploadFiles, canSeeFiles = false, onChanged }) {
   const inputRef = useRef(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const file = proposal.file
+  const docsQuery = useQuery(
+    ['documents', orgId, DOCUMENT_SUBJECTS.proposal, proposal.id],
+    ({ signal }) => documentsApi.listForSubject(orgId, DOCUMENT_SUBJECTS.proposal, proposal.id, { signal }),
+    { enabled: Boolean(uploaded && orgId && canSeeFiles && canChange && canUploadFiles) },
+  )
+  const existingFiles = uploaded ? eligibleProposalFiles(proposal, docsQuery.data?.data) : []
 
   async function upload(e) {
     const picked = e.target.files?.[0]
@@ -193,8 +262,21 @@ function ProposalFileBlock({ orgId, proposal, canChange, canUploadFiles, onChang
     }
   }
 
+  async function chooseExisting(docId) {
+    if (!docId) return
+    setBusy(true)
+    setError(null)
+    try {
+      onChanged(await proposalsApi.setFile(orgId, proposal, docId))
+    } catch (err) {
+      setError(err)
+    } finally {
+      setBusy(false)
+    }
+  }
+
   async function remove() {
-    if (!window.confirm('Stop using this file as the proposal? It stays under the proposal’s files.')) return
+    if (!window.confirm('Stop using this file as the proposal? It stays under Supporting attachments below.')) return
     setBusy(true)
     setError(null)
     try {
@@ -206,31 +288,97 @@ function ProposalFileBlock({ orgId, proposal, canChange, canUploadFiles, onChang
     }
   }
 
-  return (
-    <div className="inline-panel" style={{ marginTop: 0, marginBottom: 10 }}>
-      <div className="detail-label">Proposal file</div>
-      {file ? (
-        <div className="small">
-          <strong>{file.file_name || 'Proposal file'}</strong>
-          {file.mime_type && <span className="muted"> · {file.mime_type === 'application/pdf' ? 'PDF' : 'Word document'}</span>}
+  if (!uploaded) {
+    const missingContent = status === 'draft' && !(proposal.scope || '').trim() && proposal.items.length === 0
+    return (
+      <div className="proposal-deliverable">
+        <div className="proposal-deliverable-body">
+          <div className="proposal-block-label">What the customer receives</div>
+          <div className="proposal-deliverable-file">
+            <span className="chip subtle">PDF</span>
+            <strong>{proposalLabel(proposal)}.pdf</strong>
+            <span className="muted small">Built automatically from FBOS</span>
+          </div>
+          <p className="proposal-deliverable-hint">
+            {missingContent
+              ? 'Add a scope of work or priced services below so FBOS can build this PDF with your company letterhead.'
+              : status === 'draft'
+                ? 'Generated from your scope and priced services below using your company letterhead.'
+                : 'Final proposal PDF copy kept for this version.'}
+          </p>
         </div>
-      ) : (
-        <p className="muted small" style={{ margin: '2px 0 0' }}>Upload the proposal file the customer will get (PDF or Word).</p>
-      )}
-      {canChange && (
-        canUploadFiles ? (
-          <div className="row-actions" style={{ marginTop: 8 }}>
+        <div className="proposal-deliverable-actions">
+          <PdfButton
+            label={status === 'draft' ? 'Preview PDF' : 'View PDF'}
+            load={() => proposalsApi.pdf(orgId, proposal.id)}
+          />
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className={`proposal-deliverable${!file ? ' is-missing' : ''}`}>
+      <div className="proposal-deliverable-body">
+        <div className="proposal-block-label">What the customer receives</div>
+        {file ? (
+          <>
+            <div className="proposal-deliverable-file">
+              <span className="chip subtle">{file.mime_type === 'application/pdf' ? 'PDF' : 'Word'}</span>
+              <strong>{file.file_name || 'Proposal file'}</strong>
+            </div>
+            <p className="proposal-deliverable-hint">
+              Sent to the customer as-is. Any services and pricing below stay internal for deal value and creating the quotation.
+            </p>
+          </>
+        ) : (
+          <>
+            <div className="proposal-deliverable-file">
+              <strong>No proposal file selected yet</strong>
+            </div>
+            <p className="proposal-deliverable-hint">
+              Upload the PDF or Word file (.doc or .docx) to send, or pick one already in Supporting attachments below.
+            </p>
+          </>
+        )}
+        {canChange && !canUploadFiles && (
+          <p className="proposal-deliverable-hint">Ask someone who can upload documents to add the file.</p>
+        )}
+        {error && <ErrorBanner error={error} />}
+      </div>
+      <div className="proposal-deliverable-actions">
+        {file && (
+          <PdfButton
+            label="View file"
+            fileName={file.file_name}
+            load={() => proposalsApi.pdf(orgId, proposal.id)}
+          />
+        )}
+        {canChange && canUploadFiles && (
+          <>
             <input ref={inputRef} type="file" accept={PROPOSAL_FILE_ACCEPT} onChange={upload} hidden />
-            <button type="button" className="btn secondary small-btn" disabled={busy} aria-busy={busy} onClick={() => inputRef.current?.click()}>
+            <button type="button" className={`btn ${file ? 'secondary ' : ''}small-btn`} disabled={busy} aria-busy={busy} onClick={() => inputRef.current?.click()}>
               {busy ? 'Uploading…' : file ? 'Replace file' : 'Upload file'}
             </button>
+            {existingFiles.length > 0 && (
+              <select
+                aria-label="Use an existing file"
+                value=""
+                disabled={busy}
+                onChange={(e) => e.target.value && chooseExisting(e.target.value)}
+              >
+                <option value="">Use an existing file…</option>
+                {existingFiles.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.current_version?.file_name || d.title}
+                  </option>
+                ))}
+              </select>
+            )}
             {file && <button type="button" className="btn danger-outline small-btn" disabled={busy} onClick={remove}>Remove</button>}
-          </div>
-        ) : (
-          <p className="muted small" style={{ margin: '6px 0 0' }}>Ask someone who can upload documents to add the file.</p>
-        )
-      )}
-      {error && <ErrorBanner error={error} />}
+          </>
+        )}
+      </div>
     </div>
   )
 }
@@ -273,9 +421,10 @@ function ProposalCard({ orgId, proposal, canManage, canSeeFiles, canUploadFiles,
   }
 
   const buttons = []
-  async function switchSource() {
-    const next = uploaded ? 'online' : 'uploaded'
-    if (next === 'online' && proposal.file && !window.confirm('Write it in FBOS instead? The uploaded file stays under the proposal’s files but won’t be sent.')) return
+  const currentSource = uploaded ? 'uploaded' : 'online'
+  async function switchSource(next) {
+    if (next === currentSource) return
+    if (next === 'online' && proposal.file && !window.confirm('Build the PDF in FBOS instead? The uploaded file stays under Supporting attachments below, and the generated PDF will go to the customer.')) return
     await act(() => proposalsApi.update(orgId, proposal, { source: next }))
   }
 
@@ -284,8 +433,10 @@ function ProposalCard({ orgId, proposal, canManage, canSeeFiles, canUploadFiles,
       <button key="edit" className="btn small-btn" onClick={() => setPanel('edit')}>
         {uploaded && proposal.items.length === 0 ? 'Add services and prices' : 'Edit'}
       </button>,
-      <button key="email" className="btn small-btn" onClick={() => setPanel('email')}>Email to customer</button>,
-      <button key="send" className="btn secondary small-btn" disabled={busy} onClick={() => act(() => proposalsApi.send(orgId, proposal))}>
+      <button key="email" className="btn small-btn" disabled={busy || Boolean(draftGap)} title={draftGap || undefined} onClick={() => setPanel('email')}>
+        Email to customer
+      </button>,
+      <button key="send" className="btn secondary small-btn" disabled={busy || Boolean(draftGap)} title={draftGap || undefined} onClick={() => act(() => proposalsApi.send(orgId, proposal))}>
         Mark as sent
       </button>,
     )
@@ -313,38 +464,57 @@ function ProposalCard({ orgId, proposal, canManage, canSeeFiles, canUploadFiles,
       )
     }
   }
-  if (!uploaded || proposal.file) {
-    buttons.push(
-      <PdfButton
-        key="pdf"
-        label={uploaded ? 'View file' : status === 'draft' ? 'Preview PDF' : 'View PDF'}
-        fileName={proposal.file?.file_name}
-        load={() => proposalsApi.pdf(orgId, proposal.id)}
-      />,
-    )
-  }
-
   return (
     <div>
-      <div className="section-head" style={{ alignItems: 'flex-start' }}>
+      <div className="proposal-head">
         <div>
-          <strong>{proposal.title}</strong>{' '}
-          <StatusBadge status={status} label={proposalStatusText(proposal)} />
-          <div className="muted small">
-            {proposalLabel(proposal)} · estimate {formatMoney(proposal.total)} before tax
-            {proposal.sent_at && ` · sent ${formatDate(asUtc(proposal.sent_at))}`}
+          <div className="proposal-title-row">
+            <strong>{proposal.title}</strong>
+            <StatusBadge status={status} label={proposalStatusText(proposal)} />
+          </div>
+          <div className="proposal-meta">
+            <span className="chip mono">{proposalLabel(proposal)}</span>
+            <span className="proposal-meta-item">
+              Estimate before tax: <strong>{formatMoney(proposal.total)}</strong>
+            </span>
+            {proposal.sent_at && <span className="proposal-meta-item">Sent {formatDate(asUtc(proposal.sent_at))}</span>}
           </div>
         </div>
+        {canManage && status === 'draft' && (
+          <div className="proposal-format">
+            <div className="segmented" role="group" aria-label="Proposal format">
+              {SOURCE_MODES.map(([key, label]) => {
+                const active = currentSource === key
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    className={active ? 'active' : ''}
+                    aria-pressed={active}
+                    disabled={busy}
+                    onClick={() => switchSource(key)}
+                  >
+                    {label}
+                  </button>
+                )
+              })}
+            </div>
+            <span className="proposal-format-caption">
+              {uploaded ? 'Sending your uploaded file' : 'FBOS builds the PDF for you'}
+            </span>
+          </div>
+        )}
       </div>
-      {uploaded && (
-        <ProposalFileBlock
-          orgId={orgId}
-          proposal={proposal}
-          canChange={canManage && status === 'draft'}
-          canUploadFiles={canUploadFiles}
-          onChanged={onChanged}
-        />
-      )}
+      <ProposalDeliverable
+        orgId={orgId}
+        proposal={proposal}
+        uploaded={uploaded}
+        status={status}
+        canChange={canManage && status === 'draft'}
+        canUploadFiles={canUploadFiles}
+        canSeeFiles={canSeeFiles}
+        onChanged={onChanged}
+      />
       {proposal.revision_note && <p className="small" style={{ whiteSpace: 'pre-line' }}><strong>Why this version:</strong> {proposal.revision_note}</p>}
       {proposal.customer_feedback && status !== 'draft' && (
         <div className={`alert ${status === 'rejected' ? 'warn' : 'info'}`} style={{ whiteSpace: 'pre-line' }}>
@@ -352,38 +522,47 @@ function ProposalCard({ orgId, proposal, canManage, canSeeFiles, canUploadFiles,
         </div>
       )}
       {SECTIONS.filter(([key]) => proposal[key]).map(([key, label]) => (
-        <div key={key} style={{ marginBottom: 8 }}>
-          <div className="detail-label">{label}</div>
-          <div className="small" style={{ whiteSpace: 'pre-line' }}>{proposal[key]}</div>
+        <div key={key} style={{ marginBottom: 10 }}>
+          <div className="proposal-block-label">{label}</div>
+          <div className="proposal-section-body">{proposal[key]}</div>
         </div>
       ))}
       {proposal.items.length > 0 && (
-        <table style={{ marginBottom: 8 }}>
-          <thead>
-            <tr><th>Service</th><th style={{ textAlign: 'right' }}>Qty</th><th style={{ textAlign: 'right' }}>Rate</th><th style={{ textAlign: 'right' }}>Amount</th></tr>
-          </thead>
-          <tbody>
-            {proposal.items.map((i) => (
-              <tr key={i.line_no} style={{ cursor: 'default' }}>
-                <td>{i.offering_name}{i.description && i.description !== i.offering_name && <div className="muted small">{i.description}</div>}</td>
-                <td style={{ textAlign: 'right' }}>{i.quantity} {i.unit}</td>
-                <td style={{ textAlign: 'right' }}>{formatMoney(i.unit_price)}</td>
-                <td style={{ textAlign: 'right' }}>{formatMoney(i.amount)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div>
+          <div className="proposal-section-head">
+            <span className="proposal-block-label" style={{ margin: 0 }}>Services &amp; estimate</span>
+            <span className="muted small">
+              {uploaded
+                ? 'Internal pricing only — sets deal value and copies into the quotation (not added to your file)'
+                : 'Included in the generated PDF · prices before tax'}
+            </span>
+          </div>
+          <table style={{ marginBottom: 8 }}>
+            <thead>
+              <tr><th>Service</th><th style={{ textAlign: 'right' }}>Qty</th><th style={{ textAlign: 'right' }}>Rate</th><th style={{ textAlign: 'right' }}>Amount</th></tr>
+            </thead>
+            <tbody>
+              {proposal.items.map((i) => (
+                <tr key={i.line_no} style={{ cursor: 'default' }}>
+                  <td>{i.offering_name}{i.description && i.description !== i.offering_name && <div className="muted small">{i.description}</div>}</td>
+                  <td style={{ textAlign: 'right' }}>{i.quantity} {i.unit}</td>
+                  <td style={{ textAlign: 'right' }}>{formatMoney(i.unit_price)}</td>
+                  <td style={{ textAlign: 'right' }}>{formatMoney(i.amount)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
-      {draftGap && <p className="muted small">{draftGap}</p>}
+      {draftGap && !panel && (
+        <div className="alert warn" role="status" style={{ marginTop: 10 }}>
+          <strong>Before sending:</strong> {draftGap}
+        </div>
+      )}
 
       {error && <ErrorBanner error={error} />}
-      <AddressNeeded error={error} />
+      <AddressNeeded error={error} clientId={proposal.client?.id} onSaved={() => setError(null)} />
       <div className="row-actions" style={{ flexWrap: 'wrap' }}>{buttons}</div>
-      {canManage && status === 'draft' && (
-        <button type="button" className="link-btn small" onClick={switchSource} disabled={busy} style={{ marginTop: 6 }}>
-          {uploaded ? 'Write it in FBOS instead' : 'Upload our own file instead'}
-        </button>
-      )}
 
       {panel === 'edit' && (
         <Editor orgId={orgId} proposal={proposal} onSaved={(saved) => { setPanel(null); onChanged(saved) }} onCancel={() => setPanel(null)} />
@@ -400,6 +579,7 @@ function ProposalCard({ orgId, proposal, canManage, canSeeFiles, canUploadFiles,
       {panel === 'feedback' && (
         <NoteForm
           title="What did the customer say?" label="Their feedback" required submitLabel="Save feedback"
+          placeholder="Summarize questions, requested changes, or pricing comments…"
           onSubmit={(feedback) => run(() => proposalsApi.feedback(orgId, proposal, { feedback }))}
           onCancel={() => setPanel(null)}
         />
@@ -407,6 +587,7 @@ function ProposalCard({ orgId, proposal, canManage, canSeeFiles, canUploadFiles,
       {panel === 'revise' && (
         <NoteForm
           title={`Revise into v${proposal.version_no + 1}`} label="What changes and why (blank: the customer's feedback)"
+          placeholder="e.g. Updated Phase 2 deliverables and revised pricing…"
           submitLabel="Create new version"
           onSubmit={(note) => run(() => proposalsApi.revise(orgId, proposal, note ? { note } : {}))}
           onCancel={() => setPanel(null)}
@@ -415,6 +596,8 @@ function ProposalCard({ orgId, proposal, canManage, canSeeFiles, canUploadFiles,
       {panel === 'accept' && (
         <NoteForm
           title="The customer accepted the proposal" label="Anything they said" submitLabel="Mark accepted"
+          placeholder="Optional note from the customer’s confirmation…"
+          clientId={proposal.client?.id}
           onSubmit={(note) => run(() => proposalsApi.accept(orgId, proposal, note ? { note } : {}))}
           onCancel={() => setPanel(null)}
         />
@@ -422,21 +605,37 @@ function ProposalCard({ orgId, proposal, canManage, canSeeFiles, canUploadFiles,
       {panel === 'reject' && (
         <NoteForm
           title="The customer rejected the proposal" label="Why" required danger submitLabel="Mark rejected"
+          placeholder="e.g. Chose competitor, postponed project, over budget…"
           onSubmit={(reason) => run(() => proposalsApi.reject(orgId, proposal, { reason }))}
           onCancel={() => setPanel(null)}
         />
       )}
 
       {canSeeFiles && (
-        <div style={{ marginTop: 12 }}>
+        <div className="proposal-attachments">
           <DocumentPanel
             orgId={orgId}
             subjectType={DOCUMENT_SUBJECTS.proposal}
             subjectId={proposal.id}
-            title={`Proposal files · ${proposalLabel(proposal)}`}
+            title="Supporting attachments (optional)"
+            subtitle="Brochures or supporting documents sent alongside the proposal — never upload the proposal itself here."
             canAttach={canManage && canUploadFiles && OPEN_PROPOSAL_STATUSES.includes(status)}
             defaultCategory="attachment"
-            emptyText="No extra files. Files added here (drawings, brochures) can be attached when you email the proposal."
+            emptyText="No supporting attachments yet."
+            embedded
+            collapsible
+            rowAction={uploaded && canManage && status === 'draft' && canUploadFiles
+              ? (doc) => eligibleProposalFiles(proposal, [doc]).length > 0 && (
+                <button
+                  type="button"
+                  className="btn secondary small-btn"
+                  disabled={busy}
+                  onClick={() => act(() => proposalsApi.setFile(orgId, proposal, doc.id))}
+                >
+                  Use as proposal
+                </button>
+              )
+              : undefined}
           />
         </div>
       )}
@@ -464,6 +663,7 @@ export default function ProposalsSection({
   )
   const [starting, setStarting] = useState(false)
   const [error, setError] = useState(null)
+  const [emailed, setEmailed] = useState(null)
   const proposals = listQuery.data?.data ?? []
   const current = proposals[0]
   const older = proposals.slice(1)
@@ -479,6 +679,7 @@ export default function ProposalsSection({
   // online: written in FBOS; uploaded: the team's own file, with the services and prices for the pipeline.
   async function start(source = 'online') {
     setError(null)
+    setEmailed(null)
     setStarting(true)
     try {
       await proposalsApi.create(orgId, opportunity.id, { source })
@@ -503,7 +704,18 @@ export default function ProposalsSection({
     <div>
       {listQuery.error && <ErrorBanner error={listQuery.error} onRetry={listQuery.reload} />}
       {error && <ErrorBanner error={error} />}
-      <AddressNeeded error={error} />
+      <AddressNeeded error={error} clientId={opportunity.client?.id} onSaved={() => setError(null)} />
+      {emailed && (
+        <div className="alert success" role="status">
+          Sent from {emailed.from_name} &lt;{emailed.from_address}&gt; to {emailed.to.join(', ')}
+          {emailed.cc.length > 0 && <> · Cc {emailed.cc.join(', ')}</>}
+          {emailed.bcc.length > 0 && <> · Bcc {emailed.bcc.join(', ')}</>}
+          {' — '}
+          {emailed.attachments.length
+            ? `${emailed.attachments.length} file${emailed.attachments.length > 1 ? 's' : ''}: ${emailed.attachments.map((f) => f.file_name).join(', ')}`
+            : 'no files'}
+        </div>
+      )}
       {!current ? (
         <div>
           <p className="muted" style={{ marginTop: 0 }}>
@@ -528,6 +740,7 @@ export default function ProposalsSection({
             canUploadFiles={canUploadFiles}
             opportunityOpen={opportunityOpen}
             onChanged={changed}
+            onEmailed={setEmailed}
           />
           {canStart && (
             <div className="row-actions" style={{ marginTop: 12 }}>

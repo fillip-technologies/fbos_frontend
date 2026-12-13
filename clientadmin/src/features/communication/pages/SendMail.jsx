@@ -160,8 +160,8 @@ function ComposeForm({ orgId }) {
   }
 
   return (
-    <div className="panel" style={{ maxWidth: 760 }}>
-      <form onSubmit={handleSubmit}>
+    <div className="panel">
+      <form className="form-narrow" onSubmit={handleSubmit}>
         <MailErrorBanner error={sendError} />
         {sentNotice && (
           <div className="alert success" role="status">

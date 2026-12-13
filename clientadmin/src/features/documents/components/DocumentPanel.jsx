@@ -37,11 +37,14 @@ export default function DocumentPanel({
   subjectId,
   canAttach = false,
   title = 'Documents',
+  subtitle = null,
   defaultCategory = 'attachment',
   linkRole = 'attachment',
   emptyText = 'No files attached yet.',
   rowAction,
   onUploaded,
+  embedded = false,
+  collapsible = false,
 }) {
   const queryKey = ['documents', orgId, subjectType, subjectId]
   const { data, error: loadError, loading, reload } = useQuery(
@@ -65,6 +68,7 @@ export default function DocumentPanel({
   const [downloading, setDownloading] = useState(null)
   const [error, setError] = useState(null)
   const [search, setSearch] = useState('')
+  const [uploaderOpen, setUploaderOpen] = useState(false)
 
   async function handleUpload(e) {
     e.preventDefault()
@@ -114,30 +118,55 @@ export default function DocumentPanel({
     return fileName.includes(q) || titleText.includes(q) || catName.includes(q)
   })
 
+  const showUploader = canAttach && (!collapsible || uploaderOpen)
+  const showBody = !collapsible || uploaderOpen || loading || Boolean(error || loadError) || documents.length > 0
+
   return (
-    <div className="panel">
-      <div className="section-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <h2 style={{ fontSize: 17, margin: 0 }}>
-          {title} {documents.length > 0 && <span className="muted small">({documents.length})</span>}
-        </h2>
-        {documents.length > 3 && (
-          <input
-            type="search"
-            placeholder="Search documents…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            style={{ width: 220, padding: '4px 8px', fontSize: 13 }}
-          />
-        )}
+    <div className={embedded ? 'doc-embedded' : 'panel'}>
+      <div className={embedded ? 'doc-embedded-head' : 'section-head'} style={embedded ? undefined : { display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div>
+          {embedded ? (
+            <div className="doc-embedded-title">
+              <span>{title}</span>
+              <span className="muted small">({documents.length})</span>
+            </div>
+          ) : (
+            <h2 style={{ fontSize: 17, margin: 0 }}>
+              {title} {documents.length > 0 && <span className="muted small">({documents.length})</span>}
+            </h2>
+          )}
+          {subtitle && <p className="doc-embedded-sub">{subtitle}</p>}
+        </div>
+        <div className="row-actions" style={{ margin: 0, flexWrap: 'wrap' }}>
+          {documents.length > 3 && (
+            <input
+              type="search"
+              placeholder="Search documents…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              style={{ width: 220, padding: '4px 8px', fontSize: 13 }}
+            />
+          )}
+          {collapsible && canAttach && (
+            <button
+              type="button"
+              className="btn secondary small-btn"
+              aria-expanded={uploaderOpen}
+              onClick={() => setUploaderOpen((o) => !o)}
+            >
+              {uploaderOpen ? 'Hide upload' : '+ Add supporting file'}
+            </button>
+          )}
+        </div>
       </div>
       <ErrorBanner error={error || loadError} onRetry={error ? undefined : reload} />
 
-      {canAttach && (
+      {showUploader && (
         <form className="inline-panel" onSubmit={handleUpload} style={{ marginTop: 12, marginBottom: 14 }}>
           <div className="grid-2">
             <div className="field">
               <label htmlFor={`doc-files-${subjectId}`}>
-                Files {files.length > 1 && <span className="muted small">({files.length} selected · {formatFileSize(totalSelectedSize)})</span>}
+                Choose files {files.length > 0 && <span className="muted small">({files.length} ready · {formatFileSize(totalSelectedSize)})</span>}
               </label>
               <input
                 id={`doc-files-${subjectId}`}
@@ -164,9 +193,18 @@ export default function DocumentPanel({
               </select>
             </div>
           </div>
+          {files.length > 0 && (
+            <div className="doc-upload-staged">
+              {files.map((f, idx) => (
+                <span key={`${f.name}-${idx}`} className="chip subtle">
+                  {f.name} ({formatFileSize(f.size)})
+                </span>
+              ))}
+            </div>
+          )}
           <div className="row-actions" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <button className="btn" type="submit" disabled={files.length === 0 || uploading} aria-busy={uploading}>
-              {uploading ? (uploadStatus || 'Uploading…') : files.length > 1 ? `Upload ${files.length} Files` : 'Upload File'}
+              {uploading ? (uploadStatus || 'Uploading…') : files.length > 1 ? `Upload ${files.length} files` : 'Upload file'}
             </button>
             {files.length > 0 && !uploading && (
               <button
@@ -184,7 +222,7 @@ export default function DocumentPanel({
         </form>
       )}
 
-      {loading ? (
+      {!showBody ? null : loading ? (
         <PanelSkeleton lines={2} />
       ) : documents.length === 0 ? (
         <p className="muted small" style={{ margin: 0 }}>{emptyText}</p>

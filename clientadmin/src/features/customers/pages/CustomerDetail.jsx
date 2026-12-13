@@ -237,6 +237,27 @@ export default function CustomerDetail() {
           <CustomerRecords customer={customer} />
 
           <div className="panel">
+            <div className="section-head">
+              <h2 style={{ fontSize: 17 }}>Customer details</h2>
+              <div className="row-actions" style={{ margin: 0, flexWrap: 'wrap' }}>
+                {canManage && (
+                  <button
+                    type="button"
+                    className="btn secondary small-btn"
+                    onClick={() => document.getElementById('edit-customer')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                  >
+                    {customer.billing_address ? 'Edit customer' : 'Add billing address'}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="btn secondary small-btn"
+                  onClick={() => setParams({ tab: 'tax' }, { replace: true })}
+                >
+                  Tax profile
+                </button>
+              </div>
+            </div>
             <div className="details-grid">
               <Detail label="Legal name">{customer.legal_name}</Detail>
               <Detail label="Type">{CUSTOMER_TYPES[customer.client_type] || customer.client_type}</Detail>
@@ -245,7 +266,11 @@ export default function CustomerDetail() {
               <Detail label="Owner">{ownerName(customer.owner.id)}</Detail>
               <Detail label="Source">{customer.source}</Detail>
               <Detail label="Added">{formatDate(customer.created_at.slice(0, 10))}</Detail>
-              <Detail label="Billing address">{formatAddress(customer.billing_address)}</Detail>
+              <Detail label="Billing address">
+                {customer.billing_address
+                  ? formatAddress(customer.billing_address)
+                  : <span className="muted">Not set yet (needed to quote or invoice)</span>}
+              </Detail>
             </div>
           </div>
 
@@ -259,25 +284,28 @@ export default function CustomerDetail() {
           />
 
           {canManage && (
-            <>
-              {error && Object.keys(fieldErrors).length === 0 && <ErrorBanner error={error} />}
-              {saved && <div className="alert success">Saved.</div>}
-              <form className="panel" onSubmit={handleSave}>
-                <h2 style={{ marginTop: 0, fontSize: 17 }}>Edit customer</h2>
-                <CustomerFields
-                  form={form}
-                  set={set}
-                  setAddress={setAddress}
-                  fieldErrors={fieldErrors}
-                  owners={owners}
-                  me={me}
-                  isCreate={false}
-                />
-                <div className="row-actions" style={{ marginTop: 8 }}>
-                  <button className="btn" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save changes'}</button>
+            <form id="edit-customer" className="panel" onSubmit={handleSave}>
+              <div className="form-panel-head">
+                <div>
+                  <h2 style={{ margin: 0, fontSize: 17 }}>Edit customer</h2>
+                  <p className="form-panel-sub">Update registration details, owner, GSTIN, and billing address.</p>
                 </div>
-              </form>
-            </>
+              </div>
+              <CustomerFields
+                form={form}
+                set={set}
+                setAddress={setAddress}
+                fieldErrors={fieldErrors}
+                owners={owners}
+                me={me}
+                isCreate={false}
+              />
+              {error && Object.keys(fieldErrors).length === 0 && <ErrorBanner error={error} />}
+              {saved && <div className="alert success" role="status">Customer details saved.</div>}
+              <div className="form-actions">
+                <button className="btn" type="submit" disabled={saving} aria-busy={saving}>{saving ? 'Saving…' : 'Save changes'}</button>
+              </div>
+            </form>
           )}
         </>
       )}

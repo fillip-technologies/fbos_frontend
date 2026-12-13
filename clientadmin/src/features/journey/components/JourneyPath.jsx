@@ -92,15 +92,14 @@ export default function JourneyPath({ subject, id, version, contractId }) {
   return (
     <section className="journey" aria-label="Where this sale stands">
       <div className="journey-head">
-        <span className="journey-title">
-          Sale journey
+        <div className="journey-head-left">
+          <span className="journey-title">Sale journey</span>
           {journey.client && (
-            <>
-              {' · '}
-              <Link to={`/customers/${journey.client.id}`}>{journey.client.name}</Link>
-            </>
+            <Link className="journey-client-pill" to={`/customers/${journey.client.id}`}>
+              {journey.client.name}
+            </Link>
           )}
-        </span>
+        </div>
         {journey.totals && Number(journey.totals.invoiced.amount) > 0 && (
           <span className="journey-money">
             <span>Billed <b>{formatMoney(journey.totals.invoiced)}</b></span>
@@ -114,17 +113,23 @@ export default function JourneyPath({ subject, id, version, contractId }) {
           const isHere = stage.key === here
           const body = (
             <>
-              <StageMark state={stage.state} index={i} />
-              <span className="journey-text">
+              <span className="journey-stage-top">
+                <StageMark state={stage.state} index={i} />
                 <span className="journey-label">
                   {stage.label}
                   <span className="visually-hidden">: {STATE_WORDS[stage.state]}</span>
                 </span>
-                <span className="journey-sub">
-                  {stage.state === 'hidden' ? 'Not shown' : stage.title || (stage.state === 'skipped' ? 'Skipped' : 'Not yet')}
-                  {stage.more > 0 && <span className="journey-more"> +{stage.more}</span>}
-                </span>
               </span>
+              <span className="journey-sub">
+                {stage.state === 'hidden' ? 'Not shown' : stage.title || (stage.state === 'skipped' ? 'Skipped' : 'Not yet')}
+                {stage.more > 0 && <span className="journey-more"> +{stage.more}</span>}
+              </span>
+              {(stage.detail || isHere) && (
+                <span className="journey-stage-foot">
+                  {stage.detail && <span className="journey-detail">{stage.detail}</span>}
+                  {isHere && <span className="journey-here-pill">This page</span>}
+                </span>
+              )}
             </>
           )
           return (

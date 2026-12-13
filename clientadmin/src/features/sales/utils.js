@@ -157,6 +157,88 @@ export const isUploadedProposal = (proposal) => proposal?.source === 'uploaded'
 export const proposalSentFileIds = (proposal) =>
   [proposal?.pdf_document_id, proposal?.file?.document_id].filter(Boolean).filter((id, i, all) => all.indexOf(id) === i)
 
+// True for any document that will already go as the proposal itself (its uploaded file, stored PDF,
+// or an unsaved drawn PDF left in Documents by an earlier failed send).
+export function isProposalOwnFile(proposal, doc) {
+  if (!doc) return false
+  if (proposalSentFileIds(proposal).includes(doc.id)) return true
+  return !isUploadedProposal(proposal) && doc.title === `Proposal ${proposalLabel(proposal)}`
+}
+
+// Same for quotations: exclude both the linked PDF id and an unlinked copy left by a failed send.
+export function isQuotationOwnFile(quote, doc) {
+  if (!doc) return false
+  if (quote?.pdf_document_id && doc.id === quote.pdf_document_id) return true
+  return doc.title === `Quotation ${quote?.quote_no} rev ${quote?.revision_no}`
+}
+
+// Files already uploaded under this proposal that are valid PDF or Word proposal files.
+export function eligibleProposalFiles(proposal, docs) {
+  return (docs || []).filter((d) => {
+    const version = d?.current_version
+    if (!version) return false
+    if (d.id === proposal?.file?.document_id) return false
+    if (isProposalOwnFile({ ...proposal, source: 'online' }, d)) return false
+    return Boolean(proposalFileType({ name: version.file_name, type: version.mime_type }))
+  })
+}
+
+// Clear attachment summary for the email preview box so automatic proposal/quotation PDFs are never invisible.
+export function formatEmailAttachmentsSummary(primaryAttachment, chosenFiles, formatSize = (bytes) => `${bytes} B`) {
+  const names = []
+  if (primaryAttachment?.fileName) names.push(primaryAttachment.fileName)
+  const extra = chosenFiles || []
+  for (const file of extra) {
+    const name = file?.current_version?.file_name || file?.title
+    if (name) names.push(name)
+  }
+  if (names.length === 0) return 'none'
+  if (extra.length > 0) {
+    const extraBytes = extra.reduce((sum, d) => sum + (d?.current_version?.size_bytes || 0), 0)
+    return `${names.join(', ')} (${formatSize(extraBytes)}${primaryAttachment?.fileName ? ' extra' : ''})`
+  }
+  return `${names.join(', ')} (included automatically)`
+}
+
+// Display title + secondary metadata for optional email attachment checkboxes without repeating file names.
+export function formatEmailAttachmentOption(doc, formatSize = (bytes) => `${bytes} B`) {
+  const fileName = doc?.current_version?.file_name || ''
+  const title = (doc?.title || '').trim()
+  const primary = title || fileName || 'File'
+  const meta = []
+  if (fileName && fileName !== primary) meta.push(fileName)
+  if (doc?.current_version?.size_bytes != null) meta.push(formatSize(doc.current_version.size_bytes))
+  return { primary, meta: meta.join(' · ') }
+}
+
+// Live pre-tax estimates for QuotationItemsEditor rows (proposals ignore discounts; blank unit price uses list price).
+export function estimateRowsSubtotal(rows, offerings, { forProposal = false } = {}) {
+  const byId = new Map((offerings || []).map((o) => [o.id, o]))
+  let total = 0
+  let currency = null
+  let lineCount = 0
+  const lines = (rows || []).map((r) => {
+    const offering = r?.offering_id ? byId.get(r.offering_id) : null
+    if (!offering) return null
+    const qty = Number(r.quantity)
+    const rawPrice = r.unit_price !== '' && r.unit_price != null ? Number(r.unit_price) : Number(offering.list_price?.amount ?? 0)
+    const discount = forProposal ? 0 : Math.min(100, Math.max(0, Number(r.discount_pct || 0)))
+    if (!Number.isFinite(qty) || !Number.isFinite(rawPrice) || qty < 0 || rawPrice < 0) return null
+    const amount = qty * rawPrice * (1 - discount / 100)
+    const lineCurrency = offering.list_price?.currency || 'INR'
+    total += amount
+    currency ||= lineCurrency
+    lineCount += 1
+    return { amount, currency: lineCurrency }
+  })
+  return {
+    lines,
+    total,
+    currency: currency || offerings?.[0]?.list_price?.currency || 'INR',
+    lineCount,
+  }
+}
+
 // What still stands between a draft and sending it, in the order to fix it; null when it can go.
 export function proposalDraftGap(proposal) {
   const hasServices = (proposal?.items || []).length > 0

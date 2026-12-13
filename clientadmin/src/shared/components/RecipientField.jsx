@@ -79,10 +79,19 @@ export function useRecipients(initial) {
 // Chosen addresses as removable chips, plus a box to type more (Enter, comma, semicolon or leaving
 // the box adds them; what is left typed is sent too). Browser autofill is kept out: it would put the
 // same saved address in every box of the form at once.
-export function RecipientField({ id, label, values, text, onText, onCommit, onRemove, note, required, serverError }) {
+export function RecipientField({
+  id, label, labelEnd = null, values, text, onText, onCommit, onRemove, note, required, serverError,
+}) {
   return (
     <div className="field">
-      <label htmlFor={id}>{label}{required && ' *'}</label>
+      {labelEnd ? (
+        <div className="field-label-inline">
+          <label htmlFor={id}>{label}{required && ' *'}</label>
+          {labelEnd}
+        </div>
+      ) : (
+        <label htmlFor={id}>{label}{required && ' *'}</label>
+      )}
       <div className="recipient-box">
         {values.map((address) => (
           <span key={address} className="recipient-chip">

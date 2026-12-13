@@ -193,7 +193,7 @@ export default function QuotationDetail() {
       </div>
 
       <ErrorBanner error={error || loadError} onRetry={error ? undefined : reload} />
-      <AddressNeeded error={error} />
+      <AddressNeeded error={error} clientId={quote.client?.id} onSaved={() => { setError(null); reload() }} />
       <JourneyPath subject="quotation" id={quote.id} version={quote.version} />
       <div className="alert info">
         <strong>{QUOTATION_STATUS_LABELS[quote.status] || quote.status}.</strong> {NEXT_STEP[quote.status] || ''}

@@ -110,8 +110,7 @@
 .cc-steps { margin: 0; padding-left: 18px; font-size: 12.5px; display: grid; gap: 6px; }
 .cc-analysis { margin-top: auto; text-align: center; }
 
-/* The dashboard uses the full width (other pages keep their reading width), and wide tables scroll inside their card. */
-.container:has(.cc) { max-width: none; }
+/* Wide summary tables scroll inside their card. */
 .cc-table { display: block; overflow-x: auto; max-width: 100%; }
 .cc-row.cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 @media (max-width: 1500px) { .cc-row.cols-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

@@ -70,7 +70,7 @@ export default function CustomerFields({ form, set, setAddress, fieldErrors, own
             value={form.owner_user_id}
             onChange={(e) => set('owner_user_id', e.target.value)}
           >
-            <option value="">— Choose —</option>
+            <option value="">Select owner…</option>
             {!knownOwner && form.owner_user_id && <option value={form.owner_user_id}>Current owner</option>}
             {ownerChoices.map((u) => (
               <option key={u.id} value={u.id}>{u.id === me?.id ? `${u.name} (you)` : u.name}</option>
@@ -107,12 +107,14 @@ export default function CustomerFields({ form, set, setAddress, fieldErrors, own
         )}
       </div>
 
-      <h3 style={{ margin: '8px 0 10px', fontSize: 15 }}>Billing address{addressOptional ? ' (if known)' : ''}</h3>
-      {addressOptional && (
-        <p className="muted small" style={{ marginTop: -4 }}>
-          Can be added later on the customer’s page. It is needed before a quotation is sent or an invoice is drafted.
-        </p>
-      )}
+      <div className="form-subsection">
+        <div className="form-subsection-title">Billing address{addressOptional ? ' (if known)' : ''}</div>
+        {addressOptional && (
+          <p className="form-subsection-hint">
+            Can be added later on the customer’s page. Needed before a quotation is sent or an invoice is drafted.
+          </p>
+        )}
+      </div>
       <div className="grid-2">
         <Field id="line1" label={`Address line 1${star}`} error={fieldErrors.line1}>
           <input id="line1" required={needAddress} value={form.address.line1} onChange={(e) => setAddress('line1', e.target.value)} />
@@ -132,7 +134,7 @@ export default function CustomerFields({ form, set, setAddress, fieldErrors, own
             value={form.address.state_code}
             onChange={(e) => setAddress('state_code', e.target.value)}
           >
-            <option value="">— Choose —</option>
+            <option value="">Select state…</option>
             {GST_STATES.map((s) => (
               <option key={s.code} value={s.code}>{s.code} · {s.name}</option>
             ))}

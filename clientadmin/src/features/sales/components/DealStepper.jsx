@@ -37,25 +37,24 @@ export function dealSteps({ opp, proposals = [], quotations, contracts, customer
       state: proposal?.status === 'accepted'
         ? 'done'
         : lost ? 'lost' : proposal ? 'current' : quotations.length ? 'skipped' : opp.lead_id ? 'current' : 'skipped',
-      sub: proposal ? `${proposalLabel(proposal)} · ${proposalStatusText(proposal)}` : quotations.length || !opp.lead_id ? 'Quoted directly' : 'Not yet',
+      sub: proposal ? proposalLabel(proposal) : quotations.length || !opp.lead_id ? 'Quoted directly' : 'Not yet',
+      detail: proposal ? proposalStatusText(proposal) : null,
       here: true,
     },
     {
       key: 'quotation',
       label: 'Quotation',
       state: accepted ? 'done' : lost ? 'todo' : openQuote ? 'current' : 'todo',
-      sub: accepted
-        ? `${accepted.quote_no} accepted`
-        : openQuote
-          ? `${openQuote.quote_no} · ${QUOTATION_STATUS_LABELS[openQuote.status] || humanize(openQuote.status)}`
-          : 'Not yet',
+      sub: accepted ? accepted.quote_no : openQuote ? openQuote.quote_no : 'Not yet',
+      detail: accepted ? 'Accepted' : openQuote ? (QUOTATION_STATUS_LABELS[openQuote.status] || humanize(openQuote.status)) : null,
       to: (accepted || openQuote) && `/quotations/${(accepted || openQuote).id}`,
     },
     {
       key: 'contract',
       label: 'Onboarding',
       state: !canSeeContracts ? 'todo' : contract?.status === 'active' ? 'done' : contract ? 'current' : 'todo',
-      sub: !canSeeContracts ? 'Not shown' : contract ? `${contract.contract_no} · ${humanize(contract.status)}` : 'Not yet',
+      sub: !canSeeContracts ? 'Not shown' : contract ? contract.contract_no : 'Not yet',
+      detail: canSeeContracts && contract ? humanize(contract.status) : null,
       to: canSeeContracts && contract ? `/contracts/${contract.id}` : null,
     },
     {
@@ -75,23 +74,28 @@ export default function DealStepper({ steps }) {
         const icon = ICONS[step.state]
         const body = (
           <>
-            <span className="journey-mark" aria-hidden="true">
-              {icon ? (
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                  {icon}
-                </svg>
-              ) : (
-                i + 1
-              )}
-            </span>
-            <span className="journey-text">
+            <span className="journey-stage-top">
+              <span className="journey-mark" aria-hidden="true">
+                {icon ? (
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                    {icon}
+                  </svg>
+                ) : (
+                  i + 1
+                )}
+              </span>
               <span className="journey-label">
                 {step.label}
-                {step.here && <span className="deal-here"> · this page</span>}
                 <span className="visually-hidden">: {STATE_WORDS[step.state]}</span>
               </span>
-              <span className="journey-sub">{step.sub}</span>
             </span>
+            <span className="journey-sub">{step.sub}</span>
+            {(step.detail || step.here) && (
+              <span className="journey-stage-foot">
+                {step.detail && <span className="journey-detail">{step.detail}</span>}
+                {step.here && <span className="journey-here-pill">This page</span>}
+              </span>
+            )}
           </>
         )
         return (

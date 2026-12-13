@@ -81,7 +81,7 @@ export default function AssetCreate() {
   }
 
   return (
-    <div style={{ maxWidth: 840 }}>
+    <>
       <div className="page-head">
         <div>
           <h1>Register New Asset</h1>
@@ -286,6 +286,6 @@ export default function AssetCreate() {
           }}
         />
       )}
-    </div>
+    </>
   )
 }

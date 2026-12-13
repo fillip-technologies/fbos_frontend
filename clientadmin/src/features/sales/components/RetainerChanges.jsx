@@ -37,9 +37,15 @@ function FeeChangeForm({ orgId, contract, onSaved, onClose }) {
 
   if (!term) return <p className="muted small">There is no running fee to change.</p>
   return (
-    <form onSubmit={submit} style={{ marginTop: 12 }}>
-      <ErrorBanner error={error} />
-      <div className="grid-3">
+    <form className="inline-panel" onSubmit={submit}>
+      <div className="form-panel-head">
+        <div>
+          <h3>Change monthly fee</h3>
+          <p className="form-panel-sub">Invoiced months keep their existing fee; future days are billed at the updated rate.</p>
+        </div>
+        <button type="button" className="btn secondary small-btn" onClick={onClose} disabled={busy}>Close</button>
+      </div>
+      <div className="grid-3 form-narrow">
         {fees.length > 1 && (
           <div className="field">
             <label htmlFor="fee_term">Fee</label>
@@ -72,16 +78,14 @@ function FeeChangeForm({ orgId, contract, onSaved, onClose }) {
           </div>
         )}
       </div>
-      <div className="field">
+      <div className="field form-narrow">
         <label htmlFor="fee_reason">Why</label>
-        <input id="fee_reason" maxLength={500} placeholder="Upgrade to the larger plan" value={form.reason} onChange={set('reason')} />
+        <input id="fee_reason" maxLength={500} placeholder="e.g. Upgraded to the larger plan" value={form.reason} onChange={set('reason')} />
       </div>
-      <div className="hint">
-        Months already invoiced keep the old fee. A month partly before the date is billed at each fee for its days.
-      </div>
-      <div className="row-actions">
-        <button className="btn" type="submit" disabled={busy} aria-busy={busy}>Change fee</button>
-        <button className="btn secondary" type="button" onClick={onClose}>Cancel</button>
+      <ErrorBanner error={error} />
+      <div className="form-actions">
+        <button className="btn" type="submit" disabled={busy} aria-busy={busy}>{busy ? 'Saving…' : 'Change fee'}</button>
+        <button className="btn secondary" type="button" onClick={onClose} disabled={busy}>Cancel</button>
       </div>
     </form>
   )
@@ -114,27 +118,41 @@ function EndForm({ orgId, contract, onEnded, onClose }) {
   }
 
   return (
-    <form onSubmit={submit} style={{ marginTop: 12 }}>
-      <ErrorBanner error={error} />
-      <div className="grid-2">
+    <form className="inline-panel" onSubmit={submit}>
+      <div className="form-panel-head">
+        <div>
+          <h3>End retainer</h3>
+          <p className="form-panel-sub">
+            {ending?.notice_days != null
+              ? `Sold with ${ending.notice_days} days’ notice (suggested end date: ${formatDate(ending.suggested_end_date)}).`
+              : 'Sold without a fixed notice period — pick the final day.'}{' '}
+            The final partial month is billed for its active days.
+          </p>
+        </div>
+        <button type="button" className="btn secondary small-btn" onClick={onClose} disabled={busy}>Close</button>
+      </div>
+      <div className="grid-2 form-narrow">
         <div className="field">
           <label htmlFor="end_date">Last day *</label>
           <input id="end_date" type="date" required value={shownEnd} onChange={(e) => setEndDate(e.target.value)} />
         </div>
         <div className="field">
           <label htmlFor="end_reason">Why *</label>
-          <input id="end_reason" required minLength={3} maxLength={1000} value={reason} onChange={(e) => setReason(e.target.value)} />
+          <input
+            id="end_reason"
+            required
+            minLength={3}
+            maxLength={1000}
+            placeholder="Reason for ending the retainer"
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+          />
         </div>
       </div>
-      <div className="hint">
-        {ending?.notice_days != null
-          ? `It was sold with ${ending.notice_days} days’ notice, so it runs until ${formatDate(ending.suggested_end_date)} if notice is given today.`
-          : 'It was sold without a notice period: choose the last day.'}{' '}
-        The last part month is billed for its days.
-      </div>
-      <div className="row-actions">
-        <button className="btn danger" type="submit" disabled={busy} aria-busy={busy}>End retainer</button>
-        <button className="btn secondary" type="button" onClick={onClose}>Cancel</button>
+      <ErrorBanner error={error} />
+      <div className="form-actions">
+        <button className="btn danger" type="submit" disabled={busy} aria-busy={busy}>{busy ? 'Ending…' : 'End retainer'}</button>
+        <button className="btn secondary" type="button" onClick={onClose} disabled={busy}>Cancel</button>
       </div>
     </form>
   )
