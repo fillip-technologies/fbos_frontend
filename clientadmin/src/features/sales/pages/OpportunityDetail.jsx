@@ -492,7 +492,7 @@ export default function OpportunityDetail() {
 
   const showProposal = Boolean(opp.lead_id) || proposals.length > 0
   const tabs = [
-    showProposal && { key: 'proposal', label: proposal ? `Proposal · v${proposal.version_no}` : 'Proposal' },
+    showProposal && { key: 'proposal', label: proposal ? `Proposal (v${proposal.version_no})` : 'Proposal' },
     { key: 'quotations', label: `Quotations${quotations.length ? ` (${quotations.length})` : ''}` },
     canSeeContracts && { key: 'contract', label: `Onboarding${contracts.length ? ` (${contracts.length})` : ''}` },
     canSeeFiles && { key: 'files', label: 'Files' },

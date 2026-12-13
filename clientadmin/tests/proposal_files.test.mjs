@@ -6,6 +6,7 @@ import {
   estimateRowsSubtotal,
   formatEmailAttachmentOption,
   formatEmailAttachmentsSummary,
+  groupProposalEvents,
   isProposalOwnFile,
   isQuotationOwnFile,
   proposalDraftGap,
@@ -153,5 +154,26 @@ describe('estimateRowsSubtotal', () => {
     const proposalEst = estimateRowsSubtotal(rows, offerings, { forProposal: true })
     assert.strictEqual(proposalEst.lines[0].amount, 2000)
     assert.strictEqual(proposalEst.total, 3200)
+  })
+})
+
+describe('groupProposalEvents', () => {
+  it('collapses consecutive note-less edits by the same actor while preserving milestones and notes', () => {
+    const events = [
+      { id: '6', event: 'accepted', actor_user_id: 'u2', occurred_at: '2026-12-13T12:00:00Z', note: 'Looks good' },
+      { id: '5', event: 'edited', actor_user_id: 'u1', occurred_at: '2026-12-13T11:30:00Z', note: null },
+      { id: '4', event: 'edited', actor_user_id: 'u1', occurred_at: '2026-12-13T11:20:00Z', note: '' },
+      { id: '3', event: 'edited', actor_user_id: 'u1', occurred_at: '2026-12-13T11:10:00Z', note: 'Updated scope' },
+      { id: '2', event: 'edited', actor_user_id: 'u1', occurred_at: '2026-12-13T11:05:00Z', note: null },
+      { id: '1', event: 'created', actor_user_id: 'u1', occurred_at: '2026-12-13T11:00:00Z', note: null },
+    ]
+    const grouped = groupProposalEvents(events)
+    assert.strictEqual(grouped.length, 5)
+    assert.strictEqual(grouped[1].repeatCount, 2)
+    assert.strictEqual(grouped[1].occurred_at, '2026-12-13T11:30:00Z')
+    assert.strictEqual(grouped[1].earliest_at, '2026-12-13T11:20:00Z')
+    assert.strictEqual(grouped[2].repeatCount, 1)
+    assert.strictEqual(grouped[2].note, 'Updated scope')
+    assert.deepStrictEqual(groupProposalEvents(null), [])
   })
 })

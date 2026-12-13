@@ -93,6 +93,7 @@
   background: rgba(239, 68, 68, 0.2); border-color: #f87171;
 }
 [data-theme='dark'] .btn:disabled, [data-theme='dark'] .btn[disabled] { opacity: 0.52; }
+[data-theme='dark'] .tab-bar button.active::after { background: var(--brand-ring); }
 [data-theme='dark'] .chip { background: #19293e; color: #d6e2f0; border-color: #324a66; }
 [data-theme='dark'] .chip.subtle { background: #1c2e45; color: #cedbe9; border-color: #314864; }
 [data-theme='dark'] .journey-stage.is-here > * {

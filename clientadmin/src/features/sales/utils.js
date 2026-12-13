@@ -255,6 +255,27 @@ export const proposalLabel = (p) => `${p.proposal_no} v${p.version_no}`
 export const proposalStatusText = (p) =>
   p.status === 'superseded' && p.replaced_by ? `Replaced by v${p.replaced_by.version_no}` : PROPOSAL_STATUS_LABELS[p.status] || p.status
 
+// Collapses consecutive note-less 'edited' runs from the same actor so long draft histories stay scannable.
+export function groupProposalEvents(events) {
+  const grouped = []
+  for (const ev of events || []) {
+    const collapsible = ev?.event === 'edited' && !(ev.note || '').trim()
+    const prev = grouped[grouped.length - 1]
+    if (collapsible && prev?._collapsible && prev.actor_user_id === ev.actor_user_id) {
+      prev.repeatCount += 1
+      prev.earliest_at = ev.occurred_at
+    } else {
+      grouped.push({
+        ...ev,
+        repeatCount: 1,
+        earliest_at: ev.occurred_at,
+        _collapsible: collapsible,
+      })
+    }
+  }
+  return grouped.map(({ _collapsible, ...rest }) => rest)
+}
+
 // Still open on the opportunity: not yet answered for good.
 export const OPEN_QUOTATION_STATUSES = ['draft', 'pending_approval', 'approved', 'sent', 'changes_requested']
 // "Option A - Basic", else its number and revision.

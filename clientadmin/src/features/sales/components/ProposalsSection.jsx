@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { offeringsApi, proposalsApi } from '@/features/sales/api.js'
 import { DOCUMENT_SUBJECTS, documentsApi, uploadDocument } from '@/features/documents/api.js'
 import DocumentPanel from '@/features/documents/components/DocumentPanel.jsx'
@@ -15,6 +15,7 @@ import {
   PROPOSAL_FILE_ACCEPT,
   eligibleProposalFiles,
   formatDateTime,
+  groupProposalEvents,
   isUploadedProposal,
   proposalDraftGap,
   proposalFileType,
@@ -200,23 +201,50 @@ function NoteForm({ title, label, placeholder = '', required, submitLabel, dange
 
 function History({ orgId, proposal }) {
   const { ownerName } = useOwners(orgId)
+  const [showAll, setShowAll] = useState(false)
   const { data: events, error, loading, reload } = useQuery(
     ['proposal-events', orgId, proposal.id, proposal.version],
     ({ signal }) => proposalsApi.events(orgId, proposal.id, { signal }),
   )
   if (loading) return <PanelSkeleton />
   if (error) return <ErrorBanner error={error} onRetry={reload} />
+  const raw = events || []
+  const grouped = groupProposalEvents(raw)
+  const rows = showAll ? raw : grouped
+  if (rows.length === 0) {
+    return <p className="muted small" style={{ margin: '10px 0 0' }}>No activity recorded yet.</p>
+  }
   return (
-    <ul className="small" style={{ margin: '8px 0 0', paddingLeft: 18 }}>
-      {(events || []).map((e) => (
-        <li key={e.id}>
-          <strong>{PROPOSAL_EVENT_LABELS[e.event] || e.event}</strong>
-          {e.actor_user_id && <> by {ownerName(e.actor_user_id)}</>} · {formatDateTime(asUtc(e.occurred_at))}
-          {e.event === 'emailed' && e.data?.to && <span className="muted"> · to {e.data.to.join(', ')}</span>}
-          {e.note && <div className="muted" style={{ whiteSpace: 'pre-line' }}>{e.note}</div>}
-        </li>
-      ))}
-    </ul>
+    <div className="proposal-history-body">
+      {grouped.length < raw.length && (
+        <div className="proposal-history-toolbar">
+          <span className="muted small">
+            {showAll ? `Showing all ${raw.length} events` : `Showing ${grouped.length} milestones (${raw.length} total events)`}
+          </span>
+          <button type="button" className="link-btn small" onClick={() => setShowAll((s) => !s)}>
+            {showAll ? 'Group repeated edits' : `Show all ${raw.length} events`}
+          </button>
+        </div>
+      )}
+      <ol className="proposal-history-list">
+        {rows.map((e) => (
+          <li key={e.id} className="proposal-history-item">
+            <div className="proposal-history-main">
+              <div className="proposal-history-title">
+                <strong>{PROPOSAL_EVENT_LABELS[e.event] || e.event}</strong>
+                {e.repeatCount > 1 && <span className="chip subtle">×{e.repeatCount}</span>}
+                {e.actor_user_id && <span className="muted small">by {ownerName(e.actor_user_id)}</span>}
+              </div>
+              {e.event === 'emailed' && e.data?.to?.length > 0 && (
+                <div className="muted small">To {e.data.to.join(', ')}</div>
+              )}
+              {e.note && <div className="proposal-history-note">{e.note}</div>}
+            </div>
+            <div className="proposal-history-time">{formatDateTime(asUtc(e.occurred_at))}</div>
+          </li>
+        ))}
+      </ol>
+    </div>
   )
 }
 
@@ -293,7 +321,7 @@ function ProposalDeliverable({ orgId, proposal, uploaded, status, canChange, can
     return (
       <div className="proposal-deliverable">
         <div className="proposal-deliverable-body">
-          <div className="proposal-block-label">What the customer receives</div>
+          <div className="proposal-block-label">Customer deliverable</div>
           <div className="proposal-deliverable-file">
             <span className="chip subtle">PDF</span>
             <strong>{proposalLabel(proposal)}.pdf</strong>
@@ -320,7 +348,7 @@ function ProposalDeliverable({ orgId, proposal, uploaded, status, canChange, can
   return (
     <div className={`proposal-deliverable${!file ? ' is-missing' : ''}`}>
       <div className="proposal-deliverable-body">
-        <div className="proposal-block-label">What the customer receives</div>
+        <div className="proposal-block-label">Customer deliverable</div>
         {file ? (
           <>
             <div className="proposal-deliverable-file">
@@ -464,20 +492,39 @@ function ProposalCard({ orgId, proposal, canManage, canSeeFiles, canUploadFiles,
       )
     }
   }
+  const briefFields = uploaded
+    ? [['requirements', 'Requirements'], ['terms', 'Internal notes & terms']]
+    : SECTIONS.map(([key, label]) => [key, label])
+  const emptyBriefText = status === 'draft' ? 'Not added yet' : 'Not included'
+  const milestoneLabel = status === 'accepted'
+    ? 'Accepted'
+    : status === 'rejected'
+      ? 'Rejected'
+      : proposal.sent_at
+        ? 'Sent'
+        : 'Status since'
+  const milestoneDate = status === 'accepted' || status === 'rejected'
+    ? formatDate(asUtc(proposal.decided_at || proposal.sent_at || proposal.created_at))
+    : proposal.sent_at
+      ? formatDate(asUtc(proposal.sent_at))
+      : formatDate(asUtc(proposal.created_at))
+  const feedbackTitle = status === 'rejected'
+    ? 'Rejection reason'
+    : status === 'accepted'
+      ? 'Customer confirmation note'
+      : 'Customer feedback'
+
   return (
-    <div>
+    <div className="proposal-view">
       <div className="proposal-head">
-        <div>
+        <div className="proposal-head-main">
           <div className="proposal-title-row">
-            <strong>{proposal.title}</strong>
+            <h3>{proposal.title}</h3>
             <StatusBadge status={status} label={proposalStatusText(proposal)} />
           </div>
           <div className="proposal-meta">
-            <span className="chip mono">{proposalLabel(proposal)}</span>
-            <span className="proposal-meta-item">
-              Estimate before tax: <strong>{formatMoney(proposal.total)}</strong>
-            </span>
-            {proposal.sent_at && <span className="proposal-meta-item">Sent {formatDate(asUtc(proposal.sent_at))}</span>}
+            <span className="chip">{proposalLabel(proposal)}</span>
+            {proposal.created_at && <span className="proposal-meta-item">Created {formatDate(asUtc(proposal.created_at))}</span>}
           </div>
         </div>
         {canManage && status === 'draft' && (
@@ -505,6 +552,67 @@ function ProposalCard({ orgId, proposal, canManage, canSeeFiles, canUploadFiles,
           </div>
         )}
       </div>
+
+      <dl className="proposal-facts">
+        <div className="proposal-fact">
+          <dt>Prepared for</dt>
+          <dd>
+            {proposal.client?.id ? (
+              <Link to={`/customers/${proposal.client.id}`}>{proposal.client.name}</Link>
+            ) : (
+              proposal.client?.name || '—'
+            )}
+          </dd>
+        </div>
+        <div className="proposal-fact">
+          <dt>Format</dt>
+          <dd>{uploaded ? 'Uploaded file' : 'Generated PDF'}</dd>
+        </div>
+        <div className="proposal-fact">
+          <dt>Estimate (before tax)</dt>
+          <dd>
+            <strong>{formatMoney(proposal.total)}</strong>
+            <span className="proposal-fact-sub">
+              {proposal.items.length
+                ? `${proposal.items.length} service${proposal.items.length === 1 ? '' : 's'}`
+                : 'No services added'}
+            </span>
+          </dd>
+        </div>
+        <div className="proposal-fact">
+          <dt>{milestoneLabel}</dt>
+          <dd>
+            {milestoneDate}
+            {(status === 'accepted' || status === 'rejected') && proposal.sent_at && (
+              <span className="proposal-fact-sub">Sent {formatDate(asUtc(proposal.sent_at))}</span>
+            )}
+          </dd>
+        </div>
+        {(proposal.quotation_id || proposal.replaced_by) && (
+          <div className="proposal-fact">
+            <dt>{proposal.quotation_id ? 'Next step' : 'Superseded by'}</dt>
+            <dd>
+              {proposal.quotation_id ? (
+                <Link to={`/quotations/${proposal.quotation_id}`}>Open quotation</Link>
+              ) : (
+                `Version ${proposal.replaced_by.version_no}`
+              )}
+            </dd>
+          </div>
+        )}
+      </dl>
+
+      {proposal.revision_note && (
+        <div className="alert info" style={{ whiteSpace: 'pre-line', marginBottom: 14 }}>
+          <strong>Why this version was revised:</strong> {proposal.revision_note}
+        </div>
+      )}
+      {proposal.customer_feedback && status !== 'draft' && (
+        <div className={`alert ${status === 'rejected' ? 'warn' : 'info'}`} style={{ whiteSpace: 'pre-line', marginBottom: 14 }}>
+          <strong>{feedbackTitle}:</strong> {proposal.customer_feedback}
+        </div>
+      )}
+
       <ProposalDeliverable
         orgId={orgId}
         proposal={proposal}
@@ -515,54 +623,109 @@ function ProposalCard({ orgId, proposal, canManage, canSeeFiles, canUploadFiles,
         canSeeFiles={canSeeFiles}
         onChanged={onChanged}
       />
-      {proposal.revision_note && <p className="small" style={{ whiteSpace: 'pre-line' }}><strong>Why this version:</strong> {proposal.revision_note}</p>}
-      {proposal.customer_feedback && status !== 'draft' && (
-        <div className={`alert ${status === 'rejected' ? 'warn' : 'info'}`} style={{ whiteSpace: 'pre-line' }}>
-          <strong>Customer:</strong> {proposal.customer_feedback}
-        </div>
-      )}
-      {SECTIONS.filter(([key]) => proposal[key]).map(([key, label]) => (
-        <div key={key} style={{ marginBottom: 10 }}>
-          <div className="proposal-block-label">{label}</div>
-          <div className="proposal-section-body">{proposal[key]}</div>
-        </div>
-      ))}
-      {proposal.items.length > 0 && (
-        <div>
-          <div className="proposal-section-head">
-            <span className="proposal-block-label" style={{ margin: 0 }}>Services &amp; estimate</span>
-            <span className="muted small">
+
+      <div className="proposal-section-card">
+        <div className="proposal-card-head">
+          <div>
+            <h4>Proposal brief</h4>
+            <p className="proposal-card-sub">
               {uploaded
-                ? 'Internal pricing only — sets deal value and copies into the quotation (not added to your file)'
-                : 'Included in the generated PDF · prices before tax'}
+                ? 'Internal notes kept in FBOS — scope and timeline come from your uploaded file.'
+                : 'Sections included in the generated proposal PDF.'}
+            </p>
+          </div>
+          {canManage && status === 'draft' && panel !== 'edit' && (
+            <button type="button" className="btn secondary small-btn" onClick={() => setPanel('edit')}>
+              Edit brief
+            </button>
+          )}
+        </div>
+        {uploaded && !proposal.requirements && !proposal.terms ? (
+          <div className="proposal-empty-row">
+            <span className="muted small">
+              No internal requirements or terms recorded yet.
             </span>
           </div>
-          <table style={{ marginBottom: 8 }}>
+        ) : (
+          <div className="proposal-brief-grid">
+            {briefFields.map(([key, label]) => {
+              const text = (proposal[key] || '').trim()
+              return (
+                <div key={key} className="proposal-brief-cell">
+                  <div className="proposal-brief-label">{label}</div>
+                  {text ? (
+                    <div className="proposal-section-body">{proposal[key]}</div>
+                  ) : (
+                    <div className="proposal-brief-empty">{emptyBriefText}</div>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        )}
+      </div>
+
+      <div className="proposal-section-card">
+        <div className="proposal-card-head">
+          <div>
+            <h4>Services &amp; estimate</h4>
+            <p className="proposal-card-sub">
+              {uploaded
+                ? 'Internal pricing only — sets deal value and copies into the quotation (not added to your file).'
+                : 'Included in the generated PDF with prices before tax.'}
+            </p>
+          </div>
+          {canManage && status === 'draft' && panel !== 'edit' && (
+            <button type="button" className="btn secondary small-btn" onClick={() => setPanel('edit')}>
+              {proposal.items.length === 0 ? 'Add services' : 'Edit services'}
+            </button>
+          )}
+        </div>
+        {proposal.items.length > 0 ? (
+          <table className="proposal-services-table">
             <thead>
-              <tr><th>Service</th><th style={{ textAlign: 'right' }}>Qty</th><th style={{ textAlign: 'right' }}>Rate</th><th style={{ textAlign: 'right' }}>Amount</th></tr>
+              <tr><th>Service</th><th className="num">Qty</th><th className="num">Rate</th><th className="num">Amount</th></tr>
             </thead>
             <tbody>
               {proposal.items.map((i) => (
-                <tr key={i.line_no} style={{ cursor: 'default' }}>
-                  <td>{i.offering_name}{i.description && i.description !== i.offering_name && <div className="muted small">{i.description}</div>}</td>
-                  <td style={{ textAlign: 'right' }}>{i.quantity} {i.unit}</td>
-                  <td style={{ textAlign: 'right' }}>{formatMoney(i.unit_price)}</td>
-                  <td style={{ textAlign: 'right' }}>{formatMoney(i.amount)}</td>
+                <tr key={i.line_no}>
+                  <td>
+                    <div className="proposal-service-name">{i.offering_name}</div>
+                    {i.description && i.description !== i.offering_name && (
+                      <div className="proposal-service-desc">{i.description}</div>
+                    )}
+                  </td>
+                  <td className="num">{i.quantity} {i.unit}</td>
+                  <td className="num">{formatMoney(i.unit_price)}</td>
+                  <td className="num">{formatMoney(i.amount)}</td>
                 </tr>
               ))}
             </tbody>
+            <tfoot>
+              <tr className="total">
+                <td colSpan={3}>Estimated total (before tax)</td>
+                <td className="num">{formatMoney(proposal.total)}</td>
+              </tr>
+            </tfoot>
           </table>
-        </div>
-      )}
+        ) : (
+          <div className="proposal-empty-row">
+            <span className="muted small">
+              No priced services added yet. Add services to calculate the deal value and carry lines into the quotation.
+            </span>
+          </div>
+        )}
+      </div>
+
       {draftGap && !panel && (
-        <div className="alert warn" role="status" style={{ marginTop: 10 }}>
+        <div className="alert warn" role="status" style={{ marginTop: 14 }}>
           <strong>Before sending:</strong> {draftGap}
         </div>
       )}
 
       {error && <ErrorBanner error={error} />}
       <AddressNeeded error={error} clientId={proposal.client?.id} onSaved={() => setError(null)} />
-      <div className="row-actions" style={{ flexWrap: 'wrap' }}>{buttons}</div>
+      {buttons.length > 0 && <div className="proposal-actions-bar">{buttons}</div>}
 
       {panel === 'edit' && (
         <Editor orgId={orgId} proposal={proposal} onSaved={(saved) => { setPanel(null); onChanged(saved) }} onCancel={() => setPanel(null)} />
@@ -611,39 +774,54 @@ function ProposalCard({ orgId, proposal, canManage, canSeeFiles, canUploadFiles,
         />
       )}
 
-      {canSeeFiles && (
-        <div className="proposal-attachments">
-          <DocumentPanel
-            orgId={orgId}
-            subjectType={DOCUMENT_SUBJECTS.proposal}
-            subjectId={proposal.id}
-            title="Supporting attachments (optional)"
-            subtitle="Brochures or supporting documents sent alongside the proposal — never upload the proposal itself here."
-            canAttach={canManage && canUploadFiles && OPEN_PROPOSAL_STATUSES.includes(status)}
-            defaultCategory="attachment"
-            emptyText="No supporting attachments yet."
-            embedded
-            collapsible
-            rowAction={uploaded && canManage && status === 'draft' && canUploadFiles
-              ? (doc) => eligibleProposalFiles(proposal, [doc]).length > 0 && (
-                <button
-                  type="button"
-                  className="btn secondary small-btn"
-                  disabled={busy}
-                  onClick={() => act(() => proposalsApi.setFile(orgId, proposal, doc.id))}
-                >
-                  Use as proposal
-                </button>
-              )
-              : undefined}
-          />
-        </div>
-      )}
+      <div className="proposal-secondary">
+        {canSeeFiles && (
+          <div className="proposal-attachments">
+            <DocumentPanel
+              orgId={orgId}
+              subjectType={DOCUMENT_SUBJECTS.proposal}
+              subjectId={proposal.id}
+              title="Supporting attachments (optional)"
+              subtitle="Brochures or supporting documents sent alongside the proposal — never upload the proposal itself here."
+              canAttach={canManage && canUploadFiles && OPEN_PROPOSAL_STATUSES.includes(status)}
+              defaultCategory="attachment"
+              emptyText="No supporting attachments yet."
+              embedded
+              collapsible
+              rowAction={uploaded && canManage && status === 'draft' && canUploadFiles
+                ? (doc) => eligibleProposalFiles(proposal, [doc]).length > 0 && (
+                  <button
+                    type="button"
+                    className="btn secondary small-btn"
+                    disabled={busy}
+                    onClick={() => act(() => proposalsApi.setFile(orgId, proposal, doc.id))}
+                  >
+                    Use as proposal
+                  </button>
+                )
+                : undefined}
+            />
+          </div>
+        )}
 
-      <button type="button" className="link-btn small" onClick={() => setShowHistory((s) => !s)} style={{ marginTop: 8 }}>
-        {showHistory ? 'Hide history' : 'Show history'}
-      </button>
-      {showHistory && <History orgId={orgId} proposal={proposal} />}
+        <div className="proposal-history-wrap">
+          <div className="proposal-history-head">
+            <div>
+              <strong>Activity timeline</strong>
+              <p className="doc-embedded-sub">Edits, files, emails, and customer decisions on this version.</p>
+            </div>
+            <button
+              type="button"
+              className="btn secondary small-btn"
+              aria-expanded={showHistory}
+              onClick={() => setShowHistory((s) => !s)}
+            >
+              {showHistory ? 'Hide timeline' : 'Show timeline'}
+            </button>
+          </div>
+          {showHistory && <History orgId={orgId} proposal={proposal} />}
+        </div>
+      </div>
     </div>
   )
 }
@@ -751,16 +929,35 @@ export default function ProposalsSection({
         </>
       )}
       {older.length > 0 && (
-        <div style={{ marginTop: 16 }}>
-          <div className="detail-label">Earlier versions</div>
-          <table>
+        <div className="proposal-section-card" style={{ marginTop: 16 }}>
+          <div className="proposal-card-head">
+            <div>
+              <h4>Earlier versions</h4>
+              <p className="proposal-card-sub">Previous versions kept for reference.</p>
+            </div>
+          </div>
+          <table className="proposal-services-table">
+            <thead>
+              <tr>
+                <th>Version</th>
+                <th>Title</th>
+                <th>Format</th>
+                <th>Status</th>
+                <th className="num">Estimate</th>
+                <th>Sent</th>
+                <th aria-label="Actions" />
+              </tr>
+            </thead>
             <tbody>
               {older.map((p) => (
-                <tr key={p.id} style={{ cursor: 'default' }}>
-                  <td>{proposalLabel(p)} · {p.title}</td>
+                <tr key={p.id}>
+                  <td><span className="chip">{proposalLabel(p)}</span></td>
+                  <td>{p.title}</td>
+                  <td className="muted small">{isUploadedProposal(p) ? 'Uploaded file' : 'Generated PDF'}</td>
                   <td><StatusBadge status={p.status} label={proposalStatusText(p)} /></td>
-                  <td className="muted small">{p.sent_at ? `sent ${formatDate(asUtc(p.sent_at))}` : 'not sent'}</td>
-                  <td style={{ textAlign: 'right' }}>
+                  <td className="num">{formatMoney(p.total)}</td>
+                  <td className="muted small">{p.sent_at ? formatDate(asUtc(p.sent_at)) : 'Not sent'}</td>
+                  <td className="num">
                     {p.status !== 'draft' && (!isUploadedProposal(p) || p.file) && (
                       <PdfButton
                         label={isUploadedProposal(p) ? 'View file' : 'View PDF'}
