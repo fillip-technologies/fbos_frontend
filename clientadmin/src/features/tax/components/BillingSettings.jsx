@@ -18,6 +18,7 @@ const toForm = (settings) => ({
   deductee_type: settings.deductee_type || '',
   quotation_approval_discount_pct: String(settings.quotation_approval_discount_pct ?? 10),
   ad_campaign_approval_limit: settings.ad_campaign_approval_limit == null ? '' : String(settings.ad_campaign_approval_limit),
+  subscription_renewal_task_days: String(settings.subscription_renewal_task_days ?? 15),
 })
 
 // How the company runs billing. Every setting starts at its default (version 0) until saved.
@@ -52,7 +53,7 @@ export default function BillingSettings({ orgId, canManage }) {
       const changes = {}
       for (const [k, v] of Object.entries(current)) {
         if (v === base[k]) continue
-        if (k === 'default_payment_terms_days' || k === 'quotation_approval_discount_pct') changes[k] = Number(v)
+        if (k === 'default_payment_terms_days' || k === 'quotation_approval_discount_pct' || k === 'subscription_renewal_task_days') changes[k] = Number(v)
         else if (k === 'ad_campaign_approval_limit') changes[k] = v === '' ? null : Number(v)
         else if (typeof v === 'string') changes[k] = v === '' ? null : v
         else changes[k] = v
@@ -113,6 +114,11 @@ export default function BillingSettings({ orgId, canManage }) {
           <label htmlFor="fs-camp-limit">Ad campaigns above this budget need approval</label>
           <input id="fs-camp-limit" type="number" min="0" step="100" placeholder="No limit" disabled={disabled} value={current.ad_campaign_approval_limit} onChange={(e) => set('ad_campaign_approval_limit', e.target.value)} />
           <div className="hint">Blank means no budget approval limit.</div>
+        </div>
+        <div className="field">
+          <label htmlFor="fs-renewal-task">Renewal task for client subscriptions, days before (0 = off)</label>
+          <input id="fs-renewal-task" type="number" min="0" max="90" step="1" disabled={disabled} value={current.subscription_renewal_task_days} onChange={(e) => set('subscription_renewal_task_days', e.target.value)} />
+          <div className="hint">The customer’s owner gets a task this many days before a subscription renews.</div>
         </div>
       </div>
       <label className="inline-check">

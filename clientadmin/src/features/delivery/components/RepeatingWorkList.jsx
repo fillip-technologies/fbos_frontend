@@ -154,6 +154,11 @@ function RepeatingRuleCard({ orgId, rule, names, me, canManage, highlighted, onC
             {rule.mode === 'after_done' && <span className="badge">After completion</span>}
             {isPersonal && <span className="badge">Personal</span>}
           </div>
+          {rule.source?.type === 'revenue.contract_term' && (
+            <div className="muted small" style={{ marginTop: 4 }}>
+              From offering: {rule.source.label || 'a contract line'}
+            </div>
+          )}
           <div className="muted small" style={{ marginTop: 4 }}>
             {rule.summary || rule.rrule || 'Custom dates'}
           </div>
