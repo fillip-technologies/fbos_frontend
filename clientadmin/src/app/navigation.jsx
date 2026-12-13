@@ -334,6 +334,12 @@ const ALL_NAV_ITEMS = [
     icon: icon(<><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8l-5-5z" /><path d="M14 3v5h5" /><path d="M8 13h8M8 17h5" /></>),
   },
   {
+    to: '/retainers',
+    label: 'Retainers',
+    access: ACCESS.retainers,
+    icon: icon(<><path d="M21 12a9 9 0 1 1-3-6.7" /><path d="M21 4v5h-5" /><path d="M12 8v4l3 2" /></>),
+  },
+  {
     to: '/projects',
     label: 'Projects',
     access: ACCESS.projects,
@@ -640,6 +646,7 @@ const DESCRIPTIONS = {
   '/leads': 'New enquiries. Claim one, log your calls, then qualify the good ones into opportunities.',
   '/opportunities': 'Sales you are working on: quotations, negotiation, won or lost.',
   '/customers': 'Everyone you sell to: contacts, contracts, invoices and subscriptions in one place.',
+  '/retainers': 'Customers on a monthly fee: their fee, how monthly recurring revenue moved, this month\'s work, billing and profit.',
   '/contracts': 'Won customers being set up: the signed agreement, activation (which starts billing) and the project.',
   '/performance/me': 'How your work is going: what you are on, what is late, and how finished tasks went.',
   '/approvals': 'Everything waiting for your decision: purchase, leave, salary and role, quotation, expense and stock approvals, and task reviews.',

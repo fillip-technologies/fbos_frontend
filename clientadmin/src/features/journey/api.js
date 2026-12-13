@@ -26,6 +26,10 @@ export const journeyApi = {
   // { subject_type, subject_id, client, lead, opportunity, quotations[], contracts[], invoices[], payments[], totals, hidden[] }
   get: (orgId, subject, id, { signal } = {}) =>
     api.get(`${REVENUE}/${RECORD_PATHS[subject]}/${id}/journey`, { headers: inOrg(orgId), signal }),
+  // One customer's ongoing contracts in a month (YYYY-MM): { currency, summary: { mrr, ... }, data: [{ contract_id,
+  // contract_no, monthly_fee, movement, end_date, ... }] } (retainer plan B6).
+  customerRetainers: (orgId, clientId, month, { signal } = {}) =>
+    api.get(`${REVENUE}/retainers?${new URLSearchParams({ month, client_id: clientId })}`, { headers: inOrg(orgId), signal }),
   // One customer's records in each place they are kept: a few of each, for the customer's page.
   customerRecords: {
     opportunities: (orgId, clientId, opts) => list(orgId, `${REVENUE}/opportunities?client_id=${clientId}&limit=5`, opts),

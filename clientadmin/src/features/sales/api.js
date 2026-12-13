@@ -1,5 +1,5 @@
 import { api } from '@/shared/api/http.js'
-import { DELIVERY, IDENTITY, REVENUE } from '@/shared/api/paths.js'
+import { BFF, DELIVERY, IDENTITY, REVENUE } from '@/shared/api/paths.js'
 import { inOrg, listAll, pageQuery } from '@/shared/api/query.js'
 import { TASK_SUBJECTS } from '@/features/sales/utils.js'
 
@@ -147,6 +147,19 @@ export const quotationsApi = {
 }
 
 // ---------- Contracts ----------
+// ---------- Retainers (ongoing contracts and their monthly recurring revenue, B6) ----------
+export const retainersApi = {
+  // Revenue: { month, currency, mixed_currencies, summary: { mrr, mrr_previous, active, new, lost, more, less
+  // ({ count, mrr }) }, data: [{ contract_id, contract_no, client, status, start_date, end_date, currency,
+  // monthly_fee, monthly_fee_before, movement: new | lost | more | less | none, fees, month: { fees_billed, ... } }] }.
+  list: (orgId, { month, client_id } = {}, { signal } = {}) =>
+    api.get(`${REVENUE}/retainers?${new URLSearchParams({ month, ...(client_id ? { client_id } : {}) })}`, { headers: inOrg(orgId), signal }),
+  // Gateway screen: the same rows with billing, this month's projects ({ tasks, rules }) and, with
+  // insight.project_profit.read, costs / profit / margin_pct; sources: { delivery, profit }.
+  screen: (orgId, { month } = {}, { signal } = {}) =>
+    api.get(`${BFF}/screens/retainers?${new URLSearchParams({ month })}`, { headers: inOrg(orgId), signal }),
+}
+
 export const contractsApi = {
   // Filters: client_id, opportunity_id, status, q (contract number, customer, opportunity).
   list: (orgId, opts, { signal } = {}) => api.get(`${REVENUE}/contracts?${pageQuery(opts)}`, { headers: inOrg(orgId), signal }),
