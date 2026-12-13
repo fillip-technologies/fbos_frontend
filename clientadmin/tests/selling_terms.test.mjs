@@ -31,3 +31,29 @@ describe('selling terms', () => {
     assert.deepEqual(rows.map((r) => r.label), ['One-time', 'Every month', 'Deal value (over the minimum term)'])
   })
 })
+
+import { publishedVersion, repeatingTasksOf, termsBody, termsForm, termsProblems } from '../src/features/sales/sellingTerms.js'
+
+describe('the offering form', () => {
+  it('finds the repeating tasks an inclusion can count', () => {
+    const structure = { milestones: [{ name: 'Run', stages: [{ tasks: [{ key: 'post', title: 'Post', repeat: { rrule: 'FREQ=WEEKLY' } }, { key: 'kick', title: 'Kick-off' }] }] }] }
+    assert.deepEqual(repeatingTasksOf(structure), [{ key: 'post', label: 'Post · Run' }])
+    assert.equal(publishedVersion([{ status: 'draft' }, { status: 'published', version_no: 2 }]).version_no, 2)
+  })
+
+  it('round-trips the terms and clears them for one-time offerings', () => {
+    const form = termsForm({ billing_period: 'month', minimum_term_periods: 6, inclusions: [{ label: 'Posts', quantity: 12, task_key: 'post' }] })
+    form.inclusions.push({ label: '', quantity: '', task_key: '' })
+    const body = termsBody(form, true)
+    assert.equal(body.minimum_term_periods, 6)
+    assert.deepEqual(body.inclusions, [{ label: 'Posts', quantity: 12, task_key: 'post' }])
+    assert.equal(body.fee_percent, null)
+    assert.equal(termsBody(form, false).billing_period, null)
+  })
+
+  it('says what is wrong', () => {
+    const form = termsForm({ fee_type: 'percent_of_spend' })
+    assert.ok(termsProblems(form, true).some((p) => p.includes('percentage')))
+    assert.deepEqual(termsProblems(form, false), [])
+  })
+})

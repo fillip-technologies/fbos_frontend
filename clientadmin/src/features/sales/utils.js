@@ -178,7 +178,7 @@ export const PRODUCT_LINES = {
 export const OFFERING_UNITS = { project: 'Project', hour: 'Hour', month: 'Month', unit: 'Unit' }
 export const BILLING_MODELS = {
   one_time: 'One-time',
-  recurring: 'Recurring',
+  recurring: 'Recurring (ongoing work)',
   milestone: 'Milestone',
   time_and_material: 'Time and material',
 }

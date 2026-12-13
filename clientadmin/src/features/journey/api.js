@@ -19,6 +19,8 @@ export const journeyApi = {
   quotation: (orgId, id, opts) => list(orgId, `${REVENUE}/quotations/${id}`, opts),
   offerings: (orgId, req) => listAll(`${REVENUE}/offerings`, orgId, {}, req),
   projectTemplates: (orgId, req) => listAll(`${DELIVERY}/templates`, orgId, {}, req),
+  // A project template's versions, newest first, each with its `structure` (repeating tasks for an offering's inclusions).
+  projectTemplateVersions: (orgId, code, req) => listAll(`${DELIVERY}/templates/${encodeURIComponent(code)}/versions`, orgId, {}, req),
   // One sale from lead to payment, read from any record on it. Stages the caller may not read
   // come back empty and are named in `hidden`.
   // { subject_type, subject_id, client, lead, opportunity, quotations[], contracts[], invoices[], payments[], totals, hidden[] }
