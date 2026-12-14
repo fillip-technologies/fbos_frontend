@@ -1,4 +1,4 @@
-import { toDisplayDateTime, toIsoDate } from '@/shared/utils/dates.js'
+import { toDisplayDateTime, toIsoDate } from '../../shared/utils/dates.js'
 import { departmentUnitParams, OPEN_TASK_STATUSES } from './projectTasks.js'
 
 // Labels for delivery's statuses and priorities. Badges take their colour from the status
@@ -13,6 +13,17 @@ export const PROJECT_STATUS_LABELS = {
   closed: 'Closed',
   cancelled: 'Cancelled',
 }
+export const RETAINER_STATUS_LABELS = {
+  draft: 'Draft',
+  planned: 'Scheduled',
+  active: 'Active',
+  on_hold: 'Paused',
+  completed: 'Ended',
+  closed: 'Closed',
+  cancelled: 'Cancelled',
+}
+export const projectStatusLabel = (status, ongoing = false) =>
+  (ongoing ? RETAINER_STATUS_LABELS[status] : PROJECT_STATUS_LABELS[status]) || status
 // What a project can move to from each status (mirrors the backend's WORK_UNIT_TRANSITIONS).
 export const PROJECT_NEXT_STATUSES = {
   draft: ['planned', 'active', 'cancelled'],

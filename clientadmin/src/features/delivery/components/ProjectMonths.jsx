@@ -1,7 +1,7 @@
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { projectsApi } from '@/features/delivery/api.js'
-import { monthWork, periodLine, periodMonth, periodMonthRange, profitByMonth, profitGaps, spendByMonth } from '@/features/delivery/periods.js'
+import { monthWork, periodLine, periodMonth, periodMonthRange, periodStatusDisplay, profitByMonth, profitGaps, spendByMonth } from '@/features/delivery/periods.js'
 import { campaignsApi } from '@/features/marketing/api.js'
 import { formatMoney } from '@/features/marketing/campaigns.js'
 import { formatDay } from '@/features/delivery/utils.js'
@@ -92,7 +92,7 @@ export default function ProjectMonths({ orgId, project }) {
                     </td>
                   )}
                   {showProfit && <td><MonthMoney row={profitMonths[periodMonth(p)]} currency={profit?.currency} /></td>}
-                  <td><StatusBadge status={p.status === 'open' ? 'active' : 'closed'} label={p.status === 'open' ? 'This month' : 'Over'} /></td>
+                  <td>{(() => { const st = periodStatusDisplay(p); return <StatusBadge status={st.tone} label={st.label} /> })()}</td>
                 </tr>
               ))
             )}

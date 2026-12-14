@@ -1,6 +1,50 @@
 // Months of ongoing work (a retainer), as GET /work-units/{id}/periods gives them. No React:
 // tested in tests/project_periods.test.mjs.
 
+export const PERIOD_STATUS_LABELS = {
+  in_progress: 'This month',
+  paused: 'Paused',
+  completed: 'Completed',
+  incomplete: 'Incomplete',
+}
+
+export const PERIOD_STATUS_TONES = {
+  in_progress: 'in_progress',
+  paused: 'paused',
+  completed: 'completed',
+  incomplete: 'amber',
+}
+
+export function periodStatusDisplay(period) {
+  const ds = period?.delivery_status
+  if (ds && PERIOD_STATUS_LABELS[ds]) {
+    return { tone: PERIOD_STATUS_TONES[ds] ?? 'closed', label: PERIOD_STATUS_LABELS[ds] }
+  }
+  return {
+    tone: period?.status === 'open' ? 'active' : 'closed',
+    label: period?.status === 'open' ? 'This month' : 'Over',
+  }
+}
+
+export function periodProgressPct(period) {
+  const tasks = period?.tasks ?? {}
+  const counted = (tasks.total ?? 0) - (tasks.cancelled ?? 0)
+  if (counted <= 0) return 0
+  return Math.round(((tasks.done ?? 0) / counted) * 100)
+}
+
+export function periodScheduledLeft(period) {
+  const tasks = period?.tasks ?? {}
+  const counted = (tasks.total ?? 0) - (tasks.cancelled ?? 0)
+  return Math.max(0, (tasks.expected_total ?? 0) - counted)
+}
+
+export function currentPeriodFrom(periods = [], todayIso) {
+  if (!periods.length) return null
+  const day = todayIso || new Date().toLocaleDateString('en-CA')
+  return periods.find((p) => p.starts_on && p.ends_on && p.starts_on <= day && day <= p.ends_on) ?? periods[0]
+}
+
 // The month open now, and the last one that is over.
 export const openPeriod = (periods = []) => periods.find((p) => p.status === 'open') ?? null
 export const lastClosedPeriod = (periods = []) => periods.find((p) => p.status === 'closed') ?? null

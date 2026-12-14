@@ -275,10 +275,10 @@ export default function TeamDashboard() {
                           <td>
                             <span className="td-progress">
                               <span className="td-meter"><span style={{ width: `${Math.round(p.progress_pct)}%`, background: p.health === 'green' ? STATUS_COLOR.done : p.health === 'amber' ? STATUS_COLOR.in_review : STATUS_COLOR.in_progress }} /></span>
-                              {Math.round(p.progress_pct)}%
+                              {Math.round(p.progress_pct)}%{p.ongoing ? ' · This month' : ''}
                             </span>
                           </td>
-                          <td>{p.planned_end ? formatDay(p.planned_end) : '—'}</td>
+                          <td>{p.ongoing && !p.planned_end ? 'Ongoing' : p.planned_end ? formatDay(p.planned_end) : '—'}</td>
                           <td><span className={`td-pill health-${p.health}`}>{HEALTH_LABELS[p.health] ?? p.health}</span></td>
                         </tr>
                       ))}

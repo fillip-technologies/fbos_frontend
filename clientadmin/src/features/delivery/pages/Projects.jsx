@@ -3,7 +3,7 @@ import RecordLink from '@/shared/components/RecordLink.jsx'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { projectsApi } from '@/features/delivery/api.js'
 import useDeliveryNames from '@/features/delivery/useDeliveryNames.js'
-import { HEALTH_LABELS, PROJECT_STATUS_LABELS } from '@/features/delivery/utils.js'
+import { HEALTH_LABELS, PROJECT_STATUS_LABELS, projectStatusLabel } from '@/features/delivery/utils.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
@@ -145,13 +145,15 @@ export default function Projects() {
                   <td>{p.client ? <RecordLink kind="customer" id={typeof p.client === 'string' ? p.client : p.client.id}>{names.customerName(p.client)}</RecordLink> : <span className="muted">Internal</span>}</td>
                   <td>{names.personName(p.manager)}</td>
                   <td>{names.unitName(p.owning_unit)}</td>
-                  <td><StatusBadge status={p.status} label={PROJECT_STATUS_LABELS[p.status]} /></td>
+                  <td><StatusBadge status={p.status} label={projectStatusLabel(p.status, p.ongoing)} /></td>
                   <td><StatusBadge status={p.health} label={HEALTH_LABELS[p.health]} /></td>
                   <td>
                     <div className="progress" style={{ marginTop: 0, minWidth: 80 }} aria-label={`${Math.round(p.progress_pct || 0)}% done`}>
                       <span style={{ width: `${Math.min(100, p.progress_pct || 0)}%` }} />
                     </div>
-                    <span className="muted small">{Math.round(p.progress_pct || 0)}%</span>
+                    <span className="muted small">
+                      {Math.round(p.progress_pct || 0)}%{p.ongoing ? ' · This month' : ''}
+                    </span>
                   </td>
                   <td className={`small ${!p.ongoing && p.planned_end && p.planned_end.slice(0, 10) < new Date().toISOString().slice(0, 10) && ['planned', 'active', 'on_hold'].includes(p.status) ? 'overdue' : 'muted'}`}>{p.ongoing && !p.planned_end ? 'Ongoing' : formatDate(p.planned_end)}</td>
                 </tr>

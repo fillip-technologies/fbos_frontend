@@ -2,17 +2,24 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert'
 
 import {
+  PERIOD_STATUS_LABELS,
+  PERIOD_STATUS_TONES,
+  currentPeriodFrom,
   lastClosedPeriod,
   openPeriod,
   periodLine,
   periodMonth,
   periodMonthRange,
+  periodProgressPct,
+  periodScheduledLeft,
+  periodStatusDisplay,
   profitByMonth,
   profitGaps,
   monthWork,
   ruleProgress,
   spendByMonth,
 } from '../src/features/delivery/periods.js'
+import { projectStatusLabel } from '../src/features/delivery/utils.js'
 
 const december = {
   id: 'd', status: 'open', label: 'December 2026',
@@ -92,5 +99,51 @@ describe('project profit by month', () => {
     assert.strictEqual(lines[0].short, true)
     assert.deepStrictEqual(alsoIncluded, ['Monthly report', '4 × Reels'])
     assert.deepStrictEqual(monthWork({ rules: [] }).lines, [])
+  })
+})
+
+describe('monthly delivery progress, pacing and retainer status labels', () => {
+  it('computes monthly progress percentage and scheduled tasks left cleanly', () => {
+    assert.equal(periodProgressPct({ tasks: { total: 5, done: 2, cancelled: 1, expected_total: 8 } }), 50)
+    assert.equal(periodProgressPct({ tasks: { total: 2, done: 0, cancelled: 2 } }), 0)
+    assert.equal(periodProgressPct(null), 0)
+    assert.equal(periodScheduledLeft({ tasks: { total: 5, done: 2, cancelled: 1, expected_total: 8 } }), 4)
+    assert.equal(periodScheduledLeft({ tasks: { total: 5, done: 2, cancelled: 0, expected_total: 3 } }), 0)
+  })
+
+  it('maps period delivery_status and falls back cleanly for legacy payloads', () => {
+    assert.deepStrictEqual(
+      ['in_progress', 'paused', 'completed', 'incomplete'].map((s) => ({
+        tone: PERIOD_STATUS_TONES[s],
+        label: PERIOD_STATUS_LABELS[s],
+      })),
+      [
+        { tone: 'in_progress', label: 'This month' },
+        { tone: 'paused', label: 'Paused' },
+        { tone: 'completed', label: 'Completed' },
+        { tone: 'amber', label: 'Incomplete' },
+      ],
+    )
+    assert.deepStrictEqual(periodStatusDisplay({ status: 'closed', delivery_status: 'incomplete' }), { tone: 'amber', label: 'Incomplete' })
+    assert.deepStrictEqual(periodStatusDisplay({ status: 'open' }), { tone: 'active', label: 'This month' })
+  })
+
+  it('picks current period containing today else falls back to the latest period', () => {
+    const jan = { id: 'jan', month: '2027-01-01', starts_on: '2027-01-01', ends_on: '2027-01-31' }
+    const dec = { id: 'dec', month: '2026-12-01', starts_on: '2026-12-01', ends_on: '2026-12-31' }
+    assert.equal(currentPeriodFrom([jan, dec], '2026-12-31')?.id, 'dec')
+    assert.equal(currentPeriodFrom([dec], '2027-01-01')?.id, 'dec')
+    assert.equal(currentPeriodFrom([], '2027-01-01'), null)
+  })
+
+  it('distinguishes retainer vs fixed project status labels', () => {
+    assert.equal(projectStatusLabel('planned', false), 'Planned')
+    assert.equal(projectStatusLabel('planned', true), 'Scheduled')
+    assert.equal(projectStatusLabel('on_hold', false), 'On hold')
+    assert.equal(projectStatusLabel('on_hold', true), 'Paused')
+    assert.equal(projectStatusLabel('completed', false), 'Completed')
+    assert.equal(projectStatusLabel('completed', true), 'Ended')
+    assert.equal(projectStatusLabel('active', true), 'Active')
+    assert.equal(projectStatusLabel('closed', true), 'Closed')
   })
 })

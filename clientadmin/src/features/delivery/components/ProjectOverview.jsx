@@ -6,10 +6,12 @@ import ProjectCategoryCards from '@/features/delivery/components/ProjectCategory
 import {
   PROJECT_NEXT_STATUSES,
   PROJECT_PRIORITY_LABELS,
-  PROJECT_STATUS_LABELS,
+  projectStatusLabel,
   SUBJECT_TYPES,
   TASK_STATUS_LABELS,
 } from '@/features/delivery/utils.js'
+import { periodProgressPct, periodScheduledLeft, periodStatusDisplay } from '@/features/delivery/periods.js'
+import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
@@ -238,9 +240,88 @@ export default function ProjectOverview({ orgId, project, setProject, names }) {
 }
 
 function DeliveryProgress({ project, summary }) {
-  const pct = Math.max(0, Math.min(100, Math.round(project.progress_pct ?? 0)))
   const milestones = summary?.milestones ?? []
   const finished = milestones.filter((m) => ['accepted', 'completed'].includes(m.status)).length
+  if (project.ongoing) {
+    const cp = summary?.current_period
+    const pct = periodProgressPct(cp)
+    const counted = Math.max(0, (cp?.tasks?.total ?? 0) - (cp?.tasks?.cancelled ?? 0))
+    const scheduledLeft = periodScheduledLeft(cp)
+    const monthTasks = Object.entries(summary?.current_month_tasks_by_status ?? {})
+    const badge = cp ? periodStatusDisplay(cp) : null
+    return (
+      <div className="panel">
+        <div className="section-head">
+          <div>
+            <h2 style={{ fontSize: 17 }}>This month’s delivery</h2>
+            <p className="form-panel-sub">
+              {cp ? <>{cp.label} · <Link to="?tab=months">All months</Link></> : <Link to="?tab=months">All months</Link>}
+            </p>
+          </div>
+        </div>
+        {summary && !cp ? (
+          <>
+            <p className="muted small" style={{ margin: '0 0 12px' }}>
+              {['planned', 'draft'].includes(project.status)
+                ? 'Not started yet — change status to Active to open this month.'
+                : 'No monthly period opened yet.'}
+            </p>
+            <div className="project-progress-grid">
+              {milestones.length > 0 && (
+                <Detail label="Milestones">{`${finished} of ${milestones.length} done`}</Detail>
+              )}
+              <Detail label="Open risks">{String(summary.risks_open)}</Detail>
+              <Detail label="Pending changes">{String(summary.pending_approvals)}</Detail>
+            </div>
+          </>
+        ) : (
+          <div className="project-progress-grid">
+            <div>
+              <div className="detail-label">Progress</div>
+              <div className="project-progress-value">
+                <span className="detail-value" style={{ fontWeight: 600 }}>{`${pct}%`}</span>
+                <div className="progress" aria-label={`This month progress ${pct}%`}>
+                  <span style={{ width: `${pct}%` }} />
+                </div>
+              </div>
+              {cp && (
+                <div className="muted small" style={{ marginTop: 4 }}>
+                  {cp.tasks?.done ?? 0} of {counted} done
+                  {scheduledLeft > 0 ? ` · ${scheduledLeft} more scheduled this month` : ''}
+                </div>
+              )}
+            </div>
+            <Detail label="Month status">
+              {badge ? (
+                <>
+                  <StatusBadge status={badge.tone} label={badge.label} />
+                  {cp.tasks?.carried_over > 0 && <span className="muted small"> · {cp.tasks.carried_over} carried over</span>}
+                </>
+              ) : null}
+            </Detail>
+            {milestones.length > 0 && (
+              <Detail label="Milestones">{`${finished} of ${milestones.length} done`}</Detail>
+            )}
+            <Detail label="Tasks">
+              {summary ? (
+                <>
+                  {monthTasks.length
+                    ? monthTasks.map(([status, count]) => `${count} ${(TASK_STATUS_LABELS[status] || status).toLowerCase()}`).join(', ')
+                    : 'None yet this month'}
+                  {' · '}
+                  <Link to="?tab=tasks">View tasks</Link>
+                </>
+              ) : null}
+            </Detail>
+            <Detail label="Open risks">{summary ? String(summary.risks_open) : null}</Detail>
+            <Detail label="Pending changes">{summary ? String(summary.pending_approvals) : null}</Detail>
+          </div>
+        )}
+      </div>
+    )
+  }
+
+  const pct = Math.max(0, Math.min(100, Math.round(project.progress_pct ?? 0)))
   const tasks = Object.entries(summary?.tasks_by_status ?? {})
   return (
     <div className="panel">
@@ -306,7 +387,7 @@ function StatusChange({ orgId, project, setProject, onChanged, onCancel }) {
           <select id="to_status" required value={toStatus} onChange={(e) => setToStatus(e.target.value)}>
             <option value="">Choose status…</option>
             {nextStatuses.map((s) => (
-              <option key={s} value={s}>{PROJECT_STATUS_LABELS[s]}</option>
+              <option key={s} value={s}>{projectStatusLabel(s, project.ongoing)}</option>
             ))}
           </select>
         </div>
@@ -327,9 +408,16 @@ function StatusChange({ orgId, project, setProject, onChanged, onCancel }) {
           <Link to={`/billing-schedules?contract=${project.contract.id}`}>billing schedule</Link> and choose “Skip this month”.
         </div>
       )}
+      {toStatus === 'completed' && project.ongoing && (
+        <div className="alert info" style={{ marginBottom: 14 }}>
+          All missed tasks from closed months must be finished or cancelled before ending.
+        </div>
+      )}
       {toStatus === 'closed' && (
         <div className="alert info" style={{ marginBottom: 14 }}>
-          A project closes only when its tasks, risks and change requests are settled and every milestone is done.
+          {project.ongoing
+            ? 'An ongoing project closes when its tasks (including any missed tasks from past months), risks and change requests are settled.'
+            : 'A project closes only when its tasks, risks and change requests are settled and every milestone is done.'}
         </div>
       )}
       <div className="form-actions">
