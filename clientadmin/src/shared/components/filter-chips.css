@@ -1,4 +1,6 @@
-/* A row of pills that say what a list is filtered by. */
+/* A row of pills: what a list is filtered by, or (as buttons) a choice between kinds. */
 .filter-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
-.filter-chip { border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); border-radius: 999px; padding: 5px 12px; font-size: 12.5px; font-weight: 550; }
-.filter-chip.active { background: var(--brand); border-color: var(--brand); color: #fff; }
+.filter-chip { border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); border-radius: 999px; padding: 5px 12px; font-family: inherit; font-size: 12.5px; font-weight: 550; }
+button.filter-chip { cursor: pointer; }
+button.filter-chip:hover { border-color: var(--line-strong); color: var(--ink); }
+.filter-chip.active, button.filter-chip.active:hover { background: var(--brand); border-color: var(--brand); color: #fff; }

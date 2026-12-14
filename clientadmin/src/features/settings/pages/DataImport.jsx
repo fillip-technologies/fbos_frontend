@@ -11,6 +11,8 @@ import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import { formatDate } from '@/shared/utils/format.js'
+import '@/shared/components/filter-chips.css'
+import '@/features/settings/pages/dataImport.css'
 
 // Settings → Data import: run a check-first CSV import across any allowed domain or review past jobs.
 export default function DataImport() {
@@ -20,6 +22,12 @@ export default function DataImport() {
 
   const allowedSpecs = useMemo(() => IMPORT_SPECS.filter((s) => hasAccess(user, s.access)), [user])
   const allowedHistory = useMemo(() => HISTORY_SOURCES.filter((s) => hasAccess(user, s.access)), [user])
+  // One row per sidebar section, in the order the kinds are listed (an order that also suits a first import).
+  const groups = useMemo(() => {
+    const byGroup = new Map()
+    for (const spec of allowedSpecs) byGroup.set(spec.group, [...(byGroup.get(spec.group) || []), spec])
+    return [...byGroup]
+  }, [allowedSpecs])
 
   const tab = params.get('tab') === 'history' ? 'history' : 'import'
   const requestedType = params.get('type')
@@ -63,19 +71,24 @@ export default function DataImport() {
         <div className="panel">No import types are available with your current access.</div>
       ) : (
         <>
-          <div className="chips" style={{ marginBottom: 16 }} role="tablist" aria-label="Import kind">
-            {allowedSpecs.map((spec) => (
-              <button
-                key={spec.key}
-                type="button"
-                role="tab"
-                aria-selected={spec.key === activeSpec.key}
-                className={`chip${spec.key === activeSpec.key ? ' active' : ''}`}
-                style={spec.key === activeSpec.key ? { background: 'var(--accent)', color: '#fff', borderColor: 'var(--accent)' } : undefined}
-                onClick={() => selectType(spec.key)}
-              >
-                {spec.label}
-              </button>
+          <div className="import-kinds" aria-label="What to import">
+            {groups.map(([group, specs]) => (
+              <div key={group} className="import-kind-group" role="group" aria-label={group}>
+                <span className="import-kind-group-name">{group}</span>
+                <div className="filter-chips">
+                  {specs.map((spec) => (
+                    <button
+                      key={spec.key}
+                      type="button"
+                      aria-pressed={spec.key === activeSpec.key}
+                      className={`filter-chip${spec.key === activeSpec.key ? ' active' : ''}`}
+                      onClick={() => selectType(spec.key)}
+                    >
+                      {spec.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
             ))}
           </div>
           <CsvImportWizard key={activeSpec.key} spec={activeSpec} embedded />

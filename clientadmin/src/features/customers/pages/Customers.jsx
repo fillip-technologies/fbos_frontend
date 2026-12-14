@@ -52,7 +52,7 @@ export default function Customers() {
     { enabled: Boolean(orgId) && !filtered, keepPrevious: true }
   )
   const everyone = useQuery(
-    ['customers-segment', orgId],
+    ['customers', orgId, 'segment'],
     ({ signal }) => customersApi.listAll(orgId, { signal }),
     { enabled: Boolean(orgId) && filtered }
   )

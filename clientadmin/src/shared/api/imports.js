@@ -44,10 +44,11 @@ const refLabel = (row) => ({
   ref: row.worker_code || row.code || row.external_ref || '',
 })
 
+// `group`: the sidebar section (the Fillip enterprise plan's names) whose pages the records belong to.
 export const IMPORT_SPECS = [
   {
     key: 'org_units',
-    group: 'Company setup',
+    group: 'Governance & Strategy',
     label: 'Company structure',
     plural: 'units',
     singular: 'unit',
@@ -69,7 +70,7 @@ export const IMPORT_SPECS = [
   },
   {
     key: 'leads',
-    group: 'Sales & CRM',
+    group: 'Commercial & Revenue',
     label: 'Leads',
     plural: 'leads',
     singular: 'lead',
@@ -93,7 +94,7 @@ export const IMPORT_SPECS = [
   },
   {
     key: 'clients',
-    group: 'Sales & CRM',
+    group: 'Commercial & Revenue',
     label: 'Customers',
     plural: 'customers',
     singular: 'customer',
@@ -106,7 +107,8 @@ export const IMPORT_SPECS = [
     doneLabel: 'See the customers',
     responseJobKey: 'client_import',
     failedCode: 'CLIENT_IMPORT_FAILED',
-    allowExtra: false,
+    allowExtra: true,
+    keepLabel: "Keep with the customer's imported details",
     updateLabel: 'Update details and contacts of customers matching an existing external_ref instead of skipping.',
     doneNote: 'Primary contacts, addresses and GSTIN/PAN details from valid rows have been saved.',
     api: clientImportsApi,
@@ -115,7 +117,7 @@ export const IMPORT_SPECS = [
   },
   {
     key: 'projects',
-    group: 'Projects & Delivery',
+    group: 'Project & Delivery',
     label: 'Projects',
     plural: 'projects',
     singular: 'project',
@@ -128,7 +130,8 @@ export const IMPORT_SPECS = [
     doneLabel: 'See the projects',
     responseJobKey: 'project_import',
     failedCode: 'PROJECT_IMPORT_FAILED',
-    allowExtra: false,
+    allowExtra: true,
+    keepLabel: "Keep with the project's imported details",
     updateLabel: 'Update existing imported projects matching external_ref or code instead of skipping.',
     doneNote: 'Imported projects keep their codes, planned dates and customer links.',
     api: projectImportsApi,
@@ -137,7 +140,7 @@ export const IMPORT_SPECS = [
   },
   {
     key: 'milestones',
-    group: 'Projects & Delivery',
+    group: 'Project & Delivery',
     label: 'Milestones',
     plural: 'milestones',
     singular: 'milestone',
@@ -159,7 +162,7 @@ export const IMPORT_SPECS = [
   },
   {
     key: 'people',
-    group: 'People & Payroll',
+    group: 'Corporate Management',
     label: 'Employees',
     plural: 'employees',
     singular: 'employee',
@@ -181,7 +184,7 @@ export const IMPORT_SPECS = [
   },
   {
     key: 'leave_balances',
-    group: 'People & Payroll',
+    group: 'Corporate Management',
     label: 'Leave balances',
     plural: 'leave balances',
     singular: 'leave balance',
@@ -204,7 +207,7 @@ export const IMPORT_SPECS = [
   },
   {
     key: 'salary_structures',
-    group: 'People & Payroll',
+    group: 'Corporate Management',
     label: 'Salary structures',
     plural: 'salary structures',
     singular: 'salary structure',
@@ -227,7 +230,7 @@ export const IMPORT_SPECS = [
   },
   {
     key: 'bank_details',
-    group: 'People & Payroll',
+    group: 'Corporate Management',
     label: 'Bank details',
     plural: 'bank accounts',
     singular: 'bank account',

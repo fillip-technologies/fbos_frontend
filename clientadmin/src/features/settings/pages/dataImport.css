@@ -1,0 +1,6 @@
+/* Data import: what to import, one row per sidebar section. */
+.import-kinds { display: grid; gap: 10px; margin-bottom: 20px; }
+.import-kind-group { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 12px; align-items: center; }
+.import-kind-group-name { font-size: 13px; font-weight: 600; color: var(--muted); }
+.import-kind-group .filter-chips { margin: 0; }
+@media (max-width: 720px) { .import-kind-group { grid-template-columns: 1fr; gap: 6px; } }

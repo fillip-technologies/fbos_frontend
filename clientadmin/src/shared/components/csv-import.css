@@ -1,0 +1,43 @@
+/* The CSV import wizard (CsvImportWizard.jsx). The steps reuse the journey path's styles. */
+.csv-steps { margin-bottom: 16px; }
+
+/* Step 1: where to put the file, beside what the file needs. */
+.csv-file-step { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr); gap: 16px; margin-bottom: 16px; }
+@media (max-width: 860px) { .csv-file-step { grid-template-columns: 1fr; } }
+
+.csv-drop {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  min-height: 220px; padding: 28px 24px; text-align: center; cursor: pointer;
+  border: 1.5px dashed var(--line-strong); border-radius: var(--r-lg); background: var(--surface);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.csv-drop:hover, .csv-drop.is-over { border-color: var(--brand); background: var(--brand-tint); }
+.csv-drop:focus-within { box-shadow: var(--ring); }
+.csv-drop.is-disabled { cursor: default; opacity: 0.6; }
+.csv-drop.is-disabled:hover { border-color: var(--line-strong); background: var(--surface); }
+.csv-drop input[type='file'] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.csv-drop-icon { color: var(--brand); }
+.csv-drop-title { font-size: 16px; font-weight: 650; color: var(--ink); }
+.csv-drop-action { color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
+.csv-drop-note { font-size: 13px; color: var(--muted); max-width: 46ch; }
+.csv-drop .alert { margin: 8px 0 0; text-align: left; }
+
+.csv-needs { display: flex; flex-direction: column; gap: 14px; }
+.csv-needs h3 { margin: 0; font-size: 15px; }
+.csv-needs dl { margin: 0; display: grid; gap: 12px; }
+.csv-needs dt { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.csv-needs dd { margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.csv-needs .row-actions { margin-top: auto; }
+
+/* A column name exactly as it goes in the file's first row. */
+.csv-col { font-family: var(--font-mono); font-size: 12px; padding: 2px 8px; border-radius: var(--r-sm); background: var(--sunken); border: 1px solid var(--line); color: var(--ink-2); }
+.csv-col.is-needed { background: var(--blue-bg); border-color: transparent; color: var(--blue-fg); }
+
+/* Step 2: a column left out fades, so the matched ones stand out. */
+.csv-map select { min-width: 260px; }
+.csv-map tr.is-left-out td:not(:last-child) { color: var(--faint); }
+
+/* Step 3: what the check found. */
+.csv-counts { margin: 16px 0 0; }
+.csv-counts .kpi.is-bad .kpi-value { color: var(--red-fg); }
+.csv-counts .kpi.is-none .kpi-value { color: var(--faint); }
