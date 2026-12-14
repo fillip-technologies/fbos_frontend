@@ -308,8 +308,8 @@ export function Amc({ n, screen, fmt, rangeLabel }) {
             <Stat label="Monthly recurring (MRR)" value={fmt(mrr.mrr)}>
               <Delta value={mrr.mrr} previous={mrr.mrr_previous} />
             </Stat>
-            <Stat label="New retainers" value={count(mrr.new_count)} />
-            <Stat label="Lost retainers" value={count(mrr.lost_count)} tone={mrr.lost_count > 0 ? 'warn' : ''} />
+            <Stat label="New recurring contracts" value={count(mrr.new_count)} />
+            <Stat label="Lost recurring contracts" value={count(mrr.lost_count)} tone={mrr.lost_count > 0 ? 'warn' : ''} />
           </div>
           <dl className="ceo-facts">
             <div className="ceo-fact"><dt>Ongoing customers</dt><dd>{count(mrr.active)}</dd></div>

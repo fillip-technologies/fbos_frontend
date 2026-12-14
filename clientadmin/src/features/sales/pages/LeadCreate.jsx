@@ -15,14 +15,19 @@ import CustomFieldsSection from '@/features/custom-fields/components/CustomField
 import useFormFields from '@/features/custom-fields/useFormFields.js'
 import { checkFields, toAttributes } from '@/shared/utils/customFields.js'
 
+// How consent is usually captured for a lead from each source, until the person picks it.
+const CHANNEL_FOR_SOURCE = { website: 'website_form', walk_in: 'in_person' }
+const channelFor = (source) => CHANNEL_FOR_SOURCE[source] || 'phone'
+
 export default function LeadCreate() {
   const navigate = useNavigate()
   const { user: me } = useAuth()
   const { orgId, activeOrg } = useActiveOrg()
   const { verticals } = useVerticals(orgId)
+  // Website enquiries arrive on their own: a lead added here is chosen, never assumed to be one.
   const [form, setForm] = useState({
     vertical_id: '',
-    source: 'website',
+    source: '',
     contact_name: '',
     contact_email: '',
     contact_phone: '',
@@ -32,8 +37,10 @@ export default function LeadCreate() {
     owner_user_id: me?.id || '',
     consent_given: false,
     consent_text: DEFAULT_CONSENT_TEXT,
-    consent_channel: 'website_form',
+    consent_channel: 'phone',
   })
+  // The consent channel follows the source until the person picks one themselves.
+  const [channelPicked, setChannelPicked] = useState(false)
   const [customValues, setCustomValues] = useState({})
   const [problems, setProblems] = useState({})
   const [submitting, setSubmitting] = useState(false)
@@ -141,8 +148,17 @@ export default function LeadCreate() {
             {verticals.length === 0 && <div className="hint">No business lines yet. Add them on the Business lines page.</div>}
           </div>
           <div className="field">
-            <label htmlFor="source">Source</label>
-            <select id="source" value={form.source} onChange={(e) => set('source', e.target.value)}>
+            <label htmlFor="source">Source *</label>
+            <select
+              id="source"
+              required
+              value={form.source}
+              onChange={(e) => {
+                const source = e.target.value
+                setForm((f) => ({ ...f, source, ...(channelPicked ? {} : { consent_channel: channelFor(source) }) }))
+              }}
+            >
+              <option value="">— Where did it come from? —</option>
               {Object.entries(LEAD_SOURCES).map(([value, label]) => (
                 <option key={value} value={value}>{label}</option>
               ))}
@@ -201,7 +217,14 @@ export default function LeadCreate() {
           </div>
           <div className="field">
             <label htmlFor="consent_channel">Captured via</label>
-            <select id="consent_channel" value={form.consent_channel} onChange={(e) => set('consent_channel', e.target.value)}>
+            <select
+              id="consent_channel"
+              value={form.consent_channel}
+              onChange={(e) => {
+                setChannelPicked(true)
+                set('consent_channel', e.target.value)
+              }}
+            >
               {Object.entries(CONSENT_CHANNELS).map(([value, label]) => (
                 <option key={value} value={value}>{label}</option>
               ))}

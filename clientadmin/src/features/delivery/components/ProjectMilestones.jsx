@@ -89,7 +89,7 @@ export default function ProjectMilestones({ orgId, project }) {
             ) : fixedMilestones.length === 0 ? (
               <tr>
                 <td colSpan={canManage ? 7 : 6} className="center-note">
-                  {project.ongoing ? 'No fixed milestones — this ongoing retainer delivers month by month.' : 'No milestones yet.'}
+                  {project.ongoing ? 'No fixed milestones — this recurring project delivers month by month.' : 'No milestones yet.'}
                 </td>
               </tr>
             ) : (
@@ -233,7 +233,7 @@ function AddMilestone({ orgId, project, takenCodes = [], onAdded }) {
       <h2 style={{ marginTop: 0, fontSize: 17 }}>Add a milestone</h2>
       {project.ongoing && (
         <p className="muted small" style={{ marginTop: 0 }}>
-          Optional on an ongoing retainer — use this only for a one-time dated deliverable (e.g. Onboarding) or fixed billing gate.
+          Optional on a recurring project — use this only for a one-time dated deliverable (e.g. Onboarding) or fixed billing gate.
         </p>
       )}
       {error && Object.keys(fieldErrors).length === 0 && <ErrorBanner error={error} />}

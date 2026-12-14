@@ -53,9 +53,10 @@ export default function ClientSegment({ segment }) {
   const rangeLabel = RANGES.find((r) => r.key === range)?.label
 
   return (
-    <div className="ceo cc">
+    <div className={`ceo cc seg seg-${segment}`}>
       <div className="cc-head">
         <div>
+          <span className="seg-tag">Overview dashboard</span>
           <h1>{config.title}</h1>
           <p>{config.intro}</p>
         </div>
@@ -88,17 +89,42 @@ function Body({ screen, config, rangeLabel }) {
   const revenueRows = split(revenue, (s) => num(s.amount))
   const clientRows = split(clients, (s) => num(s.count))
 
+  const available = !section || section.available
   return (
     <>
-      <div className="cc-kpis">
-        <Panel title="Revenue" state={section} rangeLabel={rangeLabel}>
-          <Stat label="Invoiced in the period" value={fmt(totalRevenue)} />
-        </Panel>
-        <Panel title="Clients" state={section} to={config.clientsLink}>
-          <Stat label="All clients in this segment" value={count(totalClients)} />
-          <Link to={config.clientsLink} className="muted small">See these customers</Link>
-        </Panel>
-      </div>
+      {available ? (
+        <div className="seg-hero">
+          <div className="seg-tile seg-tile-a">
+            <span className="seg-tile-icon" aria-hidden="true">₹</span>
+            <div className="seg-tile-text">
+              <span className="seg-tile-label">Invoiced in the period{rangeLabel ? ` · ${rangeLabel}` : ''}</span>
+              <strong className="seg-tile-value">{fmt(totalRevenue)}</strong>
+            </div>
+          </div>
+          <Link to={config.clientsLink} className="seg-tile seg-tile-b">
+            <span className="seg-tile-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" />
+              </svg>
+            </span>
+            <div className="seg-tile-text">
+              <span className="seg-tile-label">All clients in this segment</span>
+              <strong className="seg-tile-value">{count(totalClients)}</strong>
+              <span className="seg-tile-sub">See these customers →</span>
+            </div>
+          </Link>
+        </div>
+      ) : (
+        <div className="cc-kpis">
+          <Panel title="Revenue" state={section} rangeLabel={rangeLabel}>
+            <Stat label="Invoiced in the period" value={fmt(totalRevenue)} />
+          </Panel>
+          <Panel title="Clients" state={section} to={config.clientsLink}>
+            <Stat label="All clients in this segment" value={count(totalClients)} />
+            <Link to={config.clientsLink} className="muted small">See these customers</Link>
+          </Panel>
+        </div>
+      )}
       <div className="cc-row cols-2">
         <Panel title={`Revenue by ${config.splitBy}`} state={section} rangeLabel={rangeLabel}>
           {revenueRows.length === 0 ? (

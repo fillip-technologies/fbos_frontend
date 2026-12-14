@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom'
 import { contractsApi } from '@/features/sales/api.js'
-import { journeyApi } from '@/features/journey/api.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useQuery } from '@/shared/api/useQuery.js'
@@ -8,25 +7,22 @@ import { useQuery } from '@/shared/api/useQuery.js'
 // A won customer's onboarding, step by step. Every tick is read from the records themselves (the signed
 // copy, the activation, the project, the first invoice), never ticked by hand, so it can't say "done"
 // when it isn't. A step the person may not see is said to be not shown, not "missing".
-export default function OnboardingChecklist({ orgId, contract }) {
+// `delivery`: the contract's project (useContractProject), read once by the page.
+export default function OnboardingChecklist({ orgId, contract, delivery }) {
   const { user: me } = useAuth()
   const fulfilment = contract.fulfilment || []
   const active = ['active', 'completed'].includes(contract.status)
-  const canSeeProjects = hasAccess(me, ACCESS.projects)
+  const canSeeProjects = delivery.canSee
   const canSeeInvoices = hasAccess(me, ACCESS.invoices)
   const wantsProject = fulfilment.includes('project')
+  const projectsLoading = delivery.loading
+  const project = delivery.project
 
-  const { data: projectPage, loading: projectsLoading } = useQuery(
-    ['journey-projects', orgId, contract.id],
-    ({ signal }) => journeyApi.projects(orgId, contract.id, { signal }),
-    { enabled: Boolean(orgId) && wantsProject && canSeeProjects },
-  )
   const { data: invoicePage, loading: invoicesLoading } = useQuery(
     ['contract-invoices', orgId, contract.id],
     ({ signal }) => contractsApi.invoices(orgId, contract.id, { signal }),
     { enabled: Boolean(orgId) && active && canSeeInvoices },
   )
-  const project = projectPage?.data?.[0]
   const invoice = invoicePage?.data?.[0]
 
   const steps = [
@@ -42,9 +38,10 @@ export default function OnboardingChecklist({ orgId, contract }) {
           ? { key: 'project', label: 'Delivery project started', state: 'loading' }
           : project
             ? { key: 'project', label: 'Delivery project started', state: 'done', note: <Link to={`/projects/${project.id}`}>{project.name}</Link> }
-            : { key: 'project', label: 'Delivery project started', state: 'todo', note: !active ? 'After activation.' : hasAccess(me, ACCESS.manageProjects)
-              ? <Link className="btn small-btn" style={{ marginTop: 4 }} to={`/projects/new?customer=${contract.client.id}&contract=${contract.id}&name=${encodeURIComponent(contract.client.name)}`}>Start the project</Link>
-              : 'You can’t start projects: tell the delivery manager it is active, or ask an administrator to give your role “Run projects”.' }
+            // The contract exists, so the project can start now, linked to it; billing waits for activation.
+            : { key: 'project', label: 'Delivery project started', state: 'todo', note: hasAccess(me, ACCESS.manageProjects)
+              ? <Link className="btn small-btn" style={{ marginTop: 4 }} to={delivery.startPath}>Start the project</Link>
+              : 'You can’t start projects: tell the delivery manager, or ask an administrator to give your role “Run projects”.' }
     )
   }
   if (fulfilment.includes('service')) {

@@ -33,7 +33,7 @@ export default function Retainers() {
     <div>
       <div className="page-head">
         <div>
-          <h1>Retainers</h1>
+          <h1>Recurring revenue</h1>
           <p className="muted small" style={{ margin: '4px 0 0' }}>
             Customers on an ongoing monthly fee in {activeOrg ? `“${activeOrg.name}”` : 'this company'}: their fee, this month's work, billing and profit.
           </p>
@@ -66,7 +66,7 @@ export default function Retainers() {
           </div>
         </div>
       )}
-      {data?.mixed_currencies && <div className="alert warn">Some retainers are in another currency; the totals count {currency} only.</div>}
+      {data?.mixed_currencies && <div className="alert warn">Some recurring contracts are in another currency; the totals count {currency} only.</div>}
       {data?.sources?.delivery && data.sources.delivery !== 'ok' && (
         <div className="alert warn">This month's work can't be shown right now{showProfit ? ', so neither can profit' : ''}.</div>
       )}

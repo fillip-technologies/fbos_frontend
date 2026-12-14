@@ -55,7 +55,7 @@ export default function TemplateTaskRepeat({
             <label htmlFor={`${idPrefix}_until`}>Stops at</label>
             <select id={`${idPrefix}_until`} value={until} onChange={(e) => onChange({ ...value, ...(e.target.value ? { until: e.target.value } : { until: undefined }) })}>
               <option value="">
-                {milestoneOngoing ? 'Ongoing (until the retainer ends)' : 'Default: end of the milestone, or of the project for ongoing work'}
+                {milestoneOngoing ? 'Ongoing (until the recurring contract ends)' : 'Default: end of the milestone, or of the project for ongoing work'}
               </option>
               {Object.entries(UNTIL_LABELS)
                 .filter(([key]) => !(milestoneOngoing && key === 'milestone_end'))

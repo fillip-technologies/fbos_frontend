@@ -5,7 +5,7 @@ import TemplatePlanEditor from '@/features/delivery/components/TemplatePlanEdito
 import { starterTemplate } from '@/features/delivery/starterTemplates.js'
 import { planCounts } from '@/features/delivery/templatePlan.js'
 import useDeliveryNames from '@/features/delivery/useDeliveryNames.js'
-import { formatDateTime, isOngoingType } from '@/features/delivery/utils.js'
+import { formatDateTime, isOngoingType, projectTypeName } from '@/features/delivery/utils.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import { getFieldErrors } from '@/shared/api/errors.js'
 import { invalidate, useLookup, useQuery } from '@/shared/api/useQuery.js'
@@ -44,7 +44,7 @@ export default function ProjectTemplateBuilder() {
   const counts = start ? planCounts(start.structure) : null
   const projectType = types.find((t) => t.code === template.work_unit_type_code)
   const ongoing = isOngoingType(projectType)
-  const typeName = projectType?.name || template.work_unit_type_code
+  const typeName = projectTypeName(projectType) || template.work_unit_type_code
 
   return (
     <div>

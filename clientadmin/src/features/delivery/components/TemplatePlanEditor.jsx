@@ -178,7 +178,7 @@ export default function TemplatePlanEditor({ orgId, template, ongoing = false, s
           </div>
           {m.ongoing ? (
             <p className="muted small" style={{ marginTop: 0, marginBottom: 12 }}>
-              Runs month by month until the retainer ends — no expected date.
+              Runs month by month until the recurring contract ends — no expected date.
             </p>
           ) : (
             <div className="row-actions" style={{ marginBottom: 12 }}>

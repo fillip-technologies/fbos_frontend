@@ -9,6 +9,7 @@ import { getFieldErrors } from '@/shared/api/errors.js'
 import { invalidate, useLookup } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { toIsoDate } from '@/shared/utils/dates.js'
+import { SALESPERSON_LABEL } from '@/features/sales/utils.js'
 
 function inDays(days) {
   const d = new Date()
@@ -56,7 +57,9 @@ export default function OpportunityCreate() {
       const body = {
         client_id: form.client_id,
         name: form.name.trim(),
-        expected_value: { amount: Number(form.amount), currency: form.currency.trim().toUpperCase() },
+        // Optional, as when qualifying a lead: blank is 0, which the opportunity shows as "not set
+        // yet" until the main quotation fills it in.
+        expected_value: { amount: Number(form.amount || 0), currency: form.currency.trim().toUpperCase() },
         expected_close_date: form.expected_close_date,
       }
       if (form.owner_user_id) body.owner_user_id = form.owner_user_id
@@ -110,7 +113,7 @@ export default function OpportunityCreate() {
             )}
           </div>
           <div className="field">
-            <label htmlFor="new-opp-owner">Owner</label>
+            <label htmlFor="new-opp-owner">{SALESPERSON_LABEL}</label>
             <select id="new-opp-owner" value={form.owner_user_id} onChange={(e) => set('owner_user_id', e.target.value)}>
               {ownerChoices.map((u) => (
                 <option key={u.id} value={u.id}>{u.name || u.email}</option>
@@ -132,12 +135,11 @@ export default function OpportunityCreate() {
         </div>
         <div className="grid-2">
           <div className="field">
-            <label htmlFor="new-opp-value">Expected value *</label>
+            <label htmlFor="new-opp-value">Expected value (if known)</label>
             <div style={{ display: 'flex', gap: 6 }}>
               <input
                 id="new-opp-value"
                 type="number"
-                required
                 min="0"
                 step="0.01"
                 value={form.amount}

@@ -1949,9 +1949,7 @@ a.ins-stat:hover { transform: translateY(-2px); box-shadow: var(--shadow-2); tex
 .ceo-alerts li:last-child { border-bottom: none; }
 .ceo-alerts li::before { content: '▲'; color: #d03b3b; font-size: 10px; margin-right: 8px; }
 
-/* Opportunity page: the deal's five steps and the one thing to do next */
-.deal-flow { padding: 14px 16px; }
-.deal-stepper { grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); }
+/* Opportunity page: the one thing to do next, with its buttons, under the sale's path (JourneyPath) */
 .deal-next {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px;
   margin-top: 12px; padding: 12px 14px; border-radius: var(--r);

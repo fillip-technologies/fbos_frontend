@@ -4,7 +4,7 @@ import { projectsApi, setupApi } from '@/features/delivery/api.js'
 import AssigneeOptions from '@/features/delivery/components/AssigneeOptions.jsx'
 import TemplateTaskRepeat from '@/features/delivery/components/TemplateTaskRepeat.jsx'
 import { installBody, installProblems, installRows, repeatChanged, repeatLabel, shiftMilestone, tasksByStage } from '@/features/delivery/templatePlan.js'
-import { formatDay } from '@/features/delivery/utils.js'
+import { formatDay, projectTypeName } from '@/features/delivery/utils.js'
 import useAssignablePeople from '@/features/delivery/useAssignablePeople.js'
 import useDeliveryNames from '@/features/delivery/useDeliveryNames.js'
 import { TASK_PRIORITY_LABELS } from '@/features/delivery/utils.js'
@@ -123,7 +123,7 @@ export default function ProjectSetup() {
                 )}
               </select>
               {usable.length === 0 && (
-                <div className="hint">No published template for {p.type?.name?.toLowerCase() || 'this kind of'} projects yet. Make one under Project templates.</div>
+                <div className="hint">No published template for {projectTypeName(p.type).toLowerCase() || 'this kind of'} projects yet. Make one under Project templates.</div>
               )}
               {busy === 'preview' && <div className="hint">Working out the dates…</div>}
             </div>
@@ -152,7 +152,7 @@ export default function ProjectSetup() {
               </div>
               <p className="muted small">
                 Stages: {m.stages.map((s) => s.name).join(' → ')}.{' '}
-                {m.ongoing ? 'Deliverables run monthly until the retainer ends.' : 'Moving the start moves its tasks too.'}
+                {m.ongoing ? 'Deliverables run monthly until the recurring contract ends.' : 'Moving the start moves its tasks too.'}
               </p>
               <div style={{ overflowX: 'auto' }}>
                 <table>

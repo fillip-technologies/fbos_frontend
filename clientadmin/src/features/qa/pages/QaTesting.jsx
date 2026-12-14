@@ -74,6 +74,7 @@ export default function QaTesting() {
           <h1>QA & testing</h1>
           <p className="muted small" style={{ margin: '4px 0 0' }}>
             Test cases, execution runs, defect tracking and release QA signoffs.
+            {' '}A separate tracker, not under a project or a task.
           </p>
         </div>
         <div className="row-actions">

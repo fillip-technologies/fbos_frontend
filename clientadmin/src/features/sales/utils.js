@@ -11,8 +11,10 @@ export const TASK_STATUS_LABELS = {
   draft: 'Draft', open: 'Open', assigned: 'Assigned', in_progress: 'In progress', blocked: 'Blocked', on_hold: 'On hold',
   submitted: 'Submitted', in_review: 'In review', rework: 'Needs rework', done: 'Done', cancelled: 'Cancelled',
 }
-// The person who handles a lead, as every lead screen calls them.
-export const OUTREACH_LABEL = 'Sales outreach by'
+// The person who handles a lead, as every lead screen calls them (the Fillip PDF, 5.2).
+export const OUTREACH_LABEL = 'Assigned salesperson'
+// The same person on an opportunity (the PDF's "salesperson ownership", 5.5).
+export const SALESPERSON_LABEL = 'Salesperson'
 // A lead's history (GET /leads/{id}/events), in words.
 export const LEAD_EVENT_LABELS = {
   created: 'Added',
@@ -33,13 +35,14 @@ export const LEAD_SOURCES = {
   partner: 'Partner',
   other: 'Other',
 }
+// Why a lead is dropped. The words follow the PDF's lost-lead reasons (5.7) where they mean the same.
 export const DISQUALIFY_REASONS = {
-  no_budget: 'No budget',
-  no_need: 'No need',
-  unreachable: 'Unreachable',
+  no_budget: 'Budget unavailable',
+  no_need: 'No requirement',
+  unreachable: 'No response',
   duplicate: 'Duplicate',
-  competitor: 'Went with a competitor',
-  other: 'Other',
+  competitor: 'Competitor selected',
+  other: 'Other reasons',
 }
 export const CONSENT_CHANNELS = {
   website_form: 'Website form',
@@ -54,12 +57,32 @@ export const DEFAULT_CONSENT_TEXT = 'I agree to be contacted about my enquiry.'
 export const OPEN_STAGES = ['qualification', 'proposal', 'negotiation']
 export const STAGES = [...OPEN_STAGES, 'won', 'lost']
 export const LOST_REASONS = {
-  price: 'Price',
-  competitor: 'Competitor',
+  price: 'Price issue',
+  competitor: 'Competitor selected',
   no_decision: 'No decision',
   timing: 'Timing',
-  scope: 'Scope',
-  other: 'Other',
+  scope: 'Scope mismatch',
+  other: 'Other reasons',
+}
+
+/** Why a lead was dropped, in words. Revenue records the reason's code: "no_budget" or "no_budget: <note>". */
+export function disqualifyReasonText(text) {
+  if (!text) return ''
+  const [, code, note] = /^(\w+)(?::\s*([\s\S]*))?$/.exec(text) || []
+  if (!DISQUALIFY_REASONS[code]) return text
+  return note ? `${DISQUALIFY_REASONS[code]}: ${note}` : DISQUALIFY_REASONS[code]
+}
+
+/**
+ * Why an opportunity was lost, in words. Revenue keeps the reason's code with the details:
+ * "price | Competitor: Acme | Note: …", or "Lead disqualified: no_budget" when its lead was dropped.
+ */
+export function lostReasonText(text) {
+  if (!text) return ''
+  const fromLead = /^Lead disqualified: ([\s\S]*)$/.exec(text)
+  if (fromLead) return `Lead disqualified: ${disqualifyReasonText(fromLead[1])}`
+  const [reason, ...details] = text.split(' | ')
+  return [LOST_REASONS[reason] || reason, ...details].join(' · ')
 }
 
 export const QUOTATION_STATUS_LABELS = {
@@ -285,7 +308,7 @@ export const quotationTitle = (q) => q.name || `${q.quote_no} rev ${q.revision_n
 export const CONTRACT_EMAILABLE = ['draft', 'pending_signature', 'active', 'completed']
 export const CONTRACT_TYPES = {
   project: 'Project',
-  retainer: 'Retainer',
+  retainer: 'Recurring',
   time_and_material: 'Time and material',
   amc: 'Annual maintenance (AMC)',
 }

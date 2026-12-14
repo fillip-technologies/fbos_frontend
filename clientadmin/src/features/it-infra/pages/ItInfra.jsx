@@ -67,6 +67,7 @@ export default function ItInfra() {
           <h1>IT infrastructure & helpdesk</h1>
           <p className="muted small" style={{ margin: '4px 0 0' }}>
             Domains, SSL certificates, cloud services with expiry tracking, and internal IT support tickets.
+            {' '}Its own tracker, separate from Tasks and customer Support desk.
           </p>
         </div>
         <div className="row-actions">

@@ -223,6 +223,10 @@ export default function CustomerDetail() {
           {hasAccess(me, ACCESS.manageOpportunities) && customer.status !== 'inactive' && (
             <Link className="btn" to={`/opportunities/new?customer=${customer.id}`}>New opportunity</Link>
           )}
+          {/* Delivery, linked by route only: work for a customer who has no sale here (one brought in by import, say). */}
+          {hasAccess(me, ACCESS.manageProjects) && customer.status !== 'inactive' && (
+            <Link className="btn secondary" to={`/projects/new?customer=${customer.id}`}>New project</Link>
+          )}
           {/* Delivery, linked by route only: the modules of this customer's projects on one board. */}
           {hasAccess(me, ACCESS.projects) && (
             <Link className="btn secondary" to={`/customer-boards/${customer.id}`}>Board</Link>

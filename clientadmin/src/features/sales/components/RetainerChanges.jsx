@@ -104,7 +104,7 @@ function EndForm({ orgId, contract, onEnded, onClose }) {
 
   async function submit(e) {
     e.preventDefault()
-    if (!window.confirm(`End this retainer on ${formatDate(shownEnd)}? Fees after that day won't be billed, and its projects' repeating work stops then.`)) return
+    if (!window.confirm(`End this recurring contract on ${formatDate(shownEnd)}? Fees after that day won't be billed, and its projects' repeating work stops then.`)) return
     setError(null)
     setBusy(true)
     try {
@@ -121,7 +121,7 @@ function EndForm({ orgId, contract, onEnded, onClose }) {
     <form className="inline-panel" onSubmit={submit}>
       <div className="form-panel-head">
         <div>
-          <h3>End retainer</h3>
+          <h3>End recurring contract</h3>
           <p className="form-panel-sub">
             {ending?.notice_days != null
               ? `Sold with ${ending.notice_days} days’ notice (suggested end date: ${formatDate(ending.suggested_end_date)}).`
@@ -143,7 +143,7 @@ function EndForm({ orgId, contract, onEnded, onClose }) {
             required
             minLength={3}
             maxLength={1000}
-            placeholder="Reason for ending the retainer"
+            placeholder="Reason for ending the recurring contract"
             value={reason}
             onChange={(e) => setReason(e.target.value)}
           />
@@ -151,7 +151,7 @@ function EndForm({ orgId, contract, onEnded, onClose }) {
       </div>
       <ErrorBanner error={error} />
       <div className="form-actions">
-        <button className="btn danger" type="submit" disabled={busy} aria-busy={busy}>{busy ? 'Ending…' : 'End retainer'}</button>
+        <button className="btn danger" type="submit" disabled={busy} aria-busy={busy}>{busy ? 'Ending…' : 'End recurring contract'}</button>
         <button className="btn secondary" type="button" onClick={onClose} disabled={busy}>Cancel</button>
       </div>
     </form>
@@ -224,7 +224,7 @@ export default function RetainerChanges({ orgId, contract, canManage, onSaved })
         </p>
       ) : (
         <p className="muted small" style={{ margin: 0 }}>
-          Change the fee from a date for an upgrade or a downgrade, or end the retainer with its notice. To skip one month,
+          Change the fee from a date for an upgrade or a downgrade, or end the recurring contract with its notice. To skip one month,
           use “Skip this month” on the <Link to={`/billing-schedules?contract=${contract.id}`}>billing schedule</Link>.
           It’s reviewed with the customer every year on its start date (a task for the customer’s owner).
         </p>
@@ -235,7 +235,7 @@ export default function RetainerChanges({ orgId, contract, canManage, onSaved })
           {changeableFees(contract).length > 0 && (
             <button className="btn secondary small-btn" onClick={() => setOpen('fee')}>Change fee</button>
           )}
-          {!ending && <button className="btn danger-outline small-btn" onClick={() => setOpen('end')}>End retainer</button>}
+          {!ending && <button className="btn danger-outline small-btn" onClick={() => setOpen('end')}>End recurring contract</button>}
         </div>
       )}
       {open === 'fee' && <FeeChangeForm orgId={orgId} contract={contract} onSaved={onSaved} onClose={() => setOpen(null)} />}

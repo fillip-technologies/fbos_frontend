@@ -102,9 +102,16 @@ describe('journeyStages', () => {
 describe('nextStep', () => {
   const next = (journey, projects = [], can = ALL) => nextStep(journey, journeyStages(journey, projects, { canSeeProjects: true }), projects, can)
 
-  it('an active contract with no project offers to start one, filled in', () => {
+  it('an active contract with no project offers to start one, named after the sale, with its quotation', () => {
     const step = next(base)
-    assert.strictEqual(step.action.to, '/projects/new?customer=c1&contract=k1&name=Acme')
+    assert.strictEqual(step.action.to, '/projects/new?customer=c1&name=Website&contract=k1&quotation=q1')
+  })
+
+  it('an accepted quotation without a contract opens onboarding on the opportunity, not a project', () => {
+    const journey = { ...base, opportunity: { ...base.opportunity, status: 'won' }, contracts: [] }
+    const step = next(journey)
+    assert.match(step.text, /Start onboarding/)
+    assert.strictEqual(step.action.to, '/opportunities/o1?start=onboarding')
   })
 
   it('once delivery is running, points to billing', () => {
@@ -169,5 +176,40 @@ describe('a drafted invoice', async () => {
     const step = nextStep(journey, stages, [{ id: 'p1' }], can)
     assert.ok(step && /drafted/.test(step.text), JSON.stringify(step))
     assert.strictEqual(step.action.to, '/invoices/i1')
+  })
+})
+
+describe('the one "Start the project" link', async () => {
+  const { journeyStages, saleProjectPath, startProjectPath } = await import('../src/features/journey/utils.js')
+
+  it('names the path the way the sales team does: lead, quotation, project', () => {
+    const labels = Object.fromEntries(journeyStages(base, [], { canSeeProjects: true }).map((s) => [s.key, s.label]))
+    assert.strictEqual(labels.lead, 'Lead')
+    assert.strictEqual(labels.quotation, 'Quotation')
+    assert.strictEqual(labels.contract, 'Onboarding')
+    assert.strictEqual(labels.project, 'Project')
+  })
+
+  it('carries the sale: its customer, name, contract, accepted quotation and proposal', () => {
+    const journey = { ...base, proposals: [{ id: 'p0', status: 'superseded' }, { id: 'p1', status: 'accepted' }] }
+    assert.strictEqual(
+      saleProjectPath(journey, { id: 'k1' }),
+      '/projects/new?customer=c1&name=Website&contract=k1&quotation=q1&proposal=p1',
+    )
+  })
+
+  it('works from the contract alone while the journey loads', () => {
+    const contract = { id: 'k1', client: { id: 'c1', name: 'Acme Ltd' }, accepted_quotation_id: 'q9' }
+    const to = saleProjectPath(null, contract)
+    const params = new URLSearchParams(to.split('?')[1])
+    assert.strictEqual(params.get('customer'), 'c1')
+    assert.strictEqual(params.get('name'), 'Acme Ltd')
+    assert.strictEqual(params.get('contract'), 'k1')
+    assert.strictEqual(params.get('quotation'), 'q9')
+    assert.strictEqual(params.get('proposal'), null)
+  })
+
+  it('leaves out what it does not know', () => {
+    assert.strictEqual(startProjectPath({ clientId: 'c1', contractId: 'k1' }), '/projects/new?customer=c1&contract=k1')
   })
 })

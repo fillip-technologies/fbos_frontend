@@ -9,6 +9,7 @@ import { invalidate, useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import JourneyPath from '@/features/journey/components/JourneyPath.jsx'
 import OnboardingChecklist from '@/features/sales/components/OnboardingChecklist.jsx'
+import useContractProject from '@/features/journey/useContractProject.js'
 import { DetailSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import { formatDate } from '@/shared/utils/format.js'
@@ -50,6 +51,8 @@ export default function ContractDetail() {
     setData(next)
     invalidate(['contracts', orgId])
   }
+  // Its project, if one was started, and the one "Start the project" link every page uses.
+  const delivery = useContractProject(orgId, contract)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const [emailing, setEmailing] = useState(false)
@@ -93,6 +96,11 @@ export default function ContractDetail() {
   // A finished contract keeps its files but takes no new ones (the backend enforces it too).
   const canAttach =
     canManage && hasAccess(me, ACCESS.uploadDocuments) && !['completed', 'terminated', 'expired'].includes(contract.status)
+  // Before activation the button here starts the project, unless the onboarding checklist below
+  // already offers it; once active, the journey's next step does. Never once a project exists.
+  const noProjectYet = delivery.canSee ? !delivery.loading && !delivery.project : true
+  const offerProject =
+    hasAccess(me, ACCESS.manageProjects) && signable && noProjectYet && !fulfilment.includes('project')
 
   return (
     <div>
@@ -139,11 +147,15 @@ export default function ContractDetail() {
               Email contract
             </button>
           )}
-          {/* Delivery, linked by route only: the project form reads the customer and contract. */}
-          {/* Once active, the journey and the note below offer it, so it is not shown three times. */}
-          {hasAccess(me, ACCESS.manageProjects) && contract.status === 'pending_signature' && (
-            <Link className="btn secondary" to={`/projects/new?customer=${contract.client.id}&contract=${contract.id}&name=${encodeURIComponent(contract.client.name)}`}>
-              Start project
+          {/* Delivery, linked by route only: the project form reads the customer, contract and sale. */}
+          {offerProject && (
+            <Link className="btn secondary" to={delivery.startPath}>
+              Start the project
+            </Link>
+          )}
+          {delivery.project && (
+            <Link className="btn secondary" to={`/projects/${delivery.project.id}`}>
+              Open the project
             </Link>
           )}
           <button className="btn secondary" onClick={() => navigate('/contracts')}>← Back</button>
@@ -152,7 +164,7 @@ export default function ContractDetail() {
 
       <ErrorBanner error={error || loadError} onRetry={error ? undefined : reload} />
       <JourneyPath subject="contract" id={contract.id} version={contract.version} />
-      <OnboardingChecklist orgId={orgId} contract={contract} />
+      <OnboardingChecklist orgId={orgId} contract={contract} delivery={delivery} />
       {/* What comes after activation (project, services) is a step of the onboarding checklist above. */}
       {emailed && (
         <div className="alert success" role="status">

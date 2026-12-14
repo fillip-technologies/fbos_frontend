@@ -3,7 +3,7 @@
 import { categoriesApi } from '@/features/customers/api.js'
 import { BILLING_CYCLES, MANAGED_BY } from '@/features/customers/utils.js'
 import { setupApi } from '@/features/delivery/api.js'
-import { PROJECT_PRIORITY_LABELS, TASK_PRIORITY_LABELS } from '@/features/delivery/utils.js'
+import { PROJECT_PRIORITY_LABELS, TASK_PRIORITY_LABELS, projectTypeName } from '@/features/delivery/utils.js'
 import { LEAD_SOURCES } from '@/features/sales/utils.js'
 
 const fromLabels = (labels) => Object.entries(labels).map(([value, label]) => ({ value, label }))
@@ -52,7 +52,7 @@ export const FORMS = [
       {
         key: 'work_unit_type_code',
         label: 'Kind of project',
-        options: (orgId, opts) => setupApi.projectTypes(orgId, opts).then((types) => types.map((t) => ({ value: t.code, label: t.name }))),
+        options: (orgId, opts) => setupApi.projectTypes(orgId, opts).then((types) => types.map((t) => ({ value: t.code, label: projectTypeName(t) }))),
       },
       { key: 'priority', label: 'Priority', options: fromLabels(PROJECT_PRIORITY_LABELS) },
     ],

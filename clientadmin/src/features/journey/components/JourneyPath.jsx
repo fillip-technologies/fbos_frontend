@@ -41,9 +41,11 @@ function StageMark({ state, index }) {
  * Where this record's sale stands, lead to payment: a path of steps (each a link to its record),
  * the step this page is, and the one thing to do next. `subject` is the record this page shows
  * (lead | opportunity | quotation | contract | invoice), or 'project' with `contractId`; `version`
- * refetches the journey when the record changes.
+ * refetches the journey when the record changes. `children`: the page's own next step with its
+ * buttons (the opportunity page), shown under the path in place of the path's own, and alone
+ * while the path loads or when the person may not read it.
  */
-export default function JourneyPath({ subject, id, version, contractId }) {
+export default function JourneyPath({ subject, id, version, contractId, children }) {
   const { user: me } = useAuth()
   const { orgId } = useActiveOrg()
   const { pathname } = useLocation()
@@ -73,11 +75,12 @@ export default function JourneyPath({ subject, id, version, contractId }) {
   )
 
   // Nothing to show until it loads, and nothing for a record that stands alone (a one-off invoice).
-  if (!journey) return null
+  const alone = children ? <section className="journey" aria-label="Next step">{children}</section> : null
+  if (!journey) return alone
   const projects = projectPage?.data ?? []
   const stages = journeyStages(journey, projects, { canSeeProjects })
   const known = stages.filter((s) => s.to).length
-  if (known < 2 && subject !== 'lead' && subject !== 'opportunity') return null
+  if (known < 2 && subject !== 'lead' && subject !== 'opportunity') return alone
 
   const here = asProject ? 'project' : subject
   const next = nextStep(journey, stages, projects, {
@@ -144,7 +147,7 @@ export default function JourneyPath({ subject, id, version, contractId }) {
           )
         })}
       </ol>
-      {next && (
+      {children ?? (next && (
         <div className={`journey-next${next.tone ? ` is-${next.tone}` : ''}`}>
           <span className="journey-next-label">{next.tone === 'done' || next.tone === 'lost' ? 'Status' : 'Next step'}</span>
           <span className="journey-next-text">{next.text}</span>
@@ -154,7 +157,7 @@ export default function JourneyPath({ subject, id, version, contractId }) {
             </Link>
           )}
         </div>
-      )}
+      ))}
     </section>
   )
 }

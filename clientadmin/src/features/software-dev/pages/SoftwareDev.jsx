@@ -65,6 +65,7 @@ export default function SoftwareDev() {
           <h1>Software engineering</h1>
           <p className="muted small" style={{ margin: '4px 0 0' }}>
             Product requirements, sprint execution, Git pull request links and environment releases.
+            {' '}Tracked on its own, not under a project: day-to-day to-dos still live in Tasks.
           </p>
         </div>
         <div className="row-actions">

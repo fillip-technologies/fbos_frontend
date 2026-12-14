@@ -19,7 +19,7 @@ import {
   ruleProgress,
   spendByMonth,
 } from '../src/features/delivery/periods.js'
-import { projectStatusLabel } from '../src/features/delivery/utils.js'
+import { projectStatusLabel, projectTypeName } from '../src/features/delivery/utils.js'
 
 const december = {
   id: 'd', status: 'open', label: 'December 2026',
@@ -145,5 +145,15 @@ describe('monthly delivery progress, pacing and retainer status labels', () => {
     assert.equal(projectStatusLabel('completed', true), 'Ended')
     assert.equal(projectStatusLabel('active', true), 'Active')
     assert.equal(projectStatusLabel('closed', true), 'Closed')
+  })
+})
+
+describe('the ongoing kind of project is called Recurring', () => {
+  it('shows delivery\'s built-in "Retainer" as Recurring and keeps other names', () => {
+    assert.equal(projectTypeName({ code: 'retainer', name: 'Retainer' }), 'Recurring')
+    assert.equal(projectTypeName({ code: 'retainer', name: ' retainer ' }), 'Recurring')
+    assert.equal(projectTypeName({ code: 'project', name: 'Project' }), 'Project')
+    assert.equal(projectTypeName({ code: 'seo', name: 'SEO Retainer' }), 'SEO Retainer')
+    assert.equal(projectTypeName(null), '')
   })
 })

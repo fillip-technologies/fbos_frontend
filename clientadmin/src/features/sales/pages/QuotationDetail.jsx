@@ -141,7 +141,8 @@ export default function QuotationDetail() {
     setEmailed(null)
     if (action.kind === 'run') return run(() => performQuotationAction(orgId, quote, action.key))
     if (action.key === 'email' || action.key === 'emailAgain') return setPanel('email')
-    if (action.key === 'contract') return navigate(`/opportunities/${quote.opportunity_id}`)
+    // Onboarding is started on the opportunity, with its form already open.
+    if (action.key === 'contract') return navigate(`/opportunities/${quote.opportunity_id}?start=onboarding`)
     if (action.kind === 'form') return setPanel(action.key)
   }
 

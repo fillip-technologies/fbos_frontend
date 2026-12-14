@@ -169,7 +169,7 @@ const FRIENDLY = {
   FEE_CHANGE_DATE_INVALID: 'The new fee must start after the current fee started, and before it ends.',
   FEE_CHANGE_INVALID: 'Give the new fee: an amount for a fixed fee, or a percentage or minimum for a fee on ad spend.',
   NOT_A_RETAINER: 'This contract has no monthly fee to change or end.',
-  END_DATE_REQUIRED: 'This retainer was sold without a notice period, so choose the day it ends.',
+  END_DATE_REQUIRED: 'This recurring contract was sold without a notice period, so choose the day it ends.',
   END_DATE_INVALID: 'Choose an end date from yesterday onwards, and not after the contract already ends.',
   NO_SPEND_TO_BILL: 'No ad spend we paid was recorded for this period, so there is nothing to bill back. Record the spend on the campaign first.',
   SPEND_LOOKUP_UNAVAILABLE: 'This fee is worked out from ad spend, which can’t be counted right now. Try again in a minute.',

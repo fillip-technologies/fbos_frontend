@@ -24,7 +24,7 @@ const ACTIONS = {
   changes: { label: 'Changes requested…', kind: 'form' },
   reject: { label: 'Mark rejected…', kind: 'form', danger: true },
   revise: { label: 'Revise', kind: 'run' },
-  validity: { label: 'Extend validity…', kind: 'form' },
+  validity: { label: 'Change validity…', kind: 'form' },
   withdraw: { label: 'Withdraw…', kind: 'form', danger: true },
   contract: { label: 'Start onboarding', kind: 'page' },
   makeMain: { label: 'Make main quotation', kind: 'run' },
@@ -34,9 +34,10 @@ const ACTIONS = {
 
 const BY_STATUS = {
   // One Send: a discount over 20% goes for approval first (the backend decides it).
-  draft: ['open', 'email', 'send', 'makeMain', 'rename', 'duplicate', 'withdraw'],
-  pending_approval: ['approve', 'sendBack', 'makeMain', 'rename', 'withdraw'],
-  approved: ['email', 'send', 'makeMain', 'rename', 'duplicate', 'withdraw'],
+  // Validity may change while it is open (revenue: any open status), before it is sent too.
+  draft: ['open', 'email', 'send', 'validity', 'makeMain', 'rename', 'duplicate', 'withdraw'],
+  pending_approval: ['approve', 'sendBack', 'validity', 'makeMain', 'rename', 'withdraw'],
+  approved: ['email', 'send', 'validity', 'makeMain', 'rename', 'duplicate', 'withdraw'],
   sent: ['emailAgain', 'accept', 'changes', 'reject', 'revise', 'validity', 'makeMain', 'rename', 'duplicate', 'withdraw'],
   changes_requested: ['revise', 'emailAgain', 'reject', 'validity', 'makeMain', 'rename', 'withdraw'],
   accepted: ['contract', 'emailAgain', 'rename', 'duplicate'],
@@ -160,7 +161,7 @@ const FORM_TITLES = {
   sendBack: 'Send quotation back for changes',
   changes: 'Customer asked for changes',
   reject: 'Customer rejected',
-  validity: 'Extend validity',
+  validity: 'Change validity',
   withdraw: 'Withdraw quotation',
   rename: 'Rename',
   duplicate: 'Duplicate as new option',

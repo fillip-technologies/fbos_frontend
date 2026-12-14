@@ -2,7 +2,7 @@ import { leadsApi } from '@/features/sales/api.js'
 import { useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { PanelSkeleton } from '@/shared/components/Skeleton.jsx'
-import { LEAD_EVENT_LABELS, OUTREACH_LABEL, formatDateTime, humanize } from '@/features/sales/utils.js'
+import { LEAD_EVENT_LABELS, OUTREACH_LABEL, disqualifyReasonText, formatDateTime, humanize } from '@/features/sales/utils.js'
 
 // Revenue keeps times in UTC without saying so: read them as UTC, not local time.
 const asUtc = (iso) => (iso && !/(Z|[+-]\d\d:?\d\d)$/.test(iso) ? `${iso}Z` : iso)
@@ -44,7 +44,7 @@ export default function LeadHistory({ orgId, leadId, version, personName }) {
                   {detail(e) && <div className="small">{detail(e)}</div>}
                   {e.note && (
                     <div className="muted small" style={{ whiteSpace: 'pre-line' }}>
-                      {e.event === 'qualified' ? 'Opportunity' : 'Reason'}: {e.note}
+                      {e.event === 'qualified' ? 'Opportunity' : 'Reason'}: {e.event === 'disqualified' ? disqualifyReasonText(e.note) : e.note}
                     </div>
                   )}
                 </td>

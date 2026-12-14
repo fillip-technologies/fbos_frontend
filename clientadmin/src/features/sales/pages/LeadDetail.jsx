@@ -211,7 +211,7 @@ export default function LeadDetail() {
           <Detail label="Company">{lead.company_name}</Detail>
           <Detail label="Email">{lead.contact_email && <a href={`mailto:${lead.contact_email}`}>{lead.contact_email}</a>}</Detail>
           <Detail label="Phone">{lead.contact_phone}</Detail>
-          <Detail label="Vertical">{lead.vertical && (verticalName(lead.vertical.id) || 'Unknown vertical')}</Detail>
+          <Detail label="Business line">{lead.vertical && (verticalName(lead.vertical.id) || 'Unknown business line')}</Detail>
           <Detail label="Source">
             {LEAD_SOURCES[lead.source] || lead.source}
             {lead.campaign_ref && ` · ${lead.campaign_ref}`}

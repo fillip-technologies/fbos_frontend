@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { contractsApi, leadsApi, offeringsApi, opportunitiesApi, proposalsApi } from '@/features/sales/api.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
@@ -12,7 +12,9 @@ import { invalidate, useLookup, useQuery } from '@/shared/api/useQuery.js'
 import AddressNeeded from '@/features/customers/components/AddressNeeded.jsx'
 import CustomerBillingForm from '@/features/customers/components/CustomerBillingForm.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
-import DealStepper, { dealSteps } from '@/features/sales/components/DealStepper.jsx'
+import JourneyPath from '@/features/journey/components/JourneyPath.jsx'
+import { journeyApi } from '@/features/journey/api.js'
+import { startProjectPath } from '@/features/journey/utils.js'
 import { useRecordForm } from '@/shared/utils/useRecordForm.js'
 import { DetailSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
@@ -36,7 +38,9 @@ import {
   OPEN_STAGES,
   QUOTATION_CLOSED_TO_FILES,
   QUOTATION_STATUS_LABELS,
+  SALESPERSON_LABEL,
   SUBJECTS,
+  lostReasonText,
   proposalLabel,
 } from '@/features/sales/utils.js'
 import DocumentPanel from '@/features/documents/components/DocumentPanel.jsx'
@@ -97,7 +101,7 @@ function NewQuotation({ orgId, opportunityId, clientId, onCreated, onCancel }) {
         <div>
           <h3>New quotation</h3>
           <p className="form-panel-sub">
-            Several options can stay open at once; the main quotation sets the expected deal value, and accepting one closes the others.
+            Several options can stay open at once; the main quotation sets the expected value, and accepting one closes the others.
           </p>
         </div>
         <button type="button" className="btn secondary small-btn" onClick={onCancel} disabled={saving}>Close</button>
@@ -199,6 +203,18 @@ export default function OpportunityDetail() {
   const opp = oppQuery.data
   const quotations = quotationsQuery.data?.data ?? []
   const contracts = contractsQuery.data?.data ?? []
+  // The project delivering the sale, found by its contract (as the journey and the contract page
+  // find it): "Start the project" is offered only while there is none, so it is never made twice.
+  const projectContract = contracts.find((c) => c.status === 'active') || contracts[0]
+  const canSeeProjects = hasAccess(me, ACCESS.projects)
+  const { data: projectPage } = useQuery(
+    ['journey-projects', orgId, projectContract?.id],
+    ({ signal }) => journeyApi.projects(orgId, projectContract.id, { signal }),
+    { enabled: Boolean(orgId && projectContract) && canSeeProjects }
+  )
+  const project = projectPage?.data?.[0] ?? null
+  // Without project access nothing is known about them: the button stays, as before.
+  const projectsKnown = !canSeeProjects || projectPage !== undefined
   const loading = oppQuery.loading || quotationsQuery.loading || proposalsQuery.loading || (canSeeContracts && contractsQuery.loading)
   const loadError = oppQuery.error || quotationsQuery.error || (canSeeContracts ? contractsQuery.error : null)
   const reload = () => {
@@ -214,8 +230,11 @@ export default function OpportunityDetail() {
   const { form, setForm, base, rebase } = useRecordForm(opp, toForm)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
+  // "Start onboarding" on the quotation page and the journey opens the page with its form open.
+  const [searchParams] = useSearchParams()
+  const startOnboarding = searchParams.get('start') === 'onboarding'
   // null | 'quotation' | 'lost' | 'contract' | 'email' | 'quotation-action'
-  const [panel, setPanel] = useState(null)
+  const [panel, setPanel] = useState(() => (startOnboarding ? 'contract' : null))
   // The quotation an email or a quotation action is about, and which action.
   const [acting, setActing] = useState(null) // { quote, action }
   const [emailed, setEmailed] = useState(null)
@@ -227,7 +246,7 @@ export default function OpportunityDetail() {
   const [startProposal, setStartProposal] = useState(0) // the next step's "Start proposal", pressed
   const [lost, setLost] = useState({ reason: 'price', competitor: '', note: '' })
   // The page's sections: 'proposal' | 'quotations' | 'contract' | 'files' | 'activity'; null: the one for the step.
-  const [tab, setTab] = useState(null)
+  const [tab, setTab] = useState(() => (startOnboarding ? 'contract' : null))
   // The summary is read-only until "Edit details" or "Edit customer billing".
   const [editing, setEditing] = useState(false)
   const [editingCustomer, setEditingCustomer] = useState(false)
@@ -249,6 +268,8 @@ export default function OpportunityDetail() {
     // Accepting makes a prospect a customer.
     invalidate(['customer', orgId])
     invalidate(['customers', orgId])
+    // The sale's path at the top of the page shows the quotation too.
+    invalidate(['journey', orgId])
     quotationsQuery.reload()
     oppQuery.reload()
     setTimelineKey((k) => k + 1)
@@ -352,7 +373,6 @@ export default function OpportunityDetail() {
   const openQuote =
     quotations.find((q) => q.is_main && OPEN_QUOTATION_STATUSES.includes(q.status)) ||
     quotations.find((q) => OPEN_QUOTATION_STATUSES.includes(q.status))
-  const steps = dealSteps({ opp, proposals, quotations, contracts, customer, canSeeContracts })
   const actionsFor = (q) => quotationActions(q, { canManage, canApprove, canCreateContract, opportunityOpen: open })
   const quoteName = (q) => q.name || `${q.quote_no} rev ${q.revision_no}`
 
@@ -376,55 +396,60 @@ export default function OpportunityDetail() {
     }
   }
 
-  // The project delivering the sale: its customer, contract and sale filled in, the accepted
-  // proposal's and quotation's files attached to it once made.
-  function startProject() {
-    const contract = contracts.find((c) => c.status === 'active') || contracts[0]
-    const params = new URLSearchParams({ customer: opp.client.id, name: opp.name, opportunity: opp.id })
-    if (contract) params.set('contract', contract.id)
-    if (opp.deal_id) params.set('deal', opp.deal_id)
-    if (accepted) params.set('quotation', accepted.id)
-    if (acceptedProposal) params.set('proposal', acceptedProposal.id)
-    navigate(`/projects/new?${params}`)
-  }
+  // The project delivering the sale, started from its contract (delivery finds a sale's project
+  // by its contract, and can't link one later): the customer, contract and sale filled in, the
+  // accepted proposal's and quotation's files attached to it once made. Once there is one, the
+  // button opens it instead, so nobody starts a second.
   const canStartProject = hasAccess(me, ACCESS.manageProjects)
+  function projectButton(contract) {
+    if (project) return [{ label: 'Open the project', run: () => navigate(`/projects/${project.id}`) }]
+    if (!canStartProject || !projectsKnown) return []
+    const to = startProjectPath({
+      clientId: opp.client.id,
+      contractId: contract.id,
+      name: opp.name,
+      dealId: opp.deal_id,
+      quotationId: accepted?.id || contract.accepted_quotation_id,
+      proposalId: acceptedProposal?.id,
+    })
+    return [{ label: 'Start the project', run: () => navigate(to) }]
+  }
 
   // The one thing to do now, with its button. Every action comes from quotationActions(), so
   // nobody is offered a step they may not take.
   function nextStep() {
     if (opp.stage === 'lost') {
-      return { tone: 'lost', text: `This proposal was marked lost${opp.lost_reason ? `: ${opp.lost_reason}` : ''}.` }
+      return { tone: 'lost', text: `This opportunity was marked lost${opp.lost_reason ? `: ${lostReasonText(opp.lost_reason)}` : ''}.` }
     }
-    const contract = contracts.find((c) => c.status === 'active') || contracts[0]
+    const contract = projectContract
     if (contract?.status === 'active') {
       return {
         tone: 'done',
-        text: `Contract ${contract.contract_no} is active and ${opp.client.name} is a customer. Delivery and billing carry on from the contract.`,
+        text: `Onboarding is done: contract ${contract.contract_no} is active and ${opp.client.name} is a customer. Delivery and billing carry on from it.`,
         primary: { label: 'Open contract', run: () => navigate(`/contracts/${contract.id}`) },
-        secondary: canStartProject ? [{ label: 'Start the project', run: startProject }] : [],
+        secondary: projectButton(contract),
       }
     }
     if (contract) {
       const emailable = canManageContracts && CONTRACT_EMAILABLE.includes(contract.status)
       return {
         text: contract.signed_document_id
-          ? `The signed copy of ${contract.contract_no} is attached. Activate the contract to make ${opp.client.name} a customer and start delivery.`
-          : `Contract ${contract.contract_no} is waiting for the customer's signature. Send it, then attach the signed copy.`,
+          ? `The signed copy of ${contract.contract_no} is attached. Activate the contract to make ${opp.client.name} a customer and start billing.`
+          : `Contract ${contract.contract_no} is waiting for the customer's signature. Send it, then attach the signed copy.${canStartProject && !project ? ' The project can start now.' : ''}`,
         primary: { label: 'Open contract', run: () => navigate(`/contracts/${contract.id}`) },
         secondary: [
           ...(emailable
             ? [{ label: 'Email contract', run: () => { setTab('contract'); setContractEmailed(null); setEmailingContract(contract) } }]
             : []),
-          ...(canStartProject ? [{ label: 'Start the project', run: startProject }] : []),
+          ...projectButton(contract),
         ],
       }
     }
     if (accepted) {
       return {
         tone: 'done',
-        text: `${quoteName(accepted)} was accepted and ${opp.client.name} is a customer. Start onboarding: the agreement, then billing and the project.`,
+        text: `${quoteName(accepted)} was accepted and ${opp.client.name} is a customer. Start onboarding: the agreement and its payment schedule. The project is started from it.`,
         primary: canCreateContract ? { label: 'Start onboarding', run: () => { setTab('contract'); setPanel('contract') } } : null,
-        secondary: canStartProject ? [{ label: 'Start the project', run: startProject }] : [],
       }
     }
     // Before any quotation, a sale from a lead goes through its proposal.
@@ -442,7 +467,7 @@ export default function OpportunityDetail() {
         draft: `${name} is a draft. Finish it, check the PDF, and email it to the customer.`,
         sent: `${name} is with the customer. Record their feedback or answer when you hear back.`,
         under_discussion: `${name} is under discussion. Revise it, or record the customer's answer.`,
-        rejected: `${name} was rejected. Revise it into a new version, or mark the deal lost.`,
+        rejected: `${name} was rejected. Revise it into a new version, or mark the opportunity lost.`,
       }
       return { text: proposalTexts[proposal.status] || `${name} needs your attention.`, primary: { label: 'Open proposal', run: toProposal } }
     }
@@ -556,16 +581,9 @@ export default function OpportunityDetail() {
       )}
       {!error && <ErrorBanner error={loadError} onRetry={reload} />}
 
-      <section className="journey deal-flow" aria-label="Deal progress">
-        <div className="journey-head">
-          <div className="journey-head-left">
-            <span className="journey-title">Deal progress</span>
-            <Link className="journey-client-pill" to={`/customers/${opp.client.id}`}>
-              {opp.client.name}
-            </Link>
-          </div>
-        </div>
-        <DealStepper steps={steps} />
+      {/* The same path as every other page of the sale (lead to payment), with this page's own
+          next step and its buttons under it. */}
+      <JourneyPath subject="opportunity" id={opp.id} version={opp.version}>
         <div className={`deal-next${next.tone ? ` is-${next.tone}` : ''}`}>
           <div className="deal-next-body">
             <span className="journey-next-label">
@@ -588,13 +606,13 @@ export default function OpportunityDetail() {
             </div>
           )}
         </div>
-      </section>
+      </JourneyPath>
 
       {panel === 'lost' && (
         <form className="panel" onSubmit={markLost}>
           <div className="form-panel-head">
             <div>
-              <h3>Mark this deal lost</h3>
+              <h3>Mark this opportunity lost</h3>
               <p className="form-panel-sub">Closing this opportunity stops active proposals and open quotations.</p>
             </div>
             <button type="button" className="btn secondary small-btn" onClick={() => setPanel(null)} disabled={saving}>Close</button>
@@ -621,7 +639,7 @@ export default function OpportunityDetail() {
               <label htmlFor="lost-note">Note</label>
               <input
                 id="lost-note"
-                placeholder="Why the deal didn’t close"
+                placeholder="Why it didn’t close"
                 value={lost.note}
                 onChange={(e) => setLost((l) => ({ ...l, note: e.target.value }))}
               />
@@ -741,7 +759,7 @@ export default function OpportunityDetail() {
             </Detail>
             <Detail label="Chance of winning">{opp.probability}%</Detail>
             <Detail label="Expected to close by">{formatDate(opp.expected_close_date)}</Detail>
-            <Detail label="Owner">{ownerName(opp.owner.id)}</Detail>
+            <Detail label={SALESPERSON_LABEL}>{ownerName(opp.owner.id)}</Detail>
             {canSeeCustomers && (
               <Detail label="Customer billing">
                 {!customer ? (
@@ -769,7 +787,7 @@ export default function OpportunityDetail() {
                 )}
               </Detail>
             )}
-            {opp.lost_reason && <Detail label="Lost because">{opp.lost_reason}</Detail>}
+            {opp.lost_reason && <Detail label="Lost because">{lostReasonText(opp.lost_reason)}</Detail>}
           </div>
         )}
       </div>
@@ -810,6 +828,7 @@ export default function OpportunityDetail() {
               proposalsQuery.reload()
               oppQuery.reload()
               invalidate(['opportunities', orgId])
+              invalidate(['journey', orgId])
               setTimelineKey((k) => k + 1)
             }}
           />
@@ -880,7 +899,7 @@ export default function OpportunityDetail() {
               <div className="empty-note">
                 <p style={{ margin: '0 0 10px' }}>No quotations yet. A quotation lists what you offer and the price.</p>
                 {needsProposal && (
-                  <p className="muted small">This deal came from a lead: the quotation is made from the proposal once the customer accepts it.</p>
+                  <p className="muted small">This opportunity came from a lead: the quotation is made from the proposal once the customer accepts it.</p>
                 )}
                 {canAddQuotation && (
                   <button className="btn" onClick={startNewQuotation}>Create the first quotation</button>
@@ -948,19 +967,21 @@ export default function OpportunityDetail() {
               <button className="btn small-btn" onClick={() => setPanel('contract')}>Start onboarding</button>
             )}
           </div>
-          {panel === 'contract' && accepted && (
+          {/* Open only while one can be made: a link to ?start=onboarding may be followed late. */}
+          {panel === 'contract' && canCreateContract && (
             <ContractForm
               orgId={orgId}
               quotation={accepted}
               onCreated={(c) => {
                 invalidate(['contracts', orgId])
+                invalidate(['journey', orgId])
                 navigate(`/contracts/${c.id}`)
               }}
               onCancel={() => setPanel(null)}
             />
           )}
           {contracts.length === 0 ? (
-            panel !== 'contract' && (
+            !(panel === 'contract' && canCreateContract) && (
               <p className="muted small" style={{ margin: 0 }}>
                 {accepted
                   ? 'The quotation was accepted. Start onboarding next.'

@@ -16,7 +16,7 @@ import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import { formatDate } from '@/shared/utils/format.js'
-import { STAGES, humanize } from '@/features/sales/utils.js'
+import { SALESPERSON_LABEL, STAGES, humanize } from '@/features/sales/utils.js'
 
 export default function Opportunities() {
   const { user: me } = useAuth()
@@ -89,7 +89,7 @@ export default function Opportunities() {
               <th>Stage</th>
               <th>Value</th>
               <th>Close by</th>
-              <th>Owner</th>
+              <th>{SALESPERSON_LABEL}</th>
             </tr>
           </thead>
           <tbody>
@@ -109,7 +109,8 @@ export default function Opportunities() {
                     <StatusBadge status={o.stage} />
                     <div className="muted small">{o.probability}%</div>
                   </td>
-                  <td>{formatMoney(o.expected_value)}</td>
+                  {/* Left blank when made: the main quotation fills it in. */}
+                  <td>{Number(o.expected_value?.amount) > 0 ? formatMoney(o.expected_value) : <span className="muted">Not set yet</span>}</td>
                   <td>{formatDate(o.expected_close_date)}</td>
                   <td>{ownerName(o.owner.id) || <span className="muted">—</span>}</td>
                 </tr>

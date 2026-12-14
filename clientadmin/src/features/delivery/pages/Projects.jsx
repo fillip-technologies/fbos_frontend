@@ -3,7 +3,7 @@ import RecordLink from '@/shared/components/RecordLink.jsx'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { projectsApi } from '@/features/delivery/api.js'
 import useDeliveryNames from '@/features/delivery/useDeliveryNames.js'
-import { HEALTH_LABELS, PROJECT_STATUS_LABELS, projectStatusLabel } from '@/features/delivery/utils.js'
+import { HEALTH_LABELS, PROJECT_STATUS_LABELS, projectStatusLabel, projectTypeName } from '@/features/delivery/utils.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
@@ -54,7 +54,7 @@ export default function Projects() {
         <div>
           <h1>Projects</h1>
           <p className="muted small" style={{ margin: '4px 0 0' }}>
-            The work {activeOrg ? `“${activeOrg.name}”` : 'this company'} delivers: for customers, on retainer, or internal.
+            The work {activeOrg ? `“${activeOrg.name}”` : 'this company'} delivers: for customers, recurring, or internal.
           </p>
         </div>
         <div className="row-actions">
@@ -138,7 +138,7 @@ export default function Projects() {
                       {p.name} {p.needs_setup && <StatusBadge status="pending" label="Needs setup" />}
                     </div>
                     <div className="muted small">
-                      <span className="mono">{p.code}</span> · {p.type.name}
+                      <span className="mono">{p.code}</span> · {projectTypeName(p.type)}
                       {p.workstream_count > 0 && ` · ${p.workstream_count} workstream${p.workstream_count === 1 ? '' : 's'}`}
                     </div>
                   </td>

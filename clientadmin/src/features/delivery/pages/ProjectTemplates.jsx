@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { setupApi } from '@/features/delivery/api.js'
 import { STARTER_TEMPLATES } from '@/features/delivery/starterTemplates.js'
-import { isOngoingType, toUpperCode } from '@/features/delivery/utils.js'
+import { isOngoingType, projectTypeName, toUpperCode } from '@/features/delivery/utils.js'
 import { uniqueCode } from '@/shared/utils/codes.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
@@ -33,7 +33,7 @@ export default function ProjectTemplates() {
   const { data: types = [] } = useLookup(['project-types', orgId], ({ signal }) => setupApi.projectTypes(orgId, { signal }), { enabled })
   // false: no form; true: a blank one; an example: the form filled from it.
   const [creating, setCreating] = useState(false)
-  const typeName = (code) => types.find((t) => t.code === code)?.name || code
+  const typeName = (code) => projectTypeName(types.find((t) => t.code === code)) || code
 
   return (
     <div>
@@ -183,7 +183,7 @@ function NewTemplate({ orgId, types, units, takenCodes = [], example, onClose })
         <div className="field">
           <label htmlFor="tpl_type">Kind of project *</label>
           <select id="tpl_type" required value={form.work_unit_type_code} onChange={(e) => set('work_unit_type_code', e.target.value)}>
-            {types.map((t) => <option key={t.code} value={t.code}>{t.name}</option>)}
+            {types.map((t) => <option key={t.code} value={t.code}>{projectTypeName(t)}</option>)}
           </select>
           <div className="hint">The template is offered for this kind only.</div>
         </div>

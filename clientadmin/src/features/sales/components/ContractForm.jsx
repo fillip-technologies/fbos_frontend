@@ -9,6 +9,14 @@ import { feeTermLine, oneTimeLines, recurringLines } from '@/features/sales/sell
 
 const newTerm = (seq, percent = '') => ({ seq, trigger_type: 'advance', milestone_code: '', percent, due_offset_days: '15' })
 
+// What a share of the contract comes to: the contract is worth the accepted quotation's grand total.
+function shareOf(total, percent) {
+  const amount = Number(total?.amount)
+  const pct = Number(percent)
+  if (!total || !Number.isFinite(amount) || !Number.isFinite(pct) || String(percent).trim() === '') return null
+  return { amount: Math.round(amount * pct) / 100, currency: total.currency }
+}
+
 // Turns an accepted quotation into a contract with a payment schedule (percentages total 100).
 // Recurring lines become ongoing fees, billed every period from the start date; the percentages are
 // of the one-time lines only.
@@ -25,6 +33,9 @@ export default function ContractForm({ orgId, quotation, onCreated, onCancel }) 
   const total = terms.reduce((sum, t) => sum + Number(t.percent || 0), 0)
   const remaining = Math.round((100 - total) * 100) / 100
   const totalWrong = hasOneTime && Math.abs(remaining) > 0.01
+  // What each payment comes to, shown only when every line is one-time: the percentages are then
+  // shares of the accepted quotation's grand total. With ongoing fees they are of the one-time lines.
+  const value = fees.length ? null : quotation.totals?.grand_total
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -64,6 +75,12 @@ export default function ContractForm({ orgId, quotation, onCreated, onCancel }) 
         </div>
         <button type="button" className="btn secondary small-btn" onClick={onCancel} disabled={saving}>Close</button>
       </div>
+      {value && (
+        <p className="muted small" style={{ marginTop: 0 }}>
+          Contract value <strong>{formatMoney(value)}</strong> (the accepted quotation, with tax). Each payment below is a
+          share of it, billed from the contract’s billing schedule once it is activated.
+        </p>
+      )}
       <div className="grid-2 form-narrow">
         <div className="field">
           <label htmlFor="ct-type">Type</label>
@@ -123,6 +140,7 @@ export default function ContractForm({ orgId, quotation, onCreated, onCancel }) 
             <th>When</th>
             <th>Milestone</th>
             <th style={{ width: 100 }}>%</th>
+            {value && <th style={{ width: 140, textAlign: 'right' }}>Amount</th>}
             <th style={{ width: 120 }}>Due after (days)</th>
             <th />
           </tr>
@@ -161,6 +179,11 @@ export default function ContractForm({ orgId, quotation, onCreated, onCancel }) 
                   onChange={(e) => setTerm(index, 'percent', e.target.value)}
                 />
               </td>
+              {value && (
+                <td className="mono small" style={{ textAlign: 'right' }}>
+                  {shareOf(value, t.percent) ? formatMoney(shareOf(value, t.percent)) : '—'}
+                </td>
+              )}
               <td>
                 <input
                   aria-label="Due after days"
@@ -197,10 +220,21 @@ export default function ContractForm({ orgId, quotation, onCreated, onCancel }) 
             : remaining > 0
               ? `${total}% allocated — ${remaining}% remaining`
               : `${total}% allocated — ${Math.abs(remaining)}% over 100%`}
+          {value && shareOf(value, total) ? ` (${formatMoney(shareOf(value, total))})` : ''}
         </span>
       </div>
+      {/* Nothing tells billing when the project reaches a milestone: say who moves it. */}
+      {terms.some((t) => ['milestone', 'on_completion'].includes(t.trigger_type)) && (
+        <p className="muted small" style={{ margin: '8px 0 0' }}>
+          A milestone or on-completion payment is billed when someone marks it reached on the contract’s billing schedule.
+          Finishing the work in the project doesn’t do it by itself.
+        </p>
+      )}
       </div>
       )}
+      <p className="muted small" style={{ margin: '8px 0 0' }}>
+        Check the payments before starting: there is no screen to change them afterwards.
+      </p>
 
       {error && Object.keys(fieldErrors).length === 0 && <ErrorBanner error={error} />}
 

@@ -36,6 +36,39 @@ function amount(m) {
 }
 
 /**
+ * "Start the project" for a contract: the project form with the customer and the contract, named
+ * after the sale, with the accepted quotation and proposal (their files go on the project). Every
+ * page offers the same link. A project is started from a contract only: delivery finds a sale's
+ * project by its contract and can't link one to a contract afterwards.
+ */
+export function startProjectPath({ clientId, contractId, name, quotationId, proposalId, dealId }) {
+  const params = new URLSearchParams()
+  if (clientId) params.set('customer', clientId)
+  if (name) params.set('name', name)
+  if (contractId) params.set('contract', contractId)
+  if (dealId) params.set('deal', dealId)
+  if (quotationId) params.set('quotation', quotationId)
+  if (proposalId) params.set('proposal', proposalId)
+  return `/projects/new?${params}`
+}
+
+/**
+ * The same link from a sale's journey (revenue's answer, may be null while it loads) and the
+ * contract the project delivers (a journey record or the contract itself).
+ */
+export function saleProjectPath(journey, contract) {
+  const quotation = (journey?.quotations || []).find((q) => q.status === 'accepted')
+  const proposal = (journey?.proposals || []).find((p) => p.status === 'accepted')
+  return startProjectPath({
+    clientId: journey?.client?.id || contract.client?.id,
+    contractId: contract.id,
+    name: journey?.opportunity?.name || journey?.client?.name || contract.client?.name,
+    quotationId: quotation?.id || contract.accepted_quotation_id,
+    proposalId: proposal?.id,
+  })
+}
+
+/**
  * The stages of the sale. Each: { key, label, state, title, detail, to, more }.
  * state: done | current | todo | lost | skipped | hidden.
  */
@@ -54,7 +87,7 @@ export function journeyStages(journey, projects, { canSeeProjects }) {
   const lead = journey.lead
   stages.push({
     key: 'lead',
-    label: 'Enquiry',
+    label: 'Lead',
     state: hidden.has('lead')
       ? 'hidden'
       : !lead
@@ -104,7 +137,7 @@ export function journeyStages(journey, projects, { canSeeProjects }) {
 
   stages.push({
     key: 'quotation',
-    label: 'Quote',
+    label: 'Quotation',
     state: hidden.has('quotations')
       ? 'hidden'
       : quotes.some((q) => q.status === 'accepted') || (contract && !quotes.length)
@@ -132,7 +165,7 @@ export function journeyStages(journey, projects, { canSeeProjects }) {
   if (canSeeProjects) {
     stages.push({
       key: 'project',
-      label: 'Delivery',
+      label: 'Project',
       state: !project ? (contract && billed.length ? 'skipped' : 'todo') : DONE_PROJECT.includes(project.status) ? 'done' : 'current',
       title: project?.name,
       detail: project ? words(project.status) : null,
@@ -177,7 +210,7 @@ export function nextStep(journey, stages, projects, can) {
     return { tone: 'lost', text: 'This sale was lost. Nothing more to do here.' }
   }
   if (by.lead?.state === 'current') {
-    return { text: 'Call the enquiry, then qualify it into an opportunity.', action: { label: 'Open the enquiry', to: by.lead.to } }
+    return { text: 'Call the lead, then qualify it into an opportunity.', action: { label: 'Open the lead', to: by.lead.to } }
   }
   if (by.opportunity?.state === 'current' && by.proposal?.state === 'todo') {
     return {
@@ -216,8 +249,9 @@ export function nextStep(journey, stages, projects, can) {
   }
   if (by.quotation?.state === 'done' && by.contract?.state === 'todo') {
     return {
-      text: 'The quotation was accepted. Start onboarding the customer from the opportunity.',
-      action: can.manageContracts && by.opportunity?.to ? { label: 'Start onboarding', to: by.opportunity.to } : null,
+      text: 'The quotation was accepted. Start onboarding: the agreement and its payment schedule. The project is started from it.',
+      // Opens the opportunity with the onboarding form already open.
+      action: can.manageContracts && by.opportunity?.to ? { label: 'Start onboarding', to: `${by.opportunity.to}?start=onboarding` } : null,
     }
   }
   if (by.contract?.state === 'current') {
@@ -226,7 +260,7 @@ export function nextStep(journey, stages, projects, can) {
   if (contract && by.project?.state === 'todo' && can.manageProjects && client) {
     return {
       text: 'The contract is active. Start the delivery project, if this sale needs one.',
-      action: { label: 'Start the project', to: `/projects/new?customer=${client.id}&contract=${contract.id}${client.name ? `&name=${encodeURIComponent(client.name)}` : ''}` },
+      action: { label: 'Start the project', to: saleProjectPath(journey, contract) },
     }
   }
   // A drafted invoice waits to be issued: say so, rather than "nothing is billed yet".

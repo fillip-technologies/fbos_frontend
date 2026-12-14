@@ -13,7 +13,7 @@ import ProjectWorkPackages from '@/features/delivery/components/ProjectWorkPacka
 import ProjectWorkstreams from '@/features/delivery/components/ProjectWorkstreams.jsx'
 import { projectTabs } from '@/features/delivery/projectTabs.js'
 import useDeliveryNames from '@/features/delivery/useDeliveryNames.js'
-import { HEALTH_LABELS, projectStatusLabel } from '@/features/delivery/utils.js'
+import { HEALTH_LABELS, projectStatusLabel, projectTypeName } from '@/features/delivery/utils.js'
 import ProjectHome from '@/features/project-home/ProjectHome.jsx'
 import CustomerServices from '@/features/customers/components/CustomerServices.jsx'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
@@ -92,7 +92,7 @@ export default function ProjectDetail() {
             <StatusBadge status={project.health} label={HEALTH_LABELS[project.health]} />
           </h1>
           <p className="muted small" style={{ margin: '4px 0 0' }}>
-            <span className="mono">{project.code}</span> · {project.type.name}
+            <span className="mono">{project.code}</span> · {projectTypeName(project.type)}
             {project.parent && (
               <>
                 {' · part of '}

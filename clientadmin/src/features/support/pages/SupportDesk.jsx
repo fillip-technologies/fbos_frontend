@@ -63,6 +63,7 @@ export default function SupportDesk() {
           <h1>Support desk & SLA</h1>
           <p className="muted small" style={{ margin: '4px 0 0' }}>
             Customer tickets, response/resolution SLA timers, Fixly field visit links and CSAT ratings.
+            {' '}Its own tracker, separate from Tasks.
           </p>
         </div>
         <div className="row-actions">

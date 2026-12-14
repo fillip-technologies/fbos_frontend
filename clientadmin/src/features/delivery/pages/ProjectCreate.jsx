@@ -4,7 +4,7 @@ import { projectsApi, setupApi } from '@/features/delivery/api.js'
 import useSaleTemplate from '@/features/journey/useSaleTemplate.js'
 import { DOCUMENT_SUBJECTS, documentsApi } from '@/features/documents/api.js'
 import useDeliveryNames from '@/features/delivery/useDeliveryNames.js'
-import { PROJECT_PRIORITY_LABELS, isOngoingType } from '@/features/delivery/utils.js'
+import { PROJECT_PRIORITY_LABELS, isOngoingType, projectTypeName } from '@/features/delivery/utils.js'
 import CustomFieldsSection from '@/features/custom-fields/components/CustomFieldsSection.jsx'
 import useFormFields from '@/features/custom-fields/useFormFields.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
@@ -42,8 +42,13 @@ export default function ProjectCreate() {
     enabled: Boolean(orgId && parentId),
   })
   const [streams, setStreams] = useState([])
+  // Who the project is for. Opened on its own (Projects, the New menu) it is asked first, a customer
+  // being the usual case; opened from a customer, a sale or a project, it is already known.
+  const customerGiven = Boolean(params.get('customer'))
+  const askWhoFor = !customerGiven && !contractId && !parentId
+  const [forCustomer, setForCustomer] = useState(parentId ? customerGiven : true)
   const [form, setForm] = useState({
-    work_unit_type_code: params.get('customer') ? 'project' : 'internal',
+    work_unit_type_code: parentId && !customerGiven ? 'internal' : 'project',
     template_code: '',
     name: params.get('name') || '',
     objective: '',
@@ -54,7 +59,7 @@ export default function ProjectCreate() {
     planned_start: todayIso(),
     planned_end: '',
     priority: 'medium',
-    billable: true,
+    billable: parentId ? customerGiven : true,
     partner_organization_id: '',
   })
   const [customAttributes, setCustomAttributes] = useState({})
@@ -89,8 +94,23 @@ export default function ProjectCreate() {
   const managers = names.people || [me].filter(Boolean)
   const units = (names.units || []).filter((u) => u.status !== 'inactive')
 
+  // The kinds of project for a customer's work, or for the company's own; a kind already chosen stays offered.
+  const kindsFor = (customer) => types.filter((t) => (customer ? t.requires_client || t.category !== 'internal' : !t.requires_client))
+  const kinds = kindsFor(forCustomer)
+  const offeredKinds = !projectType || kinds.some((t) => t.code === projectType.code) ? kinds : [...kinds, projectType]
+
   function chooseType(code) {
     setForm((f) => ({ ...f, work_unit_type_code: code, template_code: '' }))
+  }
+
+  // Switching between a customer's project and internal work picks that side's usual kind, and
+  // whether it is billed; internal work has no customer.
+  function chooseFor(customer) {
+    setForCustomer(customer)
+    const options = kindsFor(customer)
+    const preferred = customer ? 'project' : 'internal'
+    const kind = options.some((t) => t.code === preferred) ? preferred : options[0]?.code ?? form.work_unit_type_code
+    setForm((f) => ({ ...f, work_unit_type_code: kind, template_code: '', client_id: customer ? f.client_id : '', billable: customer }))
   }
 
   function chooseTemplate(code) {
@@ -179,33 +199,39 @@ export default function ProjectCreate() {
       {error && Object.keys(fieldErrors).length === 0 && <ErrorBanner error={error} />}
 
       <form className="panel" onSubmit={handleSubmit}>
-        <div className="grid-2">
+        {askWhoFor && (
           <div className="field">
-            <label htmlFor="work_unit_type_code">Kind of project *</label>
-            <select id="work_unit_type_code" required value={form.work_unit_type_code} onChange={(e) => chooseType(e.target.value)}>
-              {types.map((t) => (
-                <option key={t.code} value={t.code}>{t.name}</option>
-              ))}
-            </select>
+            <div className="detail-label">Who is the project for? *</div>
+            <div className="segmented" role="group" aria-label="Who is the project for">
+              <button type="button" className={forCustomer ? 'active' : ''} aria-pressed={forCustomer} onClick={() => chooseFor(true)}>
+                A customer
+              </button>
+              <button type="button" className={!forCustomer ? 'active' : ''} aria-pressed={!forCustomer} onClick={() => chooseFor(false)}>
+                Our own work (internal)
+              </button>
+            </div>
           </div>
+        )}
+
+        {forCustomer && (
           <div className="field">
-            <label htmlFor="template_code">Template</label>
-            <select id="template_code" value={form.template_code} onChange={(e) => chooseTemplate(e.target.value)}>
-              <option value="">— Start empty —</option>
-              {typeTemplates.map((t) => (
-                <option key={t.code} value={t.code}>{t.name}</option>
+            <label htmlFor="client_id">Customer *</label>
+            <select id="client_id" required value={form.client_id} onChange={(e) => set('client_id', e.target.value)}>
+              <option value="">— Choose the customer —</option>
+              {(names.customers || []).map((c) => (
+                <option key={c.id} value={c.id}>{c.name}</option>
               ))}
             </select>
-            {suggested && form.template_code === suggested.code && <div className="hint"><strong>Chosen from what was sold.</strong> You can pick another.</div>}
-            {typeTemplates.length === 0 && (
-              <div className="hint" style={{ color: 'var(--danger)' }}>
-                There is no template for this kind of project yet.{' '}
-                {hasAccess(me, ACCESS.projectTemplates) ? <Link to="/project-templates">Make one →</Link> : 'Ask your administrator to make one.'}
+            {/* Delivery finds a sale's project by its contract and can't link one later: say so before it is made. */}
+            {!contractId && !parentId && (
+              <div className="hint">
+                Not linked to a sale: its bills are made with New invoice. If this work was sold here, start the project from
+                the customer’s onboarding (contract) instead, so its billing schedule goes with it. A project can’t be linked
+                to a contract later.
               </div>
             )}
-            <div className="hint">A template plans the project’s milestones, stages and tasks. The head of the project’s team sets it up: who does each task, and when.</div>
           </div>
-        </div>
+        )}
 
         <div className="field">
           <label htmlFor="name">Name *</label>
@@ -219,31 +245,34 @@ export default function ProjectCreate() {
 
         <div className="grid-2">
           <div className="field">
-            <label htmlFor="client_id">Customer{projectType?.requires_client ? ' *' : ''}</label>
-            <select
-              id="client_id"
-              required={Boolean(projectType?.requires_client)}
-              value={form.client_id}
-              onChange={(e) => set('client_id', e.target.value)}
-            >
-              <option value="">{projectType?.requires_client ? '— Choose —' : '— None (internal) —'}</option>
-              {(names.customers || []).map((c) => (
-                <option key={c.id} value={c.id}>{c.name}</option>
+            <label htmlFor="work_unit_type_code">Kind of project *</label>
+            <select id="work_unit_type_code" required value={form.work_unit_type_code} onChange={(e) => chooseType(e.target.value)}>
+              {offeredKinds.map((t) => (
+                <option key={t.code} value={t.code}>{projectTypeName(t)}</option>
               ))}
             </select>
           </div>
           <div className="field">
-            <label htmlFor="vertical_id">Vertical</label>
-            <select id="vertical_id" value={form.vertical_id} onChange={(e) => set('vertical_id', e.target.value)}>
-              <option value="">— None —</option>
-              {(names.verticals || []).map((v) => (
-                <option key={v.id} value={v.id}>{v.name}</option>
+            <label htmlFor="template_code">Template</label>
+            <select id="template_code" value={form.template_code} onChange={(e) => chooseTemplate(e.target.value)}>
+              <option value="">— Start empty —</option>
+              {typeTemplates.map((t) => (
+                <option key={t.code} value={t.code}>{t.name}</option>
               ))}
             </select>
+            {suggested && form.template_code === suggested.code && <div className="hint"><strong>Chosen from what was sold.</strong> You can pick another.</div>}
+            {typeTemplates.length === 0 ? (
+              <div className="hint">
+                No template for this kind of project yet, so it starts empty.{' '}
+                {hasAccess(me, ACCESS.projectTemplates) ? <Link to="/project-templates">Make one →</Link> : 'Your administrator can make one.'}
+              </div>
+            ) : (
+              <div className="hint">A template plans the project’s milestones, stages and tasks. The head of the project’s team sets it up: who does each task, and when.</div>
+            )}
           </div>
         </div>
 
-        <div className="grid-2">
+        <div className="grid-3">
           <div className="field">
             <label htmlFor="manager_user_id">Project manager *</label>
             <select id="manager_user_id" required value={form.manager_user_id} onChange={(e) => set('manager_user_id', e.target.value)}>
@@ -262,6 +291,15 @@ export default function ProjectCreate() {
               ))}
             </select>
             {names.units?.length === 0 && <div className="hint">No branches, departments or teams yet. Add them under Company structure.</div>}
+          </div>
+          <div className="field">
+            <label htmlFor="vertical_id">Business line</label>
+            <select id="vertical_id" value={form.vertical_id} onChange={(e) => set('vertical_id', e.target.value)}>
+              <option value="">— None —</option>
+              {(names.verticals || []).map((v) => (
+                <option key={v.id} value={v.id}>{v.name}</option>
+              ))}
+            </select>
           </div>
         </div>
 
@@ -290,7 +328,7 @@ export default function ProjectCreate() {
           {ongoing ? (
             <div className="field">
               <div className="detail-label">Due</div>
-              <div className="hint">Ongoing work has no due date: it runs month by month until the retainer ends.</div>
+              <div className="hint">Ongoing work has no due date: it runs month by month until the recurring contract ends.</div>
             </div>
           ) : (
             <div className="field">
@@ -350,7 +388,7 @@ export default function ProjectCreate() {
                     </select>
                   </div>
                   <div className="field">
-                    <label htmlFor={`ws-vertical-${index}`}>Vertical</label>
+                    <label htmlFor={`ws-vertical-${index}`}>Business line</label>
                     <select id={`ws-vertical-${index}`} value={w.vertical_id} onChange={(e) => put('vertical_id', e.target.value)}>
                       <option value="">— None —</option>
                       {(names.verticals || []).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}

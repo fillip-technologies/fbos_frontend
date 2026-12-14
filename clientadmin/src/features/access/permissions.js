@@ -92,7 +92,7 @@ export const ENTITY_LABELS = {
   // Each service's company-wide totals, read by the CEO Command Center.
   summary: 'Company-wide totals (CEO Command Center)',
   ceo_dashboard: 'CEO Command Center',
-  retainers: 'Retainers page',
+  retainers: 'Recurring revenue page',
   project_profit: 'Project profit',
   // Insight: the audit trail and analytics.
   audit: 'Audit trail',
@@ -348,7 +348,7 @@ export const ABILITIES = [
   { key: 'users', label: 'Invite people and manage roles', codes: ['identity.user.create', 'identity.user.update', 'identity.role.create', 'identity.role.update'] },
   { key: 'ceo', label: 'See the CEO dashboard', codes: ['insight.ceo_dashboard.read'] },
   { key: 'ceoMoney', label: 'See money figures on the CEO dashboard', codes: ['insight.ceo_dashboard.financials'] },
-  { key: 'retainers', label: 'See every retainer customer, monthly recurring revenue and its billing', codes: ['insight.retainers.read'] },
+  { key: 'retainers', label: 'See every recurring customer, monthly recurring revenue and its billing', codes: ['insight.retainers.read'] },
   { key: 'projectProfit', label: "See projects' costs and profit month by month", codes: ['insight.project_profit.read'] },
 ]
 

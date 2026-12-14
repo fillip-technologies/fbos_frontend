@@ -71,7 +71,7 @@ const LABELS = {
   individual: 'Individual',
   government: 'Government',
   project: 'Project',
-  retainer: 'Retainer',
+  retainer: 'Recurring',
   time_and_material: 'Time & material',
   amc: 'AMC',
   full_time: 'Full time',

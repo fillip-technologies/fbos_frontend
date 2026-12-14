@@ -10,8 +10,8 @@ export default function NewTaskMenu() {
   const [open, setOpen] = useState(false)
   const choices = [
     hasAccess(me, ACCESS.personalTasks) && { to: '/tasks/new?personal=1', title: 'For me', text: 'A task only you do' },
-    hasAccess(me, ACCESS.manageTasks) && { to: '/tasks/new', title: 'For my team', text: 'Give work to someone in a team' },
-    hasAccess(me, ACCESS.requestWork) && { to: '/requests/new', title: 'Ask another team', text: 'Request work from a team that is not yours' },
+    hasAccess(me, ACCESS.manageTasks) && { to: '/tasks/new', title: 'For a team', text: 'Give work to a team, or to someone in it' },
+    hasAccess(me, ACCESS.requestWork) && { to: '/requests/new', title: 'Ask another team', text: 'Their kind of work: it waits in their queue until someone takes it' },
   ].filter(Boolean)
   if (!choices.length) return null
 

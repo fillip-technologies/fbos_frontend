@@ -7,6 +7,7 @@ import {
   PROJECT_NEXT_STATUSES,
   PROJECT_PRIORITY_LABELS,
   projectStatusLabel,
+  projectTypeName,
   SUBJECT_TYPES,
   TASK_STATUS_LABELS,
 } from '@/features/delivery/utils.js'
@@ -200,7 +201,7 @@ export default function ProjectOverview({ orgId, project, setProject, names }) {
               <Detail label="Manager">{names.personName(project.manager)}</Detail>
               <Detail label="Delivering team">{names.unitName(project.owning_unit)}</Detail>
 
-              <Detail label="Kind">{project.type.name}</Detail>
+              <Detail label="Kind">{projectTypeName(project.type)}</Detail>
               <Detail label="Vertical">{project.vertical && names.verticalName(project.vertical)}</Detail>
               <Detail label="Priority">{PROJECT_PRIORITY_LABELS[project.priority]}</Detail>
               <Detail label="Template">{project.template?.name}</Detail>
