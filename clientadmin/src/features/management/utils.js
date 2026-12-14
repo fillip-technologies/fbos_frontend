@@ -59,3 +59,202 @@ export function covering(items, today) {
   if (!items?.length) return null
   return items.find((i) => i.start_date <= today && today <= i.end_date) ?? items[items.length - 1]
 }
+
+export const MEETING_KIND_LABELS = {
+  internal: 'Internal',
+  client: 'Client',
+  board: 'Board',
+  review: 'Review',
+}
+
+export const MEETING_STATUS_LABELS = {
+  scheduled: 'Scheduled',
+  held: 'Held',
+  minutes_review: 'Waiting for approval',
+  approved: 'Approved',
+  cancelled: 'Cancelled',
+}
+
+export const ATTENDANCE_LABELS = {
+  invited: 'Invited',
+  present: 'Present',
+  absent: 'Absent',
+  apologies: 'Apologies',
+}
+
+export const ACTION_STATUS_LABELS = {
+  open: 'Open',
+  in_progress: 'In progress',
+  done: 'Done',
+  dropped: 'Dropped',
+}
+
+export const ACTION_PRIORITY_LABELS = {
+  p1: 'P1 · Urgent',
+  p2: 'P2 · High',
+  p3: 'P3 · Normal',
+  p4: 'P4 · Low',
+}
+
+export const RELATED_TYPE_LABELS = {
+  'revenue.client': 'Customer',
+  'revenue.lead': 'Lead',
+  'revenue.opportunity': 'Opportunity',
+  'revenue.contract': 'Contract',
+  'delivery.work_unit': 'Project',
+  'management.goal': 'Goal',
+  'management.initiative': 'Initiative',
+}
+
+export const STANDALONE_RELATED_TYPES = [
+  'revenue.client',
+  'delivery.work_unit',
+  'management.goal',
+  'management.initiative',
+]
+
+export const PREFILLED_ONLY_RELATED_TYPES = [
+  'revenue.lead',
+  'revenue.opportunity',
+  'revenue.contract',
+]
+
+export const isReadonlyRelatedType = (relatedType) => PREFILLED_ONLY_RELATED_TYPES.includes(relatedType)
+
+// Sales lead/opportunity/contract links appear in ScheduleMeetingDialog only when prefilled from that record.
+export function visibleRelatedTypes(currentType = '', prefilledType = '') {
+  return Object.entries(RELATED_TYPE_LABELS).filter(
+    ([key]) => STANDALONE_RELATED_TYPES.includes(key) || key === currentType || key === prefilledType
+  )
+}
+
+// Combines YYYY-MM-DD and HH:MM local inputs into an ISO timestamp with explicit offset.
+export function combineLocalDateTime(dateStr, timeStr) {
+  if (!dateStr || !timeStr) return null
+  const [y, m, d] = dateStr.split('-').map(Number)
+  const [hh, mm] = timeStr.split(':').map(Number)
+  const dt = new Date(y, m - 1, d, hh, mm, 0, 0)
+  return Number.isNaN(dt.getTime()) ? null : dt.toISOString()
+}
+
+export function splitIsoLocal(iso) {
+  if (!iso) return { date: '', time: '' }
+  const dt = new Date(iso)
+  if (Number.isNaN(dt.getTime())) return { date: '', time: '' }
+  const pad = (n) => String(n).padStart(2, '0')
+  return {
+    date: `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`,
+    time: `${pad(dt.getHours())}:${pad(dt.getMinutes())}`,
+  }
+}
+
+export function repeatRuleFromPreset(preset, endsOn = null) {
+  if (!preset || preset === 'none') return null
+  const base = endsOn ? { ends_on: endsOn } : {}
+  if (preset === 'weekly') return { frequency: 'weekly', interval: 1, ...base }
+  if (preset === 'biweekly') return { frequency: 'weekly', interval: 2, ...base }
+  if (preset === 'monthly') return { frequency: 'monthly', interval: 1, ...base }
+  return null
+}
+
+export function relatedRecordPath(relatedType, relatedId) {
+  if (!relatedType || !relatedId) return null
+  if (relatedType === 'revenue.client') return `/customers/${relatedId}`
+  if (relatedType === 'revenue.lead') return `/leads/${relatedId}`
+  if (relatedType === 'revenue.opportunity') return `/opportunities/${relatedId}`
+  if (relatedType === 'revenue.contract') return `/contracts/${relatedId}`
+  if (relatedType === 'delivery.work_unit') return `/projects/${relatedId}`
+  if (relatedType === 'management.goal') return '/planning'
+  if (relatedType === 'management.initiative') return '/initiatives'
+  return null
+}
+
+// Validates and submits ScheduleMeetingDialog's form while stopping React's synthetic submit event
+// from bubbling through portals into any enclosing form (such as ActivityTimeline).
+export async function submitScheduleMeeting(
+  event,
+  {
+    form,
+    isEdit = false,
+    initialMeetingId = null,
+    orgId,
+    createMeeting,
+    updateMeeting,
+    onSaved,
+    onError,
+    setSaving,
+  }
+) {
+  event?.preventDefault?.()
+  event?.stopPropagation?.()
+  onError(null)
+  const startsAt = combineLocalDateTime(form.date, form.startTime)
+  const endsAt = combineLocalDateTime(form.date, form.endTime)
+  if (!startsAt || !endsAt || endsAt <= startsAt) {
+    onError({ message: 'End time must be after start time.' })
+    return null
+  }
+  const relatedType = form.relatedType || null
+  const relatedId = relatedType && form.relatedId ? form.relatedId.trim() : null
+  if (relatedType && !relatedId) {
+    onError({ message: 'Choose the related record or clear the related record type.' })
+    return null
+  }
+
+  setSaving(true)
+  try {
+    const base = {
+      title: form.title.trim(),
+      kind: form.kind,
+      starts_at: startsAt,
+      ends_at: endsAt,
+      location: form.location.trim() || null,
+      meeting_link: form.meetingLink.trim() || null,
+      chair_user_id: form.chairUserId,
+      minute_taker_user_id: form.minuteTakerUserId || null,
+      client_id: form.clientId || (relatedType === 'revenue.client' ? relatedId : null),
+      related_type: relatedType,
+      related_id: relatedId,
+      purpose: form.purpose.trim() || null,
+    }
+
+    if (isEdit) {
+      const updated = await updateMeeting(orgId, initialMeetingId, base)
+      onSaved(updated)
+      return updated
+    }
+
+    const internalIds = new Set(form.internalUserIds)
+    if (form.chairUserId) internalIds.add(form.chairUserId)
+    if (form.minuteTakerUserId) internalIds.add(form.minuteTakerUserId)
+
+    const attendees = [
+      ...[...internalIds].map((uid) => ({ user_id: uid })),
+      ...form.guests
+        .filter((g) => g.external_email.trim())
+        .map((g) => ({
+          external_name: g.external_name.trim() || null,
+          external_email: g.external_email.trim(),
+          external_company: g.external_company.trim() || null,
+        })),
+    ]
+    const agenda = form.agenda
+      .filter((a) => a.title.trim())
+      .map((a) => ({
+        title: a.title.trim(),
+        presenter_user_id: a.presenter_user_id || null,
+        duration_minutes: a.duration_minutes ? Number(a.duration_minutes) : null,
+        standing: Boolean(a.standing),
+      }))
+
+    const repeat = repeatRuleFromPreset(form.repeatPreset, form.endsOn || null)
+    const created = await createMeeting(orgId, { ...base, attendees, agenda, repeat })
+    onSaved(created)
+    return created
+  } catch (err) {
+    onError(err)
+    return null
+  } finally {
+    setSaving(false)
+  }
+}

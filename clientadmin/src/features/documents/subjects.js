@@ -12,6 +12,7 @@ const RECORDS = {
   'people.employee': ['Employee', (id) => `/people/employees/${id}`],
   'finance.expense': ['Expense', (id) => `/expenses/${id}`],
   'finance.investment': ['Investment', (id) => `/investments/${id}`],
+  'management.meeting': ['Meeting', (id) => `/meetings/${id}`],
 }
 
 export function subjectLink({ type, id, label }) {

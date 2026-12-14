@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { contractsApi, offeringsApi, opportunitiesApi, proposalsApi } from '@/features/sales/api.js'
+import { contractsApi, leadsApi, offeringsApi, opportunitiesApi, proposalsApi } from '@/features/sales/api.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
@@ -158,6 +158,13 @@ export default function OpportunityDetail() {
     ['customer', orgId, clientId],
     ({ signal }) => customersApi.get(orgId, clientId, { signal }),
     { enabled: Boolean(orgId && clientId) && hasAccess(me, ACCESS.customers) }
+  )
+  const canSeeLeads = hasAccess(me, ACCESS.leads)
+  const leadId = oppQuery.data?.lead_id
+  const { data: sourceLead } = useQuery(
+    ['lead', orgId, leadId],
+    ({ signal }) => leadsApi.get(orgId, leadId, { signal }),
+    { enabled: Boolean(orgId && leadId) && canSeeLeads }
   )
   const contractsQuery = useQuery(
     ['contracts', orgId, { opportunity_id: id }],
@@ -474,6 +481,14 @@ export default function OpportunityDetail() {
           </h1>
           <p className="muted small" style={{ margin: '4px 0 0' }}>
             <span className="mono">{opp.code}</span> · <Link to={`/customers/${opp.client.id}`}>{opp.client.name}</Link>
+            {opp.lead_id && canSeeLeads && (
+              <>
+                {' · '}
+                <Link to={`/leads/${opp.lead_id}`}>
+                  {sourceLead?.code ? `From lead ${sourceLead.code}` : 'From lead'}
+                </Link>
+              </>
+            )}
             {customer?.status === 'prospect' && (
               <>
                 {' '}
@@ -889,7 +904,15 @@ export default function OpportunityDetail() {
         <RecordTasks orgId={orgId} subjectType={SUBJECTS.opportunity} subjectId={opp.id} />
       )}
       {activeTab === 'activity' && canSeeActivity && (
-        <ActivityTimeline key={timelineKey} orgId={orgId} subjectType={SUBJECTS.opportunity} subjectId={opp.id} />
+        <ActivityTimeline
+          key={timelineKey}
+          orgId={orgId}
+          subjectType={SUBJECTS.opportunity}
+          subjectId={opp.id}
+          historyOf={{ opportunity_id: opp.id }}
+          clientId={opp.client?.id || null}
+          recordName={opp.name || opp.code || ''}
+        />
       )}
     </div>
   )

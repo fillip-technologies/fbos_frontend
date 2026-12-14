@@ -101,6 +101,7 @@ export const ENTITY_LABELS = {
   infra: 'IT infrastructure & helpdesk',
   vault: 'Secrets vault',
   corrective_action: 'KPI corrective actions',
+  meeting: 'Meetings & minutes',
   // Finance: operating expenses, investments and income outside sales.
   expense: 'Operating expenses (rent, travel, marketing…)',
   investment: 'Investments & other income',
