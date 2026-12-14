@@ -135,18 +135,25 @@ export default function ProjectSetup() {
             <div className="panel" key={m.key}>
               <div className="row-actions" style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
                 <h2 style={{ margin: 0, fontSize: 17 }}>{m.name}</h2>
-                <div className="row-actions">
-                  <div className="field" style={{ marginBottom: 0 }}>
-                    <label htmlFor={`${m.key}-start`}>Starts</label>
-                    <input id={`${m.key}-start`} type="date" value={m.start} onChange={(e) => setMilestone(m.key, (x) => shiftMilestone(x, e.target.value))} />
+                {m.ongoing ? (
+                  <span className="badge in_progress">Ongoing · month by month (no due date)</span>
+                ) : (
+                  <div className="row-actions">
+                    <div className="field" style={{ marginBottom: 0 }}>
+                      <label htmlFor={`${m.key}-start`}>Starts</label>
+                      <input id={`${m.key}-start`} type="date" value={m.start} onChange={(e) => setMilestone(m.key, (x) => shiftMilestone(x, e.target.value))} />
+                    </div>
+                    <div className="field" style={{ marginBottom: 0 }}>
+                      <label htmlFor={`${m.key}-due`}>Due</label>
+                      <input id={`${m.key}-due`} type="date" value={m.due} onChange={(e) => setMilestone(m.key, (x) => ({ ...x, due: e.target.value }))} />
+                    </div>
                   </div>
-                  <div className="field" style={{ marginBottom: 0 }}>
-                    <label htmlFor={`${m.key}-due`}>Due</label>
-                    <input id={`${m.key}-due`} type="date" value={m.due} onChange={(e) => setMilestone(m.key, (x) => ({ ...x, due: e.target.value }))} />
-                  </div>
-                </div>
+                )}
               </div>
-              <p className="muted small">Stages: {m.stages.map((s) => s.name).join(' → ')}. Moving the start moves its tasks too.</p>
+              <p className="muted small">
+                Stages: {m.stages.map((s) => s.name).join(' → ')}.{' '}
+                {m.ongoing ? 'Deliverables run monthly until the retainer ends.' : 'Moving the start moves its tasks too.'}
+              </p>
               <div style={{ overflowX: 'auto' }}>
                 <table>
                   <thead>
@@ -192,8 +199,20 @@ export default function ProjectSetup() {
                                 <AssigneeOptions people={people} me={me} />
                               </select>
                             </td>
-                            <td><input type="date" aria-label={`${t.title} starts`} value={t.start} disabled={!t.include} onChange={(e) => setTask(m.key, t.key, { start: e.target.value })} /></td>
-                            <td><input type="date" aria-label={`${t.title} due`} value={t.due} disabled={!t.include} onChange={(e) => setTask(m.key, t.key, { due: e.target.value })} /></td>
+                            <td>
+                              {t.repeat ? (
+                                <span className="muted small">{t.start ? `First: ${formatDay(t.start)}` : 'Repeating'}</span>
+                              ) : (
+                                <input type="date" aria-label={`${t.title} starts`} value={t.start} disabled={!t.include} onChange={(e) => setTask(m.key, t.key, { start: e.target.value })} />
+                              )}
+                            </td>
+                            <td>
+                              {t.repeat ? (
+                                <span className="muted small">{repeatChanged(t) ? repeatLabel(t.repeat) : t.repeatSummary || repeatLabel(t.repeat)}</span>
+                              ) : (
+                                <input type="date" aria-label={`${t.title} due`} value={t.due} disabled={!t.include} onChange={(e) => setTask(m.key, t.key, { due: e.target.value })} />
+                              )}
+                            </td>
                             <td><input style={{ width: 70 }} inputMode="decimal" aria-label={`${t.title} hours`} value={t.hours} disabled={!t.include} onChange={(e) => setTask(m.key, t.key, { hours: e.target.value })} /></td>
                             <td>
                               <select aria-label={`${t.title} priority`} value={t.priority} disabled={!t.include} onChange={(e) => setTask(m.key, t.key, { priority: e.target.value })}>
@@ -210,6 +229,7 @@ export default function ProjectSetup() {
                                   idPrefix={`${t.key}-repeat`}
                                   value={t.repeat}
                                   startsOn={t.start}
+                                  milestoneOngoing={Boolean(m.ongoing)}
                                   label={`Repeat “${t.title}”`}
                                   onChange={(repeat) => setTask(m.key, t.key, { repeat })}
                                   disabledReason={t.dependsOn.length > 0 ? 'A task that waits for others can’t repeat.' : waitedFor(rows, t.key) ? 'Another task waits for this one, so it can’t repeat.' : ''}

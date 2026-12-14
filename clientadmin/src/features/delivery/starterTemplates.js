@@ -62,6 +62,36 @@ function structure(milestones) {
   }
 }
 
+const RETAINER_CADENCES = {
+  seo: { rrule: 'FREQ=MONTHLY;BYMONTHDAY=1', rdates: [], timezone: 'Asia/Kolkata', due_in_days: 5, until: 'project_end', mode: 'schedule' },
+  social: { rrule: 'FREQ=WEEKLY;BYDAY=MO', rdates: [], timezone: 'Asia/Kolkata', due_in_days: 3, until: 'project_end', mode: 'schedule' },
+}
+
+export function starterStructureFor(example, ongoing = false) {
+  if (!example?.structure) return null
+  if (!ongoing) return example.structure
+  const defaultRepeat = RETAINER_CADENCES[example.id] ?? RETAINER_CADENCES.seo
+  return {
+    schema_version: 2,
+    milestones: (example.structure.milestones || []).map((m) => ({
+      ...m,
+      ongoing: true,
+      start_offset_days: null,
+      duration_days: null,
+      weight: 0,
+      is_billing: false,
+      requires_client_acceptance: false,
+      stages: (m.stages || []).map((s) => ({
+        ...s,
+        tasks: (s.tasks || []).map((t) => ({
+          ...t,
+          repeat: t.repeat || { ...defaultRepeat },
+        })),
+      })),
+    })),
+  }
+}
+
 export const STARTER_TEMPLATES = [
   { id: 'website', name: 'Website', structure: structure(WEBSITE) },
   { id: 'seo', name: 'Local SEO', structure: structure(fromChecklist('Local SEO', 10)) },
@@ -69,4 +99,8 @@ export const STARTER_TEMPLATES = [
   { id: 'app', name: 'Mobile app', structure: structure(APP) },
 ]
 
-export const starterTemplate = (id) => STARTER_TEMPLATES.find((t) => t.id === id) ?? null
+export const starterTemplate = (id, ongoing = false) => {
+  const found = STARTER_TEMPLATES.find((t) => t.id === id)
+  if (!found) return null
+  return { ...found, structure: starterStructureFor(found, ongoing) }
+}

@@ -20,7 +20,16 @@ function toRepeat(cfg, until) {
 // screen. `value` is the repeat ({ rrule, rdates, timezone, due_in_days, until, mode }) or null.
 // A repeating task is installed as repeating work whose tasks land in its stage on the board.
 // `startsOn` (YYYY-MM-DD, the install screen) lets the picker's preview count from the task's start.
-export default function TemplateTaskRepeat({ orgId, value, onChange, idPrefix, label = 'Repeat this task', disabledReason = '', startsOn = '' }) {
+export default function TemplateTaskRepeat({
+  orgId,
+  value,
+  onChange,
+  idPrefix,
+  label = 'Repeat this task',
+  disabledReason = '',
+  startsOn = '',
+  milestoneOngoing = false,
+}) {
   const [cfg, setCfg] = useState(() => ({ ...parseRepeatConfig(value), ...(startsOn ? { startsOn } : {}) }))
   const until = value?.until || ''
 
@@ -45,10 +54,18 @@ export default function TemplateTaskRepeat({ orgId, value, onChange, idPrefix, l
           <div className="field" style={{ marginTop: 8 }}>
             <label htmlFor={`${idPrefix}_until`}>Stops at</label>
             <select id={`${idPrefix}_until`} value={until} onChange={(e) => onChange({ ...value, ...(e.target.value ? { until: e.target.value } : { until: undefined }) })}>
-              <option value="">Default: end of the milestone, or of the project for ongoing work</option>
-              {Object.entries(UNTIL_LABELS).map(([key, text]) => <option key={key} value={key}>{text}</option>)}
+              <option value="">
+                {milestoneOngoing ? 'Ongoing (until the retainer ends)' : 'Default: end of the milestone, or of the project for ongoing work'}
+              </option>
+              {Object.entries(UNTIL_LABELS)
+                .filter(([key]) => !(milestoneOngoing && key === 'milestone_end'))
+                .map(([key, text]) => <option key={key} value={key}>{text}</option>)}
             </select>
-            <div className="hint">Dates count from when the task starts in its milestone. Each task lands in this stage of the milestone’s board.</div>
+            <div className="hint">
+              {milestoneOngoing
+                ? 'Each task lands in this stage of the workstream’s board.'
+                : 'Dates count from when the task starts in its milestone. Each task lands in this stage of the milestone’s board.'}
+            </div>
           </div>
         </>
       )}

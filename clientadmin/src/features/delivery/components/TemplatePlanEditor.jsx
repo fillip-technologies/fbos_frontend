@@ -9,13 +9,13 @@ import {
   planProblems,
   planRows,
   planStructure,
-  repeatLabel,
   taskOptions,
+  taskScheduleNote,
   withKeys,
   withoutTask,
 } from '@/features/delivery/templatePlan.js'
 import useTaskTypes from '@/features/delivery/useTaskTypes.js'
-import { STARTER_TEMPLATES } from '@/features/delivery/starterTemplates.js'
+import { STARTER_TEMPLATES, starterStructureFor } from '@/features/delivery/starterTemplates.js'
 import { TASK_PRIORITY_LABELS } from '@/features/delivery/utils.js'
 import { invalidate, useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
@@ -25,7 +25,7 @@ import TemplateTaskRepeat from '@/features/delivery/components/TemplateTaskRepea
 // design → Development), each stage holding its tasks, with everything a task needs set ahead
 // of time. The team head confirms people and dates when installing it on a project. Saved and
 // published as the template's next version; projects already set up keep theirs.
-export default function TemplatePlanEditor({ orgId, template, start, example, names, onEdit, onPublished }) {
+export default function TemplatePlanEditor({ orgId, template, ongoing = false, start, example, names, onEdit, onPublished }) {
   // A template with nothing saved yet may start from a ready example (unsaved until published).
   const [milestones, setMilestones] = useState(() => withKeys(planRows(start?.structure ?? example)))
   const [selected, setSelected] = useState(null) // { milestoneId, taskId }
@@ -112,39 +112,84 @@ export default function TemplatePlanEditor({ orgId, template, start, example, na
       {milestones.map((m, index) => (
         <div className="panel" key={m.id}>
           <div className="row-actions" style={{ justifyContent: 'space-between', marginBottom: 8 }}>
-            <h2 style={{ margin: 0, fontSize: 17 }}>Milestone {index + 1}{m.name ? `: ${m.name}` : ''}</h2>
+            <h2 style={{ margin: 0, fontSize: 17 }}>
+              {m.ongoing ? `Workstream ${index + 1}` : `Milestone ${index + 1}`}{m.name ? `: ${m.name}` : ''}
+            </h2>
             <div className="row-actions">
               <button type="button" className="btn secondary small-btn" disabled={index === 0} onClick={() => change((all) => moveItem(all, m.id, -1))} aria-label="Move milestone up">↑</button>
               <button type="button" className="btn secondary small-btn" disabled={index === milestones.length - 1} onClick={() => change((all) => moveItem(all, m.id, 1))} aria-label="Move milestone down">↓</button>
               <button type="button" className="btn danger-outline small-btn" onClick={() => change((all) => all.filter((x) => x.id !== m.id))}>Remove</button>
             </div>
           </div>
+          {ongoing && (
+            <div className="row-actions" style={{ marginBottom: 8, gap: 16 }}>
+              <label className="inline-check">
+                <input
+                  type="checkbox"
+                  checked={Boolean(m.ongoing)}
+                  onChange={(e) => {
+                    const nextOngoing = e.target.checked
+                    mapMilestone(m.id, (prev) => ({
+                      ...prev,
+                      ongoing: nextOngoing,
+                      start: nextOngoing ? '' : (prev.start || '0'),
+                      days: nextOngoing ? '' : (prev.days || '7'),
+                      weight: nextOngoing ? '' : prev.weight,
+                      is_billing: nextOngoing ? false : prev.is_billing,
+                      requires_client_acceptance: nextOngoing ? false : prev.requires_client_acceptance,
+                      stages: nextOngoing
+                        ? prev.stages.map((st) => ({
+                            ...st,
+                            tasks: st.tasks.map((tk) => (
+                              tk.repeat?.until === 'milestone_end'
+                                ? { ...tk, repeat: { ...tk.repeat, until: 'project_end' } }
+                                : tk
+                            )),
+                          }))
+                        : prev.stages,
+                    }))
+                  }}
+                />
+                Ongoing monthly stream (no target date)
+              </label>
+            </div>
+          )}
           <div className="plan-fields">
             <div className="field">
               <label htmlFor={`${m.id}-name`}>Name *</label>
-              <input id={`${m.id}-name`} maxLength={255} placeholder="e.g. Discovery" value={m.name} onChange={(e) => setMilestone(m.id, { name: e.target.value })} />
+              <input id={`${m.id}-name`} maxLength={255} placeholder={m.ongoing ? 'e.g. Monthly Social Media' : 'e.g. Discovery'} value={m.name} onChange={(e) => setMilestone(m.id, { name: e.target.value })} />
             </div>
-            <div className="field">
-              <label htmlFor={`${m.id}-start`}>Starts (days after project start)</label>
-              <input id={`${m.id}-start`} inputMode="numeric" value={m.start} onChange={(e) => setMilestone(m.id, { start: e.target.value })} />
-            </div>
-            <div className="field">
-              <label htmlFor={`${m.id}-days`}>Lasts (days)</label>
-              <input id={`${m.id}-days`} inputMode="numeric" value={m.days} onChange={(e) => setMilestone(m.id, { days: e.target.value })} />
-            </div>
-            <div className="field">
-              <label htmlFor={`${m.id}-weight`}>Weight (%)</label>
-              <input id={`${m.id}-weight`} inputMode="decimal" placeholder="0" value={m.weight} onChange={(e) => setMilestone(m.id, { weight: e.target.value })} />
-            </div>
+            {!m.ongoing && (
+              <>
+                <div className="field">
+                  <label htmlFor={`${m.id}-start`}>Starts (days after project start)</label>
+                  <input id={`${m.id}-start`} inputMode="numeric" value={m.start} onChange={(e) => setMilestone(m.id, { start: e.target.value })} />
+                </div>
+                <div className="field">
+                  <label htmlFor={`${m.id}-days`}>Lasts (days)</label>
+                  <input id={`${m.id}-days`} inputMode="numeric" value={m.days} onChange={(e) => setMilestone(m.id, { days: e.target.value })} />
+                </div>
+                <div className="field">
+                  <label htmlFor={`${m.id}-weight`}>Weight (%)</label>
+                  <input id={`${m.id}-weight`} inputMode="decimal" placeholder="0" value={m.weight} onChange={(e) => setMilestone(m.id, { weight: e.target.value })} />
+                </div>
+              </>
+            )}
           </div>
-          <div className="row-actions" style={{ marginBottom: 12 }}>
-            <label className="inline-check">
-              <input type="checkbox" checked={m.is_billing} onChange={(e) => setMilestone(m.id, { is_billing: e.target.checked })} /> Billing milestone
-            </label>
-            <label className="inline-check">
-              <input type="checkbox" checked={m.requires_client_acceptance} onChange={(e) => setMilestone(m.id, { requires_client_acceptance: e.target.checked })} /> Customer accepts it
-            </label>
-          </div>
+          {m.ongoing ? (
+            <p className="muted small" style={{ marginTop: 0, marginBottom: 12 }}>
+              Runs month by month until the retainer ends — no expected date.
+            </p>
+          ) : (
+            <div className="row-actions" style={{ marginBottom: 12 }}>
+              <label className="inline-check">
+                <input type="checkbox" checked={m.is_billing} onChange={(e) => setMilestone(m.id, { is_billing: e.target.checked })} /> Billing milestone
+              </label>
+              <label className="inline-check">
+                <input type="checkbox" checked={m.requires_client_acceptance} onChange={(e) => setMilestone(m.id, { requires_client_acceptance: e.target.checked })} /> Customer accepts it
+              </label>
+            </div>
+          )}
 
           <div className="plan-stages">
             {m.stages.map((s, stageIndex) => {
@@ -195,9 +240,8 @@ export default function TemplatePlanEditor({ orgId, template, start, example, na
                       >
                         <span className="task-card-title">{t.title || 'Untitled task'}</span>
                         <span className="task-card-sub">
-                          Day {t.start || 0} · {t.days || 0}d{t.hours ? ` · ${t.hours}h` : ''} · {assigneeLabel(t, names)}
+                          {taskScheduleNote(t)}{t.hours ? ` · ${t.hours}h` : ''} · {assigneeLabel(t, names)}
                           {t.dependsOn.length > 0 && ` · waits for ${t.dependsOn.length}`}
-                          {t.repeat && ` · ${repeatLabel(t.repeat)}`}
                         </span>
                       </button>
                     ))}
@@ -236,13 +280,29 @@ export default function TemplatePlanEditor({ orgId, template, start, example, na
       ))}
 
       <div className="panel">
-        <button type="button" className="btn secondary" onClick={() => change((all) => [...all, newMilestone()])}>+ Add a milestone</button>
-        {milestones.length === 0 && STARTER_TEMPLATES.map((x) => (
-          <button key={x.id} type="button" className="chip" onClick={() => change(() => planRows(x.structure))}>Use the {x.name} example</button>
-        ))}
+        <div className="row-actions">
+          {ongoing ? (
+            <>
+              <button type="button" className="btn secondary" onClick={() => change((all) => [...all, newMilestone({ ongoing: true })])}>
+                + Add ongoing workstream
+              </button>
+              <button type="button" className="btn secondary" onClick={() => change((all) => [...all, newMilestone()])}>
+                + Add one-time milestone
+              </button>
+            </>
+          ) : (
+            <button type="button" className="btn secondary" onClick={() => change((all) => [...all, newMilestone()])}>+ Add a milestone</button>
+          )}
+          {milestones.length === 0 && STARTER_TEMPLATES.map((x) => (
+            <button key={x.id} type="button" className="chip" onClick={() => change(() => planRows(starterStructureFor(x, ongoing)))}>
+              Use the {x.name} example
+            </button>
+          ))}
+        </div>
         <p className="muted small" style={{ marginBottom: 0 }}>
-          Each milestone is split into stages (e.g. Wireframe, UI design, Development) and each stage holds its tasks. Days
-          count from the project’s start (a milestone) or the milestone’s start (a task).
+          {ongoing
+            ? 'Each ongoing workstream runs month by month without a fixed milestone due date; you can also include a dated one-time milestone (like Onboarding).'
+            : 'Each milestone is split into stages (e.g. Wireframe, UI design, Development) and each stage holds its tasks. Days count from the project’s start (a milestone) or the milestone’s start (a task).'}
         </p>
       </div>
 
@@ -316,14 +376,18 @@ function TaskForm({ orgId, milestone, task, allMilestones, taskTypes, people, sa
             {Object.entries(TASK_PRIORITY_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
         </div>
-        <div className="field">
-          <label htmlFor={`${task.id}-start`}>Starts (day of milestone)</label>
-          <input id={`${task.id}-start`} inputMode="numeric" value={task.start} onChange={(e) => set({ start: e.target.value })} />
-        </div>
-        <div className="field">
-          <label htmlFor={`${task.id}-days`}>Takes (days)</label>
-          <input id={`${task.id}-days`} inputMode="numeric" value={task.days} onChange={(e) => set({ days: e.target.value })} />
-        </div>
+        {!task.repeat && (
+          <>
+            <div className="field">
+              <label htmlFor={`${task.id}-start`}>Starts (day of milestone)</label>
+              <input id={`${task.id}-start`} inputMode="numeric" value={task.start} onChange={(e) => set({ start: e.target.value })} />
+            </div>
+            <div className="field">
+              <label htmlFor={`${task.id}-days`}>Takes (days)</label>
+              <input id={`${task.id}-days`} inputMode="numeric" value={task.days} onChange={(e) => set({ days: e.target.value })} />
+            </div>
+          </>
+        )}
         <div className="field">
           <label htmlFor={`${task.id}-hours`}>Estimate (hours)</label>
           <input id={`${task.id}-hours`} inputMode="decimal" value={task.hours} onChange={(e) => set({ hours: e.target.value })} />
@@ -356,6 +420,7 @@ function TaskForm({ orgId, milestone, task, allMilestones, taskTypes, people, sa
         orgId={orgId}
         idPrefix={`${task.id}-repeat`}
         value={task.repeat}
+        milestoneOngoing={Boolean(milestone.ongoing)}
         onChange={(repeat) => set({ repeat })}
         disabledReason={task.dependsOn.length > 0 ? 'A task that waits for others can’t repeat.' : waitedFor ? 'Another task waits for this one, so it can’t repeat.' : ''}
       />

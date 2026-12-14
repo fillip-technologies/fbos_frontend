@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { milestonesApi, projectsApi } from '@/features/delivery/api.js'
 import { MILESTONE_STATUS_LABELS } from '@/features/delivery/utils.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
@@ -26,6 +27,8 @@ export default function ProjectMilestones({ orgId, project }) {
   const [acting, setActing] = useState(null) // { milestone, kind: 'accept' | 'reject' }
   const [busyId, setBusyId] = useState(null)
   const [actionError, setActionError] = useState(null)
+  const ongoingStreams = milestones.filter((m) => m.ongoing)
+  const fixedMilestones = milestones.filter((m) => !m.ongoing)
 
   // One milestone changed: replace it in place; the project summary counts it.
   function replace(saved) {
@@ -49,6 +52,24 @@ export default function ProjectMilestones({ orgId, project }) {
   return (
     <>
       <ErrorBanner error={actionError || error} onRetry={actionError ? undefined : reload} />
+      {ongoingStreams.length > 0 && (
+        <div className="panel" style={{ marginBottom: 14 }}>
+          <div className="row-actions" style={{ justifyContent: 'space-between', marginBottom: 8 }}>
+            <h2 style={{ margin: 0, fontSize: 16 }}>Ongoing workstreams</h2>
+            <Link className="btn secondary small-btn" to={`/projects/${project.id}?tab=plan`}>Open Plan boards</Link>
+          </div>
+          <div className="muted small" style={{ marginBottom: 8 }}>
+            Ongoing workstreams deliver month by month without fixed milestone target dates.
+          </div>
+          <div className="chips">
+            {ongoingStreams.map((m) => (
+              <span key={m.id} className="chip subtle">
+                {m.name} (<span className="mono">{m.code}</span>)
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
       <div className={`panel${refreshing ? ' is-refreshing' : ''}`} style={{ padding: 0, overflowX: 'auto' }}>
         <table>
           <thead>
@@ -65,10 +86,14 @@ export default function ProjectMilestones({ orgId, project }) {
           <tbody>
             {loading ? (
               <TableSkeleton cols={canManage ? 7 : 6} rows={3} />
-            ) : milestones.length === 0 ? (
-              <tr><td colSpan={7} className="center-note">No milestones yet.</td></tr>
+            ) : fixedMilestones.length === 0 ? (
+              <tr>
+                <td colSpan={canManage ? 7 : 6} className="center-note">
+                  {project.ongoing ? 'No fixed milestones — this ongoing retainer delivers month by month.' : 'No milestones yet.'}
+                </td>
+              </tr>
             ) : (
-              milestones.map((m) => (
+              fixedMilestones.map((m) => (
                 <tr key={m.id} style={{ cursor: 'default' }}>
                   <td>{m.seq}</td>
                   <td>
@@ -206,6 +231,11 @@ function AddMilestone({ orgId, project, takenCodes = [], onAdded }) {
   return (
     <form className="panel" onSubmit={handleSubmit}>
       <h2 style={{ marginTop: 0, fontSize: 17 }}>Add a milestone</h2>
+      {project.ongoing && (
+        <p className="muted small" style={{ marginTop: 0 }}>
+          Optional on an ongoing retainer — use this only for a one-time dated deliverable (e.g. Onboarding) or fixed billing gate.
+        </p>
+      )}
       {error && Object.keys(fieldErrors).length === 0 && <ErrorBanner error={error} />}
       <div className="grid-3">
         <div className="field">

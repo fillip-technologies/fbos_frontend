@@ -33,24 +33,28 @@ const minutesToHours = (minutes) => (minutes ? String(Math.round((minutes / 60) 
 // (phases, packages) have nothing to edit here: the builder starts empty.
 export function planRows(structure) {
   const milestones = isPlanV2(structure) ? structure.milestones || [] : []
-  return milestones.map((m) => ({
-    id: rowId(),
-    key: m.key,
-    name: text(m.name),
-    start: String(m.start_offset_days ?? 0),
-    days: String(m.duration_days ?? 1),
-    weight: m.weight ? String(m.weight) : '',
-    is_billing: Boolean(m.is_billing),
-    requires_client_acceptance: Boolean(m.requires_client_acceptance),
-    stages: (m.stages || []).map((s) => ({
+  return milestones.map((m) => {
+    const ongoing = Boolean(m.ongoing)
+    return {
       id: rowId(),
-      key: s.key,
-      name: text(s.name),
-      description: text(s.description),
-      wip: s.wip_limit ? String(s.wip_limit) : '',
-      tasks: (s.tasks || []).map((t) => taskRow(t)),
-    })),
-  }))
+      key: m.key,
+      name: text(m.name),
+      ongoing,
+      start: ongoing ? '' : String(m.start_offset_days ?? 0),
+      days: ongoing ? '' : String(m.duration_days ?? 1),
+      weight: ongoing ? '' : (m.weight ? String(m.weight) : ''),
+      is_billing: ongoing ? false : Boolean(m.is_billing),
+      requires_client_acceptance: ongoing ? false : Boolean(m.requires_client_acceptance),
+      stages: (m.stages || []).map((s) => ({
+        id: rowId(),
+        key: s.key,
+        name: text(s.name),
+        description: text(s.description),
+        wip: s.wip_limit ? String(s.wip_limit) : '',
+        tasks: (s.tasks || []).map((t) => taskRow(t)),
+      })),
+    }
+  })
 }
 
 function taskRow(t = {}) {
@@ -90,11 +94,25 @@ export function repeatLabel(repeat) {
   return `Repeats · ${word}`
 }
 
+// Summary of when a template task runs: repeat cadence for repeating tasks, offsets otherwise.
+export function taskScheduleNote(task) {
+  if (task?.repeat) return repeatLabel(task.repeat)
+  return `Day ${task?.start || 0} · ${task?.days || 0}d`
+}
+
 // When a repeating task stops, in words.
 export const UNTIL_LABELS = { milestone_end: 'End of its milestone', project_end: 'End of the project' }
 
-export const newMilestone = () => ({
-  id: rowId(), key: '', name: '', start: '0', days: '7', weight: '', is_billing: false, requires_client_acceptance: false,
+export const newMilestone = ({ ongoing = false } = {}) => ({
+  id: rowId(),
+  key: '',
+  name: '',
+  ongoing: Boolean(ongoing),
+  start: ongoing ? '' : '0',
+  days: ongoing ? '' : '7',
+  weight: '',
+  is_billing: false,
+  requires_client_acceptance: false,
   stages: [newStage()],
 })
 export function newStage(name = '') {
@@ -143,15 +161,18 @@ const int = (value, fallback) => {
 export function planStructure(milestones) {
   return {
     schema_version: PLAN_VERSION,
-    milestones: milestones.map((m) => ({
-      key: m.key,
-      name: m.name.trim(),
-      start_offset_days: int(m.start, 0),
-      duration_days: int(m.days, 1),
-      weight: m.weight === '' ? 0 : Number(m.weight),
-      is_billing: m.is_billing,
-      requires_client_acceptance: m.requires_client_acceptance,
-      stages: m.stages.map((s) => ({
+    milestones: milestones.map((m) => {
+      const ongoing = Boolean(m.ongoing)
+      return {
+        key: m.key,
+        name: m.name.trim(),
+        ongoing,
+        start_offset_days: ongoing ? null : int(m.start, 0),
+        duration_days: ongoing ? null : int(m.days, 1),
+        weight: ongoing ? 0 : (m.weight === '' ? 0 : Number(m.weight)),
+        is_billing: ongoing ? false : m.is_billing,
+        requires_client_acceptance: ongoing ? false : m.requires_client_acceptance,
+        stages: m.stages.map((s) => ({
         key: s.key,
         name: s.name.trim(),
         ...(s.description.trim() ? { description: s.description.trim() } : {}),
@@ -172,7 +193,8 @@ export function planStructure(milestones) {
           ...(t.repeat ? { repeat: t.repeat } : {}),
         })),
       })),
-    })),
+    }
+  }),
   }
 }
 
@@ -184,9 +206,11 @@ export function planProblems(milestones) {
   if (milestones.length === 0) found.add('Add at least one milestone.')
   for (const m of milestones) {
     if (!m.name.trim()) found.add('Every milestone needs a name.')
-    if (!isDays(m.start, 0)) found.add('A milestone starts a whole number of days (0 or more) after the project starts.')
-    if (!isDays(m.days, 1)) found.add('A milestone lasts at least one day.')
-    if (m.weight !== '' && !(Number(m.weight) >= 0 && Number(m.weight) <= 100)) found.add('A milestone’s weight is a percentage from 0 to 100.')
+    if (!m.ongoing) {
+      if (!isDays(m.start, 0)) found.add('A milestone starts a whole number of days (0 or more) after the project starts.')
+      if (!isDays(m.days, 1)) found.add('A milestone lasts at least one day.')
+      if (m.weight !== '' && !(Number(m.weight) >= 0 && Number(m.weight) <= 100)) found.add('A milestone’s weight is a percentage from 0 to 100.')
+    }
     if (m.stages.length === 0) found.add(`“${m.name || 'A milestone'}” needs at least one stage.`)
     for (const s of m.stages) {
       if (!s.name.trim()) found.add('Every stage needs a name.')
@@ -196,6 +220,9 @@ export function planProblems(milestones) {
         if (!isDays(t.start, 0) || !isDays(t.days, 0)) found.add('A task’s start and length are whole days (0 or more).')
         if (t.hours !== '' && !(Number(t.hours) > 0)) found.add('An estimate is a number of hours above 0.')
         if (t.rule === 'person' && !t.person) found.add('Choose the person for every task given to a person.')
+        if (m.ongoing && t.repeat?.until === 'milestone_end') {
+          found.add(`“${t.title || 'A task'}” is in an ongoing stream, so it must repeat until the project ends.`)
+        }
       }
     }
   }
@@ -275,8 +302,9 @@ export function installRows(preview) {
   return (preview?.milestones || []).map((m) => ({
     key: m.key,
     name: m.name,
-    start: m.planned_start,
-    due: m.planned_date,
+    ongoing: Boolean(m.ongoing),
+    start: m.planned_start || '',
+    due: m.planned_date || '',
     stages: m.stages,
     tasks: m.tasks.map((t) => ({
       key: t.key,
@@ -322,6 +350,7 @@ export function tasksByStage(stages, tasks) {
 
 // Moving a milestone's start moves its due date and its tasks by as many days.
 export function shiftMilestone(row, newStart) {
+  if (row.ongoing || !row.start) return { ...row, start: newStart || row.start }
   const delta = daysBetween(row.start, newStart)
   if (!newStart || delta === 0) return { ...row, start: newStart || row.start }
   return {
@@ -337,7 +366,7 @@ export function installBody(templateCode, versionNo, rows) {
   return {
     template_code: templateCode,
     ...(versionNo ? { template_version_no: versionNo } : {}),
-    milestones: rows.map((m) => ({ key: m.key, planned_start: m.start, planned_date: m.due })),
+    milestones: rows.map((m) => ({ key: m.key, planned_start: m.start || null, planned_date: m.due || null })),
     tasks: rows.flatMap((m) => m.tasks.map((t) => (t.include
       ? {
           key: t.key,
@@ -357,8 +386,10 @@ export function installBody(templateCode, versionNo, rows) {
 export function installProblems(rows) {
   const found = new Set()
   for (const m of rows) {
-    if (!m.start || !m.due) found.add('Every milestone needs its start and due dates.')
-    else if (m.due < m.start) found.add(`“${m.name}” is due before it starts.`)
+    if (!m.ongoing) {
+      if (!m.start || !m.due) found.add('Every milestone needs its start and due dates.')
+      else if (m.due < m.start) found.add(`“${m.name}” is due before it starts.`)
+    }
     for (const t of m.tasks) {
       if (!t.include) continue
       if (t.start && t.due && t.due < t.start) found.add(`“${t.title}” is due before it starts.`)
