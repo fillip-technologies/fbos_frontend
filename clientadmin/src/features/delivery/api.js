@@ -1,6 +1,6 @@
 import { customersApi } from '@/features/customers/api.js'
 import { api } from '@/shared/api/http.js'
-import { DELIVERY, IDENTITY, MANAGEMENT, REVENUE } from '@/shared/api/paths.js'
+import { BFF, DELIVERY, IDENTITY, MANAGEMENT, REVENUE } from '@/shared/api/paths.js'
 import { inOrg, listAll, pageQuery } from '@/shared/api/query.js'
 
 const ifMatch = (orgId, version) => inOrg(orgId, { 'If-Match': `"${version}"` })
@@ -47,6 +47,20 @@ export const projectsApi = {
   installTemplate: (orgId, id, body) => api.post(`${DELIVERY}/work-units/${id}/template-installs`, body, { headers: inOrg(orgId) }),
   // { installed, can_edit, milestones: [{ ..., tasks_done, tasks_total, board_id, columns: [{ ..., tasks: [card] }] }] }
   plan: (orgId, id, { signal } = {}) => api.get(`${DELIVERY}/work-units/${id}/plan`, { headers: inOrg(orgId), signal }),
+  // An ongoing project's months, newest first: [{ id, month, label, starts_on, ends_on, status: open | closed,
+  // closed_at, tasks: { total, done, cancelled, open, missed, carried_over }, rules: [{ rule_id, title, done, made, expected }] }]
+  periods: (orgId, id, { limit = 12 } = {}, { signal } = {}) =>
+    api.get(`${DELIVERY}/work-units/${id}/periods?limit=${limit}`, { headers: inOrg(orgId), signal }),
+  // A project's money month by month (gateway): { project, currency, from_month, to_month, fee_share,
+  // projects_on_contract, sources: { fees, ad_spend, cost_entries, expenses } (ok | no_access | unavailable |
+  // not_applicable), other_currencies, months: [{ month, fees_billed, spend_rebilled, revenue, drafted, paid,
+  // balance_due, cost_entries, expenses, ad_spend_paid_by_us, costs, profit, margin_pct }], totals }. A figure is
+  // null when its part couldn't be read; profit is null unless every part was.
+  // What each month of the project's contract includes: [{ label, quantity, task_key }] (revenue's contract read).
+  contractInclusions: async (orgId, contractId, { signal } = {}) =>
+    (await api.get(`${REVENUE}/contracts/${contractId}`, { headers: inOrg(orgId), signal })).inclusions ?? [],
+  profit: (orgId, id, { from, to } = {}, { signal } = {}) =>
+    api.get(`${BFF}/screens/projects/${id}/profit?${new URLSearchParams({ from, to })}`, { headers: inOrg(orgId), signal }),
   // A task card to a stage of its milestone's board: { column_id, after_task_id? | before_task_id? }.
   placeTask: (orgId, taskId, body) => api.put(`${DELIVERY}/tasks/${taskId}/board-position`, body, { headers: inOrg(orgId) }),
   workPackages: (orgId, id, { signal } = {}) => api.get(`${DELIVERY}/work-units/${id}/work-packages`, { headers: inOrg(orgId), signal }),

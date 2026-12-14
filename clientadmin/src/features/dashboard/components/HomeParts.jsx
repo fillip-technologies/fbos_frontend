@@ -174,7 +174,6 @@ export function WelcomeCard({ canCreate }) {
         </ol>
       </div>
       <div className="welcome-actions">
-        <Link className="btn" to="/guide" onMouseEnter={() => preloadPage('/guide')}>Show me how it works</Link>
         <button type="button" className="btn secondary" onClick={dismiss}>I know my way around</button>
       </div>
     </section>

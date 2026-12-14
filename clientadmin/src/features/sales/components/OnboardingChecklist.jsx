@@ -64,24 +64,34 @@ export default function OnboardingChecklist({ orgId, contract }) {
 
   const done = steps.filter((s) => s.state === 'done').length
   const counted = steps.filter((s) => s.state !== 'hidden' && s.state !== 'check').length
+  const firstPendingKey = steps.find((s) => s.state === 'todo')?.key
   const mark = { done: '✓', todo: '○', hidden: '–', loading: '…', check: '?' }
-  const color = { done: 'var(--green-fg)', todo: 'var(--muted)', hidden: 'var(--faint)', loading: 'var(--muted)', check: 'var(--muted)' }
+
   return (
     <div className="panel">
       <div className="section-head">
         <h2 style={{ margin: 0, fontSize: 17 }}>Onboarding</h2>
-        <span className="muted small">{done} of {counted} done</span>
+        <span className="chip subtle">{done} of {counted} done</span>
       </div>
-      <ol style={{ listStyle: 'none', padding: 0, margin: '8px 0 0' }}>
-        {steps.map((s) => (
-          <li key={s.key} style={{ display: 'flex', gap: 10, padding: '6px 0', borderTop: '1px solid var(--line)' }}>
-            <span aria-hidden="true" style={{ width: 18, fontWeight: 700, color: color[s.state] }}>{mark[s.state]}</span>
-            <span style={{ flex: 1 }}>
-              <span style={s.state === 'done' ? undefined : { fontWeight: 600 }}>{s.label}</span>
-              {s.note && <div className="muted small">{s.note}</div>}
-            </span>
-          </li>
-        ))}
+      <ol className="onboarding-list">
+        {steps.map((s) => {
+          const isNext = s.key === firstPendingKey
+          const cls = `onboarding-step${s.state === 'done' ? ' is-done' : isNext ? ' is-next' : ''}`
+          return (
+            <li key={s.key} className={cls}>
+              <span aria-hidden="true" className="onboarding-mark">
+                {isNext ? '→' : mark[s.state]}
+              </span>
+              <span className="onboarding-body">
+                <span className="onboarding-title-row">
+                  <span className="onboarding-title">{s.label}</span>
+                  {isNext && <span className="chip subtle">Next</span>}
+                </span>
+                {s.note && <div className="onboarding-note">{s.note}</div>}
+              </span>
+            </li>
+          )
+        })}
       </ol>
     </div>
   )

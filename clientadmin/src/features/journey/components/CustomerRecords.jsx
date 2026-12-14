@@ -85,6 +85,40 @@ function KindCard({ kind, customer, orgId }) {
   )
 }
 
+const thisMonth = () => {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+}
+
+// The customer's ongoing monthly fees this month, when there are any (retainer plan B6).
+function OngoingFees({ customer, orgId }) {
+  const month = thisMonth()
+  const { data } = useQuery(
+    ['customer-retainers', orgId, customer.id, month],
+    (o) => journeyApi.customerRetainers(orgId, customer.id, month, o),
+    { enabled: Boolean(orgId) },
+  )
+  const rows = data?.data ?? []
+  if (!rows.length) return null
+  const currency = data.currency
+  const total = Number(data.summary?.mrr?.amount ?? 0)
+  return (
+    <p className="small" style={{ margin: '0 0 12px' }}>
+      <strong>Ongoing fees: {formatMoney({ amount: total, currency })} a month</strong>
+      <span className="muted">
+        {' · '}
+        {rows.map((r, i) => (
+          <span key={r.contract_id}>
+            {i > 0 && ', '}
+            <Link to={`/contracts/${r.contract_id}`}>{r.contract_no}</Link>
+            {r.end_date ? ` (ends ${r.end_date})` : ''}
+          </span>
+        ))}
+      </span>
+    </p>
+  )
+}
+
 /**
  * Everything with one customer, wherever it is kept: deals, contracts, projects, invoices and
  * payments, a few of each with a way to start the next one. Kinds the person may not read are left out.
@@ -97,6 +131,7 @@ export default function CustomerRecords({ customer }) {
   return (
     <section className="panel cust-records" aria-label={`Everything with ${customer.name}`}>
       <h2>Everything with {customer.name}</h2>
+      {hasAccess(me, ACCESS.contracts) && <OngoingFees customer={customer} orgId={orgId} />}
       <div className="cust-kinds">
         {kinds.map((kind) => (
           <KindCard key={kind.key} kind={kind} customer={customer} orgId={orgId} />

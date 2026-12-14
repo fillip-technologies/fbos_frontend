@@ -6,9 +6,11 @@ import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import useOwners from '@/features/customers/useOwners.js'
 import { customersApi } from '@/features/customers/api.js'
-import { formatMoney } from '@/features/customers/utils.js'
+import { formatAddress, formatMoney } from '@/features/customers/utils.js'
 import { getFieldErrors } from '@/shared/api/errors.js'
 import { invalidate, useLookup, useQuery } from '@/shared/api/useQuery.js'
+import AddressNeeded from '@/features/customers/components/AddressNeeded.jsx'
+import CustomerBillingForm from '@/features/customers/components/CustomerBillingForm.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import DealStepper, { dealSteps } from '@/features/sales/components/DealStepper.jsx'
 import { useRecordForm } from '@/shared/utils/useRecordForm.js'
@@ -63,7 +65,7 @@ function inDays(days) {
   return toIsoDate(d)
 }
 
-function NewQuotation({ orgId, opportunityId, onCreated, onCancel }) {
+function NewQuotation({ orgId, opportunityId, clientId, onCreated, onCancel }) {
   const { data: offerings = null, error: offeringsError } = useLookup(['offerings', orgId, 'all'], ({ signal }) =>
     offeringsApi.listAll(orgId, { signal })
   )
@@ -91,39 +93,60 @@ function NewQuotation({ orgId, opportunityId, onCreated, onCancel }) {
 
   return (
     <form className="inline-panel" onSubmit={handleSubmit}>
-      <h3>New quotation</h3>
-      <p className="muted small" style={{ marginTop: 0 }}>
-        Several options can be open at once; the main one sets the expected value. Accepting one closes the others.
-      </p>
-      <ErrorBanner error={error || offeringsError} />
+      <div className="form-panel-head">
+        <div>
+          <h3>New quotation</h3>
+          <p className="form-panel-sub">
+            Several options can stay open at once; the main quotation sets the expected deal value, and accepting one closes the others.
+          </p>
+        </div>
+        <button type="button" className="btn secondary small-btn" onClick={onCancel} disabled={saving}>Close</button>
+      </div>
+      {offeringsError && <ErrorBanner error={offeringsError} />}
       {offerings === null ? (
         !offeringsError && <div className="center-note">Loading offerings…</div>
       ) : (
         <>
-          <div className="field" style={{ maxWidth: 360 }}>
-            <label htmlFor="q-name">Option name</label>
-            <input
-              id="q-name"
-              maxLength={120}
-              placeholder="e.g. Option A – Basic"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </div>
-          <QuotationItemsEditor rows={rows} setRows={setRows} offerings={offerings} orgId={orgId} />
-          <div className="grid-2" style={{ marginTop: 10 }}>
+          <div className="grid-2 form-narrow">
+            <div className="field">
+              <label htmlFor="q-name">Option name</label>
+              <input
+                id="q-name"
+                maxLength={120}
+                placeholder="e.g. Option A – Basic"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </div>
             <div className="field">
               <label htmlFor="q-valid">Valid until *</label>
               <input id="q-valid" type="date" required value={validUntil} onChange={(e) => setValidUntil(e.target.value)} />
             </div>
-            <div className="field">
+          </div>
+
+          <div className="form-subsection">
+            <div className="form-subsection-title">Items &amp; pricing *</div>
+            <p className="form-subsection-hint">Choose offerings and set quantities or custom unit prices before tax.</p>
+            <QuotationItemsEditor rows={rows} setRows={setRows} offerings={offerings} orgId={orgId} />
+          </div>
+
+          <div className="form-subsection form-narrow">
+            <div className="field" style={{ marginBottom: 0 }}>
               <label htmlFor="q-terms">Terms</label>
-              <input id="q-terms" value={terms} onChange={(e) => setTerms(e.target.value)} />
+              <textarea
+                id="q-terms"
+                rows={2}
+                placeholder="e.g. Payment due within 15 days; pricing valid until expiry date…"
+                value={terms}
+                onChange={(e) => setTerms(e.target.value)}
+              />
             </div>
           </div>
         </>
       )}
-      <div className="row-actions">
+      <ErrorBanner error={error} />
+      <AddressNeeded error={error} clientId={clientId} onSaved={() => setError(null)} />
+      <div className="form-actions">
         <button className="btn" type="submit" disabled={saving || !offerings?.length}>
           {saving ? 'Creating…' : 'Create draft'}
         </button>
@@ -140,6 +163,8 @@ export default function OpportunityDetail() {
   const { orgId } = useActiveOrg()
   const { ownerName } = useOwners(orgId)
   const canManage = hasAccess(me, ACCESS.manageOpportunities)
+  const canSeeCustomers = hasAccess(me, ACCESS.customers)
+  const canManageCustomers = hasAccess(me, ACCESS.manageCustomers)
   const canSeeContracts = hasAccess(me, ACCESS.contracts)
   const canApprove = hasAccess(me, ACCESS.approveQuotations)
 
@@ -154,10 +179,10 @@ export default function OpportunityDetail() {
   })
   // Whether the customer is still a prospect (it becomes active when it accepts a quotation).
   const clientId = oppQuery.data?.client.id
-  const { data: customer } = useQuery(
+  const { data: customer, setData: setCustomerData } = useQuery(
     ['customer', orgId, clientId],
     ({ signal }) => customersApi.get(orgId, clientId, { signal }),
-    { enabled: Boolean(orgId && clientId) && hasAccess(me, ACCESS.customers) }
+    { enabled: Boolean(orgId && clientId) && canSeeCustomers }
   )
   const canSeeLeads = hasAccess(me, ACCESS.leads)
   const leadId = oppQuery.data?.lead_id
@@ -203,8 +228,10 @@ export default function OpportunityDetail() {
   const [lost, setLost] = useState({ reason: 'price', competitor: '', note: '' })
   // The page's sections: 'proposal' | 'quotations' | 'contract' | 'files' | 'activity'; null: the one for the step.
   const [tab, setTab] = useState(null)
-  // The summary is read-only until "Edit details".
+  // The summary is read-only until "Edit details" or "Edit customer billing".
   const [editing, setEditing] = useState(false)
+  const [editingCustomer, setEditingCustomer] = useState(false)
+  const [billingSaved, setBillingSaved] = useState(false)
   const fieldErrors = getFieldErrors(error)
 
 
@@ -330,12 +357,14 @@ export default function OpportunityDetail() {
   const quoteName = (q) => q.name || `${q.quote_no} rev ${q.revision_no}`
 
   function startNewQuotation() {
+    setBillingSaved(false)
     setTab('quotations')
     setPanel('quotation')
   }
 
   async function quoteFromProposal() {
     setError(null)
+    setBillingSaved(false)
     setSaving(true)
     try {
       const quote = await proposalsApi.quote(orgId, acceptedProposal)
@@ -463,7 +492,7 @@ export default function OpportunityDetail() {
 
   const showProposal = Boolean(opp.lead_id) || proposals.length > 0
   const tabs = [
-    showProposal && { key: 'proposal', label: proposal ? `Proposal · v${proposal.version_no}` : 'Proposal' },
+    showProposal && { key: 'proposal', label: proposal ? `Proposal (v${proposal.version_no})` : 'Proposal' },
     { key: 'quotations', label: `Quotations${quotations.length ? ` (${quotations.length})` : ''}` },
     canSeeContracts && { key: 'contract', label: `Onboarding${contracts.length ? ` (${contracts.length})` : ''}` },
     canSeeFiles && { key: 'files', label: 'Files' },
@@ -505,15 +534,42 @@ export default function OpportunityDetail() {
         </div>
       </div>
 
-      {error && Object.keys(fieldErrors).length === 0 && <ErrorBanner error={error} />}
+      {!editing && !editingCustomer && panel !== 'lost' && error && Object.keys(fieldErrors).length === 0 && (
+        <>
+          <ErrorBanner error={error} />
+          <AddressNeeded
+            error={error}
+            clientId={opp.client.id}
+            onSaved={(updated) => {
+              if (updated) setCustomerData(updated)
+              setError(null)
+              setBillingSaved(true)
+              oppQuery.reload()
+            }}
+          />
+        </>
+      )}
+      {billingSaved && (
+        <div className="alert success" role="status">
+          Billing details saved for <Link to={`/customers/${opp.client.id}`}>{opp.client.name}</Link>. You can click Create quotation or continue now.
+        </div>
+      )}
       {!error && <ErrorBanner error={loadError} onRetry={reload} />}
 
       <section className="journey deal-flow" aria-label="Deal progress">
+        <div className="journey-head">
+          <div className="journey-head-left">
+            <span className="journey-title">Deal progress</span>
+            <Link className="journey-client-pill" to={`/customers/${opp.client.id}`}>
+              {opp.client.name}
+            </Link>
+          </div>
+        </div>
         <DealStepper steps={steps} />
         <div className={`deal-next${next.tone ? ` is-${next.tone}` : ''}`}>
           <div className="deal-next-body">
             <span className="journey-next-label">
-              {next.tone === 'done' ? 'Done' : next.tone === 'lost' ? 'Status' : 'Next step'}
+              {next.tone === 'done' ? 'Ready' : next.tone === 'lost' ? 'Closed' : 'Next step'}
             </span>
             <p className="deal-next-text">{next.text}</p>
           </div>
@@ -536,7 +592,13 @@ export default function OpportunityDetail() {
 
       {panel === 'lost' && (
         <form className="panel" onSubmit={markLost}>
-          <h3 style={{ marginTop: 0 }}>Mark this proposal lost</h3>
+          <div className="form-panel-head">
+            <div>
+              <h3>Mark this deal lost</h3>
+              <p className="form-panel-sub">Closing this opportunity stops active proposals and open quotations.</p>
+            </div>
+            <button type="button" className="btn secondary small-btn" onClick={() => setPanel(null)} disabled={saving}>Close</button>
+          </div>
           <div className="grid-3">
             <div className="field">
               <label htmlFor="lost-reason">Reason</label>
@@ -550,17 +612,24 @@ export default function OpportunityDetail() {
               <label htmlFor="lost-competitor">Competitor</label>
               <input
                 id="lost-competitor"
+                placeholder="Optional competitor name"
                 value={lost.competitor}
                 onChange={(e) => setLost((l) => ({ ...l, competitor: e.target.value }))}
               />
             </div>
             <div className="field">
               <label htmlFor="lost-note">Note</label>
-              <input id="lost-note" value={lost.note} onChange={(e) => setLost((l) => ({ ...l, note: e.target.value }))} />
+              <input
+                id="lost-note"
+                placeholder="Why the deal didn’t close"
+                value={lost.note}
+                onChange={(e) => setLost((l) => ({ ...l, note: e.target.value }))}
+              />
             </div>
           </div>
-          <div className="row-actions">
-            <button className="btn danger" type="submit" disabled={saving}>Mark lost</button>
+          <ErrorBanner error={error} />
+          <div className="form-actions">
+            <button className="btn danger" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Mark lost'}</button>
             <button type="button" className="btn secondary" onClick={() => setPanel(null)} disabled={saving}>Cancel</button>
           </div>
         </form>
@@ -569,8 +638,21 @@ export default function OpportunityDetail() {
       <div className="panel">
         <div className="section-head">
           <h2 style={{ fontSize: 17 }}>Summary</h2>
-          {canManage && open && !editing && (
-            <button type="button" className="btn secondary small-btn" onClick={() => setEditing(true)}>Edit details</button>
+          {!editing && !editingCustomer && (
+            <div className="row-actions" style={{ margin: 0, flexWrap: 'wrap' }}>
+              {canManageCustomers && customer && (
+                <button
+                  type="button"
+                  className="btn secondary small-btn"
+                  onClick={() => { setBillingSaved(false); setEditingCustomer(true) }}
+                >
+                  {customer.billing_address ? 'Edit customer billing' : 'Add customer billing'}
+                </button>
+              )}
+              {canManage && open && (
+                <button type="button" className="btn secondary small-btn" onClick={() => setEditing(true)}>Edit details</button>
+              )}
+            </div>
           )}
         </div>
         {editing ? (
@@ -586,7 +668,10 @@ export default function OpportunityDetail() {
                   value={form.amount}
                   onChange={(e) => set('amount', e.target.value)}
                 />
-                {mainQuote && <span className="muted small">The main quotation sets this when it changes.</span>}
+                {mainQuote && <div className="hint">The main quotation sets this when it changes.</div>}
+                {(fieldErrors.expected_value || fieldErrors.amount) && (
+                  <div className="field-error">{fieldErrors.expected_value || fieldErrors.amount}</div>
+                )}
               </div>
               <div className="field">
                 <label htmlFor="opp-prob">Chance of winning %</label>
@@ -598,6 +683,7 @@ export default function OpportunityDetail() {
                   value={form.probability}
                   onChange={(e) => set('probability', e.target.value)}
                 />
+                {fieldErrors.probability && <div className="field-error">{fieldErrors.probability}</div>}
               </div>
               <div className="field">
                 <label htmlFor="opp-close">Expected to close by</label>
@@ -607,9 +693,11 @@ export default function OpportunityDetail() {
                   value={form.expected_close_date}
                   onChange={(e) => set('expected_close_date', e.target.value)}
                 />
+                {fieldErrors.expected_close_date && <div className="field-error">{fieldErrors.expected_close_date}</div>}
               </div>
             </div>
-            <div className="row-actions">
+            {error && Object.keys(fieldErrors).length === 0 && <ErrorBanner error={error} />}
+            <div className="form-actions">
               <button className="btn" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save changes'}</button>
               <button
                 type="button"
@@ -624,6 +712,20 @@ export default function OpportunityDetail() {
               </button>
             </div>
           </form>
+        ) : editingCustomer ? (
+          <CustomerBillingForm
+            orgId={orgId}
+            clientId={opp.client.id}
+            initialCustomer={customer}
+            onSaved={(updated) => {
+              if (updated) setCustomerData(updated)
+              setEditingCustomer(false)
+              setBillingSaved(true)
+              setError(null)
+              oppQuery.reload()
+            }}
+            onCancel={() => setEditingCustomer(false)}
+          />
         ) : (
           <div className="details-grid">
             <Detail label="Expected value">
@@ -640,6 +742,33 @@ export default function OpportunityDetail() {
             <Detail label="Chance of winning">{opp.probability}%</Detail>
             <Detail label="Expected to close by">{formatDate(opp.expected_close_date)}</Detail>
             <Detail label="Owner">{ownerName(opp.owner.id)}</Detail>
+            {canSeeCustomers && (
+              <Detail label="Customer billing">
+                {!customer ? (
+                  <span className="muted">Loading…</span>
+                ) : customer.billing_address ? (
+                  <>
+                    <div>{formatAddress(customer.billing_address)}</div>
+                    {customer.gstin && <div className="muted small mono">GSTIN {customer.gstin}</div>}
+                  </>
+                ) : (
+                  <>
+                    <span className="muted">Not set yet (needed before quoting or invoicing)</span>
+                    {canManageCustomers && (
+                      <div style={{ marginTop: 4 }}>
+                        <button
+                          type="button"
+                          className="link-btn small"
+                          onClick={() => { setBillingSaved(false); setEditingCustomer(true) }}
+                        >
+                          Add billing details
+                        </button>
+                      </div>
+                    )}
+                  </>
+                )}
+              </Detail>
+            )}
             {opp.lost_reason && <Detail label="Lost because">{opp.lost_reason}</Detail>}
           </div>
         )}
@@ -666,7 +795,7 @@ export default function OpportunityDetail() {
             <div>
               <h2 style={{ fontSize: 17 }}>Proposal</h2>
               <p className="muted small" style={{ margin: '4px 0 0' }}>
-                What you will do for the customer, as a PDF they can read. Once they accept it, the quotation is made from it.
+                What you will do for the customer: written here (FBOS makes the PDF) or your own PDF or Word file. Once they accept it, the quotation is made from it.
               </p>
             </div>
           </div>
@@ -674,6 +803,8 @@ export default function OpportunityDetail() {
             orgId={orgId}
             opportunity={opp}
             canManage={canManage}
+            canSeeFiles={hasAccess(me, ACCESS.documents)}
+            canUploadFiles={hasAccess(me, ACCESS.uploadDocuments)}
             startSignal={startProposal}
             onChanged={() => {
               proposalsQuery.reload()
@@ -736,6 +867,7 @@ export default function OpportunityDetail() {
             <NewQuotation
               orgId={orgId}
               opportunityId={opp.id}
+              clientId={opp.client.id}
               onCreated={(q) => {
                 invalidate(['quotations', orgId])
                 navigate(`/quotations/${q.id}`)

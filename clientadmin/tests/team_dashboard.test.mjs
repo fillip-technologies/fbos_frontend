@@ -2,7 +2,7 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert'
 
-import { columnOf, reviewerOf, dueToday, loadLevel, pickTasks, stageCounts, workloadRows, subtreeIds, teamStats } from '../src/features/delivery/teamDashboard.js'
+import { columnOf, reviewerOf, dueToday, loadLevel, pickTasks, stageCounts, workloadRows, subtreeIds, teamAlerts, teamStats } from '../src/features/delivery/teamDashboard.js'
 
 const now = new Date('2026-12-07T10:00:00Z')
 const task = (id, status, assignee, due, stage) => ({
@@ -50,7 +50,21 @@ describe('team dashboard', () => {
     assert.deepEqual(pickTasks(tasks, { kind: 'person', id: 'a' }, now).map((t) => t.id), ['1', '2'])
     assert.deepEqual(pickTasks(tasks, { kind: 'overdue' }, now).map((t) => t.id), ['1'])
     assert.deepEqual(pickTasks(tasks, { kind: 'unassigned' }, now).map((t) => t.id), ['4'])
+    assert.deepEqual(pickTasks(tasks, { kind: 'alerts' }, now).map((t) => t.id), ['4', '1'])
     assert.equal(pickTasks(tasks, null, now).length, 4)
+  })
+  it('orders team alerts by blocked, earliest overdue, then unassigned without duplicates', () => {
+    const sample = [
+      task('u', 'open', null, '2026-12-20T00:00:00Z'),
+      task('o2', 'in_progress', 'a', '2026-12-05T00:00:00Z'),
+      task('o1', 'in_progress', 'a', '2026-12-01T00:00:00Z'),
+      task('b', 'blocked', null, '2026-12-01T00:00:00Z'),
+      task('ok', 'done', 'a', '2026-12-01T00:00:00Z'),
+    ]
+    assert.deepEqual(
+      teamAlerts(sample, now).map((a) => [a.task.id, a.kind]),
+      [['b', 'blocked'], ['o1', 'overdue'], ['o2', 'overdue'], ['u', 'unassigned']],
+    )
   })
 })
 

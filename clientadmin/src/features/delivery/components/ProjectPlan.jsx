@@ -69,7 +69,7 @@ export default function ProjectPlan({ orgId, project, names }) {
         {done} of {total} tasks done.
       </p>
 
-      <div className="plan-milestones" role="tablist" aria-label="Milestones">
+      <div className="plan-milestones" role="tablist" aria-label={milestones.every((m) => m.ongoing) ? 'Workstreams' : 'Milestones'}>
         {milestones.map((m) => (
           <button
             type="button"
@@ -81,8 +81,9 @@ export default function ProjectPlan({ orgId, project, names }) {
           >
             <span className="plan-milestone-name">{m.name}</span>
             <span className="muted small">
-              {m.planned_start ? `${formatDate(m.planned_start)} – ` : 'Due '}
-              {formatDate(m.planned_date)}
+              {m.ongoing || !m.planned_date
+                ? 'Ongoing · month by month'
+                : `${m.planned_start ? `${formatDate(m.planned_start)} – ` : 'Due '}${formatDate(m.planned_date)}`}
             </span>
             <span className="progress" aria-label={`${m.tasks_done} of ${m.tasks_total} tasks done`}>
               <span style={{ width: `${m.tasks_total ? Math.round((m.tasks_done / m.tasks_total) * 100) : 0}%` }} />
@@ -91,6 +92,12 @@ export default function ProjectPlan({ orgId, project, names }) {
           </button>
         ))}
       </div>
+
+      {open.ongoing && open.tasks_total === 0 && (
+        <p className="muted small" style={{ marginTop: 10 }}>
+          No one-time cards yet — repeating monthly deliverables appear under <Link to="?tab=months">Months</Link>.
+        </p>
+      )}
 
       <ErrorBanner error={moveError} />
       <div className="plan-stages" style={{ marginTop: 14 }}>

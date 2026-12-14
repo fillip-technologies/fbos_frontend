@@ -137,11 +137,25 @@ export default function CustomerDetail() {
     invalidate(['customers', orgId])
   }
   const { form, setForm, base, rebase } = useRecordForm(customer, toForm)
+  const [editingForId, setEditingForId] = useState(null)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState(null)
+  const editing = canManage && editingForId === id
   const fieldErrors = getFieldErrors(error)
   if (error?.code === 'GSTIN_INVALID' || error?.code === 'DUPLICATE_CLIENT') fieldErrors.gstin = friendlyMessage(error)
+
+  const openEdit = () => {
+    rebase(customer)
+    setError(null)
+    setSaved(false)
+    setEditingForId(id)
+  }
+  const closeEdit = () => {
+    rebase(customer)
+    setError(null)
+    setEditingForId(null)
+  }
 
   const set = (k, v) => {
     setForm((f) => ({ ...f, [k]: v }))
@@ -174,6 +188,7 @@ export default function CustomerDetail() {
         setCustomer(updated)
         rebase(updated)
       }
+      setEditingForId(null)
       setSaved(true)
     } catch (err) {
       setError(err)
@@ -237,16 +252,78 @@ export default function CustomerDetail() {
           <CustomerRecords customer={customer} />
 
           <div className="panel">
-            <div className="details-grid">
-              <Detail label="Legal name">{customer.legal_name}</Detail>
-              <Detail label="Type">{CUSTOMER_TYPES[customer.client_type] || customer.client_type}</Detail>
-              <Detail label="GSTIN"><span className="mono">{customer.gstin}</span></Detail>
-              <Detail label="PAN"><span className="mono">{customer.pan}</span></Detail>
-              <Detail label="Owner">{ownerName(customer.owner.id)}</Detail>
-              <Detail label="Source">{customer.source}</Detail>
-              <Detail label="Added">{formatDate(customer.created_at.slice(0, 10))}</Detail>
-              <Detail label="Billing address">{formatAddress(customer.billing_address)}</Detail>
+            <div className="section-head">
+              <div>
+                <h2 style={{ fontSize: 17 }}>{editing ? 'Edit customer' : 'Customer details'}</h2>
+                {editing && (
+                  <p className="muted small" style={{ margin: '4px 0 0' }}>
+                    Update registration details, owner, GSTIN, and billing address.
+                  </p>
+                )}
+              </div>
+              <div className="row-actions" style={{ margin: 0, flexWrap: 'wrap' }}>
+                {!editing && canManage && (
+                  <button type="button" className="btn secondary small-btn" onClick={openEdit}>
+                    {customer.billing_address ? 'Edit details' : 'Add billing address'}
+                  </button>
+                )}
+                {!editing && (
+                  <button
+                    type="button"
+                    className="btn secondary small-btn"
+                    onClick={() => setParams({ tab: 'tax' }, { replace: true })}
+                  >
+                    Tax profile
+                  </button>
+                )}
+                {editing && (
+                  <button type="button" className="btn secondary small-btn" onClick={closeEdit} disabled={saving}>
+                    Close
+                  </button>
+                )}
+              </div>
             </div>
+
+            {editing ? (
+              <form onSubmit={handleSave}>
+                <CustomerFields
+                  form={form}
+                  set={set}
+                  setAddress={setAddress}
+                  fieldErrors={fieldErrors}
+                  owners={owners}
+                  me={me}
+                  isCreate={false}
+                />
+                {error && Object.keys(fieldErrors).length === 0 && <ErrorBanner error={error} />}
+                <div className="form-actions">
+                  <button className="btn" type="submit" disabled={saving} aria-busy={saving}>
+                    {saving ? 'Saving…' : 'Save changes'}
+                  </button>
+                  <button type="button" className="btn secondary" onClick={closeEdit} disabled={saving}>
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <>
+                {saved && <div className="alert success" role="status">Customer details saved.</div>}
+                <div className="details-grid">
+                  <Detail label="Legal name">{customer.legal_name}</Detail>
+                  <Detail label="Type">{CUSTOMER_TYPES[customer.client_type] || customer.client_type}</Detail>
+                  <Detail label="GSTIN"><span className="mono">{customer.gstin}</span></Detail>
+                  <Detail label="PAN"><span className="mono">{customer.pan}</span></Detail>
+                  <Detail label="Owner">{ownerName(customer.owner.id)}</Detail>
+                  <Detail label="Source">{customer.source}</Detail>
+                  <Detail label="Added">{formatDate(customer.created_at.slice(0, 10))}</Detail>
+                  <Detail label="Billing address">
+                    {customer.billing_address
+                      ? formatAddress(customer.billing_address)
+                      : <span className="muted">Not set yet (needed to quote or invoice)</span>}
+                  </Detail>
+                </div>
+              </>
+            )}
           </div>
 
           <MeetingsPanel
@@ -257,28 +334,6 @@ export default function CustomerDetail() {
             defaultKind="client"
             defaultTitle={`${customer.name} meeting`}
           />
-
-          {canManage && (
-            <>
-              {error && Object.keys(fieldErrors).length === 0 && <ErrorBanner error={error} />}
-              {saved && <div className="alert success">Saved.</div>}
-              <form className="panel" onSubmit={handleSave}>
-                <h2 style={{ marginTop: 0, fontSize: 17 }}>Edit customer</h2>
-                <CustomerFields
-                  form={form}
-                  set={set}
-                  setAddress={setAddress}
-                  fieldErrors={fieldErrors}
-                  owners={owners}
-                  me={me}
-                  isCreate={false}
-                />
-                <div className="row-actions" style={{ marginTop: 8 }}>
-                  <button className="btn" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save changes'}</button>
-                </div>
-              </form>
-            </>
-          )}
         </>
       )}
 

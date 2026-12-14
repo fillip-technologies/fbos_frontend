@@ -94,9 +94,12 @@ export default function CustomerTaxProfile({ orgId, customerId, canManage }) {
       </div>
 
       <form className="panel" onSubmit={submit}>
-        <h2 style={{ fontSize: 17, marginTop: 0 }}>Tax profile</h2>
-        <ErrorBanner error={error} />
-        {saved && <div className="alert success">Saved.</div>}
+        <div className="form-panel-head">
+          <div>
+            <h2 style={{ margin: 0, fontSize: 17 }}>Tax profile</h2>
+            <p className="form-panel-sub">Optional overrides — blanks fall back to the customer’s GSTIN and billing address.</p>
+          </div>
+        </div>
         <div className="grid-3">
           <div className="field">
             <label htmlFor="ctp-type">Customer type</label>
@@ -157,8 +160,10 @@ export default function CustomerTaxProfile({ orgId, customerId, canManage }) {
             + Add certificate
           </button>
         )}
+        <ErrorBanner error={error} />
+        {saved && <div className="alert success" role="status">Tax profile saved.</div>}
         {canManage && (
-          <div className="row-actions" style={{ marginTop: 14 }}>
+          <div className="form-actions">
             <button className="btn" type="submit" disabled={saving || !form} aria-busy={saving}>{saving ? 'Saving…' : 'Save tax profile'}</button>
           </div>
         )}

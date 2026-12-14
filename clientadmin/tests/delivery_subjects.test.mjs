@@ -22,4 +22,9 @@ describe('delivery task subject labels and routes', () => {
     assert.equal(subjectLabel({ type: 'work.work_unit', id: 'p1' }), 'Project')
     assert.equal(subjectPath({ type: 'work.work_unit', id: 'p1' }), '/projects/p1')
   })
+
+  it('names a client subscription without linking it (it has no page of its own)', () => {
+    assert.equal(subjectLabel({ type: 'revenue.client_service', id: 's1' }), 'Client subscription')
+    assert.equal(subjectPath({ type: 'revenue.client_service', id: 's1' }), null)
+  })
 })

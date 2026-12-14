@@ -28,10 +28,11 @@ describe('project page figures', () => {
         { id: 'c', status: 'pending', planned_date: '2027-03-01' },
         { id: 'a', status: 'accepted', planned_date: '2027-01-01' },
         { id: 'b', status: 'pending', planned_date: '2027-02-01' },
+        { id: 's', status: 'pending', planned_date: null, ongoing: true },
       ],
       [{ id: 'b', tasks_done: 2, tasks_total: 5 }],
     )
-    assert.deepEqual(steps.map((s) => [s.id, s.state]), [['a', 'done'], ['b', 'current'], ['c', 'next']])
+    assert.deepEqual(steps.map((s) => [s.id, s.state]), [['a', 'done'], ['b', 'current'], ['c', 'next'], ['s', 'next']])
     assert.equal(steps[1].tasksTotal, 5)
   })
 

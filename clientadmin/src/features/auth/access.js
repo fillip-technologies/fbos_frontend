@@ -301,6 +301,10 @@ export const ACCESS = {
   ceoDashboard: { permissions: ['insight.ceo_dashboard.read'] },
   // Payroll, expenses, profit, budgets: without it the gateway leaves those figures out.
   ceoFinancials: { permissions: ['insight.ceo_dashboard.financials'] },
+  // The Retainers page (gateway screen): ongoing contracts, MRR, billing and delivery. Admin-granted.
+  retainers: { permissions: ['insight.retainers.read'] },
+  // A project's money month by month (gateway screen): fees billed, costs and profit. Admin-granted.
+  projectProfit: { permissions: ['insight.project_profit.read'] },
   // Approving a target or a budget happens in Control, not here.
   // Other people's sign-ins: where they're signed in, and the security log (IPs, failures).
   viewUserSessions: { permissions: ['identity.session.read'] },

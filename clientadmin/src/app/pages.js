@@ -3,7 +3,6 @@
 // before the click lands.
 export const pages = {
   Dashboard: () => import('@/features/dashboard/pages/Dashboard.jsx'),
-  Guide: () => import('@/features/dashboard/pages/Guide.jsx'),
   Organizations: () => import('@/features/organizations/pages/Organizations.jsx'),
   OrganizationCreate: () => import('@/features/organizations/pages/OrganizationCreate.jsx'),
   OrganizationDetail: () => import('@/features/organizations/pages/OrganizationDetail.jsx'),
@@ -39,6 +38,7 @@ export const pages = {
   QuotationDetail: () => import('@/features/sales/pages/QuotationDetail.jsx'),
   Contracts: () => import('@/features/sales/pages/Contracts.jsx'),
   ContractDetail: () => import('@/features/sales/pages/ContractDetail.jsx'),
+  Retainers: () => import('@/features/sales/pages/Retainers.jsx'),
   Offerings: () => import('@/features/sales/pages/Offerings.jsx'),
   Invoices: () => import('@/features/billing/pages/Invoices.jsx'),
   InvoiceCreate: () => import('@/features/billing/pages/InvoiceCreate.jsx'),
@@ -151,7 +151,6 @@ export const pages = {
 // and the pages reached from it (detail, create), so neither click waits for code.
 const NAV_PAGES = {
   '/': [pages.Dashboard],
-  '/guide': [pages.Guide],
   '/assets': [pages.Assets, pages.AssetDetail, pages.AssetCreate],
   '/organizations': [pages.Organizations, pages.OrganizationDetail, pages.OrganizationCreate],
   '/org-units': [pages.OrgUnits, pages.OrgUnitDetail, pages.OrgUnitCreate],
@@ -177,6 +176,7 @@ const NAV_PAGES = {
   '/opportunities': [pages.Opportunities, pages.OpportunityDetail, pages.OpportunityCreate, pages.QuotationDetail],
   '/customers': [pages.Customers, pages.CustomerDetail, pages.CustomerCreate, pages.CustomerBoard],
   '/contracts': [pages.Contracts, pages.ContractDetail],
+  '/retainers': [pages.Retainers],
   '/projects': [pages.Projects, pages.ProjectDetail, pages.ProjectCreate, pages.ProjectSetup],
   '/tasks': [pages.Tasks, pages.TaskDetail, pages.TaskCreate],
   '/requests': [pages.Requests, pages.RequestCreate, pages.TaskDetail],

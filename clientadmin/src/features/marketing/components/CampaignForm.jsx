@@ -5,6 +5,7 @@ import {
   CAMPAIGN_FOR_WHOM,
   CAMPAIGN_OBJECTIVES,
   CAMPAIGN_PLATFORMS,
+  CAMPAIGN_SPEND_PAID_BY,
   buildCampaignPayload,
   campaignNeedsApproval,
   formatMoney,
@@ -29,6 +30,7 @@ export default function CampaignForm({
     for_whom: initial?.for_whom || 'company',
     client_id: initial?.client_id || '',
     project_id: initial?.project_id || '',
+    spend_paid_by: initial?.spend_paid_by || 'client',
     ad_account_id: initial?.ad_account_id || '',
     budget_type: initial?.budget_type || 'monthly',
     budget_amount: initial?.budget_amount ?? '',
@@ -159,10 +161,24 @@ export default function CampaignForm({
               <option key={p.id} value={p.id}>{p.code ? `${p.code} · ` : ''}{p.name}</option>
             ))}
           </select>
+          {form.for_whom === 'customer' && (
+            <div className="hint">A contract’s fees on ad spend count only campaigns on its projects.</div>
+          )}
         </div>
       </div>
 
       <div className="grid-3">
+        {form.for_whom === 'customer' && (
+          <div className="field">
+            <label htmlFor="cmp-paid-by">Who pays the ad platform</label>
+            <select id="cmp-paid-by" value={form.spend_paid_by} onChange={(e) => set('spend_paid_by', e.target.value)}>
+              {Object.entries(CAMPAIGN_SPEND_PAID_BY).map(([k, label]) => (
+                <option key={k} value={k}>{label}</option>
+              ))}
+            </select>
+            <div className="hint">Spend we pay counts as this project's cost each month.</div>
+          </div>
+        )}
         <div className="field">
           <label htmlFor="cmp-btype">Budget schedule</label>
           <select id="cmp-btype" value={form.budget_type} onChange={(e) => set('budget_type', e.target.value)}>

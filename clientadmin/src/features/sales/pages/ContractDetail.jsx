@@ -17,6 +17,9 @@ import RecordTasks from '@/features/sales/components/RecordTasks.jsx'
 import CustomerEmailForm, { contractEmailProps } from '@/features/sales/components/CustomerEmailForm.jsx'
 import DocumentPanel from '@/features/documents/components/DocumentPanel.jsx'
 import { DOCUMENT_SUBJECTS } from '@/features/documents/api.js'
+import { feeTermLine } from '@/features/sales/sellingTerms.js'
+import RetainerChanges from '@/features/sales/components/RetainerChanges.jsx'
+import { isRunningRetainer, termDates } from '@/features/sales/retainers.js'
 import { CONTRACT_EMAILABLE, CONTRACT_TYPES, PAYMENT_TRIGGERS, SUBJECTS, formatDateTime } from '@/features/sales/utils.js'
 
 function Detail({ label, children }) {
@@ -172,6 +175,18 @@ export default function ContractDetail() {
         />
       )}
       <div className="panel">
+        <div className="section-head">
+          <h2 style={{ fontSize: 17 }}>Contract summary</h2>
+          {canActivate && !hasSignedCopy && canAttach && (
+            <button
+              type="button"
+              className="btn secondary small-btn"
+              onClick={() => document.getElementById('contract-files')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+            >
+              Upload signed copy
+            </button>
+          )}
+        </div>
         <div className="details-grid">
           <Detail label="Type">{CONTRACT_TYPES[contract.contract_type] || contract.contract_type}</Detail>
           <Detail label="Value">{formatMoney(contract.total_value)}</Detail>
@@ -180,12 +195,12 @@ export default function ContractDetail() {
           <Detail label="Signed">{contract.signed_at && formatDateTime(contract.signed_at)}</Detail>
         </div>
         {canActivate && !hasSignedCopy && (canAttach ? (
-          <p className="muted small" style={{ margin: '12px 0 0' }}>
-            Upload the signed contract below and mark it as the signed copy; then it can be activated.
-          </p>
+          <div className="alert info" role="status" style={{ margin: '14px 0 0' }}>
+            Upload the signed contract below and click <strong>Use as signed copy</strong> to enable activation.
+          </div>
         ) : (
           // Without the upload permission the Activate button stays greyed out with no way forward: say why.
-          <div className="alert warn" style={{ margin: '12px 0 0' }}>
+          <div className="alert warn" style={{ margin: '14px 0 0' }}>
             It can be activated once the signed copy is uploaded, and you can’t upload files. Ask an administrator to give
             your role “Upload and share documents”, or ask someone who has it to upload the signed contract here.
           </div>
@@ -193,35 +208,53 @@ export default function ContractDetail() {
       </div>
 
       {hasAccess(me, ACCESS.documents) && (
-        <DocumentPanel
-          orgId={orgId}
-          subjectType={DOCUMENT_SUBJECTS.contract}
-          subjectId={contract.id}
-          canAttach={canAttach}
-          defaultCategory="contract"
-          linkRole={signable && !hasSignedCopy ? 'signed_copy' : 'attachment'}
-          rowAction={(doc) =>
-            doc.id === contract.signed_document_id ? (
-              <span className="chip">Signed copy</span>
-            ) : (
-              canManage &&
-              signable && (
-                <button
-                  type="button"
-                  className="btn secondary small-btn"
-                  disabled={busy}
-                  onClick={() => save(() => contractsApi.setSignedDocument(orgId, contract, doc.id))}
-                >
-                  Use as signed copy
-                </button>
+        <div id="contract-files" style={{ marginTop: 16 }}>
+          <DocumentPanel
+            orgId={orgId}
+            subjectType={DOCUMENT_SUBJECTS.contract}
+            subjectId={contract.id}
+            title="Contract files & signed copy"
+            subtitle="Attach contract files or upload the signed PDF and click “Use as signed copy” before activating."
+            canAttach={canAttach}
+            defaultCategory="contract"
+            linkRole={signable && !hasSignedCopy ? 'signed_copy' : 'attachment'}
+            rowAction={(doc) =>
+              doc.id === contract.signed_document_id ? (
+                <span className="chip">Signed copy</span>
+              ) : (
+                canManage &&
+                signable && (
+                  <button
+                    type="button"
+                    className="btn secondary small-btn"
+                    disabled={busy}
+                    onClick={() => save(() => contractsApi.setSignedDocument(orgId, contract, doc.id))}
+                  >
+                    Use as signed copy
+                  </button>
+                )
               )
-            )
-          }
-        />
+            }
+          />
+        </div>
       )}
 
       <div className="panel">
-        <h2 style={{ fontSize: 17, marginTop: 0 }}>Payment schedule</h2>
+        <div className="section-head">
+          <h2 style={{ fontSize: 17 }}>Payment schedule</h2>
+          {(hasAccess(me, ACCESS.billingSchedules) || hasAccess(me, ACCESS.manageInvoices)) && contract.status === 'active' && (
+            <div className="row-actions" style={{ margin: 0, flexWrap: 'wrap' }}>
+              {hasAccess(me, ACCESS.billingSchedules) && (
+                <Link className="btn secondary small-btn" to={`/billing-schedules?contract=${contract.id}`}>Billing schedule</Link>
+              )}
+              {hasAccess(me, ACCESS.manageInvoices) && (
+                <Link className="btn secondary small-btn" to={`/invoices/new?customer=${contract.client.id}&contract=${contract.id}`}>
+                  Invoice an extra charge
+                </Link>
+              )}
+            </div>
+          )}
+        </div>
         <table>
           <thead>
             <tr>
@@ -236,30 +269,35 @@ export default function ContractDetail() {
               <tr key={t.seq} style={{ cursor: 'default' }}>
                 <td>{t.seq}</td>
                 <td>
-                  {PAYMENT_TRIGGERS[t.trigger_type] || t.trigger_type}
-                  {t.milestone_code && <span className="muted"> · {t.milestone_code}</span>}
+                  <div>{PAYMENT_TRIGGERS[t.trigger_type] || t.trigger_type}</div>
+                  {t.milestone_code && <div className="muted small">{t.milestone_code}</div>}
                 </td>
-                <td>{t.percent != null ? `${t.percent}%` : formatMoney(t.amount)}</td>
+                <td>
+                  {t.trigger_type === 'recurring' ? feeTermLine(t, formatMoney(t.amount), t.minimum_fee ? formatMoney(t.minimum_fee) : null) : t.percent != null ? `${t.percent}%` : formatMoney(t.amount)}
+                  {t.trigger_type === 'recurring' && termDates(t, formatDate) && <div className="muted small">{termDates(t, formatDate)}</div>}
+                </td>
                 <td className="muted small">{t.due_offset_days} days after invoice</td>
               </tr>
             ))}
           </tbody>
         </table>
-        {/* Billing, linked by route only: each term is invoiced from the schedule when it falls due. */}
-        <div className="row-actions" style={{ marginTop: 10 }}>
-          {hasAccess(me, ACCESS.billingSchedules) && contract.status === 'active' && (
-            <Link className="btn secondary small-btn" to={`/billing-schedules?contract=${contract.id}`}>Billing schedule</Link>
-          )}
-          {hasAccess(me, ACCESS.manageInvoices) && contract.status === 'active' && (
-            <Link className="btn secondary small-btn" to={`/invoices/new?customer=${contract.client.id}&contract=${contract.id}`}>
-              Invoice an extra charge
-            </Link>
-          )}
-        </div>
         {contract.status === 'pending_signature' && (
-          <p className="muted small" style={{ margin: '10px 0 0' }}>Once activated, each term is billed from the contract’s billing schedule as it falls due.</p>
+          <p className="muted small" style={{ margin: '12px 0 0' }}>Once activated, each term is billed from the contract’s billing schedule as it falls due.</p>
         )}
       </div>
+
+      {isRunningRetainer(contract) && (
+        <RetainerChanges
+          orgId={orgId}
+          contract={contract}
+          canManage={canManage}
+          onSaved={(next) => {
+            setContract(next)
+            setTimelineKey((k) => k + 1)
+            invalidate(['retainers-screen', orgId])
+          }}
+        />
+      )}
 
       {hasAccess(me, ACCESS.tasks) && <RecordTasks orgId={orgId} subjectType={SUBJECTS.contract} subjectId={contract.id} />}
       {hasAccess(me, ACCESS.activities) && (

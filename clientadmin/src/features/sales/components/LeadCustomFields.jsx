@@ -15,6 +15,7 @@ export default function LeadCustomFields({ orgId, lead, canEdit, onSaved }) {
     values: { source: lead.source, vertical_id: lead.vertical?.id },
   })
   const [values, setValues] = useState(null) // the edit form's values while editing
+  const [saved, setSaved] = useState(false)
   const [problems, setProblems] = useState({})
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
@@ -25,6 +26,7 @@ export default function LeadCustomFields({ orgId, lead, canEdit, onSaved }) {
     setValues(toFormValues(fields, lead.attributes))
     setProblems({})
     setError(null)
+    setSaved(false)
   }
 
   async function save(e) {
@@ -42,6 +44,7 @@ export default function LeadCustomFields({ orgId, lead, canEdit, onSaved }) {
     try {
       onSaved(await leadsApi.update(orgId, lead.id, lead.version, { attributes: changes }))
       setValues(null)
+      setSaved(true)
     } catch (err) {
       setError(err)
     } finally {
@@ -52,25 +55,31 @@ export default function LeadCustomFields({ orgId, lead, canEdit, onSaved }) {
   return (
     <div className="panel">
       <div className="section-head">
-        <h2 style={{ fontSize: 15, margin: 0 }}>More details</h2>
-        <span className="row-actions">
+        <h2 style={{ fontSize: 17 }}>More details</h2>
+        <span className="row-actions" style={{ margin: 0, alignItems: 'center' }}>
           <CustomizeFormLink formCode="revenue.lead" />
-          {canEdit && !values && <button className="btn secondary small-btn" onClick={startEditing}>Edit</button>}
+          {canEdit && !values && <button type="button" className="btn secondary small-btn" onClick={startEditing}>Edit</button>}
+          {values && <button type="button" className="btn secondary small-btn" onClick={() => setValues(null)} disabled={busy}>Close</button>}
         </span>
       </div>
       {values ? (
         <form onSubmit={save}>
           <ErrorBanner error={error} />
           <CustomFieldInputs fields={fields} values={values} onChange={setValues} errors={problems} idPrefix="lead_cf" />
-          <div className="row-actions">
-            <button className="btn" type="submit" disabled={busy} aria-busy={busy}>Save</button>
+          <div className="form-actions">
+            <button className="btn" type="submit" disabled={busy} aria-busy={busy}>{busy ? 'Saving…' : 'Save changes'}</button>
             <button className="btn secondary" type="button" onClick={() => setValues(null)} disabled={busy}>Cancel</button>
           </div>
         </form>
-      ) : filled ? (
-        <CustomFieldValues fields={fields} attributes={lead.attributes} />
       ) : (
-        <p className="muted small" style={{ margin: 0 }}>Nothing filled in yet.</p>
+        <>
+          {saved && <div className="alert success" role="status">Details saved.</div>}
+          {filled ? (
+            <CustomFieldValues fields={fields} attributes={lead.attributes} />
+          ) : (
+            <p className="muted small" style={{ margin: 0 }}>Nothing filled in yet.</p>
+          )}
+        </>
       )}
     </div>
   )

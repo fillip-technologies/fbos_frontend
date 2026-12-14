@@ -3,6 +3,7 @@ import { projectsApi } from '@/features/delivery/api.js'
 import BoardView from '@/features/delivery/components/BoardView.jsx'
 import ProjectChangeRequests from '@/features/delivery/components/ProjectChangeRequests.jsx'
 import ProjectMilestones from '@/features/delivery/components/ProjectMilestones.jsx'
+import ProjectMonths from '@/features/delivery/components/ProjectMonths.jsx'
 import ProjectOverview from '@/features/delivery/components/ProjectOverview.jsx'
 import ProjectPlan from '@/features/delivery/components/ProjectPlan.jsx'
 import ProjectRisks from '@/features/delivery/components/ProjectRisks.jsx'
@@ -12,7 +13,7 @@ import ProjectWorkPackages from '@/features/delivery/components/ProjectWorkPacka
 import ProjectWorkstreams from '@/features/delivery/components/ProjectWorkstreams.jsx'
 import { projectTabs } from '@/features/delivery/projectTabs.js'
 import useDeliveryNames from '@/features/delivery/useDeliveryNames.js'
-import { HEALTH_LABELS, PROJECT_STATUS_LABELS } from '@/features/delivery/utils.js'
+import { HEALTH_LABELS, projectStatusLabel } from '@/features/delivery/utils.js'
 import ProjectHome from '@/features/project-home/ProjectHome.jsx'
 import CustomerServices from '@/features/customers/components/CustomerServices.jsx'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
@@ -74,10 +75,11 @@ export default function ProjectDetail() {
     workstream: Boolean(project.parent),
     services: showServices,
     credentials: showCredentials,
+    ongoing: Boolean(project.ongoing),
   })
   const open = (key) => setParams(key === 'overview' ? {} : { tab: key }, { replace: true })
   const tabButton = (key, label, selected, to) => (
-    <button key={key} type="button" role="tab" aria-selected={selected} className={`version-tab${selected ? ' active' : ''}`} onClick={() => open(to)}>
+    <button key={key} type="button" role="tab" aria-selected={selected} className={selected ? 'active' : undefined} onClick={() => open(to)}>
       {label}
     </button>
   )
@@ -86,7 +88,7 @@ export default function ProjectDetail() {
       <div className="page-head">
         <div>
           <h1>
-            {project.name} <StatusBadge status={project.status} label={PROJECT_STATUS_LABELS[project.status]} />{' '}
+            {project.name} <StatusBadge status={project.status} label={projectStatusLabel(project.status, project.ongoing)} />{' '}
             <StatusBadge status={project.health} label={HEALTH_LABELS[project.health]} />
           </h1>
           <p className="muted small" style={{ margin: '4px 0 0' }}>
@@ -117,15 +119,17 @@ export default function ProjectDetail() {
       )}
       {project.contract?.id && <JourneyPath subject="project" id={project.id} contractId={project.contract.id} />}
 
-      {/* The project's phases, then the pages of the chosen one. */}
-      <div className="version-tabs" role="tablist" aria-label="Project phases">
-        {phases.map((p) => tabButton(p.label, p.label, p === phase, p.tabs[0][0]))}
-      </div>
-      {phase.tabs.length > 1 && (
-        <div className="version-tabs project-subtabs" role="tablist" aria-label={`${phase.label} pages`}>
-          {phase.tabs.map(([key, label]) => tabButton(key, label, tab === key, key))}
+      {/* The project's phases, then the attached sub-strip of pages for the active phase. */}
+      <div className="two-level-nav">
+        <div className="tab-bar" role="tablist" aria-label="Project phases">
+          {phases.map((p) => tabButton(p.label, p.label, p === phase, p.tabs[0][0]))}
         </div>
-      )}
+        {phase.tabs.length > 1 && (
+          <div className="tab-bar sub-tabs" role="tablist" aria-label={`${phase.label} pages`}>
+            {phase.tabs.map(([key, label]) => tabButton(key, label, tab === key, key))}
+          </div>
+        )}
+      </div>
 
       {tab === 'overview' && <ProjectHome key={`${orgId}-${project.id}`} {...tabProps} />}
       {tab === 'details' && <ProjectOverview {...tabProps} />}
@@ -139,6 +143,7 @@ export default function ProjectDetail() {
       )}
       {tab === 'plan' && <ProjectPlan {...tabProps} />}
       {tab === 'workstreams' && <ProjectWorkstreams {...tabProps} />}
+      {tab === 'months' && <ProjectMonths {...tabProps} />}
       {tab === 'insights' && <ProjectInsights project={project} />}
       {tab === 'tasks' && <ProjectTasks key={`${orgId}-${project.id}`} {...tabProps} />}
       {tab === 'board' && (

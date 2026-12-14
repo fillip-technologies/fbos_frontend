@@ -55,6 +55,7 @@ export default function ProjectCategoryCards({ orgId, project, setProject, names
 
 function ProjectCategoryCard({ orgId, project, setProject, names, card, canManage }) {
   const [editing, setEditing] = useState(false)
+  const [saved, setSaved] = useState(false)
   const [values, setValues] = useState({})
   const [problems, setProblems] = useState({})
   const [busy, setBusy] = useState(false)
@@ -64,6 +65,7 @@ function ProjectCategoryCard({ orgId, project, setProject, names, card, canManag
     setValues(toFormValues(card.fields, project.attributes || {}))
     setProblems({})
     setError(null)
+    setSaved(false)
     setEditing(true)
   }
 
@@ -92,6 +94,7 @@ function ProjectCategoryCard({ orgId, project, setProject, names, card, canManag
       )
       setProject(updated)
       setEditing(false)
+      setSaved(true)
       invalidate(['tasks', orgId])
     } catch (err) {
       setError(err)
@@ -123,22 +126,27 @@ function ProjectCategoryCard({ orgId, project, setProject, names, card, canManag
 
   return (
     <div className="panel">
-      <div className="section-head" style={{ alignItems: 'flex-start', marginBottom: 10 }}>
+      <div className="section-head">
         <div>
-          <h2 style={{ fontSize: 16, margin: 0, fontWeight: 600 }}>
+          <h2 style={{ fontSize: 17 }}>
             {card.label}
             {teamLabel && teamLabel !== '—' && (
-              <span className="chip subtle" style={{ marginLeft: 8, fontWeight: 400 }}>{teamLabel}</span>
+              <span className="chip subtle cf-pill" style={{ marginLeft: 8, fontWeight: 400 }}>{teamLabel}</span>
             )}
           </h2>
-          {card.description && <p className="muted small" style={{ margin: '4px 0 0' }}>{card.description}</p>}
+          {card.description && <p className="form-panel-sub">{card.description}</p>}
         </div>
-        <div className="row-actions" style={{ alignItems: 'center' }}>
+        <div className="row-actions" style={{ alignItems: 'center', margin: 0 }}>
           <span className="muted small">{countBadge}</span>
           <CustomizeFormLink formCode="work.work_unit" />
           {canManage && !editing && (
             <button type="button" className="btn secondary small-btn" onClick={startEdit}>
               Edit
+            </button>
+          )}
+          {editing && (
+            <button type="button" className="btn secondary small-btn" onClick={cancelEdit} disabled={busy}>
+              Close
             </button>
           )}
         </div>
@@ -154,22 +162,28 @@ function ProjectCategoryCard({ orgId, project, setProject, names, card, canManag
             onChange={setValues}
             errors={fieldErrors}
             idPrefix={`cat_${card.key}`}
+            hideHeader
           />
-          <div className="row-actions" style={{ marginTop: 10 }}>
-            <button className="btn small-btn" type="submit" disabled={busy} aria-busy={busy}>
-              {busy ? 'Saving…' : 'Save'}
+          <div className="form-actions">
+            <button className="btn" type="submit" disabled={busy} aria-busy={busy}>
+              {busy ? 'Saving…' : 'Save changes'}
             </button>
-            <button className="btn secondary small-btn" type="button" onClick={cancelEdit} disabled={busy}>
+            <button className="btn secondary" type="button" onClick={cancelEdit} disabled={busy}>
               Cancel
             </button>
           </div>
         </form>
-      ) : card.filledCount > 0 ? (
-        <CustomFieldValues fields={card.fields} attributes={project.attributes} />
       ) : (
-        <p className="muted small" style={{ margin: 0 }}>
-          Nothing filled in yet. Click Edit to add {card.label.toLowerCase()} details.
-        </p>
+        <>
+          {saved && <div className="alert success" role="status">{card.label} saved.</div>}
+          {card.filledCount > 0 ? (
+            <CustomFieldValues fields={card.fields} attributes={project.attributes} />
+          ) : (
+            <p className="muted small" style={{ margin: 0 }}>
+              Nothing filled in yet. Click Edit to fill in this section.
+            </p>
+          )}
+        </>
       )}
     </div>
   )

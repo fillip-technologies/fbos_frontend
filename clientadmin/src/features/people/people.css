@@ -1,10 +1,3 @@
-/* Employee page: the tabs in four groups (Profile, Work, Pay, Exit), each with a small heading. */
-.emp-tabs { gap: 18px; align-items: flex-end; }
-.emp-tab-group { display: flex; flex-direction: column; flex: none; }
-.emp-tab-group-label { padding: 0 12px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted, #64748b); }
-.emp-tab-group-tabs { display: flex; gap: 2px; }
-.emp-tab-group + .emp-tab-group { padding-left: 18px; border-left: 1px solid var(--line); }
-
 /* Recruitment: numbers on top, hired-so-far bars, the hiring funnel and candidate cards. */
 .rec-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 16px; }
 .rec-stat { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); }

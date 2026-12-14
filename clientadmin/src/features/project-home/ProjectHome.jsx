@@ -12,6 +12,7 @@ import TeamDrawer from '@/features/delivery/components/TeamDrawer.jsx'
 import ProjectReadiness from '@/features/delivery/components/ProjectReadiness.jsx'
 import { assignedWork, columnOf, isLate, recentChanges, timeAgo } from '@/features/delivery/teamDashboard.js'
 import { MILESTONE_STATUS_LABELS, TASK_STATUS_LABELS, formatDay } from '@/features/delivery/utils.js'
+import { currentPeriodFrom, lastClosedPeriod, periodLine, periodProgressPct, ruleProgress } from '@/features/delivery/periods.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useQuery } from '@/shared/api/useQuery.js'
@@ -31,6 +32,10 @@ export default function ProjectHome({ orgId, project, names }) {
 
   const summary = useQuery(['project', orgId, project.id, 'summary'], ({ signal }) => projectsApi.summary(orgId, project.id, { signal }), { enabled: Boolean(orgId) })
   const plan = useQuery(['project-plan', orgId, project.id], ({ signal }) => projectsApi.plan(orgId, project.id, { signal }), { enabled: Boolean(orgId) })
+  // Ongoing work (a retainer) is read month by month rather than by overall progress.
+  const periods = useQuery(['project', orgId, project.id, 'periods', 2], ({ signal }) => projectsApi.periods(orgId, project.id, { limit: 2 }, { signal }), {
+    enabled: Boolean(orgId) && Boolean(project.ongoing),
+  })
   // A project with workstreams counts their tasks too.
   const tasksQuery = useQuery(
     ['tasks', orgId, { project: project.id, streams: project.workstream_count ?? 0 }],
@@ -70,6 +75,9 @@ export default function ProjectHome({ orgId, project, names }) {
   const showMoney = may(ACCESS.invoices)
   const amounts = (key) => (!showMoney || !contractId ? '—' : money.length ? money.map((m) => formatMoney({ amount: m[key], currency: m.currency })).join(' + ') : formatMoney({ amount: 0, currency: 'INR' }))
   const moneyNote = !showMoney ? 'no billing access' : !contractId ? 'no contract linked' : 'on this contract'
+  const thisMonth = summary.data?.current_period ?? currentPeriodFrom(periods.data ?? [])
+  const lastMonth = lastClosedPeriod(periods.data ?? [])
+  const showMilestones = !project.ongoing || steps.length > 0
   const openTasks = (title, list) => setPanel({ title, ids: new Set(list.map((t) => t.id)) })
   const panelTasks = panel ? tasks.filter((t) => panel.ids.has(t.id)) : []
   const tasksOf = (milestoneId) => {
@@ -85,14 +93,54 @@ export default function ProjectHome({ orgId, project, names }) {
       <ProjectReadiness orgId={orgId} project={project} names={names} />
 
       <div className="td-cards ph-cards">
-        <Card icon="booked" tone="blue" label="Progress" value={`${Math.round(project.progress_pct)}%`} note={project.planned_end ? `due ${formatDay(project.planned_end)}` : 'no end date'} />
+        {project.ongoing ? (
+          <Card
+            icon="booked"
+            tone="blue"
+            label="This Month"
+            value={thisMonth ? `${periodProgressPct(thisMonth)}%` : '—'}
+            note={
+              thisMonth
+                ? `${thisMonth.label} · ${thisMonth.tasks.done}/${thisMonth.tasks.total - thisMonth.tasks.cancelled} done${thisMonth.tasks.carried_over ? ` · ${thisMonth.tasks.carried_over} carried over` : ''}`
+                : 'no month open yet'
+            }
+          />
+        ) : (
+          <Card icon="booked" tone="blue" label="Progress" value={`${Math.round(project.progress_pct)}%`} note={project.planned_end ? `due ${formatDay(project.planned_end)}` : 'no end date'} />
+        )}
         <Card icon="active" tone="azure" label="Open Tasks" value={open.length} note={`${done.length} done`} onClick={open.length ? () => openTasks('Open tasks', open) : undefined} />
         <Card icon="overdue" tone="red" label="Late or Stuck" value={late.length + blocked.filter((t) => !isLate(t)).length} note={`${late.length} late · ${blocked.length} blocked`} alert={late.length + blocked.length > 0} onClick={late.length + blocked.length ? () => openTasks('Late or stuck', open.filter((t) => isLate(t) || columnOf(t) === 'blocked')) : undefined} />
-        <Card icon="done" tone="teal" label="Milestones" value={steps.length ? `${steps.filter((s) => s.state === 'done').length}/${steps.length}` : '—'} note={steps.length ? 'finished' : 'none yet'} />
+        {showMilestones && (
+          <Card icon="done" tone="teal" label="Milestones" value={steps.length ? `${steps.filter((s) => s.state === 'done').length}/${steps.length}` : '—'} note={steps.length ? 'finished' : 'none yet'} />
+        )}
         <Card icon="queue" tone="green" label="Billed" value={amounts('billed')} note={moneyNote} />
         <Card icon="review" tone="orange" label="Payment Pending" value={amounts('pending')} note={showMoney && contractId ? `${amounts('settled')} settled` : moneyNote} />
       </div>
 
+      {project.ongoing && (
+        <section className="td-box td-wide">
+          <header><h2>{thisMonth ? thisMonth.label : 'This Month'}</h2><Link to="?tab=months">All months</Link></header>
+          {periods.error ? <ErrorBanner error={periods.error} onRetry={periods.reload} />
+            : !thisMonth ? <p className="center-note">No month is open yet: the first opens when the project is active.</p>
+              : (
+                <>
+                  <p className="small" style={{ marginTop: 0 }}>{periodLine(thisMonth)}{lastMonth ? ` · ${lastMonth.label}: ${periodLine(lastMonth)}` : ''}</p>
+                  {thisMonth.rules.length === 0 ? <p className="center-note">No repeating work on this project.</p> : (
+                    <table className="td-table">
+                      <thead><tr><th>Repeating work</th><th>This month</th></tr></thead>
+                      <tbody>
+                        {thisMonth.rules.map((r) => (
+                          <tr key={r.rule_id}><td>{r.title || 'Repeating task'}</td><td>{ruleProgress(r)}</td></tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+                </>
+              )}
+        </section>
+      )}
+
+      {showMilestones && (
       <section className="td-box td-wide">
         <header><h2>Milestones</h2><Link to="?tab=milestones">Manage</Link></header>
         {steps.length === 0 ? <p className="center-note">No milestones yet.</p> : (
@@ -113,6 +161,7 @@ export default function ProjectHome({ orgId, project, names }) {
           </ol>
         )}
       </section>
+      )}
 
       <div className="td-row ph-two">
         <section className="td-box">

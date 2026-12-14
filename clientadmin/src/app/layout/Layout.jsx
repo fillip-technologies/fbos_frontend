@@ -10,7 +10,6 @@ import CommandPalette, { rememberPage, shortcutLabel, usePaletteShortcut } from 
 import { CREATE_ACTIONS, NAV_ITEMS, navItemFor, navSections } from '@/app/navigation.jsx'
 import NewMenu from '@/app/layout/NewMenu.jsx'
 import { WORK_TABS, sidebarRows } from '@/app/settingsMenu.js'
-import PageIntro, { usePageIntros } from '@/app/layout/PageIntro.jsx'
 import { preloadPage } from '@/app/pages.js'
 import { PageSkeleton } from '@/shared/components/Skeleton.jsx'
 import TopProgress from '@/shared/components/TopProgress.jsx'
@@ -119,7 +118,6 @@ export default function Layout() {
   const [palette, setPalette] = useState(false)
   const [openState, setOpenState] = useState(readOpenState)
   const [rail, setRail] = useState(readRail)
-  const intros = usePageIntros()
   const mainRef = useRef(null)
   const firstRender = useRef(true)
   useUnreadCountPolling()
@@ -319,11 +317,6 @@ export default function Layout() {
                 {current?.label || (location.pathname.startsWith('/profile') ? 'My profile' : location.pathname.startsWith('/notifications') ? 'Notifications' : 'FBOS')}
               </span>
             )}
-            {current && !subPage && current.description && intros.isHidden(current.to) && (
-              <button type="button" className="crumb-about" onClick={() => intros.show(current.to)} title="What is this page for?" aria-label="What is this page for?">
-                ?
-              </button>
-            )}
           </nav>
           <span className="spacer" />
           <span className="pagebar-date">{today.format(new Date())}</span>
@@ -357,9 +350,6 @@ export default function Layout() {
               </div>
               <p className="muted small">Work that repeats (like SEO or design): task types and routing. A whole project (website, app): a project template.</p>
             </div>
-          )}
-          {current && !subPage && current.to !== '/' && current.to !== '/team-dashboard' && current.to !== '/performance/me' && (
-            <PageIntro item={current} section={currentSection} canOpen={canOpen} intros={intros} />
           )}
           <ErrorBoundary key={location.pathname}>
             <Suspense fallback={<PageSkeleton />}>

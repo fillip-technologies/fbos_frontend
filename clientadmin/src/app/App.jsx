@@ -13,7 +13,6 @@ import { inventoryPageOn } from '@/features/inventory/flags.js'
 import { PageSkeleton } from '@/shared/components/Skeleton.jsx'
 
 const Dashboard = lazy(pages.Dashboard)
-const Guide = lazy(pages.Guide)
 const Organizations = lazy(pages.Organizations)
 const OrganizationCreate = lazy(pages.OrganizationCreate)
 const OrganizationDetail = lazy(pages.OrganizationDetail)
@@ -49,6 +48,7 @@ const OpportunityCreate = lazy(pages.OpportunityCreate)
 const QuotationDetail = lazy(pages.QuotationDetail)
 const Contracts = lazy(pages.Contracts)
 const ContractDetail = lazy(pages.ContractDetail)
+const Retainers = lazy(pages.Retainers)
 const Offerings = lazy(pages.Offerings)
 const Invoices = lazy(pages.Invoices)
 const InvoiceCreate = lazy(pages.InvoiceCreate)
@@ -187,7 +187,6 @@ export default function App() {
           }
         >
           <Route path="/" element={<RequireAccess rule={ACCESS.dashboard}><Dashboard /></RequireAccess>} />
-          <Route path="/guide" element={<RequireAccess rule={ACCESS.dashboard}><Guide /></RequireAccess>} />
           <Route path="/organizations" element={<RequireAccess rule={ACCESS.organizations}><Organizations /></RequireAccess>} />
           <Route path="/organizations/new" element={<RequireAccess rule={ACCESS.organizations}><OrganizationCreate /></RequireAccess>} />
           <Route path="/organizations/:id" element={<RequireAccess rule={ACCESS.organizations}><OrganizationDetail /></RequireAccess>} />
@@ -248,6 +247,7 @@ export default function App() {
           <Route path="/quotations/:id" element={<RequireAccess rule={ACCESS.opportunities}><QuotationDetail /></RequireAccess>} />
           <Route path="/contracts" element={<RequireAccess rule={ACCESS.contracts}><Contracts /></RequireAccess>} />
           <Route path="/contracts/:id" element={<RequireAccess rule={ACCESS.contracts}><ContractDetail /></RequireAccess>} />
+          <Route path="/retainers" element={<RequireAccess rule={ACCESS.retainers}><Retainers /></RequireAccess>} />
           <Route path="/offerings" element={<RequireAccess rule={ACCESS.offerings}><Offerings /></RequireAccess>} />
           <Route path="/invoices" element={<RequireAccess rule={ACCESS.invoices}><Invoices /></RequireAccess>} />
           <Route path="/invoices/new" element={<RequireAccess rule={ACCESS.manageInvoices}><InvoiceCreate /></RequireAccess>} />

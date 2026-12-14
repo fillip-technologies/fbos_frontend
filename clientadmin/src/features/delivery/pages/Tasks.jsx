@@ -82,19 +82,37 @@ export default function Tasks() {
         </div>
       </div>
 
-      <div className="version-tabs" role="tablist">
-        {TABS.map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            role="tab"
-            aria-selected={tab === key}
-            className={`version-tab${tab === key ? ' active' : ''}`}
-            onClick={() => setParams(key === homeTab ? {} : { view: key }, { replace: true })}
-          >
-            {label}
-          </button>
-        ))}
+      <div className="two-level-nav">
+        <div className="version-tabs" role="tablist" aria-label="Task sections">
+          {TABS.map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={tab === key}
+              className={`version-tab${tab === key ? ' active' : ''}`}
+              onClick={() => setParams(key === homeTab ? {} : { view: key }, { replace: true })}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {tab === 'team' && teamViews.length > 1 && (
+          <div className="tab-bar sub-tabs" role="tablist" aria-label="All tasks views">
+            {teamViews.map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={show === key}
+                className={show === key ? 'active' : undefined}
+                onClick={() => setParams({ ...(homeTab === 'team' ? {} : { view: 'team' }), ...(key === 'list' ? {} : { show: key }) }, { replace: true })}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {tab === 'mine' && (
@@ -149,19 +167,6 @@ export default function Tasks() {
             </div>
           )}
           {(show === 'list' || show === 'board') && <TeamOverview key={`ov-${orgId}-${unitId}`} orgId={orgId} names={names} unitId={unitId} />}
-          <div className="segmented task-views" role="group" aria-label="Look at the team's work as">
-            {teamViews.map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                className={show === key ? 'active' : ''}
-                aria-pressed={show === key}
-                onClick={() => setParams({ ...(homeTab === 'team' ? {} : { view: 'team' }), ...(key === 'list' ? {} : { show: key }) }, { replace: true })}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
           {show === 'list' && <TaskList key={`all-${orgId}-${unitId}`} orgId={orgId} names={names} taskTypes={taskTypes} unitId={unitId} />}
           {show === 'board' && <TaskBoard key={`board-${orgId}`} orgId={orgId} names={names} taskTypes={taskTypes} unitId={unitId} />}
           {show === 'queue' && <WorkQueue key={`queue-${orgId}`} orgId={orgId} names={names} taskTypes={taskTypes} />}

@@ -1,6 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { projectsApi } from '@/features/delivery/api.js'
-import { HEALTH_LABELS, PROJECT_STATUS_LABELS } from '@/features/delivery/utils.js'
+import { HEALTH_LABELS, projectStatusLabel } from '@/features/delivery/utils.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useQuery } from '@/shared/api/useQuery.js'
@@ -26,7 +26,9 @@ export default function ProjectWorkstreams({ orgId, project, names }) {
         <div>
           <h2 style={{ fontSize: 17 }}>Workstreams</h2>
           <p className="muted small" style={{ margin: '4px 0 0' }}>
-            Overall progress {Math.round(project.progress_pct)}%: every workstream’s done tasks out of its tasks.
+            {project.ongoing
+              ? `This month’s progress ${Math.round(project.progress_pct)}%: every workstream’s done tasks out of its tasks this month.`
+              : `Overall progress ${Math.round(project.progress_pct)}%: every workstream’s done tasks out of its tasks.`}
           </p>
         </div>
         {canAdd && (
@@ -57,7 +59,7 @@ export default function ProjectWorkstreams({ orgId, project, names }) {
                 <td>{names.unitName(w.owning_unit)}</td>
                 <td>{names.personName(w.manager)}</td>
                 <td>
-                  <StatusBadge status={w.status} label={PROJECT_STATUS_LABELS[w.status]} />{' '}
+                  <StatusBadge status={w.status} label={projectStatusLabel(w.status, project.ongoing || w.ongoing)} />{' '}
                   <StatusBadge status={w.health} label={HEALTH_LABELS[w.health]} />
                 </td>
                 <td>

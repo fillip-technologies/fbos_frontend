@@ -15,14 +15,17 @@ export default function CustomFieldValues({ fields, attributes, context = null }
     <>
       {scalarFields.length > 0 && (
         <div className="details-grid">
-          {scalarFields.map((field) => (
-            <div key={field.key}>
-              <div className="detail-label">{field.label}</div>
-              <div className="detail-value">
-                <FormattedFieldValue field={field} value={attributes[field.key]} />
+          {scalarFields.map((field) => {
+            const wide = field.type === 'long_text' || field.type === 'multi_choice'
+            return (
+              <div key={field.key} className={wide ? 'span-all' : undefined}>
+                <div className="detail-label">{field.label}</div>
+                <div className="detail-value">
+                  <FormattedFieldValue field={field} value={attributes[field.key]} />
+                </div>
               </div>
-            </div>
-          ))}
+            )
+          })}
         </div>
       )}
       {entriesFields.map((field) => (
@@ -59,14 +62,17 @@ function EntriesValues({ field, rows, taskAttributes, context }) {
             </div>
             {visibleSubs.length > 0 && (
               <div className="details-grid">
-                {visibleSubs.map((sf) => (
-                  <div key={sf.key}>
-                    <div className="detail-label">{sf.label}</div>
-                    <div className="detail-value">
-                      <FormattedFieldValue field={sf} value={row[sf.key]} />
+                {visibleSubs.map((sf) => {
+                  const wide = sf.type === 'long_text' || sf.type === 'multi_choice'
+                  return (
+                    <div key={sf.key} className={wide ? 'span-all' : undefined}>
+                      <div className="detail-label">{sf.label}</div>
+                      <div className="detail-value">
+                        <FormattedFieldValue field={sf} value={row[sf.key]} />
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  )
+                })}
               </div>
             )}
             {extraCF.length > 0 && (

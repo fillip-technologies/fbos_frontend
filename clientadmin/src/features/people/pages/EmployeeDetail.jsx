@@ -50,6 +50,7 @@ const TAB_GROUPS = [
   ['Pay', ['compensation']],
   ['Exit', ['separation']],
 ]
+const labelOf = (tab) => tab.charAt(0).toUpperCase() + tab.slice(1)
 const NOTICE_DAYS = 30
 
 const addDays = (days) => new Date(Date.now() + days * 86400000).toISOString().split('T')[0]
@@ -475,6 +476,9 @@ export default function EmployeeDetail({
   const canEditPay = canManagePay && !closed
   const exitOpen = separations.some((sep) => !['exited', 'withdrawn'].includes(sep.status)) || worker.status === 'noticed'
   const syncBadge = identitySyncBadge(worker.identity_sync_status)
+  const tabAllowed = (tab) => (tab !== 'bank' || canSeeBank) && (tab !== 'compensation' || canSeePay) && (tab !== 'job description' || canReadJD)
+  const visibleGroups = TAB_GROUPS.map(([group, tabs]) => ({ group, tabs: tabs.filter(tabAllowed) })).filter((g) => g.tabs.length > 0)
+  const activeGroup = visibleGroups.find((g) => g.tabs.includes(activeTab)) ?? visibleGroups[0]
 
   return (
     <div>
@@ -535,30 +539,40 @@ export default function EmployeeDetail({
         </div>
       </div>
 
-      <div className="tab-bar emp-tabs no-print" role="tablist">
-        {TAB_GROUPS.map(([group, names]) => {
-          const shown = names.filter((tab) => (tab !== 'bank' || canSeeBank) && (tab !== 'compensation' || canSeePay) && (tab !== 'job description' || canReadJD))
-          if (shown.length === 0) return null
-          return (
-            <div className="emp-tab-group" key={group}>
-              <span className="emp-tab-group-label">{group}</span>
-              <div className="emp-tab-group-tabs">
-                {shown.map((tab) => (
-                  <button
-                    key={tab}
-                    type="button"
-                    role="tab"
-                    aria-selected={activeTab === tab}
-                    className={activeTab === tab ? 'active' : ''}
-                    onClick={() => setActiveTab(tab)}
-                  >
-                    {tab}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )
-        })}
+      <div className="two-level-nav no-print">
+        <div className="tab-bar" role="tablist" aria-label="Employee sections">
+          {visibleGroups.map((g) => {
+            const selected = g === activeGroup
+            return (
+              <button
+                key={g.group}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                className={selected ? 'active' : undefined}
+                onClick={() => setActiveTab(g.tabs[0])}
+              >
+                {g.group}
+              </button>
+            )
+          })}
+        </div>
+        {activeGroup.tabs.length > 1 && (
+          <div className="tab-bar sub-tabs" role="tablist" aria-label={`${activeGroup.group} pages`}>
+            {activeGroup.tabs.map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                role="tab"
+                aria-selected={activeTab === tab}
+                className={activeTab === tab ? 'active' : undefined}
+                onClick={() => setActiveTab(tab)}
+              >
+                {labelOf(tab)}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       <ErrorBanner error={tabError} onRetry={loadTabData} />

@@ -168,9 +168,9 @@ export default function TaskAttributes({ orgId, task, setTask, taskType, fields 
             errors={allErrors}
             errorPrefix="custom_entries"
           />
-          <div className="row-actions" style={{ marginTop: 14 }}>
-            <button className="btn" type="submit" disabled={busy} aria-busy={busy}>Save</button>
-            <button className="btn secondary" type="button" onClick={() => setEditing(false)}>Cancel</button>
+          <div className="form-actions">
+            <button className="btn" type="submit" disabled={busy} aria-busy={busy}>{busy ? 'Saving…' : 'Save changes'}</button>
+            <button className="btn secondary" type="button" onClick={() => setEditing(false)} disabled={busy}>Cancel</button>
           </div>
         </form>
       ) : hasAnySavedData ? (
@@ -178,7 +178,7 @@ export default function TaskAttributes({ orgId, task, setTask, taskType, fields 
           {scalarFields.length > 0 && (
             <div className="details-grid">
               {scalarFields.map((field) => (
-                <div key={field.key} className={field.type === 'long_text' ? 'span-all' : undefined}>
+                <div key={field.key} className={field.type === 'long_text' || field.type === 'multi_choice' ? 'span-all' : undefined}>
                   <div className="detail-label">
                     {field.label}
                     {field.required_on_submit && isEmpty(task.attributes?.[field.key]) && (

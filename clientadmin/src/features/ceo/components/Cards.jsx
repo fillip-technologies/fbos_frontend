@@ -280,9 +280,11 @@ export function Hardware({ n, screen, fmt, rangeLabel }) {
   )
 }
 
-// 9. AMC and services. (The split of AMC by type is not recorded yet.)
+// 9. AMC and services, with retainers' monthly recurring revenue. (The split of AMC by type is not recorded yet.)
 export function Amc({ n, screen, fmt, rangeLabel }) {
   const amc = screen.revenue.amc
+  // Retainers' monthly recurring revenue at the period's end, and how it moved in it (B6).
+  const mrr = screen.revenue.retainers
   return (
     <Panel n={n} title="AMC & Services Business" state={screen.revenue} rangeLabel={rangeLabel} to="/contracts">
       {amc && (
@@ -297,6 +299,21 @@ export function Amc({ n, screen, fmt, rangeLabel }) {
           <dl className="ceo-facts">
             <div className="ceo-fact"><dt>Contract value</dt><dd>{fmt(amc.active_value)}</dd></div>
             <div className="ceo-fact"><dt>Customers on AMC</dt><dd>{count(amc.clients)}</dd></div>
+          </dl>
+        </>
+      )}
+      {mrr && (
+        <>
+          <div className="cc-stats">
+            <Stat label="Monthly recurring (MRR)" value={fmt(mrr.mrr)}>
+              <Delta value={mrr.mrr} previous={mrr.mrr_previous} />
+            </Stat>
+            <Stat label="New retainers" value={count(mrr.new_count)} />
+            <Stat label="Lost retainers" value={count(mrr.lost_count)} tone={mrr.lost_count > 0 ? 'warn' : ''} />
+          </div>
+          <dl className="ceo-facts">
+            <div className="ceo-fact"><dt>Ongoing customers</dt><dd>{count(mrr.active)}</dd></div>
+            <div className="ceo-fact"><dt>MRR added / lost</dt><dd>{fmt(mrr.new_mrr + mrr.more_mrr)} / {fmt(mrr.lost_mrr + mrr.less_mrr)}</dd></div>
           </dl>
         </>
       )}

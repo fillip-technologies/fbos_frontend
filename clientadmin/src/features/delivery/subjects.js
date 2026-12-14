@@ -13,6 +13,7 @@ export const SUBJECT_LABELS = {
   'revenue.quotation': 'Quotation',
   'revenue.deal': 'Deal',
   'revenue.contract': 'Contract',
+  'revenue.client_service': 'Client subscription',
   'revenue.campaign': 'Campaign',
   'revenue.ad_campaign': 'Campaign',
   'billing.invoice': 'Invoice',

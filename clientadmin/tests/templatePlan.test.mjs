@@ -17,6 +17,7 @@ import {
   planProblems,
   planRows,
   planStructure,
+  taskScheduleNote,
   withKeys,
   withoutTask,
 } from '../src/features/delivery/templatePlan.js'
@@ -148,6 +149,7 @@ describe('install screen', () => {
     assert.deepStrictEqual(rows[0].tasks[0], {
       key: 'brief', title: 'Brief', stage: 'To do', stageKey: 'todo', include: true, assignee: PERSON, rule: 'team_head', reviewer: '',
       start: '2026-03-02', due: '2026-03-05', hours: '1.5', priority: 'p2', dependsOn: [],
+      templateRepeat: null, repeat: null, repeatSummary: '', nextDates: [], repeatEndsAt: null,
     })
     rows[0].tasks[1].include = false
     const body = installBody('SITE', 1, rows)
@@ -173,5 +175,80 @@ describe('install screen', () => {
     assert.deepStrictEqual(installProblems(rows), ['“Discovery” is due before it starts.', '“Brief” is due before it starts.'])
     rows[0].tasks[0].include = false
     assert.deepStrictEqual(installProblems(rows), ['“Discovery” is due before it starts.'])
+  })
+})
+
+describe('ongoing streams in retainer plans and installs', () => {
+  it('round-trips ongoing blocks with null offsets and no fake billing or acceptance flags', () => {
+    const stream = {
+      ...newMilestone({ ongoing: true }),
+      name: 'Monthly SEO',
+    }
+    stream.stages[0].name = 'Do'
+    stream.stages[0].tasks = [
+      {
+        ...newTask(),
+        title: 'Monthly audit',
+        repeat: { rrule: 'FREQ=MONTHLY;BYMONTHDAY=1', rdates: [], timezone: 'Asia/Kolkata', due_in_days: 3, until: 'project_end', mode: 'schedule' },
+      },
+    ]
+    const keyed = withKeys([stream])
+    assert.deepStrictEqual(planProblems(keyed), [])
+
+    const structure = planStructure(keyed)
+    assert.strictEqual(structure.milestones[0].ongoing, true)
+    assert.strictEqual(structure.milestones[0].start_offset_days, null)
+    assert.strictEqual(structure.milestones[0].duration_days, null)
+    assert.strictEqual(structure.milestones[0].weight, 0)
+    assert.strictEqual(structure.milestones[0].is_billing, false)
+    assert.strictEqual(structure.milestones[0].requires_client_acceptance, false)
+
+    const back = planRows(structure)
+    assert.strictEqual(back[0].ongoing, true)
+    assert.strictEqual(back[0].start, '')
+    assert.strictEqual(back[0].days, '')
+    assert.strictEqual(taskScheduleNote(back[0].stages[0].tasks[0]), 'Repeats · monthly')
+    assert.strictEqual(taskScheduleNote({ start: '2', days: '5', repeat: null }), 'Day 2 · 5d')
+
+    keyed[0].stages[0].tasks[0].repeat.until = 'milestone_end'
+    assert.ok(planProblems(keyed).some((p) => p.includes('ongoing stream')))
+  })
+
+  it('installRows and installBody handle ongoing blocks with null start/due cleanly', () => {
+    const ongoingPreview = {
+      template_code: 'SEO',
+      template_version_no: 1,
+      milestones: [
+        {
+          key: 'seo',
+          name: 'Monthly SEO',
+          ongoing: true,
+          planned_start: null,
+          planned_date: null,
+          stages: [{ key: 'todo', name: 'To do' }],
+          tasks: [
+            {
+              key: 'audit',
+              title: 'Monthly audit',
+              stage_key: 'todo',
+              priority: 'p3',
+              start_at: '2026-12-01T00:00:00Z',
+              due_at: '2026-12-03T00:00:00Z',
+              assignee_rule: 'none',
+              depends_on: [],
+            },
+          ],
+        },
+      ],
+    }
+    const rows = installRows(ongoingPreview)
+    assert.strictEqual(rows[0].ongoing, true)
+    assert.strictEqual(rows[0].start, '')
+    assert.strictEqual(rows[0].due, '')
+    assert.deepStrictEqual(installProblems(rows), [])
+    const shifted = shiftMilestone(rows[0], '2026-12-05')
+    assert.strictEqual(shifted.due, '')
+    const body = installBody('SEO', 1, rows)
+    assert.deepStrictEqual(body.milestones, [{ key: 'seo', planned_start: null, planned_date: null }])
   })
 })

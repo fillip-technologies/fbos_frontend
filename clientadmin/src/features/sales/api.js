@@ -1,5 +1,5 @@
 import { api } from '@/shared/api/http.js'
-import { DELIVERY, IDENTITY, REVENUE } from '@/shared/api/paths.js'
+import { BFF, DELIVERY, IDENTITY, REVENUE } from '@/shared/api/paths.js'
 import { inOrg, listAll, pageQuery } from '@/shared/api/query.js'
 import { TASK_SUBJECTS } from '@/features/sales/utils.js'
 
@@ -87,6 +87,10 @@ export const proposalsApi = {
     api.patch(`${REVENUE}/proposals/${proposal.id}`, body, { headers: ifMatch(orgId, proposal.version) }),
   // The PDF as a Blob: a "Draft" preview, or once sent, the copy the customer got.
   pdf: (orgId, id) => api.getBlob(`${REVENUE}/proposals/${id}/pdf`, { headers: inOrg(orgId) }),
+  // An uploaded draft's own file (a PDF or Word document already attached to the proposal), or clearing it.
+  setFile: (orgId, proposal, documentId) =>
+    api.put(`${REVENUE}/proposals/${proposal.id}/file`, { document_id: documentId }, { headers: ifMatch(orgId, proposal.version) }),
+  clearFile: (orgId, proposal) => api.del(`${REVENUE}/proposals/${proposal.id}/file`, { headers: ifMatch(orgId, proposal.version) }),
   // Marked sent when it reached the customer another way (its PDF is stored).
   send: (orgId, proposal) => proposalAction('send')(orgId, proposal),
   emailDraft: (orgId, id, { signal } = {}) => api.get(`${REVENUE}/proposals/${id}/email-draft`, { headers: inOrg(orgId), signal }),
@@ -147,6 +151,19 @@ export const quotationsApi = {
 }
 
 // ---------- Contracts ----------
+// ---------- Retainers (ongoing contracts and their monthly recurring revenue, B6) ----------
+export const retainersApi = {
+  // Revenue: { month, currency, mixed_currencies, summary: { mrr, mrr_previous, active, new, lost, more, less
+  // ({ count, mrr }) }, data: [{ contract_id, contract_no, client, status, start_date, end_date, currency,
+  // monthly_fee, monthly_fee_before, movement: new | lost | more | less | none, fees, month: { fees_billed, ... } }] }.
+  list: (orgId, { month, client_id } = {}, { signal } = {}) =>
+    api.get(`${REVENUE}/retainers?${new URLSearchParams({ month, ...(client_id ? { client_id } : {}) })}`, { headers: inOrg(orgId), signal }),
+  // Gateway screen: the same rows with billing, this month's projects ({ tasks, rules }) and, with
+  // insight.project_profit.read, costs / profit / margin_pct; sources: { delivery, profit }.
+  screen: (orgId, { month } = {}, { signal } = {}) =>
+    api.get(`${BFF}/screens/retainers?${new URLSearchParams({ month })}`, { headers: inOrg(orgId), signal }),
+}
+
 export const contractsApi = {
   // Filters: client_id, opportunity_id, status, q (contract number, customer, opportunity).
   list: (orgId, opts, { signal } = {}) => api.get(`${REVENUE}/contracts?${pageQuery(opts)}`, { headers: inOrg(orgId), signal }),
@@ -165,6 +182,14 @@ export const contractsApi = {
     api.get(`${REVENUE}/contracts/${id}/email-draft`, { headers: inOrg(orgId), signal }),
   // { to, cc, bcc, subject, message, document_ids } → { from_address, to, cc, bcc, attachments, contract }; its status stays.
   email: (orgId, id, body) => api.post(`${REVENUE}/contracts/${id}/emails`, body, { headers: inOrg(orgId) }),
+  // Retainers (B7). { payment_term_seq, effective_from, amount | fee_percent / minimum_fee, reason } → the contract.
+  changeFee: (orgId, contract, body) =>
+    api.post(`${REVENUE}/contracts/${contract.id}/fee-changes`, body, { headers: ifMatch(orgId, contract.version) }),
+  // { notice_days, suggested_end_date, end_date, notice_given_on, end_reason }
+  ending: (orgId, id, { signal } = {}) => api.get(`${REVENUE}/contracts/${id}/ending`, { headers: inOrg(orgId), signal }),
+  // { end_date?, reason } → { contract, end_date, notice_days, lines_removed, billed_after_end[], delivery }
+  end: (orgId, contract, body) =>
+    api.put(`${REVENUE}/contracts/${contract.id}/ending`, body, { headers: ifMatch(orgId, contract.version) }),
 }
 
 // ---------- Offerings (what can be quoted) ----------

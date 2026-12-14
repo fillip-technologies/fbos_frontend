@@ -18,6 +18,9 @@ const toForm = (settings) => ({
   deductee_type: settings.deductee_type || '',
   quotation_approval_discount_pct: String(settings.quotation_approval_discount_pct ?? 10),
   ad_campaign_approval_limit: settings.ad_campaign_approval_limit == null ? '' : String(settings.ad_campaign_approval_limit),
+  subscription_renewal_task_days: String(settings.subscription_renewal_task_days ?? 15),
+  recurring_fee_drafts: settings.recurring_fee_drafts ?? true,
+  spend_wait_days: String(settings.spend_wait_days ?? 3),
 })
 
 // How the company runs billing. Every setting starts at its default (version 0) until saved.
@@ -52,7 +55,7 @@ export default function BillingSettings({ orgId, canManage }) {
       const changes = {}
       for (const [k, v] of Object.entries(current)) {
         if (v === base[k]) continue
-        if (k === 'default_payment_terms_days' || k === 'quotation_approval_discount_pct') changes[k] = Number(v)
+        if (k === 'default_payment_terms_days' || k === 'quotation_approval_discount_pct' || k === 'subscription_renewal_task_days' || k === 'spend_wait_days') changes[k] = Number(v)
         else if (k === 'ad_campaign_approval_limit') changes[k] = v === '' ? null : Number(v)
         else if (typeof v === 'string') changes[k] = v === '' ? null : v
         else changes[k] = v
@@ -114,12 +117,29 @@ export default function BillingSettings({ orgId, canManage }) {
           <input id="fs-camp-limit" type="number" min="0" step="100" placeholder="No limit" disabled={disabled} value={current.ad_campaign_approval_limit} onChange={(e) => set('ad_campaign_approval_limit', e.target.value)} />
           <div className="hint">Blank means no budget approval limit.</div>
         </div>
+        <div className="field">
+          <label htmlFor="fs-renewal-task">Renewal task for client subscriptions, days before (0 = off)</label>
+          <input id="fs-renewal-task" type="number" min="0" max="90" step="1" disabled={disabled} value={current.subscription_renewal_task_days} onChange={(e) => set('subscription_renewal_task_days', e.target.value)} />
+          <div className="hint">The customer’s owner gets a task this many days before a subscription renews.</div>
+        </div>
       </div>
       <label className="inline-check">
         <input type="checkbox" disabled={disabled} checked={current.collections_on_net} onChange={(e) => set('collections_on_net', e.target.checked)} />
         Collections chase the balance less the TDS the customer is expected to withhold
       </label>
       <p className="muted small" style={{ margin: '4px 0 14px' }}>Customers keep TDS by law, so chasing it only annoys them.</p>
+      <label className="inline-check">
+        <input type="checkbox" disabled={disabled} checked={current.recurring_fee_drafts} onChange={(e) => set('recurring_fee_drafts', e.target.checked)} />
+        Make the draft invoice of an ongoing fee on its billing day
+      </label>
+      <p className="muted small" style={{ margin: '4px 0 14px' }}>
+        Only a draft: someone checks and issues it. Off: the fee just shows as ready to bill.
+      </p>
+      <div className="field" style={{ maxWidth: 360 }}>
+        <label htmlFor="fs-spend-wait">Days to wait for ad spend after a month ends</label>
+        <input id="fs-spend-wait" type="number" min="0" max="31" step="1" disabled={disabled} value={current.spend_wait_days} onChange={(e) => set('spend_wait_days', e.target.value)} />
+        <div className="hint">A fee worked out from ad spend is drafted this many days after its month, so spend entered late still counts.</div>
+      </div>
 
       <div className="grid-3">
         <div className="field">

@@ -22,12 +22,6 @@ const ALL_NAV_ITEMS = [
     icon: icon(<><rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" /></>),
   },
   {
-    to: '/guide',
-    label: 'How FBOS works',
-    access: ACCESS.dashboard,
-    icon: icon(<><circle cx="12" cy="12" r="9" /><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6" /><path d="M12 17h.01" /></>),
-  },
-  {
     to: '/ceo',
     label: 'CEO Command Center',
     access: ACCESS.ceoDashboard,
@@ -334,6 +328,12 @@ const ALL_NAV_ITEMS = [
     icon: icon(<><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8l-5-5z" /><path d="M14 3v5h5" /><path d="M8 13h8M8 17h5" /></>),
   },
   {
+    to: '/retainers',
+    label: 'Retainers',
+    access: ACCESS.retainers,
+    icon: icon(<><path d="M21 12a9 9 0 1 1-3-6.7" /><path d="M21 4v5h-5" /><path d="M12 8v4l3 2" /></>),
+  },
+  {
     to: '/projects',
     label: 'Projects',
     access: ACCESS.projects,
@@ -587,7 +587,6 @@ export const NAV_ITEMS = ALL_NAV_ITEMS.filter((item) => !HIDDEN_FOR_NOW.has(item
 // tooltip, the command palette, the home directory and the page's own intro.
 const DESCRIPTIONS = {
   '/': 'Your starting point: what needs you today, and how the company is doing.',
-  '/guide': 'How the parts of FBOS fit together, from first enquiry to money in the bank.',
   '/business/private': 'Revenue and clients of private-sector customers, in India and abroad.',
   '/business/international': 'Revenue and clients outside India, private and government.',
   '/business/government': 'Government clients: revenue and clients. Tenders have their own page.',
@@ -640,6 +639,7 @@ const DESCRIPTIONS = {
   '/leads': 'New enquiries. Claim one, log your calls, then qualify the good ones into opportunities.',
   '/opportunities': 'Sales you are working on: quotations, negotiation, won or lost.',
   '/customers': 'Everyone you sell to: contacts, contracts, invoices and subscriptions in one place.',
+  '/retainers': 'Customers on a monthly fee: their fee, how monthly recurring revenue moved, this month\'s work, billing and profit.',
   '/contracts': 'Won customers being set up: the signed agreement, activation (which starts billing) and the project.',
   '/performance/me': 'How your work is going: what you are on, what is late, and how finished tasks went.',
   '/approvals': 'Everything waiting for your decision: purchase, leave, salary and role, quotation, expense and stock approvals, and task reviews.',
@@ -706,88 +706,7 @@ export const SECTIONS = [
   { id: 'assets', label: 'Technology & Assurance', openFor: ACCESS.manageAssets, hint: 'Equipment, stock and security', ...grouped(TECHNOLOGY_GROUPS) },
   { id: 'plan', label: 'Customer & Intelligence', hint: 'Support, documents and analysis', ...grouped(CUSTOMER_GROUPS) },
   { id: 'settings', label: 'Settings', openFor: ACCESS.deliverySetup, hint: 'Set once; change now and then', paths: ['/custom-fields', '/verticals', '/data-import', '/webhooks', '/mail-controller', '/automatic-tasks'] },
-  { id: 'help', label: 'Help', hint: 'How FBOS fits together', paths: ['/guide'] },
 ]
-// The end-to-end flows pages belong to, step by step. A page's intro shows its flow, so a person
-// sees what comes before and after the page they are on, and can go there in one click.
-export const FLOWS = [
-  {
-    id: 'work-to-done',
-    label: 'How a project\'s work gets done',
-    steps: [
-      { to: '/task-types', label: 'Task types', hint: 'Kinds of work and routing' },
-      { to: '/project-templates', label: 'Project template', hint: 'Stages and tasks' },
-      { to: '/offerings', label: 'Offering', hint: 'What you sell, with its template' },
-      { to: '/projects', label: 'Project', hint: 'People and dates' },
-      { to: '/tasks', label: 'Tasks', hint: 'Tick the checklist' },
-    ],
-  },
-  {
-    id: 'lead-to-cash',
-    label: 'From enquiry to payment',
-    steps: [
-      { to: '/leads', label: 'Enquiry', hint: 'New interest' },
-      { to: '/opportunities', label: 'Opportunity', hint: 'Quote and negotiate' },
-      { to: '/contracts', label: 'Onboarding', hint: 'Signed and set up' },
-      { to: '/projects', label: 'Delivery', hint: 'Do the work' },
-      { to: '/billing-schedules', label: 'Bill', hint: 'Payment terms fall due' },
-      { to: '/invoices', label: 'Invoice', hint: 'Sent to the customer' },
-      { to: '/payments', label: 'Paid', hint: 'Money received' },
-      { to: '/collections', label: 'Chase', hint: 'Only if they pay late' },
-    ],
-  },
-  {
-    id: 'hire-to-exit',
-    label: 'A person\'s time with you',
-    steps: [
-      { to: '/people/jobs', label: 'Hire', hint: 'Post a job, interview', also: ['/people/interviews'] },
-      { to: '/users', label: 'Onboard', hint: 'Employee record and sign-in', also: ['/people/org-chart', '/people/designations', '/people/post-report'] },
-      { to: '/people/role-changes', label: 'Grow', hint: 'Promotions, transfers', also: ['/people/approvals'] },
-      { to: '/people/attendance', label: 'Attend', hint: 'Day to day', also: ['/people/shifts'] },
-      { to: '/people/leaves', label: 'Leave', hint: 'Time off' },
-      { to: '/people/payroll', label: 'Pay', hint: 'Salary and expenses' },
-      { to: '/people/offboarding', label: 'Exit', hint: 'Notice and settlement' },
-    ],
-  },
-  {
-    id: 'money-out',
-    label: 'Money going out',
-    steps: [
-      { to: '/budgets', label: 'Budget', hint: 'What may be spent' },
-      { to: '/inventory/purchase-orders', label: 'Order', hint: 'Buy goods' },
-      { to: '/expenses', label: 'Expense', hint: 'Record and approve' },
-      { to: '/people/payroll', label: 'Salary', hint: 'Pay people' },
-    ],
-  },
-  {
-    id: 'plan-to-review',
-    label: 'Plan, then measure',
-    steps: [
-      { to: '/planning', label: 'Plan', hint: 'Years, quarters, goals' },
-      { to: '/budgets', label: 'Budget', hint: 'What units may spend' },
-      { to: '/capacity', label: 'Staff', hint: 'Who is free to do it' },
-      { to: '/insights?tab=scorecard', label: 'Review', hint: 'KPIs against targets' },
-    ],
-  },
-  {
-    id: 'buy-to-retire',
-    label: 'An item\'s life',
-    steps: [
-      { to: '/inventory/purchase-orders', label: 'Buy', hint: 'Order and receive' },
-      { to: '/inventory/stock', label: 'Store', hint: 'In stock' },
-      { to: '/inventory/devices', label: 'Install', hint: 'In use at a site' },
-      { to: '/inventory/issues', label: 'Fault', hint: 'Something broke' },
-      { to: '/inventory/repairs', label: 'Repair', hint: 'Sent to be fixed' },
-      { to: '/inventory/disposals', label: 'Retire', hint: 'Scrap or sell' },
-    ],
-  },
-]
-
-// The flow a page is a step of (its first), or null.
-export function flowFor(path) {
-  const flows = FLOWS.filter((flow) => flow.steps.some((step) => step.to === path || step.also?.includes(path)))
-  return flows.find((flow) => flow.id === 'lead-to-cash' || flow.id === 'money-out') ?? flows[0] ?? null
-}
 
 // Every item carries its description, so each place that lists pages can say what they are for.
 for (const item of NAV_ITEMS) item.description = DESCRIPTIONS[item.to] ?? null

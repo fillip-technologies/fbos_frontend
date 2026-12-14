@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { setupApi } from '@/features/delivery/api.js'
 import { STARTER_TEMPLATES } from '@/features/delivery/starterTemplates.js'
-import { toUpperCode } from '@/features/delivery/utils.js'
+import { isOngoingType, toUpperCode } from '@/features/delivery/utils.js'
 import { uniqueCode } from '@/shared/utils/codes.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
@@ -117,7 +117,8 @@ function NewTemplate({ orgId, types, units, takenCodes = [], example, onClose })
   const navigate = useNavigate()
   // "Website build" -> "WEBSITE-BUILD", or "WEBSITE-BUILD-2" when a template already has it.
   const codeFor = (name) => uniqueCode(toUpperCode(name), takenCodes)
-  const [form, setForm] = useState({ name: example?.name ?? '', code: example ? codeFor(example.name) : '', codeEdited: false, work_unit_type_code: 'project', owning_unit_id: '' })
+  const ongoingDefault = (example?.id === 'seo' || example?.id === 'social') && types.find((t) => isOngoingType(t))?.code
+  const [form, setForm] = useState({ name: example?.name ?? '', code: example ? codeFor(example.name) : '', codeEdited: false, work_unit_type_code: ongoingDefault || 'project', owning_unit_id: '' })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const fieldErrors = getFieldErrors(error)

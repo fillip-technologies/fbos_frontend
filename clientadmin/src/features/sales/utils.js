@@ -131,11 +131,150 @@ export const PROPOSAL_EVENT_LABELS = {
   accepted: 'Customer accepted',
   rejected: 'Customer rejected',
   quoted: 'Quotation made from it',
+  file_set: 'File uploaded',
+  file_cleared: 'File removed',
+}
+
+// Uploaded proposals: the team's own file is what the customer gets (rules tested in tests/proposal_files.test.mjs).
+export const PROPOSAL_FILE_ACCEPT = '.pdf,.doc,.docx'
+const PROPOSAL_FILE_TYPES = {
+  pdf: 'application/pdf',
+  doc: 'application/msword',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+}
+const extensionOf = (name) => (name || '').split('.').pop().toLowerCase()
+
+// The file's type, from its name when the browser gives none (common for Word files); null if not allowed.
+export function proposalFileType(file) {
+  const byName = PROPOSAL_FILE_TYPES[extensionOf(file?.name)] || null
+  if (!byName) return null
+  return Object.values(PROPOSAL_FILE_TYPES).includes(file.type) ? file.type : byName
+}
+
+export const isUploadedProposal = (proposal) => proposal?.source === 'uploaded'
+
+// The proposal's own file and the PDF the customer got are sent anyway: not offered again as extra files.
+export const proposalSentFileIds = (proposal) =>
+  [proposal?.pdf_document_id, proposal?.file?.document_id].filter(Boolean).filter((id, i, all) => all.indexOf(id) === i)
+
+// True for any document that will already go as the proposal itself (its uploaded file, stored PDF,
+// or an unsaved drawn PDF left in Documents by an earlier failed send).
+export function isProposalOwnFile(proposal, doc) {
+  if (!doc) return false
+  if (proposalSentFileIds(proposal).includes(doc.id)) return true
+  return !isUploadedProposal(proposal) && doc.title === `Proposal ${proposalLabel(proposal)}`
+}
+
+// Same for quotations: exclude both the linked PDF id and an unlinked copy left by a failed send.
+export function isQuotationOwnFile(quote, doc) {
+  if (!doc) return false
+  if (quote?.pdf_document_id && doc.id === quote.pdf_document_id) return true
+  return doc.title === `Quotation ${quote?.quote_no} rev ${quote?.revision_no}`
+}
+
+// Files already uploaded under this proposal that are valid PDF or Word proposal files.
+export function eligibleProposalFiles(proposal, docs) {
+  return (docs || []).filter((d) => {
+    const version = d?.current_version
+    if (!version) return false
+    if (d.id === proposal?.file?.document_id) return false
+    if (isProposalOwnFile({ ...proposal, source: 'online' }, d)) return false
+    return Boolean(proposalFileType({ name: version.file_name, type: version.mime_type }))
+  })
+}
+
+// Clear attachment summary for the email preview box so automatic proposal/quotation PDFs are never invisible.
+export function formatEmailAttachmentsSummary(primaryAttachment, chosenFiles, formatSize = (bytes) => `${bytes} B`) {
+  const names = []
+  if (primaryAttachment?.fileName) names.push(primaryAttachment.fileName)
+  const extra = chosenFiles || []
+  for (const file of extra) {
+    const name = file?.current_version?.file_name || file?.title
+    if (name) names.push(name)
+  }
+  if (names.length === 0) return 'none'
+  if (extra.length > 0) {
+    const extraBytes = extra.reduce((sum, d) => sum + (d?.current_version?.size_bytes || 0), 0)
+    return `${names.join(', ')} (${formatSize(extraBytes)}${primaryAttachment?.fileName ? ' extra' : ''})`
+  }
+  return `${names.join(', ')} (included automatically)`
+}
+
+// Display title + secondary metadata for optional email attachment checkboxes without repeating file names.
+export function formatEmailAttachmentOption(doc, formatSize = (bytes) => `${bytes} B`) {
+  const fileName = doc?.current_version?.file_name || ''
+  const title = (doc?.title || '').trim()
+  const primary = title || fileName || 'File'
+  const meta = []
+  if (fileName && fileName !== primary) meta.push(fileName)
+  if (doc?.current_version?.size_bytes != null) meta.push(formatSize(doc.current_version.size_bytes))
+  return { primary, meta: meta.join(' · ') }
+}
+
+// Live pre-tax estimates for QuotationItemsEditor rows (proposals ignore discounts; blank unit price uses list price).
+export function estimateRowsSubtotal(rows, offerings, { forProposal = false } = {}) {
+  const byId = new Map((offerings || []).map((o) => [o.id, o]))
+  let total = 0
+  let currency = null
+  let lineCount = 0
+  const lines = (rows || []).map((r) => {
+    const offering = r?.offering_id ? byId.get(r.offering_id) : null
+    if (!offering) return null
+    const qty = Number(r.quantity)
+    const rawPrice = r.unit_price !== '' && r.unit_price != null ? Number(r.unit_price) : Number(offering.list_price?.amount ?? 0)
+    const discount = forProposal ? 0 : Math.min(100, Math.max(0, Number(r.discount_pct || 0)))
+    if (!Number.isFinite(qty) || !Number.isFinite(rawPrice) || qty < 0 || rawPrice < 0) return null
+    const amount = qty * rawPrice * (1 - discount / 100)
+    const lineCurrency = offering.list_price?.currency || 'INR'
+    total += amount
+    currency ||= lineCurrency
+    lineCount += 1
+    return { amount, currency: lineCurrency }
+  })
+  return {
+    lines,
+    total,
+    currency: currency || offerings?.[0]?.list_price?.currency || 'INR',
+    lineCount,
+  }
+}
+
+// What still stands between a draft and sending it, in the order to fix it; null when it can go.
+export function proposalDraftGap(proposal) {
+  const hasServices = (proposal?.items || []).length > 0
+  if (isUploadedProposal(proposal)) {
+    if (!proposal.file) return 'Upload the proposal file the customer will get.'
+    if (!hasServices) return 'Add the services and their prices: they give the opportunity’s value and the quotation’s lines.'
+    return null
+  }
+  if (!(proposal?.scope || '').trim() && !hasServices) return 'Add the scope of work or the services before sending it.'
+  return null
 }
 export const proposalLabel = (p) => `${p.proposal_no} v${p.version_no}`
 // The status in words, with the version that replaced it ("Replaced by v2").
 export const proposalStatusText = (p) =>
   p.status === 'superseded' && p.replaced_by ? `Replaced by v${p.replaced_by.version_no}` : PROPOSAL_STATUS_LABELS[p.status] || p.status
+
+// Collapses consecutive note-less 'edited' runs from the same actor so long draft histories stay scannable.
+export function groupProposalEvents(events) {
+  const grouped = []
+  for (const ev of events || []) {
+    const collapsible = ev?.event === 'edited' && !(ev.note || '').trim()
+    const prev = grouped[grouped.length - 1]
+    if (collapsible && prev?._collapsible && prev.actor_user_id === ev.actor_user_id) {
+      prev.repeatCount += 1
+      prev.earliest_at = ev.occurred_at
+    } else {
+      grouped.push({
+        ...ev,
+        repeatCount: 1,
+        earliest_at: ev.occurred_at,
+        _collapsible: collapsible,
+      })
+    }
+  }
+  return grouped.map(({ _collapsible, ...rest }) => rest)
+}
 
 // Still open on the opportunity: not yet answered for good.
 export const OPEN_QUOTATION_STATUSES = ['draft', 'pending_approval', 'approved', 'sent', 'changes_requested']
@@ -156,7 +295,10 @@ export const PAYMENT_TRIGGERS = {
   date: 'On a date',
   monthly: 'Monthly',
   on_completion: 'On completion',
+  recurring: 'Every period (ongoing fee)',
 }
+// Chosen on the contract form; an ongoing fee is made from its quotation line instead.
+export const ONE_TIME_TRIGGERS = Object.fromEntries(Object.entries(PAYMENT_TRIGGERS).filter(([key]) => key !== 'recurring'))
 
 // What a won contract for an offering is delivered as; the contract page offers the next step.
 export const FULFILMENTS = {
@@ -178,7 +320,7 @@ export const PRODUCT_LINES = {
 export const OFFERING_UNITS = { project: 'Project', hour: 'Hour', month: 'Month', unit: 'Unit' }
 export const BILLING_MODELS = {
   one_time: 'One-time',
-  recurring: 'Recurring',
+  recurring: 'Recurring (ongoing work)',
   milestone: 'Milestone',
   time_and_material: 'Time and material',
 }

@@ -18,7 +18,6 @@
 .ou-toolbar .ou-key { padding: 3px 10px; white-space: nowrap; }
 .ou-toolbar .btn { white-space: nowrap; }
 
-.container:has(.hz-wrap) { max-width: none; }
 .hz-layout { position: relative; }
 .hz-scroll { position: relative; overflow-x: auto; overflow-y: visible; padding: 44px 18px 20px; background: linear-gradient(180deg, var(--surface-2), var(--canvas)); }
 .hz { width: max-content; min-width: 100%; --lc: var(--ou-line); --gap: 22px; }
@@ -117,7 +116,7 @@
 @media print { .hz-fold, .hz-tools, .hz-panel { display: none; } .hz-scroll { overflow: visible; max-height: none; } .hz-node { box-shadow: none; } }
 
 /* The add-a-unit form: numbered steps, kind cards with their examples, and a live preview of where it will sit. */
-.ouc { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 18px; align-items: start; max-width: 1100px; }
+.ouc { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 18px; align-items: start; }
 .ouc-form { display: grid; gap: 14px; }
 .ouc-step { padding: 18px 20px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow-1); }
 .ouc-step > header { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 14px; }

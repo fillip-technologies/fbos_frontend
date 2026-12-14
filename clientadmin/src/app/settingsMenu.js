@@ -21,7 +21,7 @@ export const COMMERCIAL_GROUPS = [
   { label: 'Marketing', paths: ['/marketing/campaigns'] },
   { label: 'CRM & Leads', paths: ['/leads'] },
   { label: 'Sales & Revenue', paths: ['/opportunities', '/offerings', '/tenders'] },
-  { label: 'Customers & Accounts', paths: ['/customers', '/contracts'] },
+  { label: 'Customers & Accounts', paths: ['/customers', '/contracts', '/retainers'] },
 ]
 
 export const PROJECT_GROUPS = [

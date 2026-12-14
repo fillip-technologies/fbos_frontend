@@ -6,7 +6,7 @@ import TeamDrawer from '@/features/delivery/components/TeamDrawer.jsx'
 import { Card, Donut, Icon, PRIORITY_COLOR, Perf, PriorityBars, STATUS_COLOR, initials } from '@/features/delivery/components/DashboardParts.jsx'
 import useDeliveryNames from '@/features/delivery/useDeliveryNames.js'
 import {
-  OPEN_COLUMNS, assignedWork, columnOf, isLate, loadLevel, pickTasks, recentChanges, stageCounts, subtreeIds, teamStats, timeAgo, workloadRows,
+  OPEN_COLUMNS, assignedWork, columnOf, isLate, loadLevel, pickTasks, recentChanges, stageCounts, subtreeIds, teamAlerts, teamStats, timeAgo, workloadRows,
 } from '@/features/delivery/teamDashboard.js'
 import { activityText, finishedSince, fromPerformance, hoursText, measures, periodDates } from '@/features/delivery/personReport.js'
 import { HEALTH_LABELS, OPEN_TASK_STATUSES, TASK_PRIORITY_LABELS, TASK_STATUS_LABELS, formatDay } from '@/features/delivery/utils.js'
@@ -31,6 +31,7 @@ const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate(
 const RUNNING = ['planned', 'active', 'on_hold']
 const STAGE_COLORS = ['#2f80ed', '#14b8a6', '#f59e0b', '#8b5cf6', '#ec4899', '#94a3b8']
 const PERIODS = [[7, 'This week'], [30, 'Last 30 days'], [90, 'Last 90 days']]
+const ALERT_PREVIEW = 5
 
 export default function TeamDashboard() {
   const { user: me } = useAuth()
@@ -144,6 +145,8 @@ export default function TeamDashboard() {
   const maxStage = Math.max(1, ...stages.map((x) => x.value))
   const changes = recentChanges(tasks)
   const blocked = tasks.filter((t) => columnOf(t) === 'blocked')
+  const alerts = teamAlerts(tasks)
+  const visibleAlerts = alerts.slice(0, ALERT_PREVIEW)
   const openDrawer = (kind, title, id) => setDrawer({ kind, title, id })
   const donut = [
     { key: 'in_progress', label: 'In Progress', value: byColumn.in_progress ?? 0 },
@@ -272,10 +275,10 @@ export default function TeamDashboard() {
                           <td>
                             <span className="td-progress">
                               <span className="td-meter"><span style={{ width: `${Math.round(p.progress_pct)}%`, background: p.health === 'green' ? STATUS_COLOR.done : p.health === 'amber' ? STATUS_COLOR.in_review : STATUS_COLOR.in_progress }} /></span>
-                              {Math.round(p.progress_pct)}%
+                              {Math.round(p.progress_pct)}%{p.ongoing ? ' · This month' : ''}
                             </span>
                           </td>
-                          <td>{p.planned_end ? formatDay(p.planned_end) : '—'}</td>
+                          <td>{p.ongoing && !p.planned_end ? 'Ongoing' : p.planned_end ? formatDay(p.planned_end) : '—'}</td>
                           <td><span className={`td-pill health-${p.health}`}>{HEALTH_LABELS[p.health] ?? p.health}</span></td>
                         </tr>
                       ))}
@@ -391,17 +394,66 @@ export default function TeamDashboard() {
             </section>
 
             <div className="td-column">
-              <section className="td-box">
-                <header><h2>Alerts &amp; Blockers</h2></header>
+              <section className="td-box td-alerts-box">
+                <header>
+                  <h2>
+                    Alerts &amp; Blockers
+                    {alerts.length > 0 && <span className="td-count">{alerts.length}</span>}
+                  </h2>
+                  {alerts.length > 0 && (
+                    <button type="button" className="td-head-link" onClick={() => openDrawer('alerts', 'Alerts & Blockers')}>
+                      View all
+                    </button>
+                  )}
+                </header>
+                {(s.overdue > 0 || blocked.length > 0 || s.unassigned > 0) && (
+                  <div className="td-alert-summary">
+                    {blocked.length > 0 && (
+                      <button type="button" className="td-alert-pill critical" onClick={() => openDrawer('blocked', 'Blocked tasks')}>
+                        {blocked.length} blocked
+                      </button>
+                    )}
+                    {s.overdue > 0 && (
+                      <button type="button" className="td-alert-pill critical" onClick={() => openDrawer('overdue', 'Overdue tasks')}>
+                        {s.overdue} overdue
+                      </button>
+                    )}
+                    {s.unassigned > 0 && (
+                      <button type="button" className="td-alert-pill warn" onClick={() => openDrawer('unassigned', 'Not given to anyone')}>
+                        {s.unassigned} unassigned
+                      </button>
+                    )}
+                  </div>
+                )}
                 <ul className="td-alerts">
-                  {s.overdue > 0 && <li className="critical"><button type="button" onClick={() => openDrawer('overdue', 'Overdue tasks')}>{s.overdue} {s.overdue === 1 ? 'task' : 'tasks'} overdue in {unitName}</button></li>}
-                  {s.unassigned > 0 && <li className="warn"><button type="button" onClick={() => openDrawer('unassigned', 'Not given to anyone')}>{s.unassigned} waiting for someone to take</button></li>}
-                  {blocked.slice(0, 4).map((t) => (
-                    <li key={t.id} className="warn"><button type="button" onClick={() => openDrawer('one', t.title, t.id)}>Blocked: {t.title}</button></li>
-                  ))}
-                  {blocked.length > 4 && <li className="info"><button type="button" onClick={() => openDrawer('blocked', 'Blocked tasks')}>and {blocked.length - 4} more blocked</button></li>}
-                  {s.overdue === 0 && s.unassigned === 0 && blocked.length === 0 && <li className="ok">Nothing is stuck.</li>}
+                  {alerts.length === 0 ? (
+                    <li className="ok"><span>Nothing is stuck in {unitName}.</span></li>
+                  ) : (
+                    visibleAlerts.map(({ task: t, tone, tag }) => (
+                      <li key={t.id} className={tone}>
+                        <button type="button" onClick={() => openDrawer('one', t.title, t.id)}>
+                          <span className="td-alert-main">
+                            <span className="td-alert-title">{t.title}</span>
+                            <span className="td-alert-meta">
+                              {t.assignee ? names.personName(t.assignee) : 'Unassigned'}
+                              {t.due_at ? ` · due ${formatDay(t.due_at)}` : ''}
+                            </span>
+                          </span>
+                          <span className={`td-alert-tag ${tone}`}>{tag}</span>
+                        </button>
+                      </li>
+                    ))
+                  )}
                 </ul>
+                {alerts.length > ALERT_PREVIEW && (
+                  <button
+                    type="button"
+                    className="td-alerts-more"
+                    onClick={() => openDrawer('alerts', 'Alerts & Blockers')}
+                  >
+                    Show all
+                  </button>
+                )}
               </section>
               <section className="td-box">
                 <header><h2>Quick Actions</h2></header>

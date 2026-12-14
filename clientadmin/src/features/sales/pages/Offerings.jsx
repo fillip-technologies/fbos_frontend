@@ -18,6 +18,9 @@ import { followName, suggestCode } from '@/shared/utils/codes.js'
 import { BILLING_MODELS, FULFILMENTS, OFFERING_UNITS, PRODUCT_LINES } from '@/features/sales/utils.js'
 import { usePageSlice } from '@/shared/api/usePaging.js'
 import Pager from '@/shared/components/Pager.jsx'
+import OfferingTermsFields from '@/features/sales/components/OfferingTermsFields.jsx'
+import { termsBody, termsForm, termsLine, termsProblems } from '@/features/sales/sellingTerms.js'
+import { errorMeta } from '@/features/tax/utils.js'
 
 const EMPTY = (currency) => ({
   code: '',
@@ -34,13 +37,45 @@ const EMPTY = (currency) => ({
   currency,
 })
 
-function OfferingForm({ orgId, verticals, takenCodes = [], defaultCurrency, onCreated, onCancel }) {
-  const [form, setForm] = useState(() => EMPTY(defaultCurrency))
+// An offering's saved values as the form holds them (editing).
+const fromOffering = (o) => ({
+  code: o.code,
+  name: o.name,
+  vertical_id: o.vertical?.id || '',
+  sac_code: o.sac_code || '',
+  tax_category_code: o.tax_category_code || '',
+  unit: o.unit,
+  billing_model: o.billing_model,
+  fulfilment: o.fulfilment || 'none',
+  default_work_template_code: o.default_work_template_code || '',
+  product_line: o.product_line || '',
+  price: String(Number(o.list_price?.amount ?? 0)),
+  currency: o.list_price?.currency || 'INR',
+})
+
+// Only the fields that changed: setting the tax category, even to the same one, drops an older rate.
+function changedOnly(before, after, keys) {
+  const out = {}
+  for (const key of keys) {
+    const value = String(after[key] ?? '').trim()
+    if (value !== String(before[key] ?? '').trim()) out[key] = value || null
+  }
+  return out
+}
+
+// New offering, or (with `offering`) changing one: its code, name and business line stay. A change
+// applies to quotations made from now on; those already made keep what they copied.
+function OfferingForm({ orgId, verticals, takenCodes = [], defaultCurrency, offering = null, onCreated, onCancel }) {
+  const [form, setForm] = useState(() => (offering ? fromOffering(offering) : EMPTY(defaultCurrency)))
+  const [terms, setTerms] = useState(() => termsForm(offering || {}))
+  const recurring = form.billing_model === 'recurring'
+  const problems = termsProblems(terms, recurring)
   const { categories } = useTaxCategories(orgId)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
   const fieldErrors = getFieldErrors(error)
   if (error?.code === 'DUPLICATE_CODE') fieldErrors.code = friendlyMessage(error)
+  if (error?.code === 'OFFERING_TERMS_INVALID' && errorMeta(error)?.field) fieldErrors[errorMeta(error).field] = friendlyMessage(error)
   // The code follows the name ("Website design" -> "WEBSITE-DESIGN") until it is typed by hand.
   const codeFor = (name) => suggestCode(name, takenCodes)
   const set = (k, v) =>
@@ -52,20 +87,37 @@ function OfferingForm({ orgId, verticals, takenCodes = [], defaultCurrency, onCr
     e.preventDefault()
     setError(null)
     setSaving(true)
+    const currency = form.currency.trim().toUpperCase()
+    const usesTemplate = form.fulfilment === 'project' || recurring
+    const selling = {
+      unit: form.unit,
+      billing_model: form.billing_model,
+      fulfilment: form.fulfilment,
+      list_price: { amount: Number(form.price), currency },
+      ...termsBody(terms, recurring, currency),
+    }
     try {
-      await offeringsApi.create(orgId, {
-        code: form.code.trim(),
-        name: form.name.trim(),
-        vertical_id: form.vertical_id,
-        ...(form.sac_code.trim() && { sac_code: form.sac_code.trim() }),
-        ...(form.tax_category_code && { tax_category_code: form.tax_category_code }),
-        unit: form.unit,
-        billing_model: form.billing_model,
-        fulfilment: form.fulfilment,
-        ...(form.fulfilment === 'project' && form.default_work_template_code && { default_work_template_code: form.default_work_template_code }),
-        ...(form.product_line && { product_line: form.product_line }),
-        list_price: { amount: Number(form.price), currency: form.currency.trim().toUpperCase() },
-      })
+      if (offering) {
+        await offeringsApi.update(orgId, offering.id, {
+          ...selling,
+          default_work_template_code: usesTemplate ? form.default_work_template_code || null : null,
+          ...changedOnly(fromOffering(offering), form, ['sac_code', 'tax_category_code', 'product_line']),
+        })
+      } else {
+        const body = {
+          code: form.code.trim(),
+          name: form.name.trim(),
+          vertical_id: form.vertical_id,
+          ...(form.sac_code.trim() && { sac_code: form.sac_code.trim() }),
+          ...(form.tax_category_code && { tax_category_code: form.tax_category_code }),
+          ...(usesTemplate && form.default_work_template_code && { default_work_template_code: form.default_work_template_code }),
+          ...(form.product_line && { product_line: form.product_line }),
+          ...selling,
+        }
+        // A new offering leaves out what it doesn't use.
+        for (const key of Object.keys(body)) if (body[key] === null) delete body[key]
+        await offeringsApi.create(orgId, body)
+      }
       onCreated()
     } catch (err) {
       setError(err)
@@ -84,14 +136,15 @@ function OfferingForm({ orgId, verticals, takenCodes = [], defaultCurrency, onCr
 
   return (
     <form className="inline-panel" onSubmit={handleSubmit} style={{ marginTop: 0, marginBottom: 14 }}>
-      <h3>New offering</h3>
+      <h3>{offering ? `Change ${offering.name}` : 'New offering'}</h3>
+      {offering && <p className="muted small">Quotations made from now on use these; quotations and contracts already made keep theirs.</p>}
       {error && Object.keys(fieldErrors).length === 0 && <ErrorBanner error={error} />}
       <div className="grid-3">
-        {field('name', 'Name *', { required: true, maxLength: 255 })}
-        {field('code', 'Code *', { required: true, maxLength: 100, className: 'mono-input' }, 'Filled in from the name and unique. You can change it.')}
+        {field('name', 'Name *', { required: true, maxLength: 255, disabled: Boolean(offering) })}
+        {field('code', 'Code *', { required: true, maxLength: 100, className: 'mono-input', disabled: Boolean(offering) }, offering ? undefined : 'Filled in from the name and unique. You can change it.')}
         <div className="field">
           <label htmlFor="off-vertical">Business line *</label>
-          <select id="off-vertical" required value={form.vertical_id} onChange={(e) => set('vertical_id', e.target.value)}>
+          <select id="off-vertical" required value={form.vertical_id} disabled={Boolean(offering)} onChange={(e) => set('vertical_id', e.target.value)}>
             <option value="">— Choose —</option>
             {verticals.map((v) => (
               <option key={v.id} value={v.id}>{v.name}</option>
@@ -155,7 +208,7 @@ function OfferingForm({ orgId, verticals, takenCodes = [], defaultCurrency, onCr
             ))}
           </select>
         </div>
-        {form.fulfilment === 'project' && (
+        {(form.fulfilment === 'project' || recurring) && (
           <div className="field">
             <label htmlFor="off-template">With which project template</label>
             <select id="off-template" value={form.default_work_template_code} onChange={(e) => set('default_work_template_code', e.target.value)}>
@@ -164,10 +217,17 @@ function OfferingForm({ orgId, verticals, takenCodes = [], defaultCurrency, onCr
                 <option key={t.code} value={t.code}>{t.name}</option>
               ))}
             </select>
-            <div className="hint">When this is sold, New project starts with this template already chosen.</div>
+            <div className="hint">
+              When this is sold, New project starts with this template already chosen.
+              {recurring && ' For ongoing work, choose a template of an ongoing kind: its repeating tasks are the monthly work.'}
+            </div>
           </div>
         )}
       </div>
+      {recurring && (
+        <OfferingTermsFields orgId={orgId} terms={terms} setTerms={setTerms} templateCode={form.default_work_template_code} fieldErrors={fieldErrors} />
+      )}
+      {problems.length > 0 && <div className="alert warn">{problems.map((x) => <div key={x}>{x}</div>)}</div>}
       <div className="grid-2">
         {field('sac_code', 'SAC code', { maxLength: 20, className: 'mono-input' }, 'GST services code, e.g. 998313. Optional.')}
         <div className="field">
@@ -187,7 +247,9 @@ function OfferingForm({ orgId, verticals, takenCodes = [], defaultCurrency, onCr
         </div>
       </div>
       <div className="row-actions">
-        <button className="btn" type="submit" disabled={saving}>{saving ? 'Adding…' : 'Add offering'}</button>
+        <button className="btn" type="submit" disabled={saving || problems.length > 0}>
+          {saving ? 'Saving…' : offering ? 'Save changes' : 'Add offering'}
+        </button>
         <button type="button" className="btn secondary" onClick={onCancel} disabled={saving}>Cancel</button>
       </div>
     </form>
@@ -207,6 +269,7 @@ export default function Offerings() {
   const offerings = data ?? []
   const pagedOfferings = usePageSlice(offerings)
   const [adding, setAdding] = useState(false)
+  const [editing, setEditing] = useState(null) // the offering being changed
   const [savingId, setSavingId] = useState(null)
   const [saveError, setSaveError] = useState(null)
 
@@ -239,7 +302,7 @@ export default function Offerings() {
         </div>
         <div className="row-actions">
           <OrgSwitcher onChange={() => setAdding(false)} />
-          {canManage && !adding && <button className="btn" onClick={() => setAdding(true)}>+ New offering</button>}
+          {canManage && !adding && <button className="btn" onClick={() => { setEditing(null); setAdding(true) }}>+ New offering</button>}
         </div>
       </div>
 
@@ -256,6 +319,19 @@ export default function Offerings() {
             reload()
           }}
           onCancel={() => setAdding(false)}
+        />
+      )}
+      {editing && (
+        <OfferingForm
+          key={editing.id}
+          orgId={orgId}
+          verticals={verticals}
+          offering={editing}
+          onCreated={() => {
+            setEditing(null)
+            invalidate(['offerings', orgId])
+          }}
+          onCancel={() => setEditing(null)}
         />
       )}
       <div className="panel" style={{ padding: 0, overflowX: 'auto' }}>
@@ -283,10 +359,13 @@ export default function Offerings() {
                   <td>
                     <div style={{ fontWeight: 600 }}>{o.name}</div>
                     <div className="muted small mono">{o.code}</div>
+                    {canManage && !editing && (
+                      <button type="button" className="link-btn small" onClick={() => { setAdding(false); setEditing(o) }}>Change</button>
+                    )}
                   </td>
                   <td>{(o.vertical && verticalName(o.vertical.id)) || <span className="muted">—</span>}</td>
                   <td>
-                    {formatMoney(o.list_price)} <span className="muted small">/ {OFFERING_UNITS[o.unit] || o.unit}</span>
+                    {formatMoney(o.list_price)} <span className="muted small">/ {o.billing_model === 'recurring' ? o.billing_period || 'month' : OFFERING_UNITS[o.unit] || o.unit}</span>
                   </td>
                   <td>
                     {canManage ? (
@@ -308,7 +387,10 @@ export default function Offerings() {
                     )}
                     {o.sac_code && <div className="muted small mono">SAC {o.sac_code}</div>}
                   </td>
-                  <td>{BILLING_MODELS[o.billing_model] || o.billing_model}</td>
+                  <td>
+                    {BILLING_MODELS[o.billing_model] || o.billing_model}
+                    {o.billing_model === 'recurring' && <div className="muted small">{termsLine(o)}</div>}
+                  </td>
                   <td>
                     {canManage ? (
                       <select

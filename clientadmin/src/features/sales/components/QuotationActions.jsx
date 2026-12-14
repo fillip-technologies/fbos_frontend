@@ -228,15 +228,16 @@ export function QuotationActionForm({ orgId, quote, action, onDone, onCancel }) 
   const danger = action === 'reject' || action === 'withdraw'
   return (
     <form className="inline-panel" onSubmit={handleSubmit}>
-      <h3>
-        {FORM_TITLES[action]} · <span className="mono">{quotationLabel(quote)}</span>
-      </h3>
-      <ErrorBanner error={error} />
-      <AddressNeeded error={error} />
+      <div className="form-panel-head">
+        <h3>
+          {FORM_TITLES[action]} · <span className="mono">{quotationLabel(quote)}</span>
+        </h3>
+        <button type="button" className="btn secondary small-btn" onClick={onCancel} disabled={busy}>Close</button>
+      </div>
 
       {action === 'accept' && (
         <>
-          <p className="small" style={{ marginTop: 0 }}>
+          <p className="small form-narrow" style={{ marginTop: 0 }}>
             The opportunity will be marked won, and the customer becomes active if it is still a prospect.
           </p>
           {closing.length > 0 && (
@@ -254,30 +255,53 @@ export function QuotationActionForm({ orgId, quote, action, onDone, onCancel }) 
       )}
 
       {action === 'sendBack' && (
-        <div className="field">
+        <div className="field form-narrow">
           <label htmlFor="qa-sendback">What should the author change? *</label>
-          <textarea id="qa-sendback" rows={3} required maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} />
-          <p className="muted small" style={{ margin: '4px 0 0' }}>Returns the quotation to draft so it can be edited and submitted again.</p>
+          <textarea
+            id="qa-sendback"
+            rows={3}
+            required
+            maxLength={2000}
+            placeholder="Describe which pricing, discount, or line item needs updating…"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+          />
+          <div className="hint">Returns the quotation to draft so it can be edited and submitted again.</div>
         </div>
       )}
 
       {action === 'changes' && (
-        <div className="field">
+        <div className="field form-narrow">
           <label htmlFor="qa-note">What did the customer ask to change? *</label>
-          <textarea id="qa-note" rows={3} required maxLength={5000} value={note} onChange={(e) => setNote(e.target.value)} />
-          <p className="muted small" style={{ margin: '4px 0 0' }}>Revise the quotation next to answer them.</p>
+          <textarea
+            id="qa-note"
+            rows={3}
+            required
+            maxLength={5000}
+            placeholder="Summarize the changes requested by the customer…"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+          />
+          <div className="hint">Revise the quotation next to answer them.</div>
         </div>
       )}
 
       {action === 'reject' && (
-        <div className="field">
+        <div className="field form-narrow">
           <label htmlFor="qa-reason">Why did the customer reject it? *</label>
-          <input id="qa-reason" required maxLength={512} value={note} onChange={(e) => setNote(e.target.value)} />
+          <input
+            id="qa-reason"
+            required
+            maxLength={512}
+            placeholder="e.g. Budget constraints, chose another vendor…"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+          />
         </div>
       )}
 
       {(action === 'rename' || action === 'duplicate') && (
-        <div className="grid-2">
+        <div className="grid-2 form-narrow">
           <div className="field">
             <label htmlFor="qa-name">Option name</label>
             <input
@@ -297,21 +321,21 @@ export function QuotationActionForm({ orgId, quote, action, onDone, onCancel }) 
         </div>
       )}
       {action === 'duplicate' && (
-        <p className="muted small" style={{ marginTop: 0 }}>
-          A new draft with the same lines (taxed again as of today), terms and files.
+        <p className="muted small form-narrow" style={{ marginTop: 0 }}>
+          Creates a new draft with the same lines (re-taxed as of today), terms and files.
         </p>
       )}
 
       {action === 'validity' && (
-        <div className="field" style={{ maxWidth: 240 }}>
+        <div className="field" style={{ maxWidth: 260 }}>
           <label htmlFor="qa-valid">Valid until *</label>
           <input id="qa-valid" type="date" required min={today} value={validUntil} onChange={(e) => setValidUntil(e.target.value)} />
-          <p className="muted small" style={{ margin: '4px 0 0' }}>Now: {formatDate(quote.valid_until)}</p>
+          <div className="hint">Current validity: {formatDate(quote.valid_until)}</div>
         </div>
       )}
 
       {action === 'withdraw' && (
-        <div className="grid-2">
+        <div className="grid-2 form-narrow">
           <div className="field">
             <label htmlFor="qa-wreason">Reason *</label>
             <select id="qa-wreason" value={reason} onChange={(e) => setReason(e.target.value)}>
@@ -322,12 +346,21 @@ export function QuotationActionForm({ orgId, quote, action, onDone, onCancel }) 
           </div>
           <div className="field">
             <label htmlFor="qa-wnote">Note</label>
-            <input id="qa-wnote" maxLength={5000} value={note} onChange={(e) => setNote(e.target.value)} />
+            <input
+              id="qa-wnote"
+              maxLength={5000}
+              placeholder="Optional explanation"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+            />
           </div>
         </div>
       )}
 
-      <div className="row-actions">
+      <ErrorBanner error={error} />
+      <AddressNeeded error={error} clientId={quote.client?.id} onSaved={() => setError(null)} />
+
+      <div className="form-actions">
         <button className={danger ? 'btn danger' : 'btn'} type="submit" disabled={busy} aria-busy={busy}>
           {SUBMIT_LABELS[action] || 'Save'}
         </button>

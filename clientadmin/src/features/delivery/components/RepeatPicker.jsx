@@ -37,6 +37,9 @@ export default function RepeatPicker({
   idPrefix = 'rp',
   // Optional: told the dates the preview found (an empty list when there are none or it failed).
   onPreview,
+  // A project template's task: it starts from its milestone and stops with the milestone or the
+  // project, and keeps no holiday rule, so start, end and holiday choices are not shown.
+  inTemplate = false,
 }) {
   const cfg = useMemo(() => defaultRepeatConfig(value), [value])
   const set = (patch) => onChange({ ...cfg, ...patch })
@@ -148,7 +151,7 @@ export default function RepeatPicker({
         <div className="field">
           <label htmlFor={`${idPrefix}_kind`}>Repeat pattern</label>
           <select id={`${idPrefix}_kind`} value={cfg.kind} onChange={(e) => chooseKind(e.target.value)}>
-            {KIND_OPTIONS.map(([k, label]) => (
+            {KIND_OPTIONS.filter(([k]) => !inTemplate || k !== 'monthly_working_day').map(([k, label]) => (
               <option key={k} value={k}>{label}</option>
             ))}
           </select>
@@ -418,6 +421,7 @@ export default function RepeatPicker({
       )}
 
       {/* Start, ends, holidays policy, and mode */}
+      {!inTemplate && (
       <div className={compact ? 'grid-2' : 'grid-3'} style={{ marginTop: 10 }}>
         <div className="field">
           <label htmlFor={`${idPrefix}_start`}>Starts on</label>
@@ -453,16 +457,19 @@ export default function RepeatPicker({
           </div>
         )}
       </div>
+      )}
 
       <div className={compact ? 'grid-2' : 'grid-3'}>
-        <div className="field">
-          <label htmlFor={`${idPrefix}_holiday`}>If it falls on a holiday or off day</label>
-          <select id={`${idPrefix}_holiday`} value={cfg.onNonWorkingDay} onChange={(e) => set({ onNonWorkingDay: e.target.value })}>
-            <option value="move_next">Move to next working day</option>
-            <option value="move_previous">Move to previous working day</option>
-            <option value="keep">Keep that date anyway</option>
-          </select>
-        </div>
+        {!inTemplate && (
+          <div className="field">
+            <label htmlFor={`${idPrefix}_holiday`}>If it falls on a holiday or off day</label>
+            <select id={`${idPrefix}_holiday`} value={cfg.onNonWorkingDay} onChange={(e) => set({ onNonWorkingDay: e.target.value })}>
+              <option value="move_next">Move to next working day</option>
+              <option value="move_previous">Move to previous working day</option>
+              <option value="keep">Keep that date anyway</option>
+            </select>
+          </div>
+        )}
 
         <div className="field">
           <label htmlFor={`${idPrefix}_mode`}>When to create the next task</label>

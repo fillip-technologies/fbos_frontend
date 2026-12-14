@@ -238,7 +238,7 @@ function ProjectsAtRisk({ projects }) {
         <ul className="attention-list">
           {list.map((p) => {
             const meta = HEALTH[p.health] || HEALTH.unknown
-            const ended = p.planned_end && new Date(`${p.planned_end}T00:00:00`) < new Date()
+            const ended = !p.ongoing && p.planned_end && new Date(`${p.planned_end}T00:00:00`) < new Date()
             return (
               <li key={p.id}>
                 <Ring value={p.progress_pct} color={meta.color} size={40} label={`${Math.round(p.progress_pct)}% done`} />

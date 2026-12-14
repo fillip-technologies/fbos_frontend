@@ -4,7 +4,7 @@ import { projectsApi, setupApi } from '@/features/delivery/api.js'
 import useSaleTemplate from '@/features/journey/useSaleTemplate.js'
 import { DOCUMENT_SUBJECTS, documentsApi } from '@/features/documents/api.js'
 import useDeliveryNames from '@/features/delivery/useDeliveryNames.js'
-import { PROJECT_PRIORITY_LABELS } from '@/features/delivery/utils.js'
+import { PROJECT_PRIORITY_LABELS, isOngoingType } from '@/features/delivery/utils.js'
 import CustomFieldsSection from '@/features/custom-fields/components/CustomFieldsSection.jsx'
 import useFormFields from '@/features/custom-fields/useFormFields.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
@@ -72,6 +72,8 @@ export default function ProjectCreate() {
   })
 
   const projectType = types.find((t) => t.code === form.work_unit_type_code)
+  // Ongoing work (a retainer) runs month by month with no due date.
+  const ongoing = isOngoingType(projectType)
   const typeTemplates = templates.filter(
     (t) => t.work_unit_type_code === form.work_unit_type_code && t.status === 'active' && t.published_version_no
   )
@@ -112,7 +114,7 @@ export default function ProjectCreate() {
         owning_unit_id: form.owning_unit_id,
         manager_user_id: form.manager_user_id,
         planned_start: form.planned_start,
-        planned_end: form.planned_end,
+        ...(ongoing ? {} : { planned_end: form.planned_end }),
         priority: form.priority,
         billable: form.billable,
         ...(form.template_code ? { template_code: form.template_code } : { work_unit_type_code: form.work_unit_type_code }),
@@ -285,17 +287,25 @@ export default function ProjectCreate() {
             <label htmlFor="planned_start">Starts *</label>
             <input id="planned_start" type="date" required value={form.planned_start} onChange={(e) => set('planned_start', e.target.value)} />
           </div>
-          <div className="field">
-            <label htmlFor="planned_end">Due *</label>
-            <input
-              id="planned_end"
-              type="date"
-              required
-              min={form.planned_start}
-              value={form.planned_end}
-              onChange={(e) => set('planned_end', e.target.value)}
-            />
-          </div>
+          {ongoing ? (
+            <div className="field">
+              <div className="detail-label">Due</div>
+              <div className="hint">Ongoing work has no due date: it runs month by month until the retainer ends.</div>
+            </div>
+          ) : (
+            <div className="field">
+              <label htmlFor="planned_end">Due *</label>
+              <input
+                id="planned_end"
+                type="date"
+                required
+                min={form.planned_start}
+                value={form.planned_end}
+                onChange={(e) => set('planned_end', e.target.value)}
+              />
+              {fieldErrors.planned_end && <div className="field-error">{fieldErrors.planned_end}</div>}
+            </div>
+          )}
           <div className="field">
             <label htmlFor="priority">Priority</label>
             <select id="priority" value={form.priority} onChange={(e) => set('priority', e.target.value)}>

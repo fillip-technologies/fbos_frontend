@@ -9,7 +9,16 @@ import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 
 // "Hand over" for a task or project: its owning team asks another team to take it on.
 // `subject` is { type, id }; `fromUnit` is the current owning team ref.
-export default function HandOver({ orgId, subject, fromUnit, names, finished = false }) {
+export default function HandOver({
+  orgId,
+  subject,
+  fromUnit,
+  names,
+  finished = false,
+  embedded = false,
+  onCancel,
+  onSuccess,
+}) {
   const { user: me } = useAuth()
   const [open, setOpen] = useState(false)
   const blank = { to_unit_id: '', reason: '', notes: '', mode: 'move', due_date: '' }
@@ -23,6 +32,7 @@ export default function HandOver({ orgId, subject, fromUnit, names, finished = f
 
   const set = (key, value) => setForm((f) => ({ ...f, [key]: value }))
   const otherUnits = (names.units || []).filter((u) => u.id !== fromUnit.id && u.status !== 'inactive')
+  const isOpen = embedded || open
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -38,9 +48,13 @@ export default function HandOver({ orgId, subject, fromUnit, names, finished = f
         ...(isTask && form.mode === 'link' ? { mode: 'link', ...(form.due_date ? { due_at: dueAtFromDate(form.due_date) } : {}) } : {}),
       })
       invalidate(['handovers', orgId])
-      setRequested(true)
-      setOpen(false)
       setForm(blank)
+      if (embedded) {
+        onSuccess?.()
+      } else {
+        setRequested(true)
+        setOpen(false)
+      }
     } catch (err) {
       setError(err)
     } finally {
@@ -48,13 +62,13 @@ export default function HandOver({ orgId, subject, fromUnit, names, finished = f
     }
   }
 
-  if (!open) {
+  if (!isOpen) {
     return (
       <div className="row-actions" style={{ alignItems: 'center', marginBottom: 16 }}>
         <button className="btn secondary" onClick={() => { setRequested(false); setOpen(true) }}>Hand over to another team</button>
         {requested && (
           <span className="small">
-            Asked. <Link to="/tasks?view=team&show=handovers">See what was passed over</Link>
+            Handover requested. <Link to="/tasks?view=team&show=handovers">See what was passed over</Link>
           </span>
         )}
       </div>
@@ -62,8 +76,8 @@ export default function HandOver({ orgId, subject, fromUnit, names, finished = f
   }
 
   return (
-    <form className="panel" onSubmit={handleSubmit}>
-      <h2 style={{ marginTop: 0, fontSize: 17 }}>Hand over from {names.unitName(fromUnit)}</h2>
+    <form className={embedded ? undefined : 'panel'} onSubmit={handleSubmit}>
+      {!embedded && <h2 style={{ marginTop: 0, fontSize: 17 }}>Hand over from {names.unitName(fromUnit)}</h2>}
       <ErrorBanner error={error} />
       {isTask && (
         <div className="field">
@@ -82,17 +96,24 @@ export default function HandOver({ orgId, subject, fromUnit, names, finished = f
       )}
       <div className="grid-2">
         <div className="field">
-          <label htmlFor="handover_to">To *</label>
+          <label htmlFor="handover_to">To team *</label>
           <select id="handover_to" required value={form.to_unit_id} onChange={(e) => set('to_unit_id', e.target.value)}>
-            <option value="">— Choose a team —</option>
+            <option value="">Choose a team…</option>
             {otherUnits.map((u) => (
               <option key={u.id} value={u.id}>{u.name}</option>
             ))}
           </select>
         </div>
         <div className="field">
-          <label htmlFor="handover_reason">Why *</label>
-          <input id="handover_reason" required maxLength={255} value={form.reason} onChange={(e) => set('reason', e.target.value)} />
+          <label htmlFor="handover_reason">Reason *</label>
+          <input
+            id="handover_reason"
+            required
+            maxLength={255}
+            placeholder="Why this needs another team"
+            value={form.reason}
+            onChange={(e) => set('reason', e.target.value)}
+          />
         </div>
       </div>
       {isTask && form.mode === 'link' && (
@@ -102,12 +123,18 @@ export default function HandOver({ orgId, subject, fromUnit, names, finished = f
         </div>
       )}
       <div className="field">
-        <label htmlFor="handover_notes">Notes for the other team</label>
-        <textarea id="handover_notes" rows={2} value={form.notes} onChange={(e) => set('notes', e.target.value)} />
+        <label htmlFor="handover_notes">Notes for the receiving team <span className="muted">(optional)</span></label>
+        <textarea
+          id="handover_notes"
+          rows={2}
+          placeholder="Context, links, or what they should know first"
+          value={form.notes}
+          onChange={(e) => set('notes', e.target.value)}
+        />
       </div>
-      <div className="row-actions">
-        <button className="btn" type="submit" disabled={busy} aria-busy={busy}>Ask them</button>
-        <button className="btn secondary" type="button" onClick={() => setOpen(false)}>Cancel</button>
+      <div className="form-actions">
+        <button className="btn" type="submit" disabled={busy} aria-busy={busy}>{busy ? 'Sending…' : 'Request handover'}</button>
+        <button className="btn secondary" type="button" onClick={embedded ? onCancel : () => setOpen(false)} disabled={busy}>Cancel</button>
       </div>
     </form>
   )

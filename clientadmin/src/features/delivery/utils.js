@@ -1,4 +1,4 @@
-import { toDisplayDateTime, toIsoDate } from '@/shared/utils/dates.js'
+import { toDisplayDateTime, toIsoDate } from '../../shared/utils/dates.js'
 import { departmentUnitParams, OPEN_TASK_STATUSES } from './projectTasks.js'
 
 // Labels for delivery's statuses and priorities. Badges take their colour from the status
@@ -13,6 +13,17 @@ export const PROJECT_STATUS_LABELS = {
   closed: 'Closed',
   cancelled: 'Cancelled',
 }
+export const RETAINER_STATUS_LABELS = {
+  draft: 'Draft',
+  planned: 'Scheduled',
+  active: 'Active',
+  on_hold: 'Paused',
+  completed: 'Ended',
+  closed: 'Closed',
+  cancelled: 'Cancelled',
+}
+export const projectStatusLabel = (status, ongoing = false) =>
+  (ongoing ? RETAINER_STATUS_LABELS[status] : PROJECT_STATUS_LABELS[status]) || status
 // What a project can move to from each status (mirrors the backend's WORK_UNIT_TRANSITIONS).
 export const PROJECT_NEXT_STATUSES = {
   draft: ['planned', 'active', 'cancelled'],
@@ -23,6 +34,11 @@ export const PROJECT_NEXT_STATUSES = {
   closed: [],
   cancelled: [],
 }
+// A kind of project whose category is "retainer" is ongoing work, run month by month: it has no
+// due date and is never late (the API marks each such project `ongoing: true`).
+export const ONGOING_CATEGORY = 'retainer'
+export const isOngoingType = (type) => type?.category === ONGOING_CATEGORY
+
 export const PROJECT_PRIORITY_LABELS = { low: 'Low', medium: 'Medium', high: 'High', critical: 'Critical' }
 export const HEALTH_LABELS = { green: 'On track', amber: 'At risk', red: 'Off track', unknown: 'Unknown' }
 

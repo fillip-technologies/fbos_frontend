@@ -36,7 +36,7 @@ export function ScalarFieldInput({ id, field, value, onChange, invalid }) {
   }
   if (field.type === 'boolean') {
     return (
-      <label className="inline-check" htmlFor={id} style={{ fontWeight: 500, fontSize: 13 }}>
+      <label className="boolean-toggle" htmlFor={id}>
         <input
           id={id}
           type="checkbox"
@@ -50,7 +50,7 @@ export function ScalarFieldInput({ id, field, value, onChange, invalid }) {
   if (field.type === 'choice') {
     return (
       <select id={id} className={className} value={value ?? ''} onChange={(e) => onChange(e.target.value)}>
-        <option value="">—</option>
+        <option value="">Choose an option…</option>
         {(field.options || []).map((option) => (
           <option key={option} value={option}>
             {option.replace(/_/g, ' ')}
@@ -69,12 +69,15 @@ export function ScalarFieldInput({ id, field, value, onChange, invalid }) {
     }
     return (
       <div id={id} className="chips" role="group">
-        {(field.options || []).map((option) => (
-          <label key={option} className="inline-check chip subtle" style={{ cursor: 'pointer' }}>
-            <input type="checkbox" checked={chosen.has(option)} onChange={() => toggle(option)} />
-            {option.replace(/_/g, ' ')}
-          </label>
-        ))}
+        {(field.options || []).map((option) => {
+          const checked = chosen.has(option)
+          return (
+            <label key={option} className={`inline-check choice-chip${checked ? ' is-selected' : ''}`}>
+              <input type="checkbox" checked={checked} onChange={() => toggle(option)} />
+              {option.replace(/_/g, ' ')}
+            </label>
+          )
+        })}
       </div>
     )
   }
@@ -113,6 +116,15 @@ export function FormattedFieldValue({ field, value }) {
       <a href={`tel:${String(value).replace(/[^+0-9]/g, '')}`} onClick={(e) => e.stopPropagation()}>
         {value}
       </a>
+    )
+  }
+  if (field?.type === 'multi_choice' && Array.isArray(value)) {
+    return (
+      <span className="chips" style={{ margin: 0 }}>
+        {value.map((v) => (
+          <span key={v} className="chip subtle cf-pill">{String(v).replace(/_/g, ' ')}</span>
+        ))}
+      </span>
     )
   }
   return <span style={{ whiteSpace: 'pre-wrap' }}>{formatFieldValue(field, value)}</span>
@@ -163,8 +175,34 @@ export function CustomFieldsEditor({
             const nameErr = errors[`${errorPrefix}.${idx}.name`]
             const valErr = errors[`${errorPrefix}.${idx}.value`]
             const type = item?.type || 'text'
+            const isWide = type === 'long_text'
+            const valueField = (
+              <div className={`field${isWide ? ' span-all' : ''}`}>
+                <label htmlFor={`${uid}_${idx}_val`}>Value</label>
+                <ScalarFieldInput
+                  id={`${uid}_${idx}_val`}
+                  field={{ type, options: [] }}
+                  value={item?.value}
+                  onChange={(val) => updateItem(idx, { value: val })}
+                  invalid={Boolean(valErr)}
+                />
+                {valErr && <div className="field-error">{valErr}</div>}
+              </div>
+            )
+            const removeBtn = (
+              <div className="dyn-cf-remove">
+                <button
+                  type="button"
+                  className="btn secondary small-btn danger-outline"
+                  aria-label={`Remove custom field ${item?.name || idx + 1}`}
+                  onClick={() => removeItem(idx)}
+                >
+                  Remove
+                </button>
+              </div>
+            )
             return (
-              <div key={idx} className="dyn-cf-row">
+              <div key={idx} className={`dyn-cf-row${isWide ? ' is-wide' : ''}`}>
                 <div className="field">
                   <label htmlFor={`${uid}_${idx}_name`}>Field name *</label>
                   <input
@@ -191,27 +229,17 @@ export function CustomFieldsEditor({
                     ))}
                   </select>
                 </div>
-                <div className={`field${type === 'long_text' ? ' span-all' : ''}`}>
-                  <label htmlFor={`${uid}_${idx}_val`}>Value</label>
-                  <ScalarFieldInput
-                    id={`${uid}_${idx}_val`}
-                    field={{ type, options: [] }}
-                    value={item?.value}
-                    onChange={(val) => updateItem(idx, { value: val })}
-                    invalid={Boolean(valErr)}
-                  />
-                  {valErr && <div className="field-error">{valErr}</div>}
-                </div>
-                <div className="dyn-cf-remove">
-                  <button
-                    type="button"
-                    className="link-btn danger"
-                    aria-label={`Remove custom field ${item?.name || idx + 1}`}
-                    onClick={() => removeItem(idx)}
-                  >
-                    Remove
-                  </button>
-                </div>
+                {isWide ? (
+                  <>
+                    {removeBtn}
+                    {valueField}
+                  </>
+                ) : (
+                  <>
+                    {valueField}
+                    {removeBtn}
+                  </>
+                )}
               </div>
             )
           })}

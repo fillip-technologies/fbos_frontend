@@ -56,13 +56,15 @@ export default function DataImport() {
         </div>
       </div>
 
-      <div className="version-tabs" role="tablist" aria-label="Data import views" style={{ marginBottom: 16 }}>
-        <button type="button" role="tab" aria-selected={tab === 'import'} className={`version-tab${tab === 'import' ? ' active' : ''}`} onClick={() => setTab('import')}>
-          Run import
-        </button>
-        <button type="button" role="tab" aria-selected={tab === 'history'} className={`version-tab${tab === 'history' ? ' active' : ''}`} onClick={() => setTab('history')}>
-          Past jobs
-        </button>
+      <div className="two-level-nav">
+        <div className="version-tabs" role="tablist" aria-label="Data import views">
+          <button type="button" role="tab" aria-selected={tab === 'import'} className={`version-tab${tab === 'import' ? ' active' : ''}`} onClick={() => setTab('import')}>
+            Run import
+          </button>
+          <button type="button" role="tab" aria-selected={tab === 'history'} className={`version-tab${tab === 'history' ? ' active' : ''}`} onClick={() => setTab('history')}>
+            Past jobs
+          </button>
+        </div>
       </div>
 
       {tab === 'history' ? (

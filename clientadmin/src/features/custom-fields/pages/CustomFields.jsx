@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { customFieldsApi } from '@/features/custom-fields/api.js'
-import { FORM_GROUPS, FORMS } from '@/features/custom-fields/forms.js'
+import { FORMS } from '@/features/custom-fields/forms.js'
 import { fieldCounts } from '@/features/custom-fields/utils.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
@@ -16,6 +16,10 @@ export default function CustomFields() {
     { enabled: Boolean(orgId) },
   )
   const counts = useMemo(() => fieldCounts(live.data ?? []), [live.data])
+  const known = live.data !== undefined
+  const readyForms = FORMS.filter((f) => f.ready)
+  const plannedForms = FORMS.filter((f) => !f.ready)
+  const totalFields = readyForms.reduce((sum, f) => sum + (counts[f.code] || 0), 0)
 
   return (
     <div>
@@ -23,8 +27,8 @@ export default function CustomFields() {
         <div>
           <h1>Custom fields</h1>
           <p className="muted small" style={{ margin: '4px 0 0' }}>
-            Pick a form and add the fields {activeOrg ? `“${activeOrg.name}”` : 'your company'} fills in on it. Saved fields show on
-            the form at once.
+            Choose a form to configure extra sections and fields for {activeOrg ? `“${activeOrg.name}”` : 'your company'}.
+            {known && ` ${totalFields} published field${totalFields === 1 ? '' : 's'} across ${readyForms.length} active forms.`}
           </p>
         </div>
         <div className="row-actions">
@@ -34,32 +38,57 @@ export default function CustomFields() {
 
       <ErrorBanner error={live.error} onRetry={live.reload} />
 
-      {FORM_GROUPS.map((group) => (
-        <div key={group} className="panel role-card">
-          <h2>{group}</h2>
-          <div className="form-list">
-            {FORMS.filter((form) => form.group === group).map((form) => (
-              <div key={form.code} className="form-row">
-                <div>
-                  {form.ready ? (
-                    <Link to={`/custom-fields/${form.code}`}><strong>{form.name}</strong></Link>
-                  ) : (
-                    <strong className="muted">{form.name}</strong>
+      <div className="cf-forms-grid">
+        {readyForms.map((form) => {
+          const count = counts[form.code] || 0
+          const ruleHint = form.inputs?.length
+            ? `Conditions: ${form.inputs.map((i) => i.label).join(', ')}`
+            : 'Always shown'
+          return (
+            <Link key={form.code} to={`/custom-fields/${form.code}`} className="panel cf-form-card">
+              <div>
+                <div className="cf-form-card-top">
+                  <span className="cf-form-card-group">{form.group}</span>
+                  {known && (
+                    <span className={`badge ${count ? 'open' : 'inactive'} cf-count-badge`}>
+                      {count ? `${count} field${count === 1 ? '' : 's'}` : 'No fields yet'}
+                    </span>
                   )}
+                </div>
+                <h2 className="cf-form-card-title">{form.name}</h2>
+                <p className="muted small" style={{ margin: 0 }}>{form.screens}</p>
+              </div>
+              <div className="cf-form-card-foot">
+                <span>{ruleHint}</span>
+                <span className="cf-form-card-cta">Open builder</span>
+              </div>
+            </Link>
+          )
+        })}
+      </div>
+
+      {plannedForms.length > 0 && (
+        <div className="panel">
+          <div className="section-head">
+            <div>
+              <h2 style={{ fontSize: 16 }}>Planned forms</h2>
+              <p className="form-panel-sub">Custom field support for these records is coming soon.</p>
+            </div>
+            <span className="badge inactive">Coming soon</span>
+          </div>
+          <div className="cf-planned-grid">
+            {plannedForms.map((form) => (
+              <div key={form.code} className="cf-planned-item">
+                <div>
+                  <div className="cf-form-card-group">{form.group}</div>
+                  <strong style={{ fontSize: 14 }}>{form.name}</strong>
                   <div className="muted small">{form.screens}</div>
                 </div>
-                <FormStatus form={form} count={counts[form.code]} known={live.data !== undefined} />
               </div>
             ))}
           </div>
         </div>
-      ))}
+      )}
     </div>
   )
-}
-
-function FormStatus({ form, count, known }) {
-  if (!form.ready) return <span className="badge inactive">Coming soon</span>
-  if (!known) return null
-  return <span className="muted small">{count ? `${count} field${count === 1 ? '' : 's'}` : 'No fields yet'}</span>
 }

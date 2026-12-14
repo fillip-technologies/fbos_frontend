@@ -2,7 +2,9 @@ import { Fragment, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { projectsApi, setupApi } from '@/features/delivery/api.js'
 import AssigneeOptions from '@/features/delivery/components/AssigneeOptions.jsx'
-import { installBody, installProblems, installRows, shiftMilestone, tasksByStage } from '@/features/delivery/templatePlan.js'
+import TemplateTaskRepeat from '@/features/delivery/components/TemplateTaskRepeat.jsx'
+import { installBody, installProblems, installRows, repeatChanged, repeatLabel, shiftMilestone, tasksByStage } from '@/features/delivery/templatePlan.js'
+import { formatDay } from '@/features/delivery/utils.js'
 import useAssignablePeople from '@/features/delivery/useAssignablePeople.js'
 import useDeliveryNames from '@/features/delivery/useDeliveryNames.js'
 import { TASK_PRIORITY_LABELS } from '@/features/delivery/utils.js'
@@ -31,6 +33,7 @@ export default function ProjectSetup() {
   const [rows, setRows] = useState([])
   const [busy, setBusy] = useState('')
   const [error, setError] = useState(null)
+  const [repeatOpen, setRepeatOpen] = useState('') // the task key whose repeat is being changed
 
   if (project.loading || templates.loading) return <DetailSkeleton />
   if (!project.data) return <ErrorBanner error={project.error} onRetry={project.reload} />
@@ -44,6 +47,7 @@ export default function ProjectSetup() {
   // Without the team's list, the people delivery names (or just me) are offered; delivery checks the team.
   const people = assignable ?? names.people ?? (me ? [me] : [])
   const problems = installProblems(rows)
+  const repeating = rows.reduce((n, m) => n + m.tasks.filter((t) => t.include && t.repeat).length, 0)
 
   async function choose(code) {
     setChoice(code)
@@ -131,18 +135,25 @@ export default function ProjectSetup() {
             <div className="panel" key={m.key}>
               <div className="row-actions" style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
                 <h2 style={{ margin: 0, fontSize: 17 }}>{m.name}</h2>
-                <div className="row-actions">
-                  <div className="field" style={{ marginBottom: 0 }}>
-                    <label htmlFor={`${m.key}-start`}>Starts</label>
-                    <input id={`${m.key}-start`} type="date" value={m.start} onChange={(e) => setMilestone(m.key, (x) => shiftMilestone(x, e.target.value))} />
+                {m.ongoing ? (
+                  <span className="badge in_progress">Ongoing · month by month (no due date)</span>
+                ) : (
+                  <div className="row-actions">
+                    <div className="field" style={{ marginBottom: 0 }}>
+                      <label htmlFor={`${m.key}-start`}>Starts</label>
+                      <input id={`${m.key}-start`} type="date" value={m.start} onChange={(e) => setMilestone(m.key, (x) => shiftMilestone(x, e.target.value))} />
+                    </div>
+                    <div className="field" style={{ marginBottom: 0 }}>
+                      <label htmlFor={`${m.key}-due`}>Due</label>
+                      <input id={`${m.key}-due`} type="date" value={m.due} onChange={(e) => setMilestone(m.key, (x) => ({ ...x, due: e.target.value }))} />
+                    </div>
                   </div>
-                  <div className="field" style={{ marginBottom: 0 }}>
-                    <label htmlFor={`${m.key}-due`}>Due</label>
-                    <input id={`${m.key}-due`} type="date" value={m.due} onChange={(e) => setMilestone(m.key, (x) => ({ ...x, due: e.target.value }))} />
-                  </div>
-                </div>
+                )}
               </div>
-              <p className="muted small">Stages: {m.stages.map((s) => s.name).join(' → ')}. Moving the start moves its tasks too.</p>
+              <p className="muted small">
+                Stages: {m.stages.map((s) => s.name).join(' → ')}.{' '}
+                {m.ongoing ? 'Deliverables run monthly until the retainer ends.' : 'Moving the start moves its tasks too.'}
+              </p>
               <div style={{ overflowX: 'auto' }}>
                 <table>
                   <thead>
@@ -164,13 +175,15 @@ export default function ProjectSetup() {
                           <td colSpan={8}>Stage {stageIndex + 1}: {stage.name} · {stage.tasks.length} {stage.tasks.length === 1 ? 'task' : 'tasks'}</td>
                         </tr>
                         {stage.tasks.map((t) => (
-                          <tr key={t.key} style={{ cursor: 'default', opacity: t.include ? 1 : 0.5 }}>
+                          <Fragment key={t.key}>
+                          <tr style={{ cursor: 'default', opacity: t.include ? 1 : 0.5 }}>
                             <td>
                               <input type="checkbox" aria-label={`Include ${t.title}`} checked={t.include} onChange={(e) => setTask(m.key, t.key, { include: e.target.checked })} />
                             </td>
                             <td>
                               <div style={{ fontWeight: 600 }}>{t.title}</div>
                               {t.dependsOn.length > 0 && <div className="muted small">Waits for {t.dependsOn.length}</div>}
+                              <RepeatNote task={t} onToggle={() => setRepeatOpen(repeatOpen === t.key ? '' : t.key)} open={repeatOpen === t.key} />
                             </td>
                             <td>
                               <select aria-label={`Who does ${t.title}`} value={t.assignee} disabled={!t.include} onChange={(e) => setTask(m.key, t.key, { assignee: e.target.value })}>
@@ -186,8 +199,20 @@ export default function ProjectSetup() {
                                 <AssigneeOptions people={people} me={me} />
                               </select>
                             </td>
-                            <td><input type="date" aria-label={`${t.title} starts`} value={t.start} disabled={!t.include} onChange={(e) => setTask(m.key, t.key, { start: e.target.value })} /></td>
-                            <td><input type="date" aria-label={`${t.title} due`} value={t.due} disabled={!t.include} onChange={(e) => setTask(m.key, t.key, { due: e.target.value })} /></td>
+                            <td>
+                              {t.repeat ? (
+                                <span className="muted small">{t.start ? `First: ${formatDay(t.start)}` : 'Repeating'}</span>
+                              ) : (
+                                <input type="date" aria-label={`${t.title} starts`} value={t.start} disabled={!t.include} onChange={(e) => setTask(m.key, t.key, { start: e.target.value })} />
+                              )}
+                            </td>
+                            <td>
+                              {t.repeat ? (
+                                <span className="muted small">{repeatChanged(t) ? repeatLabel(t.repeat) : t.repeatSummary || repeatLabel(t.repeat)}</span>
+                              ) : (
+                                <input type="date" aria-label={`${t.title} due`} value={t.due} disabled={!t.include} onChange={(e) => setTask(m.key, t.key, { due: e.target.value })} />
+                              )}
+                            </td>
                             <td><input style={{ width: 70 }} inputMode="decimal" aria-label={`${t.title} hours`} value={t.hours} disabled={!t.include} onChange={(e) => setTask(m.key, t.key, { hours: e.target.value })} /></td>
                             <td>
                               <select aria-label={`${t.title} priority`} value={t.priority} disabled={!t.include} onChange={(e) => setTask(m.key, t.key, { priority: e.target.value })}>
@@ -195,6 +220,24 @@ export default function ProjectSetup() {
                               </select>
                             </td>
                           </tr>
+                          {repeatOpen === t.key && t.include && (
+                            <tr key={`${t.key}-repeat`} style={{ cursor: 'default' }}>
+                              <td />
+                              <td colSpan={7}>
+                                <TemplateTaskRepeat
+                                  orgId={orgId}
+                                  idPrefix={`${t.key}-repeat`}
+                                  value={t.repeat}
+                                  startsOn={t.start}
+                                  milestoneOngoing={Boolean(m.ongoing)}
+                                  label={`Repeat “${t.title}”`}
+                                  onChange={(repeat) => setTask(m.key, t.key, { repeat })}
+                                  disabledReason={t.dependsOn.length > 0 ? 'A task that waits for others can’t repeat.' : waitedFor(rows, t.key) ? 'Another task waits for this one, so it can’t repeat.' : ''}
+                                />
+                              </td>
+                            </tr>
+                          )}
+                          </Fragment>
                         ))}
                       </Fragment>
                     ))}
@@ -215,13 +258,37 @@ export default function ProjectSetup() {
                   Install {preview.template_name}
                 </button>
                 <span className="muted small">
-                  {rows.reduce((n, m) => n + m.tasks.filter((t) => t.include).length, 0)} tasks in {rows.length} milestones. Everyone given a task is told.
+                  {rows.reduce((n, m) => n + m.tasks.filter((t) => t.include).length, 0)} tasks in {rows.length} milestones
+                  {repeating > 0 && ` (${repeating} repeating: made on their dates, each in its stage)`}. Everyone given a task is told.
                 </span>
               </div>
             </>
           )}
         </>
       )}
+    </div>
+  )
+}
+
+const waitedFor = (rows, key) => rows.some((m) => m.tasks.some((t) => t.include && t.dependsOn.includes(key)))
+
+// Under a task's title: how it repeats (the template's, or the head's change) and its next dates,
+// with a link to change it; a one-time task offers to repeat.
+function RepeatNote({ task, open, onToggle }) {
+  if (!task.include) return null
+  const changed = repeatChanged(task)
+  return (
+    <div className="muted small">
+      {task.repeat ? (
+        <>
+          {changed ? repeatLabel(task.repeat) : task.repeatSummary || repeatLabel(task.repeat)}
+          {!changed && task.nextDates.length > 0 && ` · next ${task.nextDates.map(formatDay).join(', ')}`}
+          {!changed && task.repeatEndsAt && ` · until ${formatDay(task.repeatEndsAt)}`}
+          {changed && ' (changed)'}
+          {' · '}
+        </>
+      ) : task.templateRepeat ? 'Made once (changed) · ' : null}
+      <button type="button" className="link-btn" onClick={onToggle}>{open ? 'Close' : task.repeat ? 'Change' : 'Repeat it'}</button>
     </div>
   )
 }
