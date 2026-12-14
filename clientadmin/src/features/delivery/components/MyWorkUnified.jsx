@@ -230,7 +230,7 @@ export default function MyWorkUnified({ orgId }) {
       ) : (
         <div className={`mywork-sections${refreshing ? ' is-refreshing' : ''}`}>
           {MY_WORK_SECTIONS.filter((sec) => groups[sec.key].length > 0).map((sec) => (
-            <details key={sec.key} className={`mywork-section ${sec.key}`} open={!['later', 'nodate'].includes(sec.key)}>
+            <details key={sec.key} className={`mywork-section ${sec.key}`} open>
               <summary>
                 <span className="mywork-section-title">{sec.title}</span>
                 <span className="mywork-section-count">{groups[sec.key].length}</span>

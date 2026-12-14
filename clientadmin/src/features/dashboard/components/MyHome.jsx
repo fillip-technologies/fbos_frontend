@@ -5,6 +5,7 @@ import Overview from '@/features/dashboard/components/Overview.jsx'
 import ChecklistsCard from '@/features/dashboard/components/ChecklistsCard.jsx'
 import NeedsYou from '@/features/dashboard/components/NeedsYou.jsx'
 import SelfService from '@/features/people/components/SelfService.jsx'
+import MyProfileCard from '@/features/dashboard/components/MyProfileCard.jsx'
 import { HomeHero, WelcomeCard, Workspace } from '@/features/dashboard/components/HomeParts.jsx'
 import { CREATE_ACTIONS, NAV_ITEMS } from '@/app/navigation.jsx'
 
@@ -23,6 +24,8 @@ export default function MyHome() {
           <Link className="btn secondary" to="/profile">My profile</Link>
         </div>
       </HomeHero>
+
+      <MyProfileCard />
 
       <NeedsYou />
 

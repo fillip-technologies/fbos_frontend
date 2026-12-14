@@ -12,6 +12,7 @@ import Timesheet from '@/features/delivery/components/Timesheet.jsx'
 import WorkQueue from '@/features/delivery/components/WorkQueue.jsx'
 import NewTaskMenu from '@/features/delivery/components/NewTaskMenu.jsx'
 import MyWorkUnified from '@/features/delivery/components/MyWorkUnified.jsx'
+import MyTasksCalendar from '@/features/delivery/components/MyTasksCalendar.jsx'
 import useDepartment from '@/features/dashboard/useDepartment.js'
 import useDeliveryNames from '@/features/delivery/useDeliveryNames.js'
 import useTaskTypes from '@/features/delivery/useTaskTypes.js'
@@ -51,8 +52,8 @@ export default function Tasks() {
   const [params, setParams] = useSearchParams()
   const raw = params.get('view')
   const [legacyTab, legacyShow] = LEGACY_VIEWS[raw] ?? []
-  // Whoever manages tasks (an admin) lands on everyone's tasks; others on their own.
-  const homeTab = hasAccess(me, ACCESS.manageTasks) ? 'team' : 'mine'
+  // Everyone — admins included — lands on their own work first; the other tabs are one click away.
+  const homeTab = 'mine'
   const tab = TABS.some(([key]) => key === raw) ? raw : legacyTab ?? homeTab
   const teamViews = TEAM_VIEWS.filter(([, , rule]) => !rule || hasAccess(me, rule))
   const wanted = params.get('show') ?? legacyShow
@@ -64,6 +65,7 @@ export default function Tasks() {
   const runsCompany = hasAccess(me, ACCESS.deliverySetup) || hasAccess(me, ACCESS.ceoDashboard)
   const [scope, setScope] = useState(runsCompany ? 'company' : 'team')
   const [myTeamView, setMyTeamView] = useState('list')
+  const [myView, setMyView] = useState('calendar')
   const unitId = dept && scope === 'team' ? dept.unit.id : ''
 
   return (
@@ -117,18 +119,29 @@ export default function Tasks() {
 
       {tab === 'mine' && (
         <>
-          <MyStrip key={`strip-${orgId}`} orgId={orgId} />
-          <MyWorkLinks />
-          <MyWorkUnified key={`unified-${orgId}`} orgId={orgId} />
-          <TeamQueue key={`team-queue-${orgId}`} orgId={orgId} names={names} />
-          <details style={{ marginTop: 22 }}>
-            <summary className="muted small" style={{ cursor: 'pointer', fontWeight: 600 }}>
-              Search all my tasks, including finished ones
-            </summary>
-            <div style={{ marginTop: 12 }}>
-              <TaskList key={`mine-${orgId}`} orgId={orgId} names={names} taskTypes={taskTypes} mine />
-            </div>
-          </details>
+          <div className="segmented" role="group" aria-label="Show my work as" style={{ marginBottom: 14 }}>
+            <button type="button" className={myView === 'list' ? 'active' : ''} aria-pressed={myView === 'list'} onClick={() => setMyView('list')}>List</button>
+            <button type="button" className={myView === 'calendar' ? 'active' : ''} aria-pressed={myView === 'calendar'} onClick={() => setMyView('calendar')}>Calendar</button>
+          </div>
+          {myView === 'calendar' ? (
+            <MyTasksCalendar key={`cal-${orgId}`} orgId={orgId} />
+          ) : (
+            <>
+              <MyStrip key={`strip-${orgId}`} orgId={orgId} />
+              <MyWorkLinks />
+              <MyWorkUnified key={`unified-${orgId}`} orgId={orgId} />
+              <TeamQueue key={`team-queue-${orgId}`} orgId={orgId} names={names} />
+              <section style={{ marginTop: 28 }}>
+                <div className="page-head" style={{ marginBottom: 6 }}>
+                  <h2 style={{ margin: 0, fontSize: 17 }}>All my tasks</h2>
+                </div>
+                <p className="muted small" style={{ marginTop: 0 }}>
+                  Search and filter everything assigned to you, finished ones included.
+                </p>
+                <TaskList key={`mine-${orgId}`} orgId={orgId} names={names} taskTypes={taskTypes} mine />
+              </section>
+            </>
+          )}
         </>
       )}
       {tab === 'my_team' && (

@@ -183,35 +183,36 @@ a.cc-ratio:hover { border-color: var(--line-strong); border-left-color: var(--br
 .seg-international { --seg: #0891b2; --seg-2: #22d3ee; --seg-soft: rgba(8, 145, 178, 0.08); }
 .seg-government { --seg: #6d28d9; --seg-2: #a78bfa; --seg-soft: rgba(109, 40, 217, 0.08); }
 
-.seg-tag {
-  display: inline-block; margin-bottom: 6px; padding: 3px 10px; border-radius: 999px;
-  font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
-  color: var(--seg, var(--brand)); background: var(--seg-soft, var(--sunken));
-}
+/* The title carries a short rule in the segment's colour instead of an eyebrow label. */
+.seg-title h1 { position: relative; padding-bottom: 10px; }
+.seg-title h1::after { content: ''; position: absolute; left: 0; bottom: 0; width: 48px; height: 4px; border-radius: 2px; background: var(--seg, var(--brand)); }
 .seg .cc-card { border-top: 3px solid var(--seg, var(--brand)); }
 .seg .cc-card-head h3 { color: var(--seg, inherit); }
 
-/* The two headline tiles: a bold gradient in the segment's colour, white text. */
-.seg-hero { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
-.seg-tile {
-  display: flex; align-items: center; gap: 14px; padding: 18px 20px; border-radius: var(--r-lg);
-  color: #fff; text-decoration: none; box-shadow: 0 10px 24px -12px var(--seg, var(--brand));
-  background: linear-gradient(135deg, var(--seg, var(--brand)), var(--seg-2, var(--sky)));
+/* Hero: revenue is the focal figure in the segment's colour; clients and the link sit beside it,
+   on a quiet tint rather than a saturated block. */
+.seg-hero {
+  display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap;
+  padding: 22px 24px; margin-bottom: 14px; border: 1px solid var(--line); border-left: 4px solid var(--seg, var(--brand));
+  border-radius: var(--r-lg); background: var(--seg-soft, var(--surface)); box-shadow: var(--shadow-1);
 }
-.seg-tile-b { background: linear-gradient(135deg, var(--seg-2, var(--sky)), var(--seg, var(--brand))); }
-.seg-tile-b:hover, .seg-tile-b:focus-visible { transform: translateY(-1px); box-shadow: 0 14px 30px -12px var(--seg, var(--brand)); }
-.seg-tile-icon {
-  flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 13px;
-  background: rgba(255, 255, 255, 0.18); font-size: 24px; font-weight: 700; line-height: 1;
-}
-.seg-tile-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.seg-tile-label { font-size: 12px; opacity: 0.9; }
-.seg-tile-value { font-size: 28px; letter-spacing: -0.02em; line-height: 1.1; }
-.seg-tile-sub { font-size: 12px; opacity: 0.92; margin-top: 2px; }
-@media (max-width: 560px) { .seg-hero { grid-template-columns: minmax(0, 1fr); } }
+.seg-hero-label { display: block; font-size: 13px; color: var(--ink-2); }
+.seg-hero-value { display: block; margin-top: 4px; font-size: 40px; line-height: 1.02; letter-spacing: -0.03em; color: var(--seg, var(--brand)); }
+.seg-hero-side { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.seg-hero-count { font-size: 24px; letter-spacing: -0.02em; line-height: 1; }
+.seg-hero-side .btn { margin-top: 4px; }
+@media (max-width: 560px) { .seg-hero-value { font-size: 32px; } }
 
-.segment-waiting-list { margin: 8px 0 0; padding-left: 18px; font-size: 13px; color: var(--muted, #64748b); }
-.segment-waiting-list li { padding: 2px 0; }
+/* On the way: the metrics still waiting for the backend, as a tidy set of quiet chips. */
+.seg-roadmap { margin-top: 18px; }
+.seg-roadmap-head h3 { margin: 0; font-size: 15px; }
+.seg-roadmap-head p { margin: 2px 0 12px; }
+.seg-roadmap-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+.seg-chip {
+  display: inline-flex; align-items: center; gap: 8px; padding: 7px 13px; border-radius: 999px;
+  font-size: 13px; color: var(--ink-2); background: var(--surface); border: 1px solid var(--line);
+}
+.seg-chip i { width: 7px; height: 7px; border-radius: 50%; background: var(--seg, var(--brand)); opacity: 0.55; }
 
 /* Names in the Command Center that open the records behind them. */
 .cc-link { color: inherit; text-decoration: none; border-bottom: 1px dashed var(--line-strong); }

@@ -55,8 +55,7 @@ export default function ClientSegment({ segment }) {
   return (
     <div className={`ceo cc seg seg-${segment}`}>
       <div className="cc-head">
-        <div>
-          <span className="seg-tag">Overview dashboard</span>
+        <div className="seg-title">
           <h1>{config.title}</h1>
           <p>{config.intro}</p>
         </div>
@@ -94,25 +93,15 @@ function Body({ screen, config, rangeLabel }) {
     <>
       {available ? (
         <div className="seg-hero">
-          <div className="seg-tile seg-tile-a">
-            <span className="seg-tile-icon" aria-hidden="true">₹</span>
-            <div className="seg-tile-text">
-              <span className="seg-tile-label">Invoiced in the period{rangeLabel ? ` · ${rangeLabel}` : ''}</span>
-              <strong className="seg-tile-value">{fmt(totalRevenue)}</strong>
-            </div>
+          <div className="seg-hero-lead">
+            <span className="seg-hero-label">Invoiced{rangeLabel ? ` over the ${rangeLabel.toLowerCase()}` : ''}</span>
+            <strong className="seg-hero-value">{fmt(totalRevenue)}</strong>
           </div>
-          <Link to={config.clientsLink} className="seg-tile seg-tile-b">
-            <span className="seg-tile-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" />
-              </svg>
-            </span>
-            <div className="seg-tile-text">
-              <span className="seg-tile-label">All clients in this segment</span>
-              <strong className="seg-tile-value">{count(totalClients)}</strong>
-              <span className="seg-tile-sub">See these customers →</span>
-            </div>
-          </Link>
+          <div className="seg-hero-side">
+            <span className="seg-hero-label">Clients in this segment</span>
+            <strong className="seg-hero-count">{count(totalClients)}</strong>
+            <Link to={config.clientsLink} className="btn secondary">View these customers</Link>
+          </div>
         </div>
       ) : (
         <div className="cc-kpis">
@@ -121,7 +110,7 @@ function Body({ screen, config, rangeLabel }) {
           </Panel>
           <Panel title="Clients" state={section} to={config.clientsLink}>
             <Stat label="All clients in this segment" value={count(totalClients)} />
-            <Link to={config.clientsLink} className="muted small">See these customers</Link>
+            <Link to={config.clientsLink} className="muted small">View these customers</Link>
           </Panel>
         </div>
       )}
@@ -147,13 +136,15 @@ function Body({ screen, config, rangeLabel }) {
           )}
         </Panel>
       </div>
-      <section className="cc-card segment-waiting">
-        <header className="cc-card-head"><h3>Not on this screen yet</h3></header>
-        <div className="cc-card-body">
-          <p className="muted small">These need new backend work first. No numbers are shown until they are real.</p>
-          <ul className="segment-waiting-list">
-            {config.waiting.map((w) => <li key={w}>{w}</li>)}
-          </ul>
+      <section className="seg-roadmap">
+        <div className="seg-roadmap-head">
+          <h3>On the way</h3>
+          <p className="muted small">These need new backend work first, so no numbers show until they are real.</p>
+        </div>
+        <div className="seg-roadmap-grid">
+          {config.waiting.map((w) => (
+            <span key={w} className="seg-chip"><i aria-hidden="true" />{w}</span>
+          ))}
         </div>
       </section>
     </>
