@@ -145,7 +145,7 @@ function RepeatingRuleCard({ orgId, rule, names, me, canManage, highlighted, onC
   const tone = rule.status === 'active' ? 'done' : rule.status === 'paused' ? 'blocked' : 'cancelled'
 
   return (
-    <div className="panel" style={highlighted ? { outline: '2px solid var(--accent)' } : undefined}>
+    <div className="panel" style={highlighted ? { outline: '2px solid var(--brand)' } : undefined}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap' }}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>

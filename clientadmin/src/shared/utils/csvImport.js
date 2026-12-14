@@ -25,9 +25,23 @@ export const columnKey = (header) =>
 
 const isBlank = (cells) => cells.every((cell) => String(cell ?? '').trim() === '')
 
+// A file's bytes as text. Excel's "CSV UTF-8" is UTF-8; its plain "CSV (Comma delimited)" is the
+// Windows code page, which read as UTF-8 would turn "José" into "Jos�". `encoding` says which was used.
+export function decodeCsv(bytes) {
+  try {
+    return { text: new TextDecoder('utf-8', { fatal: true }).decode(bytes), encoding: 'utf-8' }
+  } catch {
+    return { text: new TextDecoder('windows-1252').decode(bytes), encoding: 'windows-1252' }
+  }
+}
+
 // Parses CSV text into { headers, rows: [{ rowNo, cells }], problems }. Preserves spreadsheet row numbers.
 export function readCsv(text) {
-  const parsed = Papa.parse(String(text ?? '').replace(/^﻿/, ''), { skipEmptyLines: false })
+  const clean = String(text ?? '').replace(/^\uFEFF/, '')
+  // Blank lines (every Excel file ends with one) stop Papa guessing the separator, so a file saved
+  // with semicolons would read as one column: guess it without them, then parse keeping them.
+  const { delimiter } = Papa.parse(clean, { preview: 50, skipEmptyLines: 'greedy' }).meta
+  const parsed = Papa.parse(clean, { delimiter, skipEmptyLines: false })
   const [headerCells = [], ...lines] = parsed.data
   const headers = headerCells.map((h) => String(h ?? '').trim())
   const rows = []
@@ -81,6 +95,12 @@ export function mappingProblems(mapping, headers, columns = [], extraCheck = nul
   Object.entries(byKey).forEach(([key, names]) => {
     if (names.length > 1) problems.push(`${names.join(' and ')} are both matched to ${key}; match one of them only.`)
   })
+  Object.entries(mapping).forEach(([index, key]) => {
+    const header = headers[index]
+    if (key === KEEP && byKey[header]) {
+      problems.push(`${header} and ${byKey[header].join(' and ')} would both fill ${header}; leave one of them out.`)
+    }
+  })
   for (const col of columns) {
     if (col.required === 'yes' && !byKey[col.key]) {
       problems.push(`Match a column to ${col.key}: ${col.label || col.key} is required.`)
@@ -90,16 +110,20 @@ export function mappingProblems(mapping, headers, columns = [], extraCheck = nul
   return problems
 }
 
-// Converts one parsed row into { row_no, values } for POST /rows.
+// Converts one parsed row into { row_no, values } for POST /rows. A kept column goes under its own
+// header, so a matched column wins when both name the same key (e.g. "Contact Name" and "contact_name").
 export function rowValues(row, headers, mapping) {
-  const values = {}
+  const matched = {}
+  const kept = {}
   headers.forEach((header, index) => {
     const key = mapping[index]
     if (!key || key === SKIP) return
     const cell = row.cells[index]
-    values[key === KEEP ? header : key] = cell == null ? null : String(cell)
+    const value = cell == null ? null : String(cell)
+    if (key === KEEP) kept[header] = value
+    else matched[key] = value
   })
-  return { row_no: row.rowNo, values }
+  return { row_no: row.rowNo, values: { ...kept, ...matched } }
 }
 
 export function batches(items, size) {

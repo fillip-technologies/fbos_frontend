@@ -5,10 +5,12 @@ import {
   KEEP,
   SKIP,
   columnKey,
+  decodeCsv,
   guessMapping,
   mappingProblems,
   problemsCsv,
   readCsv,
+  rowValues,
 } from '../src/shared/utils/csvImport.js'
 
 const CLIENT_COLS = [
@@ -51,5 +53,37 @@ describe('shared csvImport helpers', () => {
     )
     assert.match(csv, /Asha Rao \(HDFC Bank •••• 6789\)/)
     assert.match(csv, /EMP-001/)
+  })
+
+  it('reads a semicolon file that ends with a line break, as Excel saves it', () => {
+    const { headers, rows } = readCsv('﻿name;code\r\nAcme;C-1\r\n\r\nBeta;C-2\r\n')
+    assert.deepStrictEqual(headers, ['name', 'code'])
+    assert.deepStrictEqual(rows.map((r) => [r.rowNo, r.cells]), [[2, ['Acme', 'C-1']], [4, ['Beta', 'C-2']]])
+  })
+
+  it('still reads commas, quoted commas and line breaks in a cell', () => {
+    const { headers, rows } = readCsv('name,notes\n"Rao, Asha","one\ntwo"\n')
+    assert.deepStrictEqual(headers, ['name', 'notes'])
+    assert.deepStrictEqual(rows[0].cells, ['Rao, Asha', 'one\ntwo'])
+  })
+
+  it('reads a file saved in the Windows code page instead of turning letters into �', () => {
+    const ansi = new Uint8Array([0x6e, 0x61, 0x6d, 0x65, 0x0a, 0x4a, 0x6f, 0x73, 0xe9]) // "name\nJosé" in Windows-1252
+    assert.deepStrictEqual(decodeCsv(ansi), { text: 'name\nJosé', encoding: 'windows-1252' })
+    assert.deepStrictEqual(decodeCsv(new TextEncoder().encode('name\nJosé ₹')), { text: 'name\nJosé ₹', encoding: 'utf-8' })
+  })
+
+  it('a matched column is never overwritten by a kept column with the same name', () => {
+    const headers = ['Customer Name', 'name', 'Region']
+    const mapping = guessMapping(headers, CLIENT_COLS, { allowExtra: true })
+    assert.deepStrictEqual(mapping, { 0: 'name', 1: KEEP, 2: KEEP })
+    assert.deepStrictEqual(rowValues({ rowNo: 2, cells: ['Acme', 'Old Acme', 'North'] }, headers, mapping), {
+      row_no: 2,
+      values: { name: 'Acme', Region: 'North' },
+    })
+    assert.deepStrictEqual(mappingProblems(mapping, headers, CLIENT_COLS), [
+      'name and Customer Name would both fill name; leave one of them out.',
+    ])
+    assert.deepStrictEqual(mappingProblems({ ...mapping, 1: SKIP }, headers, CLIENT_COLS), [])
   })
 })
