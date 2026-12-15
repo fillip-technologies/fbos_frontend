@@ -222,12 +222,12 @@ export default function ProjectCreate() {
                 <option key={c.id} value={c.id}>{c.name}</option>
               ))}
             </select>
-            {/* Delivery finds a sale's project by its contract and can't link one later: say so before it is made. */}
+            {/* A sale's project is found by its contract: one made without it can be linked from its Details tab. */}
             {!contractId && !parentId && (
               <div className="hint">
-                Not linked to a sale: its bills are made with New invoice. If this work was sold here, start the project from
-                the customer’s onboarding (contract) instead, so its billing schedule goes with it. A project can’t be linked
-                to a contract later.
+                Not linked to a sale yet. If this work was sold here, you can link it to its contract later from the
+                project’s Details (“Link to contract”), so its billing schedule goes with it. Until then its bills are made
+                with New invoice.
               </div>
             )}
           </div>

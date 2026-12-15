@@ -26,6 +26,7 @@ export const LEAD_EVENT_LABELS = {
   disqualified: 'Disqualified',
   reopened: 'Reopened',
   converted: 'Converted: the customer accepted a quotation',
+  details_changed: 'Details corrected',
 }
 export const LEAD_SOURCES = {
   website: 'Website',

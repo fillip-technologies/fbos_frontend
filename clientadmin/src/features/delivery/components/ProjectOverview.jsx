@@ -20,7 +20,7 @@ import CustomFieldsSection from '@/features/custom-fields/components/CustomField
 import useFormFields from '@/features/custom-fields/useFormFields.js'
 import { changedFields, formatMoney } from '@/features/customers/utils.js'
 import { getFieldErrors } from '@/shared/api/errors.js'
-import { useQuery } from '@/shared/api/useQuery.js'
+import { invalidate, useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { PanelSkeleton } from '@/shared/components/Skeleton.jsx'
 import { changedAttributes, checkFields, toFormValues } from '@/shared/utils/customFields.js'
@@ -68,7 +68,10 @@ export default function ProjectOverview({ orgId, project, setProject, names }) {
   const finished = ['closed', 'cancelled'].includes(project.status)
   const nextStatuses = PROJECT_NEXT_STATUSES[project.status] || []
   const canHandOver = hasAccess(me, ACCESS.manageHandovers) && Boolean(project.owning_unit) && !finished
-  // Inline panel mode: 'view' | 'edit' | 'status' | 'handover'
+  // A customer's project made without its contract may be linked to it once (workstreams follow their project).
+  const canLinkContract = canManage && hasAccess(me, ACCESS.contracts) && Boolean(project.client) && !project.contract
+    && !project.parent && !finished
+  // Inline panel mode: 'view' | 'edit' | 'status' | 'handover' | 'contract'
   const [mode, setMode] = useState('view')
   const [notice, setNotice] = useState(null) // { kind: 'saved' | 'status' | 'handover', text: string }
 
@@ -89,7 +92,9 @@ export default function ProjectOverview({ orgId, project, setProject, names }) {
       ? 'Change status'
       : mode === 'handover'
         ? `Hand over from ${names.unitName(project.owning_unit)}`
-        : 'Project details'
+        : mode === 'contract'
+          ? 'Link to contract'
+          : 'Project details'
 
   const subheading = mode === 'edit'
     ? 'Update the project name, objective, manager, priority, due date, or associate partner.'
@@ -97,7 +102,9 @@ export default function ProjectOverview({ orgId, project, setProject, names }) {
       ? 'Move this project to another lifecycle state and record the reason.'
       : mode === 'handover'
         ? 'Ask another team to take ownership of this project and explain what they need to know.'
-        : project.objective
+        : mode === 'contract'
+          ? 'Tie this project to the customer’s contract, so its billing, sale and monthly progress show together.'
+          : project.objective
 
   return (
     <>
@@ -123,6 +130,11 @@ export default function ProjectOverview({ orgId, project, setProject, names }) {
                 {canHandOver && (
                   <button type="button" className="btn secondary small-btn" onClick={() => openMode('handover')}>
                     Hand over
+                  </button>
+                )}
+                {canLinkContract && (
+                  <button type="button" className="btn secondary small-btn" onClick={() => openMode('contract')}>
+                    Link to contract
                   </button>
                 )}
               </>
@@ -156,6 +168,19 @@ export default function ProjectOverview({ orgId, project, setProject, names }) {
             onChanged={() => {
               setMode('view')
               setNotice({ kind: 'status', text: 'Project status updated.' })
+            }}
+            onCancel={() => setMode('view')}
+          />
+        )}
+
+        {mode === 'contract' && (
+          <LinkContract
+            orgId={orgId}
+            project={project}
+            setProject={setProject}
+            onLinked={() => {
+              setMode('view')
+              setNotice({ kind: 'contract', text: 'Project linked to its contract.' })
             }}
             onCancel={() => setMode('view')}
           />
@@ -196,7 +221,9 @@ export default function ProjectOverview({ orgId, project, setProject, names }) {
                 {project.client && <Link to={`/customers/${project.client.id}`}>{names.customerName(project.client)}</Link>}
               </Detail>
               <Detail label="Contract">
-                {project.contract && <Link to={`/contracts/${project.contract.id}`}>Open contract</Link>}
+                {project.contract
+                  ? <Link to={`/contracts/${project.contract.id}`}>Open contract</Link>
+                  : project.client && !project.parent && <span className="muted">Not linked</span>}
               </Detail>
               <Detail label="Manager">{names.personName(project.manager)}</Detail>
               <Detail label="Delivering team">{names.unitName(project.owning_unit)}</Detail>
@@ -423,6 +450,87 @@ function StatusChange({ orgId, project, setProject, onChanged, onCancel }) {
       )}
       <div className="form-actions">
         <button className="btn" type="submit" disabled={busy} aria-busy={busy}>{busy ? 'Updating…' : 'Change status'}</button>
+        <button className="btn secondary" type="button" onClick={onCancel} disabled={busy}>Cancel</button>
+      </div>
+    </form>
+  )
+}
+
+// A customer's contracts without a project, to link this project to one of them (once).
+function LinkContract({ orgId, project, setProject, onLinked, onCancel }) {
+  const clientId = project.client.id
+  const contracts = useQuery(
+    ['linkable-contracts', orgId, clientId],
+    ({ signal }) => projectsApi.linkableContracts(orgId, clientId, { signal }),
+  )
+  // The customer's projects (workstreams too) already carrying a contract: those contracts are taken.
+  const projects = useQuery(
+    ['projects', orgId, { client_id: clientId, all: true }],
+    ({ signal }) => projectsApi.allFor(orgId, { client_id: clientId }, { signal }),
+  )
+  const [contractId, setContractId] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(null)
+
+  if (contracts.loading || projects.loading) return <PanelSkeleton />
+  const loadError = contracts.error || projects.error
+  if (loadError) return <ErrorBanner error={loadError} />
+  const taken = new Set((projects.data || []).map((p) => p.contract?.id).filter(Boolean))
+  const free = (contracts.data || []).filter((c) => !taken.has(c.id))
+
+  async function handleSubmit(e) {
+    e.preventDefault()
+    setError(null)
+    setBusy(true)
+    try {
+      setProject(await projectsApi.linkContract(orgId, project, contractId))
+      invalidate(['projects', orgId])
+      invalidate(['journey-projects', orgId])
+      invalidate(['linkable-contracts', orgId])
+      onLinked?.()
+    } catch (err) {
+      setError(err)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (free.length === 0) {
+    return (
+      <div>
+        <p className="center-note">
+          This customer has no contract waiting for signature or running that isn’t already some project’s. Make the
+          contract from the customer’s accepted quotation (onboarding) first, then link it here.
+        </p>
+        <div className="form-actions">
+          <button className="btn secondary" type="button" onClick={onCancel}>Close</button>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <form onSubmit={handleSubmit}>
+      <ErrorBanner error={error} />
+      <div className="field">
+        <label htmlFor="link_contract">Contract *</label>
+        <select id="link_contract" required value={contractId} onChange={(e) => setContractId(e.target.value)}>
+          <option value="">Choose the contract…</option>
+          {free.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.contract_no} · {c.status === 'active' ? 'Active' : 'Waiting for signature'} · from {formatDate(c.start_date)}
+              {c.total_value ? ` · ${formatMoney(c.total_value)}` : ''}
+            </option>
+          ))}
+        </select>
+        <div className="hint">
+          A project is linked once and can’t be moved to another contract. Its workstreams are linked with it.
+        </div>
+      </div>
+      <div className="form-actions">
+        <button className="btn" type="submit" disabled={busy || !contractId} aria-busy={busy}>
+          {busy ? 'Linking…' : 'Link to contract'}
+        </button>
         <button className="btn secondary" type="button" onClick={onCancel} disabled={busy}>Cancel</button>
       </div>
     </form>

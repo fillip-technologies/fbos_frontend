@@ -15,7 +15,7 @@ import { formatDate } from '@/shared/utils/format.js'
 import { CONTRACT_TYPES, humanize } from '@/features/sales/utils.js'
 import ListFilters, { EMPTY_FILTERS } from '@/features/customers/components/ListFilters.jsx'
 
-const STATUSES = ['pending_signature', 'active', 'completed', 'terminated', 'expired']
+const STATUSES = ['pending_signature', 'active', 'completed', 'terminated', 'expired', 'cancelled']
 
 export default function Contracts() {
   const navigate = useNavigate()

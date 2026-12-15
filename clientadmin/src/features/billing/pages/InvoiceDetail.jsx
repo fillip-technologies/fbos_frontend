@@ -179,6 +179,15 @@ export default function InvoiceDetail() {
     const currency = invoice.currency
     if (panel.kind === 'convert') return run(() => invoicesApi.convert(orgId, invoice, panel.key), { navigateTo: true })
     if (panel.kind === 'cancel') return run(() => invoicesApi.cancel(orgId, invoice))
+    if (panel.kind === 'po') {
+      // Only what changed; an emptied field clears it.
+      const body = {}
+      const number = panel.po_number.trim()
+      if (number !== (invoice.customer_po_number || '')) body.customer_po_number = number || null
+      if (panel.po_date !== (invoice.customer_po_date || '')) body.customer_po_date = panel.po_date || null
+      if (Object.keys(body).length === 0) return setPanel(null)
+      return run(() => invoicesApi.update(orgId, invoice, body))
+    }
     if (panel.kind === 'issue') {
       const body = panel.issue_date && panel.issue_date !== todayIso() ? { issue_date: panel.issue_date } : undefined
       return run(() => invoicesApi.issue(orgId, invoice, body, panel.key))
@@ -357,6 +366,30 @@ export default function InvoiceDetail() {
         <div className="alert warn">Past its due date with money still owed. The next collections refresh marks it overdue.</div>
       )}
 
+      {panel?.kind === 'po' && (
+        <form className="inline-panel" onSubmit={submit} style={{ marginTop: 0, marginBottom: 16 }}>
+          <h3>Customer’s PO / work order</h3>
+          <p className="muted small" style={{ marginTop: 0 }}>
+            The number of the customer’s purchase or work order, printed on the {isProforma ? 'proforma' : 'invoice'}. It can be
+            changed while this is a draft.
+          </p>
+          <div className="grid-2 form-narrow">
+            <div className="field">
+              <label htmlFor="po-number">PO / work order number</label>
+              <input id="po-number" maxLength={100} value={panel.po_number} onChange={(e) => setPanel({ ...panel, po_number: e.target.value })} />
+            </div>
+            <div className="field">
+              <label htmlFor="po-date">PO date</label>
+              <input id="po-date" type="date" value={panel.po_date} onChange={(e) => setPanel({ ...panel, po_date: e.target.value })} />
+            </div>
+          </div>
+          <div className="row-actions">
+            <button className="btn" type="submit" disabled={busy} aria-busy={busy}>{busy ? 'Saving…' : 'Save'}</button>
+            <button type="button" className="btn secondary" onClick={() => setPanel(null)} disabled={busy}>Cancel</button>
+          </div>
+        </form>
+      )}
+
       {panel?.kind === 'issue' && (
         <form className="inline-panel" onSubmit={submit} style={{ marginTop: 0, marginBottom: 16 }}>
           <h3>Issue invoice</h3>
@@ -475,6 +508,30 @@ export default function InvoiceDetail() {
         <div className="details-grid">
           <Detail label="Issued">{invoice.issue_date && formatDate(invoice.issue_date)}</Detail>
           <Detail label="Due">{invoice.due_date && formatDate(invoice.due_date)}</Detail>
+          <Detail label="Customer’s PO">
+            {(invoice.customer_po_number || (canManage && invoice.status === 'draft' && !panel)) && (
+              <>
+                {invoice.customer_po_number && (
+                  <>
+                    <span className="mono">{invoice.customer_po_number}</span>
+                    {invoice.customer_po_date && ` dated ${formatDate(invoice.customer_po_date)}`}
+                  </>
+                )}
+                {canManage && invoice.status === 'draft' && !panel && (
+                  <>
+                    {invoice.customer_po_number ? ' · ' : ''}
+                    <button
+                      type="button"
+                      className="link-btn"
+                      onClick={() => open('po', { po_number: invoice.customer_po_number || '', po_date: invoice.customer_po_date || '' })}
+                    >
+                      {invoice.customer_po_number || invoice.customer_po_date ? 'Change' : 'Add PO number'}
+                    </button>
+                  </>
+                )}
+              </>
+            )}
+          </Detail>
           {invoice.service_period_start && (
             <Detail label="Service period">{formatDate(invoice.service_period_start)} – {formatDate(invoice.service_period_end)}</Detail>
           )}

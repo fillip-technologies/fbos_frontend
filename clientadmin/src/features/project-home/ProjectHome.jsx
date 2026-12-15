@@ -178,7 +178,7 @@ export default function ProjectHome({ orgId, project, names }) {
         <section className="td-box">
           <header><h2>Money</h2>{contractId && <Link to={`/contracts/${contractId}`}>Open contract</Link>}</header>
           {!showMoney ? <p className="center-note">You don’t have billing access.</p>
-            : !contractId ? <p className="center-note">No contract is linked to this project, so its bills can’t be shown.</p>
+            : !contractId ? <p className="center-note">No contract is linked to this project, so its bills can’t be shown. A customer’s project can be linked to its contract from Details.</p>
               : invoices.error ? <ErrorBanner error={invoices.error} onRetry={invoices.reload} />
                 : (
                   <div className="td-scroll">

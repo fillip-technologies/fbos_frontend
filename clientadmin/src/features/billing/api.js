@@ -1,5 +1,5 @@
 import { api, uuidv4 } from '@/shared/api/http.js'
-import { REVENUE } from '@/shared/api/paths.js'
+import { DELIVERY, REVENUE } from '@/shared/api/paths.js'
 import { inOrg, listAll, pageQuery } from '@/shared/api/query.js'
 
 const ifMatch = (orgId, version, extra = {}) => inOrg(orgId, { 'If-Match': `"${version}"`, ...extra })
@@ -18,6 +18,8 @@ export const invoicesApi = {
   get: (orgId, id, { signal } = {}) => api.get(`${REVENUE}/invoices/${id}`, { headers: inOrg(orgId), signal }),
   // body.doc_type: 'tax_invoice' (default) | 'proforma' (numbered PF-… at once, owes nothing).
   createDraft: (orgId, body) => api.post(`${REVENUE}/invoices`, body, { headers: inOrg(orgId) }),
+  // A draft (tax invoice or proforma) only: { customer_po_number?, customer_po_date? } (null clears) → the invoice.
+  update: (orgId, invoice, body) => api.patch(`${REVENUE}/invoices/${invoice.id}`, body, { headers: ifMatch(orgId, invoice.version) }),
   // Proformas only: draft → sent (marked, no email), draft/sent → cancelled, and into a draft tax invoice
   // (answers with the new invoice; converting twice is PROFORMA_ALREADY_CONVERTED with meta.converted_to_id).
   send: (orgId, invoice) => api.post(`${REVENUE}/invoices/${invoice.id}/send`, undefined, { headers: ifMatch(orgId, invoice.version) }),
@@ -49,7 +51,8 @@ export const billingSchedulesApi = {
   // Filters: billable (ready to invoice now), status, contract_id.
   lines: (orgId, params, { signal } = {}) =>
     api.get(`${REVENUE}/billing-schedule-lines?${filters(params)}`, { headers: inOrg(orgId), signal }),
-  // body: { status: 'ready' | 'cancelled' | 'planned' } — ready = the milestone was reached.
+  // body: { status?: 'ready' | 'cancelled' | 'planned', milestone_code?: string } — ready = the milestone was
+  // reached; milestone_code (a planned milestone line only) names the project milestone that makes it ready.
   updateLine: (orgId, scheduleId, line, body) =>
     api.patch(`${REVENUE}/billing-schedules/${scheduleId}/lines/${line.id}`, body, { headers: ifMatch(orgId, line.version) }),
   // Drafts the line's invoice; issuing it works out the GST.
@@ -79,6 +82,18 @@ export const collectionsApi = {
     api.post(`${REVENUE}/collection-cases/${caseId}/follow-ups`, body, { headers: inOrg(orgId) }),
   // Marks invoices past due as overdue and opens / resolves cases. Safe to repeat.
   refresh: (orgId) => api.post(`${REVENUE}/collection-cases/refresh`, undefined, { headers: inOrg(orgId) }),
+}
+
+// The billing milestones of the projects (and workstreams) delivering a contract, to match a schedule
+// line to one: [{ id, code, name, status, planned_date, project: { id, code, name } }].
+export async function contractBillingMilestones(orgId, contractId, { signal } = {}) {
+  const units = await listAll(`${DELIVERY}/work-units`, orgId, { contract_id: contractId }, { signal })
+  const lists = await Promise.all(
+    units.map(async (unit) => (await listAll(`${DELIVERY}/work-units/${unit.id}/milestones`, orgId, {}, { signal }))
+      .filter((m) => m.is_billing_milestone)
+      .map((m) => ({ ...m, project: { id: unit.id, code: unit.code, name: unit.name } }))),
+  )
+  return lists.flat()
 }
 
 // A customer's contracts, to link an invoice to one.

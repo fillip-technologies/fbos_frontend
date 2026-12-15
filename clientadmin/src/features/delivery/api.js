@@ -25,6 +25,14 @@ export const projectsApi = {
   // { template_code | work_unit_type_code, name, owning_unit_id, manager_user_id, planned_start, planned_end, ... }
   create: (orgId, body) => api.post(`${DELIVERY}/work-units`, body, { headers: inOrg(orgId) }),
   update: (orgId, id, version, body) => api.patch(`${DELIVERY}/work-units/${id}`, body, { headers: ifMatch(orgId, version) }),
+  // Link a customer's project made without its contract to it, once: { contract_id } → the project.
+  // Its workstreams follow; the contract must be the customer's, pending signature or active, and no other project's.
+  linkContract: (orgId, project, contractId) =>
+    api.put(`${DELIVERY}/work-units/${project.id}/contract`, { contract_id: contractId }, { headers: ifMatch(orgId, project.version) }),
+  // A customer's contracts a project could be linked to (pending signature or active), read as the person.
+  linkableContracts: async (orgId, clientId, { signal } = {}) =>
+    (await listAll(`${REVENUE}/contracts`, orgId, { client_id: clientId }, { signal }))
+      .filter((c) => ['pending_signature', 'active'].includes(c.status)),
   updateCategoryAttributes: (orgId, id, version, categoryKey, values) =>
     api.patch(
       `${DELIVERY}/work-units/${id}/attribute-categories/${encodeURIComponent(categoryKey)}`,

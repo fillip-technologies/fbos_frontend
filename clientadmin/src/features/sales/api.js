@@ -175,6 +175,15 @@ export const contractsApi = {
   // The signed copy is uploaded to the contract through the documents service first.
   setSignedDocument: (orgId, contract, documentId) =>
     api.put(`${REVENUE}/contracts/${contract.id}/signed-document`, { document_id: documentId }, { headers: ifMatch(orgId, contract.version) }),
+  // Correct it before anything is billed: any of { start_date, end_date (null = open-ended), payment_terms
+  // (replaces them all), sla_tier, customer_po_number, customer_po_date } → the contract. The PO fields alone may
+  // change after billing; the rest answer CONTRACT_ALREADY_BILLED, or CONTRACT_PAYMENT_READY while a payment is ready.
+  correct: (orgId, contract, body) =>
+    api.patch(`${REVENUE}/contracts/${contract.id}`, body, { headers: ifMatch(orgId, contract.version) }),
+  // Cancel one made by mistake: { reason } → the contract, now cancelled (its planned payments too). Refused once
+  // billed (CONTRACT_ALREADY_BILLED) or while a project is linked (CONTRACT_HAS_PROJECT).
+  cancel: (orgId, contract, reason) =>
+    api.post(`${REVENUE}/contracts/${contract.id}/cancel`, { reason }, { headers: ifMatch(orgId, contract.version) }),
   activate: (orgId, contract) =>
     api.post(`${REVENUE}/contracts/${contract.id}/activate`, undefined, { headers: ifMatch(orgId, contract.version) }),
   // { sender, contacts, to, subject, message, emailable }: what the email form starts from.
