@@ -321,7 +321,7 @@ export default function Layout() {
           </nav>
           <span className="spacer" />
           <span className="pagebar-date">{today.format(new Date())}</span>
-          {/* Phones only (CSS), and only on the dashboard. */}
+          {/* Only on the dashboard. */}
           {location.pathname === '/' && <HeaderCheckIn />}
           <NewMenu actions={creates} />
           <button type="button" className="pagebar-search" onClick={() => setPalette(true)} aria-label="Search FBOS">
