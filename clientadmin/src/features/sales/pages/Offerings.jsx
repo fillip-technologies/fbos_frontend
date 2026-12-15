@@ -18,6 +18,8 @@ import { followName, suggestCode } from '@/shared/utils/codes.js'
 import { BILLING_MODELS, FULFILMENTS, OFFERING_UNITS, PRODUCT_LINES } from '@/features/sales/utils.js'
 import { usePageSlice } from '@/shared/api/usePaging.js'
 import Pager from '@/shared/components/Pager.jsx'
+import SearchBox from '@/shared/components/SearchBox.jsx'
+import { searchRows } from '@/shared/utils/search.js'
 import OfferingTermsFields from '@/features/sales/components/OfferingTermsFields.jsx'
 import { termsBody, termsForm, termsLine, termsProblems } from '@/features/sales/sellingTerms.js'
 import { errorMeta } from '@/features/tax/utils.js'
@@ -267,7 +269,9 @@ export default function Offerings() {
     enabled: Boolean(orgId),
   })
   const offerings = data ?? []
-  const pagedOfferings = usePageSlice(offerings)
+  const [q, setQ] = useState('')
+  const shown = searchRows(offerings, q, (o) => [o.name, o.code, o.vertical ? verticalName(o.vertical.id) : ''])
+  const pagedOfferings = usePageSlice(shown)
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState(null) // the offering being changed
   const [savingId, setSavingId] = useState(null)
@@ -334,6 +338,11 @@ export default function Offerings() {
           onCancel={() => setEditing(null)}
         />
       )}
+      {offerings.length > 0 && (
+        <div className="toolbar">
+          <SearchBox value={q} placeholder="Search offering, code or vertical" immediate onChange={setQ} />
+        </div>
+      )}
       <div className="panel" style={{ padding: 0, overflowX: 'auto' }}>
         <table>
           <thead>
@@ -351,8 +360,8 @@ export default function Offerings() {
           <tbody>
             {loading ? (
               <TableSkeleton cols={8} />
-            ) : offerings.length === 0 ? (
-              <tr><td colSpan={8} className="center-note">No offerings yet.</td></tr>
+            ) : shown.length === 0 ? (
+              <tr><td colSpan={8} className="center-note">{q ? `No offerings match “${q}”.` : 'No offerings yet.'}</td></tr>
             ) : (
               pagedOfferings.rows.map((o) => (
                 <tr key={o.id} style={{ cursor: 'default' }}>

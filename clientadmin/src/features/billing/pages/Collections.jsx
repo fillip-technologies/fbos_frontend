@@ -15,6 +15,8 @@ import { formatDate } from '@/shared/utils/format.js'
 import { CASE_STATUSES, FOLLOW_UP_CHANNELS, FOLLOW_UP_OUTCOMES, LIVE_CASE_STATUSES } from '@/features/billing/utils.js'
 import { usePageSlice } from '@/shared/api/usePaging.js'
 import Pager from '@/shared/components/Pager.jsx'
+import SearchBox from '@/shared/components/SearchBox.jsx'
+import { searchRows } from '@/shared/utils/search.js'
 
 const EMPTY_FOLLOW_UP = { channel: 'call', outcome: 'no_response', notes: '', promised_date: '', promised_amount: '' }
 
@@ -163,6 +165,7 @@ export default function Collections() {
   const canManage = hasAccess(me, ACCESS.manageCollections)
   const [status, setStatus] = useState('live')
   const [openId, setOpenId] = useState(null)
+  const [q, setQ] = useState('')
   const [running, setRunning] = useState(false) // the "Refresh overdue" job
   const [summary, setSummary] = useState(null)
   const [error, setError] = useState(null)
@@ -174,7 +177,8 @@ export default function Collections() {
   )
   const { loading, refreshing, reload } = casesQuery
   const all = casesQuery.data?.data ?? []
-  const cases = status === 'live' ? all.filter((c) => LIVE_CASE_STATUSES.includes(c.status)) : all
+  const inStatus = status === 'live' ? all.filter((c) => LIVE_CASE_STATUSES.includes(c.status)) : all
+  const cases = searchRows(inStatus, q, (c) => [c.client?.name, c.owner?.id ? ownerName(c.owner.id) : null])
   const pagedCases = usePageSlice(cases)
 
   async function refresh() {
@@ -232,6 +236,10 @@ export default function Collections() {
         ))}
       </div>
 
+      <div className="toolbar">
+        <SearchBox value={q} placeholder="Search customer or owner" immediate onChange={setQ} />
+      </div>
+
       <ErrorBanner error={error || casesQuery.error} onRetry={error ? undefined : reload} />
       <div className={`panel${refreshing ? ' is-refreshing' : ''}`} style={{ padding: 0, overflowX: 'auto' }}>
         <table>
@@ -250,7 +258,7 @@ export default function Collections() {
             {loading ? (
               <TableSkeleton cols={7} />
             ) : cases.length === 0 ? (
-              <tr><td colSpan={7} className="center-note">No cases. {canManage && 'Refresh to pick up newly overdue invoices.'}</td></tr>
+              <tr><td colSpan={7} className="center-note">{q ? `No cases match “${q}”.` : 'No cases.'} {!q && canManage && 'Refresh to pick up newly overdue invoices.'}</td></tr>
             ) : (
               pagedCases.rows.map((c) => (
                 <CaseRows

@@ -15,6 +15,8 @@ import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import { usePageSlice } from '@/shared/api/usePaging.js'
 import Pager from '@/shared/components/Pager.jsx'
+import SearchBox from '@/shared/components/SearchBox.jsx'
+import { searchRows } from '@/shared/utils/search.js'
 
 const VIEWS = { open: 'requested,approved,sent', done: 'closed,cancelled' }
 
@@ -26,6 +28,7 @@ export default function Repairs() {
   const [closing, setClosing] = useState(null)
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(null)
+  const [q, setQ] = useState('')
   const dispatchKeys = useMemo(() => new Map(), [])
   const { data, error: loadError, loading, refreshing, reload } = useQuery(['repair-orders', orgId, view], ({ signal }) => repairsApi.list(orgId, { limit: 100, status: VIEWS[view] }, { signal }), { enabled: Boolean(orgId), keepPrevious: true })
   const locations = useLookup(['stock-locations', orgId], ({ signal }) => inventoryPlacesApi.locations(orgId, {}, { signal }), { enabled: Boolean(orgId) })
@@ -48,7 +51,7 @@ export default function Repairs() {
     }
   }
   const keyFor = (id) => dispatchKeys.get(id) ?? dispatchKeys.set(id, uuidv4()).get(id)
-  const rows = data?.data ?? []
+  const rows = searchRows(data?.data ?? [], q, (r) => [r.repair_number, r.rma_number, r.device?.code, r.vendor?.name, r.issue?.issue_number])
   const paged = usePageSlice(rows)
 
   return (
@@ -65,6 +68,9 @@ export default function Repairs() {
           <button key={key} type="button" role="tab" aria-selected={view === key} className={`version-tab${view === key ? ' active' : ''}`} onClick={() => setView(key)}>{label}</button>
         ))}
       </div>
+      <div className="toolbar">
+        <SearchBox value={q} placeholder="Search order, RMA, device, vendor or issue" immediate onChange={setQ} />
+      </div>
       <ErrorBanner error={error || loadError} onRetry={reload} />
       {closing && (
         <ActionForm title={`Close ${closing.repair_number}`} busy={busy} onCancel={() => setClosing(null)}
@@ -80,7 +86,7 @@ export default function Repairs() {
           <thead><tr><th>Order</th><th>Device</th><th>Where to</th><th>Status</th><th>Cost</th><th /></tr></thead>
           <tbody>
             {loading ? <TableSkeleton cols={6} /> : rows.length === 0 ? (
-              <tr><td colSpan={6} className="center-note">Nothing out for repair.</td></tr>
+              <tr><td colSpan={6} className="center-note">{q ? `No repairs match “${q}”.` : 'Nothing out for repair.'}</td></tr>
             ) : paged.rows.map((r) => (
               <tr key={r.id}>
                 <td><div className="mono">{r.repair_number}</div><div className="muted small">{REPAIR_TYPE_LABELS[r.repair_type]}{r.is_warranty_claim && ' · warranty claim'}{r.rma_number && ` · RMA ${r.rma_number}`}</div></td>

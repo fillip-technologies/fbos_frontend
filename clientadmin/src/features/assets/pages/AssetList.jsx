@@ -13,11 +13,12 @@ import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
 import { prefetch, useLookup, useQuery } from '@/shared/api/useQuery.js'
 import { useNumberedPaging } from '@/shared/api/usePaging.js'
 import Pager from '@/shared/components/Pager.jsx'
+import SearchBox from '@/shared/components/SearchBox.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import MoreMenu from '@/shared/components/MoreMenu.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 
-const FILTER_KEYS = ['status', 'type_code', 'owner_unit_id']
+const FILTER_KEYS = ['q', 'status', 'type_code', 'owner_unit_id']
 
 export default function AssetList() {
   const navigate = useNavigate()
@@ -37,6 +38,7 @@ export default function AssetList() {
         {
           limit: pageLimit,
           page: pageNo,
+          q: filters.q || undefined,
           status: filters.status || undefined,
           type_code: filters.type_code || undefined,
           owner_unit_id: filters.owner_unit_id || undefined,
@@ -105,6 +107,7 @@ export default function AssetList() {
       </div>
 
       <div className="toolbar" style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+        <SearchBox value={filters.q} placeholder="Search tag, name or serial number" minWidth={240} onChange={(q) => setFilter('q', q)} />
         <select value={filters.status} onChange={(e) => setFilter('status', e.target.value)}>
           <option value="">All statuses</option>
           {Object.entries(ASSET_STATUS_LABELS).map(([k, label]) => (

@@ -20,6 +20,8 @@ export const getWorkers = (params = {}) => api.get(`${PEOPLE}/workers${toQuery(p
 // The signed-in user's own record (view only).
 export const getMyWorker = () => api.get(`${PEOPLE}/workers/me`)
 export const getMyOnboarding = () => api.get(`${PEOPLE}/workers/me/onboarding`)
+// { url, expires_at, file_name }: the Photograph on the caller's own file, a link valid for 60 s; 404 PHOTO_NOT_FOUND when none.
+export const getMyPhoto = (opts) => api.get(`${PEOPLE}/workers/me/photo`, opts)
 export const getMyBankAccounts = () => api.get(`${PEOPLE}/workers/me/bank-accounts`)
 export const getMyPayslips = () => api.get(`${PEOPLE}/workers/me/payslips`)
 export const getMySalaryStructure = () => api.get(`${PEOPLE}/workers/me/salary-structure`)

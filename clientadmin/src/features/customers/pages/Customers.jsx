@@ -8,6 +8,8 @@ import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
 import { useQuery } from '@/shared/api/useQuery.js'
 import { useNumberedPaging } from '@/shared/api/usePaging.js'
 import Pager from '@/shared/components/Pager.jsx'
+import SearchBox from '@/shared/components/SearchBox.jsx'
+import { matchesSearch } from '@/shared/utils/search.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import MoreMenu from '@/shared/components/MoreMenu.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
@@ -33,6 +35,7 @@ export default function Customers() {
   const { ownerName } = useOwners(orgId)
 
   const [status, setStatus] = useState('active')
+  const [q, setQ] = useState('')
   const paging = useNumberedPaging()
   const { page: pageNo, limit: pageLimit } = paging
   const notice = location.state?.notice
@@ -47,8 +50,8 @@ export default function Customers() {
   const stateName = (code) => places.find((p) => p.code === code)?.data?.name ?? code
 
   const { data, error: listError, loading: listLoading, refreshing, reload: listReload } = useQuery(
-    ['customers', orgId, { pageNo, pageLimit, status }],
-    ({ signal }) => customersApi.list(orgId, { limit: pageLimit, page: pageNo, status }, { signal }),
+    ['customers', orgId, { pageNo, pageLimit, status, q }],
+    ({ signal }) => customersApi.list(orgId, { limit: pageLimit, page: pageNo, status, q }, { signal }),
     { enabled: Boolean(orgId) && !filtered, keepPrevious: true }
   )
   const everyone = useQuery(
@@ -56,7 +59,10 @@ export default function Customers() {
     ({ signal }) => customersApi.listAll(orgId, { signal }),
     { enabled: Boolean(orgId) && filtered }
   )
-  const customers = filtered ? (everyone.data ?? []).filter((c) => matchesSegment(c, segment)) : (data?.data ?? [])
+  // A segment holds every customer already, so the search narrows it here; otherwise the server searches.
+  const customers = filtered
+    ? (everyone.data ?? []).filter((c) => matchesSegment(c, segment) && matchesSearch(q, c.name, c.legal_name, c.code, c.gstin))
+    : (data?.data ?? [])
   const error = filtered ? everyone.error : listError
   const loading = filtered ? everyone.loading : listLoading
   const reload = filtered ? everyone.reload : listReload
@@ -118,6 +124,17 @@ export default function Customers() {
         <p className="muted small">Qualified from leads; each becomes a customer when it accepts a quotation.</p>
       )}
 
+      <div className="toolbar">
+        <SearchBox
+          value={q}
+          placeholder="Search name, code, GSTIN or contact"
+          onChange={(text) => {
+            resetPaging()
+            setQ(text)
+          }}
+        />
+      </div>
+
       <ErrorBanner error={error} onRetry={reload} />
       <div className={`panel${refreshing ? ' is-refreshing' : ''}`} style={{ padding: 0, overflowX: 'auto' }}>
         <table>
@@ -135,7 +152,7 @@ export default function Customers() {
             {loading ? (
               <TableSkeleton cols={6} />
             ) : customers.length === 0 ? (
-              <tr><td colSpan={6} className="center-note">{hasAccess(me, ACCESS.manageCustomers) ? 'No customers found. They are made when a lead is qualified, or use “+ New customer”.' : 'No customers found.'}</td></tr>
+              <tr><td colSpan={6} className="center-note">{q ? `No customers match “${q}”.` : hasAccess(me, ACCESS.manageCustomers) ? 'No customers found. They are made when a lead is qualified, or use “+ New customer”.' : 'No customers found.'}</td></tr>
             ) : (
               customers.map((c) => (
                 <tr key={c.id} onClick={() => navigate(`/customers/${c.id}`)}>

@@ -1306,267 +1306,346 @@
   background: linear-gradient(180deg, var(--brand), var(--sky));
 }
 
-/* Top bento hero (HomeBanner): airy luminous card with subtle right-edge ribbon flow */
-.hb {
+/* Home banner (HomeBanner): who you are and the time on the left, your ID card hanging on the right.
+   The card is the one bold element; everything around it stays quiet. */
+.hx {
   position: relative;
-  overflow: hidden;
-  margin: 4px 0 0;
-  padding: 24px 26px;
-  border-radius: 24px;
-  background: color-mix(in srgb, var(--surface) 90%, transparent);
-  backdrop-filter: blur(16px) saturate(1.25);
-  -webkit-backdrop-filter: blur(16px) saturate(1.25);
-  border: 1px solid color-mix(in srgb, var(--line) 78%, transparent);
-  box-shadow: var(--shadow-2);
-}
-
-.hb::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background: url('../../assets/dashboard-bg.jpg') 82% 42% / cover no-repeat;
-  opacity: 0.28;
-  mix-blend-mode: multiply;
-  -webkit-mask-image: linear-gradient(108deg, transparent 26%, rgba(0, 0, 0, 0.65) 68%, #000 100%);
-  mask-image: linear-gradient(108deg, transparent 26%, rgba(0, 0, 0, 0.65) 68%, #000 100%);
-}
-
-:root[data-theme='dark'] .hb::after {
-  filter: invert(0.92) hue-rotate(180deg) saturate(1.25);
-  mix-blend-mode: lighten;
-  opacity: 0.22;
-}
-
-.hb > * {
-  position: relative;
-  z-index: 1;
-}
-
-.hb-main {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  flex-wrap: wrap;
-}
-
-.hb-avatar {
-  flex: none;
-  width: 68px;
-  height: 68px;
-  border-radius: 20px;
-  text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-  font-weight: 800;
-  font-size: 25px;
-  letter-spacing: 0.02em;
-  box-shadow: 0 10px 24px -10px rgba(2, 66, 162, 0.5), inset 0 0 0 2px rgba(255, 255, 255, 0.25);
-  transition: transform 0.16s var(--ease);
-}
-
-.hb-avatar:hover {
-  transform: translateY(-2px) scale(1.02);
-  text-decoration: none;
-}
-
-.hb-hello {
-  flex: 1 1 260px;
-  min-width: 0;
-}
-
-.hb-greet-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.hb-greet {
-  font-size: 13px;
-  font-weight: 650;
-  color: var(--brand);
-}
-
-:root[data-theme='dark'] .hb-greet {
-  color: #7dd3fc;
-}
-
-.hb-meta-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 10px;
-  border-radius: 999px;
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--ink-2);
-  background: var(--surface-2);
-  border: 1px solid var(--line);
-}
-
-.hb-name {
-  margin: 4px 0 0;
-  font-size: clamp(24px, 2.5vw, 31px);
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1.08;
-  color: var(--ink);
-}
-
-.hb-quote {
-  margin: 6px 0 0;
-  font-size: 13.5px;
-  color: var(--muted);
-}
-
-.hb-side {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 10px;
-}
-
-.hb-date {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 9px 13px;
-  border-radius: 14px;
-  background: var(--surface-2);
-  border: 1px solid var(--line);
-}
-
-.hb-date svg {
-  color: var(--brand);
-  flex: none;
-}
-
-:root[data-theme='dark'] .hb-date svg {
-  color: #7dd3fc;
-}
-
-.hb-date strong {
-  display: block;
-  font-size: 13px;
-  letter-spacing: -0.01em;
-  color: var(--ink);
-}
-
-.hb-date span {
-  display: block;
-  font-size: 11.5px;
-  color: var(--muted);
-}
-
-.hb-actions {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-}
-
-.hb-actions .btn {
-  min-height: 34px;
-  padding: 6px 13px;
-  font-size: 12.5px;
-  border-radius: 10px;
-}
-
-.hb-stats {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  margin-top: 20px;
-  padding-top: 18px;
-  border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
-}
-
-.hb-stat {
-  --tile-bg: var(--blue-bg);
-  --tile-fg: var(--blue-fg);
-  display: flex;
-  align-items: center;
-  gap: 13px;
-  padding: 14px 16px;
-  border-radius: 16px;
-  background: var(--surface-2);
-  border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
-  text-decoration: none;
-  color: var(--ink);
-  transition: transform 0.16s var(--ease), border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
-}
-
-.hb-stat.amber {
-  --tile-bg: var(--amber-bg);
-  --tile-fg: var(--amber-fg);
-}
-
-.hb-stat.red {
-  --tile-bg: var(--red-bg);
-  --tile-fg: var(--red-fg);
-}
-
-.hb-stat.blue {
-  --tile-bg: var(--blue-bg);
-  --tile-fg: var(--blue-fg);
-}
-
-.hb-stat:hover {
-  transform: translateY(-2px);
-  text-decoration: none;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 480px);
+  gap: 32px;
+  min-height: 300px;
+  margin: 4px 0 0;
+  padding: 30px 32px 28px;
+  border-radius: 22px;
   background: var(--surface);
-  border-color: color-mix(in srgb, var(--tile-fg) 38%, var(--line));
-  box-shadow: var(--shadow-2);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-1);
+  overflow: hidden;
 }
 
-.hb-stat-icon {
-  flex: none;
-  width: 44px;
-  height: 44px;
-  border-radius: 13px;
-  background: var(--tile-bg);
-  color: var(--tile-fg);
-  border: 1px solid color-mix(in srgb, var(--tile-fg) 18%, transparent);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.hb-stat-text {
+.hx-left {
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  min-width: 0;
-  flex: 1;
+  align-items: flex-start;
 }
 
-.hb-stat-label {
-  font-size: 12px;
-  color: var(--muted);
+.hx-greet {
+  margin: 0;
+  font-size: 14px;
   font-weight: 600;
+  color: var(--muted);
 }
 
-.hb-stat-value {
-  font-size: 26px;
-  font-weight: 800;
-  letter-spacing: -0.025em;
-  line-height: 1.1;
+.hx-name {
+  margin: 6px 0 0;
+  font-size: clamp(28px, 3.2vw, 40px);
+  font-weight: 750;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+  color: var(--ink);
+}
+
+.hx-role {
+  margin: 8px 0 0;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+.hx-clock {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin: auto 0 0;
+  padding-top: 26px;
+}
+
+.hx-clock time {
+  font-size: clamp(34px, 4vw, 52px);
+  font-weight: 300;
+  letter-spacing: -0.04em;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
   color: var(--ink);
 }
 
-.hb-stat-go {
-  color: var(--faint);
-  opacity: 0.5;
-  transition: transform 0.16s var(--ease), color 0.16s ease, opacity 0.16s ease;
+.hx-clock span {
+  font-size: 14px;
+  color: var(--muted);
 }
 
-.hb-stat:hover .hb-stat-go {
-  color: var(--tile-fg);
-  opacity: 1;
-  transform: translate(2px, -2px);
+/* Task counts as plain figures in one row, split by hairlines. */
+.hx-stats {
+  display: flex;
+  margin-top: 22px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+
+.hx-stat {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  padding: 2px 22px;
+  border-left: 1px solid var(--line);
+  color: var(--muted);
+  text-decoration: none;
+  border-radius: 6px;
+}
+
+.hx-stat:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.hx-stat strong {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.hx-stat span {
+  font-size: 13.5px;
+}
+
+.hx-stat:hover {
+  text-decoration: none;
+}
+
+.hx-stat:hover span {
+  color: var(--brand);
+}
+
+:root[data-theme='dark'] .hx-stat:hover span {
+  color: var(--sky);
+}
+
+.hx-stat.is-alert strong,
+.hx-stat.is-alert span {
+  color: var(--danger);
+}
+
+.hx-stat:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
+
+.hx-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 20px;
+}
+
+.hx-actions .btn {
+  min-height: 34px;
+  padding: 6px 14px;
+  font-size: 13px;
+}
+
+/* ID badge: strap from the top edge, clip, card. Swings from the top of the strap.
+   The card is a physical object, so it keeps its own colours in both themes. */
+.hx-badge {
+  --badge-bg: #d4e7fb;
+  --badge-edge: #9fc6ee;
+  --badge-ink: #10294a;
+  --badge-soft: #4a6a90;
+  position: relative;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: -30px;
+  transform-origin: 50% 0;
+  animation: hx-swing 5s ease-in-out infinite;
+}
+
+@keyframes hx-swing {
+  0%, 100% { transform: rotate(1.8deg); }
+  50% { transform: rotate(-1.8deg); }
+}
+
+.hx-lanyard {
+  position: relative;
+  z-index: 2;
+  display: block;
+  width: 140px;
+  height: 108px;
+  filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.25));
+}
+
+.hx-card {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  margin-top: -16px;
+  padding: 22px 16px 16px;
+  border-radius: 16px;
+  background: var(--badge-bg);
+  border: 1px solid var(--badge-edge);
+  box-shadow: 0 24px 40px -24px rgba(1, 30, 80, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  color: var(--badge-ink);
+  text-decoration: none;
+}
+
+.hx-card:hover {
+  text-decoration: none;
+}
+
+/* The punched slot the J-hook goes through. */
+.hx-slot {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 30px;
+  height: 7px;
+  transform: translateX(-50%);
+  border-radius: 4px;
+  background: linear-gradient(180deg, #2c4a70, #5f84ad);
+  box-shadow: inset 0 1.5px 2px rgba(1, 20, 50, 0.6), 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.hx-card:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
+
+.hx-card-org {
+  display: block;
+  margin: 0 0 10px 2px;
+}
+
+.hx-card-org img {
+  display: block;
+  height: 28px;
+  width: auto;
+  max-width: 100%;
+}
+
+.hx-card-body {
+  display: flex;
+  gap: 14px;
+  padding: 12px;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.hx-card-left {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  width: 92px;
+}
+
+.hx-photo {
+  display: block;
+  height: 110px;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.hx-portrait {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  background: #bcdaf6;
+}
+
+.hx-barcode {
+  height: 18px;
+  background: repeating-linear-gradient(90deg,
+      var(--badge-ink) 0 2px, transparent 2px 3px, var(--badge-ink) 3px 4px, transparent 4px 6px,
+      var(--badge-ink) 6px 9px, transparent 9px 10px, var(--badge-ink) 10px 11px, transparent 11px 14px);
+}
+
+.hx-code {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  text-align: center;
+  color: var(--badge-soft);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hx-card-right {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.hx-card-name {
+  font-size: 15px;
+  font-weight: 750;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+
+.hx-card-role {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--badge-soft);
+}
+
+.hx-card-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 10px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid #dbe7f4;
+}
+
+.hx-card-row {
+  display: grid;
+  grid-template-columns: 70px minmax(0, 1fr);
+  gap: 6px;
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.hx-card-row dt {
+  color: var(--badge-soft);
+}
+
+.hx-card-row dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hx-badge {
+    animation: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .hx {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 22px 18px;
+  }
+
+  .hx-badge {
+    order: -1;
+    width: min(480px, 100%);
+    justify-self: center;
+    margin-top: -22px;
+  }
+
+  .hx-stat {
+    padding: 2px 14px;
+  }
 }
 
 /* Primary Bento Row: Needs you + Employee Self-Service side by side */
@@ -1596,26 +1675,6 @@
 
 @media (max-width: 1040px) {
   .home-bento-top {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-@media (max-width: 720px) {
-  .hb {
-    padding: 18px 16px;
-    border-radius: 20px;
-  }
-
-  .hb-side {
-    align-items: flex-start;
-    width: 100%;
-  }
-
-  .hb-actions {
-    justify-content: flex-start;
-  }
-
-  .hb-stats {
     grid-template-columns: minmax(0, 1fr);
   }
 }
