@@ -20,7 +20,12 @@ const FRIENDLY = {
 
   // ---- Access control ----
   PLATFORM_ADMIN_REQUIRED: 'This action is for system administrators only.',
-  CLIENT_ADMIN_REQUIRED: 'You do not have permission for this action.',
+  CLIENT_ADMIN_REQUIRED: 'Only a client administrator can do this.',
+  DELETE_BLOCKED: (err) => {
+    const first = err.details?.detail?.meta?.blockers?.[0]?.message
+    return first || err.message || 'This record cannot be deleted because linked records must be kept.'
+  },
+  DELETE_INCOMPLETE: 'Some linked records could not be removed. Nothing was deleted — please try again.',
 
   // ---- Session / token ----
   UNAUTHORIZED: 'Please sign in to continue.',

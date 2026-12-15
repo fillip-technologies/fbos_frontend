@@ -17,6 +17,9 @@ export const projectsApi = {
   // Filters: status, health, manager_user_id, client_id, owning_unit_id, vertical_id, q.
   list: (orgId, opts, { signal } = {}) => api.get(`${DELIVERY}/work-units?${pageQuery(opts)}`, { headers: inOrg(orgId), signal }),
   get: (orgId, id, { signal } = {}) => api.get(`${DELIVERY}/work-units/${id}`, { headers: inOrg(orgId), signal }),
+  deletionImpact: (orgId, id, { signal } = {}) =>
+    api.get(`${DELIVERY}/work-units/${id}/deletion-impact`, { headers: inOrg(orgId), signal }),
+  remove: (orgId, id) => api.del(`${DELIVERY}/work-units/${id}`, { headers: inOrg(orgId) }),
   // Every project, to pick one (a task's project, a timesheet entry's).
   options: (orgId, { signal } = {}) => listAll(`${DELIVERY}/work-units`, orgId, {}, { signal }),
   // { work_unit, phases, milestones, tasks_by_status, risks_open, pending_approvals }
@@ -114,6 +117,9 @@ export const tasksApi = {
   // What to work next, nearest due first: { data, total }. unassigned=true lists a team's pool to claim from.
   queue: (orgId, opts, { signal } = {}) => api.get(`${DELIVERY}/tasks/queue?${pageQuery(opts)}`, { headers: inOrg(orgId), signal }),
   get: (orgId, id, { signal } = {}) => api.get(`${DELIVERY}/tasks/${id}`, { headers: inOrg(orgId), signal }),
+  deletionImpact: (orgId, id, { signal } = {}) =>
+    api.get(`${DELIVERY}/tasks/${id}/deletion-impact`, { headers: inOrg(orgId), signal }),
+  remove: (orgId, id) => api.del(`${DELIVERY}/tasks/${id}`, { headers: inOrg(orgId) }),
   // The signed-in user's own open work: { assigned_open, due_today, overdue }.
   // Company-wide counts by stage, with people and teams (the Dashboard's summary).
   // `unitId`: only the work a team owns (a department's view).
@@ -295,6 +301,9 @@ export const setupApi = {
   createProjectType: (orgId, body) => api.post(`${DELIVERY}/work-unit-types`, body, { headers: inOrg(orgId) }),
   updateProjectType: (orgId, id, body) => api.patch(`${DELIVERY}/work-unit-types/${id}`, body, { headers: inOrg(orgId) }),
   templates: (orgId, { signal } = {}) => listAll(`${DELIVERY}/templates`, orgId, {}, { signal }),
+  templateDeletionImpact: (orgId, id, { signal } = {}) =>
+    api.get(`${DELIVERY}/templates/${id}/deletion-impact`, { headers: inOrg(orgId), signal }),
+  removeTemplate: (orgId, id) => api.del(`${DELIVERY}/templates/${id}`, { headers: inOrg(orgId) }),
   createTemplate: (orgId, body) => api.post(`${DELIVERY}/templates`, body, { headers: inOrg(orgId) }),
   // { name?, owning_unit_id?, status?: 'active' | 'retired' }; a retired template starts no new project.
   updateTemplate: (orgId, code, body) => api.patch(`${DELIVERY}/templates/${code}`, body, { headers: inOrg(orgId) }),
@@ -310,6 +319,9 @@ export const setupApi = {
   setTypeWorkflow: (orgId, id, definitionCode) =>
     api.put(`${DELIVERY}/task-types/${id}/workflow`, { definition_code: definitionCode }, { headers: inOrg(orgId) }),
   taskTemplates: (orgId, { signal } = {}) => listAll(`${DELIVERY}/task-templates`, orgId, {}, { signal }),
+  taskTemplateDeletionImpact: (orgId, id, { signal } = {}) =>
+    api.get(`${DELIVERY}/task-templates/${id}/deletion-impact`, { headers: inOrg(orgId), signal }),
+  removeTaskTemplate: (orgId, id) => api.del(`${DELIVERY}/task-templates/${id}`, { headers: inOrg(orgId) }),
   createTaskTemplate: (orgId, body) => api.post(`${DELIVERY}/task-templates`, body, { headers: inOrg(orgId) }),
   updateTaskTemplate: (orgId, template, body) =>
     api.patch(`${DELIVERY}/task-templates/${template.id}`, body, { headers: ifMatch(orgId, template.version) }),

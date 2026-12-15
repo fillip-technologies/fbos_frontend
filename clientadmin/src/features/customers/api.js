@@ -10,6 +10,9 @@ export const customersApi = {
   // Every customer, to name them next to service records.
   listAll: (orgId, { signal } = {}) => listAll(`${REVENUE}/clients`, orgId, {}, { signal }),
   get: (orgId, id, { signal } = {}) => api.get(`${REVENUE}/clients/${id}`, { headers: inOrg(orgId), signal }),
+  deletionImpact: (orgId, id, { signal } = {}) =>
+    api.get(`${REVENUE}/clients/${id}/deletion-impact`, { headers: inOrg(orgId), signal }),
+  remove: (orgId, id) => api.del(`${REVENUE}/clients/${id}`, { headers: inOrg(orgId) }),
   create: (orgId, body) => api.post(`${REVENUE}/clients`, body, { headers: inOrg(orgId) }),
   update: (orgId, id, version, body) => api.patch(`${REVENUE}/clients/${id}`, body, { headers: ifMatch(orgId, version) }),
   // Customers that may be the same business: { gstin, pan, email, name } → [{ id, code, name, status, gstin, reasons }].

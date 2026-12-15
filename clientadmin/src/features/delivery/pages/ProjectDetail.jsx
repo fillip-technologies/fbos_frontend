@@ -22,13 +22,15 @@ import DocumentPanel from '@/features/documents/components/DocumentPanel.jsx'
 import { DOCUMENT_SUBJECTS } from '@/features/documents/api.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import { invalidate, useQuery } from '@/shared/api/useQuery.js'
+import DeleteRecordDialog from '@/shared/components/DeleteRecordDialog.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
+import MoreMenu from '@/shared/components/MoreMenu.jsx'
 import JourneyPath from '@/features/journey/components/JourneyPath.jsx'
 import { invalidateVault } from '@/features/vault/api.js'
 import SecretDrawer from '@/features/vault/components/SecretDrawer.jsx'
 import SecretForm from '@/features/vault/components/SecretForm.jsx'
 import SecretList from '@/features/vault/components/SecretList.jsx'
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { ProjectInsights } from '@/features/insights/panels.jsx'
 import { DetailSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
@@ -46,6 +48,8 @@ export default function ProjectDetail() {
     ({ signal }) => projectsApi.get(orgId, id, { signal }),
     { enabled: Boolean(orgId) }
   )
+  const [deleteOpen, setDeleteOpen] = useState(false)
+  const loadDeleteImpact = useCallback(({ signal }) => projectsApi.deletionImpact(orgId, id, { signal }), [orgId, id])
 
   const canAttach =
     hasAccess(me, ACCESS.manageProjects) &&
@@ -103,7 +107,16 @@ export default function ProjectDetail() {
             {activeOrg && ` · ${activeOrg.name}`}
           </p>
         </div>
-        <button className="btn secondary" onClick={() => navigate('/projects')}>← Back</button>
+        <div className="row-actions">
+          {hasAccess(me, ACCESS.deleteRecords) && (
+            <MoreMenu>
+              <button type="button" className="more-menu-item danger" onClick={() => setDeleteOpen(true)}>
+                Delete project…
+              </button>
+            </MoreMenu>
+          )}
+          <button className="btn secondary" onClick={() => navigate('/projects')}>← Back</button>
+        </div>
       </div>
 
       {project.needs_setup && (
@@ -190,6 +203,22 @@ export default function ProjectDetail() {
       )}
       {tab === 'credentials' && showCredentials && (
         <ProjectCredentials key={`${orgId}-${project.id}`} orgId={orgId} project={project} />
+      )}
+
+      {deleteOpen && (
+        <DeleteRecordDialog
+          title="Delete project"
+          fallbackName={project.name}
+          loadImpact={loadDeleteImpact}
+          onDelete={() => projectsApi.remove(orgId, project.id)}
+          onDeleted={() => {
+            setDeleteOpen(false)
+            invalidate(['projects', orgId])
+            invalidate(['tasks', orgId])
+            navigate('/projects', { replace: true })
+          }}
+          onClose={() => setDeleteOpen(false)}
+        />
       )}
     </div>
   )
