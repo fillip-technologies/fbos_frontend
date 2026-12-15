@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import '@/features/delivery/team-dashboard.css'
 import { projectsApi, tasksApi, teamApi } from '@/features/delivery/api.js'
 import TeamDrawer from '@/features/delivery/components/TeamDrawer.jsx'
+import MyTasksCalendar from '@/features/delivery/components/MyTasksCalendar.jsx'
 import { Card, Donut, PRIORITY_COLOR, PriorityBars, STATUS_COLOR } from '@/features/delivery/components/DashboardParts.jsx'
 import { reviewCounts } from '@/features/delivery/reviewTasks.js'
 import useDeliveryNames from '@/features/delivery/useDeliveryNames.js'
@@ -37,7 +38,6 @@ export default function PersonReport({ userId, unitId: givenUnit = null }) {
   const { orgId } = useActiveOrg()
   const names = useDeliveryNames(orgId)
   const [days, setDays] = useState(30)
-  const [view, setView] = useState('all')
   const [openId, setOpenId] = useState(null)
   const closeDrawer = useCallback(() => setOpenId(null), [])
   const allowed = canSeeReport(me, userId)
@@ -111,7 +111,7 @@ export default function PersonReport({ userId, unitId: givenUnit = null }) {
   const open = openTasks(tasks)
   const late = open.filter((t) => isLate(t))
   const now = assignedWork(open, 'all').filter((t) => columnOf(t) === 'in_progress')
-  const work = assignedWork(open, view)
+  const work = assignedWork(open, 'all')
   const projectName = new Map((projects.data?.data ?? []).map((p) => [p.id, p.name]))
   const aboutOf = (t) => (t.subject ? projectName.get(t.subject.id) ?? t.subject.label ?? '—' : '—')
   const byAbout = new Map()
@@ -220,34 +220,9 @@ export default function PersonReport({ userId, unitId: givenUnit = null }) {
       <section className="td-box td-wide">
         <header>
           <h2>Assigned Work <span className="td-count">{work.length}</span></h2>
-          <div className="td-tabs" role="tablist">
-            {[['all', 'All'], ['today', 'Today'], ['late', 'Overdue']].map(([key, label]) => (
-              <button key={key} type="button" role="tab" aria-selected={view === key} className={view === key ? 'on' : ''} onClick={() => setView(key)}>{label}</button>
-            ))}
-          </div>
+          <span className="td-sub">done on the day finished, the rest on the day due</span>
         </header>
-        {work.length === 0 ? <p className="center-note">{view === 'all' ? 'No open work.' : 'Nothing here.'}</p> : (
-          <div className="td-scroll tall">
-            <table className="td-table">
-              <thead><tr><th>#</th><th>Task Name</th><th>Project</th><th>Priority</th><th>Due</th><th>Status</th></tr></thead>
-              <tbody>
-                {work.map((t, i) => (
-                  <tr key={t.id} className="clickable" onClick={() => setOpenId(t.id)}>
-                    <td>{i + 1}</td>
-                    <td>
-                      <button type="button" className="td-task" onClick={(e) => { e.stopPropagation(); setOpenId(t.id) }}>{t.title}</button>
-                      <small>{t.code}{t.checklist?.length ? ` · ${t.checklist.filter((c) => c.done).length}/${t.checklist.length} steps` : ''}</small>
-                    </td>
-                    <td>{aboutOf(t)}</td>
-                    <td><span className="td-prio" style={{ color: PRIORITY_COLOR[t.priority], background: `${PRIORITY_COLOR[t.priority]}1f` }} title={TASK_PRIORITY_LABELS[t.priority]}>{t.priority.toUpperCase()}</span></td>
-                    <td className={isLate(t) ? 'td-late' : ''}>{t.due_at ? formatDay(t.due_at) : '—'}</td>
-                    <td><span className={`td-status s-${columnOf(t)}`}>{TASK_STATUS_LABELS[t.status] ?? t.status}</span></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        <MyTasksCalendar orgId={orgId} userId={userId} />
       </section>
 
       <div className="td-row r2">

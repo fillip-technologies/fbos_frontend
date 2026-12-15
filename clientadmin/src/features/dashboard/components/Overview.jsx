@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { overviewApi } from '@/features/dashboard/api.js'
@@ -570,6 +570,9 @@ function MoneySection({ q }) {
 
 // ---------- Work ----------
 function WorkSection({ q, names }) {
+  const navigate = useNavigate()
+  const { user: me } = useAuth()
+  const canOpenPerson = hasAccess(me, ACCESS.teamDashboard)
   const tasks = q.tasks.data
   const projects = q.projects.data
   if (!tasks && !projects) return null
@@ -597,6 +600,8 @@ function WorkSection({ q, names }) {
             <StackedRows
               format={count}
               keys={WORK_KEYS}
+              onRowClick={canOpenPerson ? (row) => navigate(`/performance/${row.key}`) : undefined}
+              rowClickable={(row) => Boolean(row.key) && row.key !== 'nobody'}
               rows={people.map((p, i) => ({
                 key: p.user_id || 'nobody',
                 label: personLabel(names, p.user_id, i),

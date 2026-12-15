@@ -206,7 +206,7 @@ function Segment({ part, share, format }) {
 }
 
 // ---------- Stacked rows: per person (or team), parts side by side ----------
-export function StackedRows({ rows, keys, format = String, aside }) {
+export function StackedRows({ rows, keys, format = String, aside, onRowClick, rowClickable }) {
   const max = Math.max(0, ...rows.map((r) => keys.reduce((s, k) => s + (r.parts[k.key] || 0), 0)))
   if (!rows.length || max === 0) return <p className="chart-empty">Nothing open right now.</p>
   return (
@@ -223,13 +223,13 @@ export function StackedRows({ rows, keys, format = String, aside }) {
         </div>
       )}
       {rows.map((row) => (
-        <StackRow key={row.key} row={row} keys={keys} max={max} format={format} aside={aside} />
+        <StackRow key={row.key} row={row} keys={keys} max={max} format={format} aside={aside} onRowClick={onRowClick} rowClickable={rowClickable} />
       ))}
     </div>
   )
 }
 
-function StackRow({ row, keys, max, format, aside }) {
+function StackRow({ row, keys, max, format, aside, onRowClick, rowClickable }) {
   const total = keys.reduce((s, k) => s + (row.parts[k.key] || 0), 0)
   const tip = useTip(
     <TipRows
@@ -240,8 +240,10 @@ function StackRow({ row, keys, max, format, aside }) {
       ]}
     />,
   )
+  const clickable = typeof onRowClick === 'function' && (!rowClickable || rowClickable(row))
+  const click = clickable ? { role: 'button', onClick: () => onRowClick(row), onKeyDown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onRowClick(row) } } } : {}
   return (
-    <div className="stack-row" {...tip} aria-label={`${row.label}: ${format(total)} open`}>
+    <div className={`stack-row${clickable ? ' is-clickable' : ''}`} {...tip} {...click} aria-label={`${row.label}: ${format(total)} open`}>
       <span className="bar-label" title={row.label}>
         {row.avatar}
         {row.label}

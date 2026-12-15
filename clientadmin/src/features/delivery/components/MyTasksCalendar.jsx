@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import '@/features/delivery/tasks.css'
 import { tasksApi } from '@/features/delivery/api.js'
 import { OPEN_TASK_STATUSES, TASK_STATUS_LABELS } from '@/features/delivery/utils.js'
 import { useQuery } from '@/shared/api/useQuery.js'
@@ -44,7 +45,9 @@ function catOf(task) {
   return KNOWN_CATS.includes(d) ? d : 'general'
 }
 
-export default function MyTasksCalendar({ orgId }) {
+// userId: whose assigned work to show. Omit (or null) for the signed-in person's own.
+export default function MyTasksCalendar({ orgId, userId = null }) {
+  const assignee = userId || 'me'
   const navigate = useNavigate()
   const today = new Date()
   const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate())
@@ -56,8 +59,8 @@ export default function MyTasksCalendar({ orgId }) {
   // One fetch of my recent tasks (newest first); the view buckets them by day on the client, so
   // moving between weeks or months never refetches. assignee 'me' already covers tasks I made myself.
   const { data, error, loading, refreshing, reload } = useQuery(
-    ['tasks', orgId, 'my-calendar'],
-    ({ signal }) => tasksApi.list(orgId, { assignee: 'me', limit: MAX }, { signal }),
+    ['tasks', orgId, 'calendar', assignee],
+    ({ signal }) => tasksApi.list(orgId, { assignee, limit: MAX }, { signal }),
     { enabled: Boolean(orgId), keepPrevious: true }
   )
   const tasks = data?.data ?? []

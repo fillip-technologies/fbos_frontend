@@ -79,34 +79,249 @@
 /* Your plan: a ring and what it counts. */
 .plan-ring { display: flex; align-items: center; gap: 12px; margin-top: 12px; font-size: 12.5px; color: var(--muted); }
 
-/* Profile band: a profile card on the left, a few info tiles on the right (medspa-style). The photo
-   is a coloured monogram until the backend stores a real employee photo. */
-.profile-band { display: flex; gap: 16px; align-items: stretch; flex-wrap: wrap; margin: 16px 0; }
-.pb-card {
-  flex: 1 1 340px; display: flex; gap: 18px; align-items: center; padding: 18px 20px;
-  border: 1px solid var(--line); border-radius: var(--r-lg);
-  background: linear-gradient(135deg, color-mix(in srgb, var(--brand) 9%, var(--surface)), var(--surface) 70%);
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+/* Profile band: clean info tiles on the left, a big portrait profile card on the right (name over the
+   photo). The photo is a coloured monogram until the backend stores a real employee photo. */
+.profile-band {
+  display: flex; gap: 16px; align-items: stretch; flex-wrap: wrap; margin: 16px 0;
+  padding: 16px; border-radius: calc(var(--r-lg) + 4px); border: 1px solid var(--line);
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgba(2, 66, 162, 0.16), transparent 52%),
+    radial-gradient(120% 140% at 100% 0%, rgba(56, 189, 248, 0.18), transparent 52%),
+    radial-gradient(150% 150% at 50% 130%, rgba(124, 58, 237, 0.14), transparent 55%),
+    var(--surface);
 }
-.pb-photo {
-  flex: none; width: 92px; height: 110px; border-radius: 16px;
-  display: inline-flex; align-items: center; justify-content: center;
-  color: #fff; font-weight: 800; font-size: 36px; letter-spacing: 0.02em;
-  box-shadow: 0 8px 20px rgba(2, 66, 162, 0.22);
+.pb-left { flex: 1 1 360px; display: flex; flex-direction: column; gap: 12px; }
+.pb-facts { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+/* Glassmorphism tiles: translucent, frosted over the band's gradient. */
+.pb-tile {
+  display: flex; flex-direction: column; justify-content: center; gap: 4px;
+  padding: 16px 18px; border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 6px 18px rgba(15, 23, 42, 0.07);
+  backdrop-filter: blur(16px) saturate(150%); -webkit-backdrop-filter: blur(16px) saturate(150%);
+  transition: transform 0.12s var(--ease), box-shadow 0.12s var(--ease);
 }
-.pb-main { min-width: 0; }
-.pb-name { margin: 0; font-size: 23px; letter-spacing: -0.02em; line-height: 1.1; }
-.pb-role { margin: 4px 0 0; font-weight: 700; color: var(--brand); font-size: 14.5px; }
-.pb-org { margin: 2px 0 0; }
-.pb-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
-.pb-facts { flex: 1 1 320px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.pb-tile { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: 14px; }
+.pb-tile:hover { transform: translateY(-1px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 10px 22px rgba(15, 23, 42, 0.1); }
 .pb-tile-label { font-size: 12px; font-weight: 600; color: var(--muted); }
-.pb-tile-value { font-size: 17px; font-weight: 800; letter-spacing: -0.01em; overflow-wrap: anywhere; }
-.pb-tile.blue { background: #eef5ff; } .pb-tile.blue .pb-tile-value { color: #1d4ed8; }
-.pb-tile.violet { background: #f5edfe; } .pb-tile.violet .pb-tile-value { color: #7c3aed; }
-.pb-tile.green { background: #e9faf0; } .pb-tile.green .pb-tile-value { color: #15803d; }
-.pb-tile.amber { background: #fef4e6; } .pb-tile.amber .pb-tile-value { color: #b45309; }
-@media (max-width: 520px) {
-  .pb-card { flex-direction: column; align-items: flex-start; text-align: left; }
+.pb-tile-value { font-size: 18px; font-weight: 800; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.pb-tile.blue { background: rgba(59, 130, 246, 0.2); } .pb-tile.blue .pb-tile-value { color: #1d4ed8; }
+.pb-tile.violet { background: rgba(168, 85, 247, 0.2); } .pb-tile.violet .pb-tile-value { color: #7c3aed; }
+.pb-tile.green { background: rgba(34, 197, 94, 0.2); } .pb-tile.green .pb-tile-value { color: #15803d; }
+.pb-tile.amber { background: rgba(245, 158, 11, 0.22); } .pb-tile.amber .pb-tile-value { color: #b45309; }
+
+/* The portrait profile card — a clickable link to the full profile (modern, with a soft highlight). */
+.pp-card {
+  flex: 0 0 300px; position: relative; min-height: 232px; display: block; overflow: hidden;
+  border-radius: var(--r-lg); text-decoration: none; color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.14);
+  transition: transform 0.14s var(--ease), box-shadow 0.14s var(--ease);
 }
+.pp-card:hover { transform: translateY(-2px); box-shadow: 0 16px 34px rgba(15, 23, 42, 0.2); }
+.pp-card:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.pp-photo {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  color: #fff; font-weight: 800; font-size: 66px; letter-spacing: 0.02em;
+}
+.pp-photo::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(130% 90% at 22% 12%, rgba(255, 255, 255, 0.26), transparent 56%);
+}
+.pp-open {
+  position: absolute; top: 12px; right: 12px; z-index: 1; width: 30px; height: 30px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center; color: #fff;
+  background: rgba(255, 255, 255, 0.18); backdrop-filter: blur(4px); transition: background 0.15s var(--ease);
+}
+.pp-card:hover .pp-open { background: rgba(255, 255, 255, 0.34); }
+/* Focal glassmorphism: a floating frosted name bar over the colourful photo. */
+.pp-overlay {
+  position: absolute; left: 12px; right: 12px; bottom: 12px; padding: 12px 14px; color: #fff;
+  border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.32);
+  background: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(10px) saturate(150%); -webkit-backdrop-filter: blur(10px) saturate(150%);
+  box-shadow: 0 6px 18px rgba(8, 28, 46, 0.22);
+}
+.pp-name { display: block; font-size: 21px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.22); }
+.pp-role { display: block; margin-top: 2px; font-size: 13px; font-weight: 600; opacity: 0.95; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2); }
+@media (max-width: 720px) {
+  .pp-card { flex: 1 1 100%; min-height: 200px; }
+}
+
+/* ===================================================================
+   Home v2 — a cohesive, modern refresh of the home dashboard (scoped
+   to .home-v2). Research-led: clear hierarchy, soft depth, glass only
+   on the focal profile card, consistent rounded cards and spacing.
+   =================================================================== */
+.home-v2 { position: relative; }
+/* An airy tinted wash behind the whole page, so every card floats — strongest at the top. */
+.home-v2::before {
+  content: ''; position: absolute; inset: -28px -4px 0 -4px; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(70% 360px at 100% -12%, rgba(56, 189, 248, 0.12), transparent 70%),
+    linear-gradient(180deg, #f6f9ff 0%, color-mix(in srgb, var(--canvas) 55%, #ffffff) 220px, transparent 560px);
+}
+.home-v2 > * { position: relative; z-index: 1; }
+
+/* A bigger, bolder greeting. */
+.home-v2 .home-title { font-size: 26px; font-weight: 750; }
+.home-v2 .home-eyebrow { font-size: 12.5px; }
+
+/* Cards: big radius, a hairline border and a soft layered float — one modern system. */
+.home-v2 .panel {
+  border-radius: 20px; border: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+  box-shadow: 0 1px 2px rgba(8, 28, 46, 0.04), 0 14px 32px -22px rgba(8, 28, 46, 0.4);
+}
+
+/* A generous rhythm between sections, and bold, clear section headings. */
+.home-v2 .home-section, .home-v2 .ov-section { margin-top: 34px; }
+.home-v2 .home-section-head h2, .home-v2 .ov-section-head h3 { font-size: 22px; font-weight: 750; letter-spacing: -0.02em; }
+
+/* Headline stat tiles: a touch more modern. */
+.home-v2 .overview .kpi { border-radius: 16px; }
+.home-v2 .kpi-icon { border-radius: 13px; }
+
+/* Directory links feel tappable. */
+.home-v2 .directory-link { border-radius: 12px; transition: background 0.14s var(--ease), transform 0.14s var(--ease); }
+.home-v2 .directory-link:hover { transform: translateX(2px); }
+
+/* ===================================================================
+   Home welcome banner (Flowora-style): avatar, greeting, a line, the
+   date, and colourful stat tiles from the person's own task summary.
+   =================================================================== */
+/* The hero is the page's one bold moment: a deep Fillip-blue band that echoes the
+   navy sidebar, white text, and crisp white stat cards floating on it. */
+.hb {
+  position: relative; overflow: hidden;
+  margin: 6px 0 0; padding: 26px 28px; border-radius: 24px;
+  border: 1px solid rgba(125, 211, 252, 0.14); color: #e9f2ff;
+  background:
+    radial-gradient(120% 150% at 100% -20%, rgba(56, 189, 248, 0.30), transparent 56%),
+    radial-gradient(95% 150% at -8% 120%, rgba(15, 111, 255, 0.28), transparent 60%),
+    linear-gradient(128deg, #0a3f8f 0%, #06274d 56%, #081c2e 100%);
+  box-shadow: 0 24px 54px -30px rgba(6, 24, 46, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.hb-main { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.hb-avatar {
+  flex: none; width: 78px; height: 78px; border-radius: 20px; text-decoration: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: #fff; font-weight: 800; font-size: 30px; letter-spacing: 0.02em;
+  box-shadow: 0 12px 26px -8px rgba(2, 66, 162, 0.7), inset 0 0 0 2px rgba(255, 255, 255, 0.18);
+  transition: transform 0.14s var(--ease);
+}
+.hb-avatar:hover { transform: translateY(-2px) scale(1.02); }
+.hb-hello { flex: 1 1 260px; min-width: 0; }
+.hb-greet { font-size: 13px; font-weight: 600; color: rgba(233, 242, 255, 0.7); }
+.hb-name { margin: 2px 0 0; font-size: 30px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; color: #fff; }
+.hb-quote { margin: 7px 0 0; font-size: 14px; color: rgba(233, 242, 255, 0.82); font-style: italic; }
+.hb-meta { margin: 6px 0 0; font-size: 12.5px; font-weight: 700; color: #7dd3fc; }
+.hb-side { display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
+.hb-date {
+  display: inline-flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 14px;
+  background: rgba(255, 255, 255, 0.10); border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(10px) saturate(140%); -webkit-backdrop-filter: blur(10px) saturate(140%);
+}
+.hb-date svg { color: #7dd3fc; flex: none; }
+.hb-date strong { display: block; font-size: 13px; letter-spacing: -0.01em; color: #fff; }
+.hb-date span { display: block; font-size: 11.5px; color: rgba(233, 242, 255, 0.64); }
+.hb-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+/* Buttons sit on the deep-blue band, so they carry their own light treatment. */
+.hb-actions .btn {
+  padding: 8px 14px; font-size: 13px; border-radius: 10px; text-decoration: none; font-weight: 650;
+  background: #fff; color: #0a2d5e; border: 1px solid #fff;
+  box-shadow: 0 10px 22px -12px rgba(6, 24, 46, 0.8); transition: transform 0.14s var(--ease), background 0.14s ease;
+}
+.hb-actions .btn:hover { transform: translateY(-1px); background: #eaf2ff; }
+.hb-actions .btn.secondary {
+  background: rgba(255, 255, 255, 0.08); color: #eaf2ff; border-color: rgba(255, 255, 255, 0.28); box-shadow: none;
+}
+.hb-actions .btn.secondary:hover { background: rgba(255, 255, 255, 0.16); transform: translateY(-1px); }
+.hb-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-top: 20px; }
+.hb-stat {
+  display: flex; align-items: center; gap: 12px; padding: 15px 16px; border-radius: 16px;
+  background: rgba(255, 255, 255, 0.97); border: 1px solid rgba(255, 255, 255, 0.5); text-decoration: none; color: var(--ink);
+  box-shadow: 0 16px 32px -24px rgba(6, 24, 46, 0.9); transition: transform 0.14s var(--ease), box-shadow 0.14s var(--ease);
+}
+.hb-stat:hover { transform: translateY(-3px); box-shadow: 0 22px 38px -22px rgba(6, 24, 46, 0.7); }
+.hb-stat-icon {
+  flex: none; width: 46px; height: 46px; border-radius: 13px; color: #fff;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.hb-stat.green .hb-stat-icon { background: linear-gradient(135deg, #34d399, #10b981); box-shadow: 0 8px 16px -8px #10b981; }
+.hb-stat.amber .hb-stat-icon { background: linear-gradient(135deg, #fbbf24, #f59e0b); box-shadow: 0 8px 16px -8px #f59e0b; }
+.hb-stat.red .hb-stat-icon { background: linear-gradient(135deg, #fb7185, #ef4444); box-shadow: 0 8px 16px -8px #ef4444; }
+.hb-stat.blue .hb-stat-icon { background: linear-gradient(135deg, #38bdf8, #0242a2); box-shadow: 0 8px 16px -8px rgba(2, 66, 162, 0.7); }
+.hb-stat-text { display: flex; flex-direction: column; min-width: 0; }
+.hb-stat-label { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+.hb-stat-value { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); }
+@media (max-width: 720px) {
+  .hb { padding: 20px 18px; }
+  .hb-side { align-items: flex-start; width: 100%; }
+  .hb-actions { justify-content: flex-start; }
+}
+
+/* ===================================================================
+   Home v2 — the "How … is doing" cards (Who is doing what, Task board,
+   Created and completed each week, Projects, Projects that need
+   attention). Cohesive polish only; the charts themselves are untouched.
+   =================================================================== */
+.home-v2 .chart-card { padding: 20px 22px 18px; border-radius: 20px; transition: box-shadow 0.15s var(--ease); }
+.home-v2 .chart-card:hover { box-shadow: 0 2px 4px rgba(8, 28, 46, 0.06), 0 18px 34px -22px rgba(8, 28, 46, 0.42); }
+.home-v2 .chart-head h3 {
+  font-size: 15.5px; font-weight: 700; letter-spacing: -0.01em;
+  display: inline-flex; align-items: center; gap: 8px;
+}
+/* A small gradient dot before each card title — a touch of colour and structure. */
+.home-v2 .chart-head h3::before {
+  content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--brand), var(--sky, #38bdf8));
+}
+.home-v2 .chart-sub { color: var(--muted); }
+
+/* Headline stat tiles (Open tasks, Running projects): colourful gradient icons. */
+.home-v2 .overview .kpi { border-radius: 16px; box-shadow: var(--shadow-1); }
+.home-v2 .kpi-icon {
+  border-radius: 13px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--tile, var(--brand)) 72%, #ffffff), var(--tile, var(--brand)));
+  box-shadow: 0 8px 16px -8px var(--tile, var(--brand));
+}
+
+/* Overview cards take their natural height and pack from the top, so nothing stretches and no empty
+   band appears under "Work". Fill charts keep their own min-height. */
+.home-v2 .ov-row { align-items: start; }
+.home-v2 .ov-cell > .chart-card { height: auto; }
+.home-v2 .chart-card .chart-body { flex: 0 1 auto; }
+.home-v2 .bar-list.fill, .home-v2 .rank-list.fill, .home-v2 .attention-list.fill { justify-content: flex-start; }
+.home-v2 .plot.fill { min-height: 200px; }
+
+/* ===================================================================
+   Home — blue-and-white premium refinements (Fillip brand only).
+   Everything here is scoped to .home-v2, so no other page is touched.
+   Borrowed from the reference: airy canvas, crisp white cards, soft
+   depth and a clear hierarchy — all in the Fillip blue palette.
+   =================================================================== */
+
+/* One calm, consistent card system across the whole home. */
+.home-v2 .panel {
+  border-radius: 20px;
+  border: 1px solid color-mix(in srgb, var(--line) 58%, transparent);
+  box-shadow: 0 1px 2px rgba(8, 28, 46, 0.04), 0 18px 40px -30px rgba(8, 28, 46, 0.5);
+}
+
+/* Section headings: a short brand tick marks where each block begins. */
+.home-v2 .home-section-head { border-bottom-color: color-mix(in srgb, var(--line) 65%, transparent); }
+.home-v2 .home-section-head h2 { display: inline-flex; align-items: center; gap: 10px; }
+.home-v2 .home-section-head h2::before {
+  content: ''; flex: none; width: 4px; height: 19px; border-radius: 3px;
+  background: linear-gradient(180deg, var(--brand), var(--sky));
+}
+
+/* "Needs you" cards: rounder and lighter, to match the hero's stat cards. */
+.home-v2 .needs-item a, .home-v2 .needs-item button { border-radius: 16px; }
+.home-v2 .needs-figure { border-radius: 13px; }
+
+/* The two overview tiles (Open tasks, Running projects) share the card system. */
+.home-v2 .overview .kpi { border: 1px solid color-mix(in srgb, var(--line) 58%, transparent); }
+
+/* The "Go to" directory: a brand-tinted hover reads as one tidy set of shortcuts. */
+.home-v2 .directory-link:hover { background: var(--brand-tint); }
+.home-v2 .directory-link:hover .place-arrow { color: var(--brand); }

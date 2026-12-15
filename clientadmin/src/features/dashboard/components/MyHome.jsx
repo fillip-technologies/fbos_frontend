@@ -5,8 +5,8 @@ import Overview from '@/features/dashboard/components/Overview.jsx'
 import ChecklistsCard from '@/features/dashboard/components/ChecklistsCard.jsx'
 import NeedsYou from '@/features/dashboard/components/NeedsYou.jsx'
 import SelfService from '@/features/people/components/SelfService.jsx'
-import MyProfileCard from '@/features/dashboard/components/MyProfileCard.jsx'
-import { HomeHero, WelcomeCard, Workspace } from '@/features/dashboard/components/HomeParts.jsx'
+import HomeBanner from '@/features/dashboard/components/HomeBanner.jsx'
+import { WelcomeCard, Workspace } from '@/features/dashboard/components/HomeParts.jsx'
 import { CREATE_ACTIONS, NAV_ITEMS } from '@/app/navigation.jsx'
 
 // Home page for organization users who aren't client administrators.
@@ -16,16 +16,8 @@ export default function MyHome() {
   const where = [user.organization?.name, user.home_unit?.name].filter(Boolean).join(' · ')
 
   return (
-    <div>
-      <HomeHero eyebrow={where || 'Your workspace'} name={user.name} sub="What needs you first, then how things are going. Press / anywhere to find a page.">
-        <div className="row-actions home-actions">
-          {hasAccess(user, ACCESS.ceoDashboard) && <Link className="btn" to="/ceo">CEO Command Center</Link>}
-          {hasAccess(user, ACCESS.inviteUsers) && <Link className="btn secondary" to="/users/new">Invite a user</Link>}
-          <Link className="btn secondary" to="/profile">My profile</Link>
-        </div>
-      </HomeHero>
-
-      <MyProfileCard />
+    <div className="home-v2">
+      <HomeBanner where={where} />
 
       <NeedsYou />
 

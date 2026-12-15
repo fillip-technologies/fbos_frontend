@@ -1559,6 +1559,8 @@ a.kpi:hover { transform: translateY(-2px); box-shadow: var(--shadow-2); border-c
 .stack-rows { display: flex; flex-direction: column; gap: 4px; }
 .stack-row { display: grid; grid-template-columns: minmax(120px, 22%) 1fr 64px 64px; align-items: center; gap: 12px; padding: 4px 6px; margin: 0 -6px; border-radius: 8px; outline: none; }
 .stack-row:not(.stack-head):hover, .stack-row:focus-visible { background: var(--surface-2); }
+.stack-row.is-clickable { cursor: pointer; border-radius: 8px; }
+.stack-row.is-clickable:hover .bar-label { color: var(--brand); }
 .stack-row:focus-visible { box-shadow: var(--ring); }
 .stack-head { font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); padding-bottom: 0; }
 .stack-aside-head, .stack-aside { text-align: right; font-size: 12.5px; white-space: nowrap; }
