@@ -17,6 +17,8 @@ import useMyWorker from '../useMyWorker.js'
 import { followName, suggestCode } from '@/shared/utils/codes.js'
 import { usePageSlice } from '@/shared/api/usePaging.js'
 import Pager from '@/shared/components/Pager.jsx'
+import SearchBox from '@/shared/components/SearchBox.jsx'
+import { searchRows } from '@/shared/utils/search.js'
 
 const EMPTY_FORM = {
   code: '',
@@ -129,7 +131,8 @@ export default function LeaveManager() {
   }
 
   const waiting = requests.filter((r) => r.status === 'pending' && canApprove && r.worker_id !== me?.id)
-  const shownRequests = onlyPending ? waiting : requests
+  const [q, setQ] = useState('')
+  const shownRequests = searchRows(onlyPending ? waiting : requests, q, (r) => [workerNames[r.worker_id], r.reason, statusLabel(r.status), formatDate(r.start_date), formatDate(r.end_date)])
   const pagedShownRequests = usePageSlice(shownRequests)
 
   return (
@@ -218,6 +221,11 @@ export default function LeaveManager() {
             <button type="button" className={`jd-filter-chip${onlyPending ? ' active' : ''}`} aria-pressed={onlyPending} onClick={() => setOnlyPending(true)}>Waiting for me ({waiting.length})</button>
           </div>
         )}
+        {requests.length > 0 && (
+          <div className="toolbar">
+            <SearchBox value={q} placeholder="Search employee, reason or status" immediate onChange={setQ} />
+          </div>
+        )}
         <div className="panel" style={{ padding: 0, overflowX: 'auto' }}>
           <table className="table-plain">
             <thead>
@@ -235,7 +243,7 @@ export default function LeaveManager() {
               {loading ? (
                 <TableSkeleton cols={7} />
               ) : shownRequests.length === 0 ? (
-                <tr><td colSpan={7} className="center-note">{onlyPending ? 'Nothing is waiting for you.' : 'No leave applications yet.'}</td></tr>
+                <tr><td colSpan={7} className="center-note">{q ? `No applications match “${q}”.` : onlyPending ? 'Nothing is waiting for you.' : 'No leave applications yet.'}</td></tr>
               ) : (
                 pagedShownRequests.rows.map((r) => (
                   <tr key={r.id}>

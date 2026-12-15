@@ -8,6 +8,7 @@ import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
 import { useLookup, useQuery } from '@/shared/api/useQuery.js'
 import { useNumberedPaging } from '@/shared/api/usePaging.js'
 import Pager from '@/shared/components/Pager.jsx'
+import SearchBox from '@/shared/components/SearchBox.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import ServicesTable from '@/features/customers/components/ServicesTable.jsx'
 import useServiceCatalog from '@/features/customers/useServiceCatalog.js'
@@ -19,7 +20,7 @@ const RENEWAL_WINDOWS = [
   ['30', 'Renewing within 30 days'],
   ['90', 'Renewing within 90 days'],
 ]
-const NO_FILTERS = { provider_id: '', category_id: '', status: 'active', managed_by: '', renewal_within_days: '' }
+const NO_FILTERS = { q: '', provider_id: '', category_id: '', status: 'active', managed_by: '', renewal_within_days: '' }
 
 // Outside services across every customer: who uses a provider, what renews soon.
 export default function ClientServices() {
@@ -71,6 +72,7 @@ export default function ClientServices() {
       </div>
 
       <div className="toolbar">
+        <SearchBox value={filters.q} placeholder="Search service name" minWidth={220} onChange={(q) => setFilter('q', q)} />
         <select value={filters.renewal_within_days} onChange={(e) => setFilter('renewal_within_days', e.target.value)}>
           {RENEWAL_WINDOWS.map(([value, label]) => (
             <option key={value} value={value}>{label}</option>

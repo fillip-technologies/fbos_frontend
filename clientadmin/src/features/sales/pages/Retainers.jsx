@@ -9,6 +9,8 @@ import { useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
+import SearchBox from '@/shared/components/SearchBox.jsx'
+import { searchRows } from '@/shared/utils/search.js'
 
 const MOVEMENT_TONES = { new: 'active', more: 'active', lost: 'closed', less: 'on_hold' }
 
@@ -22,7 +24,9 @@ export default function Retainers() {
     ({ signal }) => retainersApi.screen(orgId, { month }, { signal }),
     { enabled: Boolean(orgId), keepPrevious: true }
   )
-  const rows = data?.rows ?? []
+  const [q, setQ] = useState('')
+  const allRows = data?.rows ?? []
+  const rows = searchRows(allRows, q, (r) => [r.client?.name, r.contract_no, ...(r.projects ?? []).map((p) => p.name)])
   const currency = data?.currency ?? 'INR'
   const money = (n) => formatMoney(n, currency)
   const showProfit = data?.sources?.profit && data.sources.profit !== 'no_access'
@@ -46,6 +50,8 @@ export default function Retainers() {
         <strong style={{ minWidth: 140, textAlign: 'center' }}>{monthLabel(month)}</strong>
         <button type="button" className="btn secondary" onClick={() => setMonth((m) => shiftMonth(m, 1))} aria-label="Month after">›</button>
         {month !== monthOf() && <button type="button" className="btn secondary small-btn" onClick={() => setMonth(monthOf())}>This month</button>}
+        <span style={{ flex: 1 }} />
+        <SearchBox value={q} placeholder="Search customer, contract or project" minWidth={260} immediate onChange={setQ} />
       </div>
 
       {summary && (
@@ -89,6 +95,8 @@ export default function Retainers() {
           <tbody>
             {loading ? (
               <TableSkeleton cols={cols} rows={4} />
+            ) : q && rows.length === 0 ? (
+              <tr><td colSpan={cols} className="center-note">No recurring customers match “{q}”.</td></tr>
             ) : rows.length === 0 ? (
               <tr><td colSpan={cols} className="center-note">No ongoing fees ran in {monthLabel(month)}. A contract with a monthly fee shows here once it is active.</td></tr>
             ) : (

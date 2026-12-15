@@ -13,6 +13,8 @@ import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import { usePageSlice } from '@/shared/api/usePaging.js'
 import Pager from '@/shared/components/Pager.jsx'
+import SearchBox from '@/shared/components/SearchBox.jsx'
+import { searchRows } from '@/shared/utils/search.js'
 
 // Retired devices on their way out. A model that stores data needs the wipe certificate
 // (uploaded to the device's Documents tab first; paste its document id here).
@@ -22,6 +24,7 @@ export default function Disposals() {
   const [completing, setCompleting] = useState(null)
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(null)
+  const [q, setQ] = useState('')
   const { data, error: loadError, loading, reload } = useQuery(['disposals', orgId], ({ signal }) => disposalsApi.list(orgId, { limit: 100 }, { signal }), { enabled: Boolean(orgId) })
   async function act(name, call) {
     setBusy(name)
@@ -38,7 +41,7 @@ export default function Disposals() {
       setBusy(null)
     }
   }
-  const rows = data?.data ?? []
+  const rows = searchRows(data?.data ?? [], q, (d) => [d.device?.code, d.reason, DISPOSAL_METHOD_LABELS[d.disposal_method], d.status])
   const paged = usePageSlice(rows)
   return (
     <div>
@@ -48,6 +51,9 @@ export default function Disposals() {
           <p className="muted small" style={{ margin: '4px 0 0' }}>Retire a device from its page, then request its disposal there.</p>
         </div>
         <div className="row-actions"><OrgSwitcher /></div>
+      </div>
+      <div className="toolbar">
+        <SearchBox value={q} placeholder="Search device, reason, method or status" immediate onChange={setQ} />
       </div>
       <ErrorBanner error={error || loadError} onRetry={reload} />
       {completing && (
@@ -64,7 +70,7 @@ export default function Disposals() {
           <thead><tr><th>Device</th><th>Method</th><th>Status</th><th>Wiped</th><th>Requested</th><th /></tr></thead>
           <tbody>
             {loading ? <TableSkeleton cols={6} /> : rows.length === 0 ? (
-              <tr><td colSpan={6} className="center-note">No disposals.</td></tr>
+              <tr><td colSpan={6} className="center-note">{q ? `No disposals match “${q}”.` : 'No disposals.'}</td></tr>
             ) : paged.rows.map((d) => (
               <tr key={d.id}>
                 <td><Link className="mono" to={`/inventory/devices/${d.device.id}`}>{d.device.code}</Link>{d.reason && <div className="muted small">{d.reason}</div>}</td>

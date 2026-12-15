@@ -30,6 +30,8 @@ import { jobDescriptionStatus } from '../jobDescriptions.js'
 import { formatCurrency, toList } from '../utils.js'
 import { usePageSlice } from '@/shared/api/usePaging.js'
 import Pager from '@/shared/components/Pager.jsx'
+import SearchBox from '@/shared/components/SearchBox.jsx'
+import { searchRows } from '@/shared/utils/search.js'
 
 const EMPTY_PROFILE = {
   title: '',
@@ -72,6 +74,7 @@ export default function Designations() {
   )
 
   const [filter, setFilter] = useState('all')
+  const [q, setQ] = useState('')
   const [dialog, setDialog] = useState(null) // { kind: 'profile' | 'band', form }
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
@@ -183,7 +186,8 @@ export default function Designations() {
       return true
     })
   }, [profileList, activeFilter, canWriteJD])
-  const pagedProfiles = usePageSlice(filteredProfiles)
+  const shownProfiles = searchRows(filteredProfiles, q, (p) => [p.title, p.job_code, p.job_family, p.job_level, p.pay_band?.grade_code])
+  const pagedProfiles = usePageSlice(shownProfiles)
 
   const jdSettings = settings.data || { job_descriptions_enabled: false, job_description_acceptance: true }
 
@@ -306,6 +310,11 @@ export default function Designations() {
             </button>
           ))}
         </div>
+        {profileList.length > 0 && (
+          <div className="toolbar">
+            <SearchBox value={q} placeholder="Search designation, code, family, level or grade" immediate onChange={setQ} />
+          </div>
+        )}
 
         <div className="panel" style={{ padding: 0, overflowX: 'auto' }}>
           <table className="table-plain">
@@ -323,10 +332,10 @@ export default function Designations() {
             <tbody>
               {profiles.loading ? (
                 <TableSkeleton cols={7} />
-              ) : filteredProfiles.length === 0 ? (
+              ) : shownProfiles.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="center-note">
-                    {profileList.length === 0 ? 'No designations yet.' : 'No designations match this filter.'}
+                    {profileList.length === 0 ? 'No designations yet.' : q ? `No designations match “${q}”.` : 'No designations match this filter.'}
                   </td>
                 </tr>
               ) : (
