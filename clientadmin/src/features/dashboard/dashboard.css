@@ -1187,6 +1187,27 @@
   color: var(--ink);
 }
 
+.hx-name a {
+  color: inherit;
+  text-decoration: none;
+  border-radius: 6px;
+  transition: color 0.15s ease;
+}
+
+.hx-name a:hover {
+  color: var(--brand);
+  text-decoration: none;
+}
+
+:root[data-theme='dark'] .hx-name a:hover {
+  color: var(--sky);
+}
+
+.hx-name a:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
+
 .hx-role {
   margin: 8px 0 0;
   font-size: 15px;
