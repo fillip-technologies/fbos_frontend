@@ -30,6 +30,13 @@ function pick(records, prefer) {
   return records.find(prefer) ?? records[records.length - 1]
 }
 
+// The sale's contract: the running one, else the latest; a contract cancelled as a mistake doesn't
+// count: onboarding is done again.
+function saleContract(contracts) {
+  const live = (contracts || []).filter((c) => c.status !== 'cancelled')
+  return pick(live, (c) => c.status === 'active')
+}
+
 function amount(m) {
   const n = Number(m?.amount)
   return Number.isFinite(n) ? n : 0
@@ -38,8 +45,8 @@ function amount(m) {
 /**
  * "Start the project" for a contract: the project form with the customer and the contract, named
  * after the sale, with the accepted quotation and proposal (their files go on the project). Every
- * page offers the same link. A project is started from a contract only: delivery finds a sale's
- * project by its contract and can't link one to a contract afterwards.
+ * page offers the same link. A sale's project is found by its contract: one started without it
+ * has to be linked to it afterwards from the project's Details.
  */
 export function startProjectPath({ clientId, contractId, name, quotationId, proposalId, dealId }) {
   const params = new URLSearchParams()
@@ -75,7 +82,7 @@ export function saleProjectPath(journey, contract) {
 export function journeyStages(journey, projects, { canSeeProjects }) {
   const hidden = new Set(journey.hidden || [])
   const quote = pick(journey.quotations, (q) => q.is_main && q.status === 'accepted') ?? pick(journey.quotations, (q) => q.is_main)
-  const contract = pick(journey.contracts, (c) => c.status === 'active')
+  const contract = saleContract(journey.contracts)
   const project = pick(projects, (p) => !DONE_PROJECT.includes(p.status))
   const billed = (journey.invoices || []).filter((i) => !NOT_BILLED.includes(i.status) && i.kind !== 'credit_note')
   const totals = journey.totals
@@ -205,7 +212,7 @@ export function journeyStages(journey, projects, { canSeeProjects }) {
 export function nextStep(journey, stages, projects, can) {
   const by = Object.fromEntries(stages.map((s) => [s.key, s]))
   const client = journey.client
-  const contract = pick(journey.contracts, (c) => c.status === 'active')
+  const contract = saleContract(journey.contracts)
   if (journey.opportunity?.status === 'lost' || (by.lead?.state === 'lost' && !journey.opportunity)) {
     return { tone: 'lost', text: 'This sale was lost. Nothing more to do here.' }
   }

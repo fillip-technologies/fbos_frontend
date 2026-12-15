@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { allContracts, billingSchedulesApi } from '@/features/billing/api.js'
+import { allContracts, billingSchedulesApi, contractBillingMilestones } from '@/features/billing/api.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { customersApi } from '@/features/customers/api.js'
@@ -51,6 +51,14 @@ export default function BillingSchedules() {
 
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
+  // The planned milestone line whose project milestone is being chosen.
+  const [matching, setMatching] = useState(null)
+  const canMatch = Boolean(contractId) && hasAccess(me, ACCESS.billScheduleLines)
+  const milestones = useQuery(
+    ['contract-billing-milestones', orgId, contractId],
+    ({ signal }) => contractBillingMilestones(orgId, contractId, { signal }),
+    { enabled: Boolean(orgId) && canMatch && hasAccess(me, ACCESS.projects) },
+  )
 
   const refresh = () => {
     invalidate(['billing-schedules', orgId])
@@ -183,7 +191,25 @@ export default function BillingSchedules() {
                   {schedule.lines.map((line) => (
                     <tr key={line.id} style={{ cursor: 'default' }}>
                       <td>{line.seq}</td>
-                      <td>{describe(line)}</td>
+                      <td>
+                        {describe(line)}
+                        {matching === line.id ? (
+                          <MilestoneMatch
+                            line={line}
+                            milestones={milestones}
+                            busy={busy}
+                            onSave={(code) => act(async () => {
+                              await billingSchedulesApi.updateLine(orgId, schedule.id, line, { milestone_code: code })
+                              setMatching(null)
+                            })}
+                            onCancel={() => setMatching(null)}
+                          />
+                        ) : canMatch && line.status === 'planned' && line.milestone_type === 'milestone' && (
+                          <button type="button" className="link-btn small" disabled={busy} onClick={() => setMatching(line.id)}>
+                            {line.milestone_code ? 'Change project milestone' : 'Match to a project milestone'}
+                          </button>
+                        )}
+                      </td>
                       <td>{line.due_date ? formatDate(line.due_date) : <span className="muted">When reached</span>}</td>
                       <td style={{ textAlign: 'right' }}>{formatMoney(line.amount)}</td>
                       <td>
@@ -242,5 +268,62 @@ export default function BillingSchedules() {
         </div>
       )}
     </div>
+  )
+}
+
+// Which project milestone makes a planned milestone payment ready to bill: one of the contract's
+// projects' billing milestones, or a code typed by hand (no project yet, or no project access).
+function MilestoneMatch({ line, milestones, busy, onSave, onCancel }) {
+  const options = milestones.data ?? []
+  const known = options.some((m) => m.code.toLowerCase() === (line.milestone_code || '').toLowerCase())
+  const [code, setCode] = useState(line.milestone_code || '')
+  const [typed, setTyped] = useState(!known && Boolean(line.milestone_code))
+  const pick = options.length > 0 && !typed
+  const value = code.trim()
+  return (
+    <form
+      className="row-actions"
+      style={{ marginTop: 6, flexWrap: 'wrap' }}
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (value) onSave(value)
+      }}
+    >
+      {milestones.loading ? (
+        <span className="muted small">Looking up the project’s milestones…</span>
+      ) : pick ? (
+        <select aria-label="Project milestone" value={code} onChange={(e) => setCode(e.target.value)} required>
+          <option value="">Choose the milestone…</option>
+          {options.map((m) => (
+            <option key={m.id} value={m.code}>
+              {m.name} ({m.code}){options.some((o) => o.project.id !== m.project.id) ? ` · ${m.project.name}` : ''}
+            </option>
+          ))}
+        </select>
+      ) : (
+        <input
+          aria-label="Milestone code"
+          placeholder="Milestone code, e.g. DESIGN"
+          maxLength={100}
+          required
+          value={code}
+          onChange={(e) => setCode(e.target.value)}
+        />
+      )}
+      {options.length > 0 && (
+        <button type="button" className="link-btn small" onClick={() => setTyped(!typed)}>
+          {typed ? 'Pick from the project' : 'Type a code'}
+        </button>
+      )}
+      <button className="btn small-btn" type="submit" disabled={busy || !value} aria-busy={busy}>Save</button>
+      <button className="btn secondary small-btn" type="button" disabled={busy} onClick={onCancel}>Cancel</button>
+      {!milestones.loading && options.length === 0 && (
+        <div className="muted small" style={{ width: '100%' }}>
+          {milestones.error || milestones.data === undefined
+            ? 'The project’s milestones can’t be listed here, so type the milestone’s code.'
+            : 'No billing milestone on this contract’s project yet: type the code its milestone has, or will have.'}
+        </div>
+      )}
+    </form>
   )
 }

@@ -15,6 +15,8 @@ import { formatDate } from '@/shared/utils/format.js'
 import ActivityTimeline from '@/features/sales/components/ActivityTimeline.jsx'
 import LeadCustomFields from '@/features/sales/components/LeadCustomFields.jsx'
 import LeadHistory from '@/features/sales/components/LeadHistory.jsx'
+import EditLeadDetails from '@/features/sales/components/EditLeadDetails.jsx'
+import { LEAD_DETAILS_FROZEN } from '@/features/sales/leadDetails.js'
 import RecordTasks from '@/features/sales/components/RecordTasks.jsx'
 import LogCall from '@/features/sales/components/LogCall.jsx'
 import ProposalsSection from '@/features/sales/components/ProposalsSection.jsx'
@@ -96,7 +98,7 @@ export default function LeadDetail() {
   }
   const { owners } = useOwners(orgId)
   const { people, personName } = useLeadPeople(orgId)
-  const { verticalName } = useVerticals(orgId)
+  const { verticals, verticalName } = useVerticals(orgId)
 
   const canWorkLeads = hasAccess(me, ACCESS.manageLeads)
   const canReadCampaigns = hasAccess(me, ACCESS.campaigns)
@@ -114,7 +116,7 @@ export default function LeadDetail() {
     { enabled: Boolean(orgId && canWorkLeads && canReadCampaigns) },
   )
   const campaignOptions = campaignPage?.data ?? []
-  // null | 'call' | 'qualify' | 'transfer' | 'disqualify'
+  // null | 'call' | 'qualify' | 'transfer' | 'disqualify' | 'edit'
   const [panel, setPanel] = useState(null)
   const [disqualify, setDisqualify] = useState({ reason: 'no_need', note: '' })
   // Bumped after a call so the timeline shows it.
@@ -162,6 +164,8 @@ export default function LeadDetail() {
   // Unclaimed junk (spam, duplicates) may be closed by anyone who works leads.
   const canClose = canWorkLeads && (!owner || canWork)
   const canReopen = lead.status === 'disqualified' && !lead.client_id && canClose
+  // Its details are corrected by whoever works it (anyone who works leads while it is unclaimed), until qualified.
+  const canEditDetails = canWorkLeads && (!owner || canWork) && !LEAD_DETAILS_FROZEN.includes(lead.status)
 
   return (
     <div>
@@ -277,7 +281,7 @@ export default function LeadDetail() {
           )}
         </div>
 
-        {!panel && (open || canReopen) && (
+        {!panel && (open || canReopen || canEditDetails) && (
           <div className="row-actions" style={{ marginTop: 16 }}>
             {open && !owner && canWorkLeads && (
               <button className="btn" disabled={busy} aria-busy={busy} onClick={() => run(() => leadsApi.claim(orgId, lead.id))}>
@@ -297,6 +301,9 @@ export default function LeadDetail() {
               <button className="btn secondary" disabled={busy} aria-busy={busy} onClick={() => run(() => leadsApi.reopen(orgId, lead.id, lead.version))}>
                 Reopen
               </button>
+            )}
+            {canEditDetails && (
+              <button className="btn secondary" onClick={() => { setError(null); setPanel('edit') }}>Edit details</button>
             )}
           </div>
         )}
@@ -320,6 +327,19 @@ export default function LeadDetail() {
                 invalidate(['record-tasks', orgId])
                 invalidate(['tasks', orgId])
               }
+            }}
+            onCancel={() => setPanel(null)}
+          />
+        )}
+
+        {panel === 'edit' && (
+          <EditLeadDetails
+            orgId={orgId}
+            lead={lead}
+            verticals={verticals}
+            onSaved={(next) => {
+              if (next) setLead(next)
+              setPanel(null)
             }}
             onCancel={() => setPanel(null)}
           />
@@ -449,7 +469,7 @@ export default function LeadDetail() {
           recordName={lead.contact_name || lead.company_name || lead.name || lead.code || ''}
         />
       )}
-      <LeadHistory orgId={orgId} leadId={lead.id} version={lead.version} personName={personName} />
+      <LeadHistory orgId={orgId} leadId={lead.id} version={lead.version} personName={personName} verticalName={verticalName} />
     </div>
   )
 }

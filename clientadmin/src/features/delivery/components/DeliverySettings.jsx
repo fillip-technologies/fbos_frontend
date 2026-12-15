@@ -152,6 +152,21 @@ export default function DeliverySettings({ orgId }) {
         its activity timeline when the task is finished, with its outcome and note, so nobody logs the same call twice.
         Stop logging those by hand once this is on. Tasks finished before it was switched on aren’t added.
       </p>
+      <label className="inline-check" style={{ marginTop: 14 }}>
+        <input
+          type="checkbox"
+          checked={Boolean(settings.billing_milestones)}
+          disabled={busy}
+          aria-busy={busy}
+          onChange={(e) => change({ billing_milestones: e.target.checked })}
+        />
+        Make a payment ready to bill when its milestone is reached
+      </label>
+      <p className="muted small" style={{ margin: '6px 0 0' }}>
+        When on, accepting a billing milestone of a project linked to a contract makes the contract’s planned payment
+        for that milestone ready to bill (matched by the milestone’s code), and completing the project does the same for
+        an on-completion payment. The people who bill are told. Milestones reached before it was switched on aren’t sent.
+      </p>
       <p className="muted small" style={{ margin: '14px 0 0' }}>
         Need to switch event-driven follow-up tasks on or off?{' '}
         <Link to="/automatic-tasks">Manage Automatic tasks</Link>.

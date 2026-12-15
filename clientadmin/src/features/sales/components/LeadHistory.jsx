@@ -2,20 +2,24 @@ import { leadsApi } from '@/features/sales/api.js'
 import { useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { PanelSkeleton } from '@/shared/components/Skeleton.jsx'
-import { LEAD_EVENT_LABELS, OUTREACH_LABEL, disqualifyReasonText, formatDateTime, humanize } from '@/features/sales/utils.js'
+import { LEAD_EVENT_LABELS, LEAD_SOURCES, OUTREACH_LABEL, disqualifyReasonText, formatDateTime, humanize } from '@/features/sales/utils.js'
+import { detailChanges } from '@/features/sales/leadDetails.js'
 
 // Revenue keeps times in UTC without saying so: read them as UTC, not local time.
 const asUtc = (iso) => (iso && !/(Z|[+-]\d\d:?\d\d)$/.test(iso) ? `${iso}Z` : iso)
 
 // Who added the lead, claimed it, passed it on (from whom, to whom, why), and each status
 // change, oldest first. `version` refetches it after a change on the page.
-export default function LeadHistory({ orgId, leadId, version, personName }) {
+export default function LeadHistory({ orgId, leadId, version, personName, verticalName = () => null }) {
   const { data: events, error, loading, reload } = useQuery(
     ['lead-events', orgId, leadId, version],
     ({ signal }) => leadsApi.events(orgId, leadId, { signal }),
     { enabled: Boolean(orgId && leadId) }
   )
   const who = (id) => (id ? personName(id) || 'Someone' : null)
+  // A corrected detail's stored value in words: a business line's name, a source's label.
+  const valueName = (field, value) =>
+    field === 'vertical_id' ? verticalName(value) || 'another business line' : field === 'source' ? LEAD_SOURCES[value] || value : value
 
   function detail(e) {
     if (e.event === 'created') return e.to_user_id ? `${OUTREACH_LABEL}: ${who(e.to_user_id)}` : 'Unclaimed'
@@ -42,6 +46,11 @@ export default function LeadHistory({ orgId, leadId, version, personName }) {
                 <td>
                   <div style={{ fontWeight: 600 }}>{LEAD_EVENT_LABELS[e.event] || humanize(e.event)}</div>
                   {detail(e) && <div className="small">{detail(e)}</div>}
+                  {detailChanges(e.changes, valueName).map((c) => (
+                    <div key={c.field} className="small">
+                      {c.label}: <span className="muted">{c.from ?? 'none'}</span> → {c.to ?? 'none'}
+                    </div>
+                  ))}
                   {e.note && (
                     <div className="muted small" style={{ whiteSpace: 'pre-line' }}>
                       {e.event === 'qualified' ? 'Opportunity' : 'Reason'}: {e.event === 'disqualified' ? disqualifyReasonText(e.note) : e.note}

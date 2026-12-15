@@ -33,6 +33,8 @@ export default function InvoiceCreate() {
     client_id: params.get('customer') || '',
     contract_id: params.get('contract') || '',
     due_date: '',
+    customer_po_number: '',
+    customer_po_date: '',
   })
   const [lines, setLines] = useState([newLine()])
   const [saving, setSaving] = useState(false)
@@ -80,6 +82,12 @@ export default function InvoiceCreate() {
       }
       if (form.contract_id) body.contract_id = form.contract_id
       if (form.due_date) body.due_date = form.due_date
+      // Either PO field sets both; neither copies the contract's.
+      const po = form.customer_po_number.trim()
+      if (po || form.customer_po_date) {
+        body.customer_po_number = po || null
+        body.customer_po_date = form.customer_po_date || null
+      }
       const created = await invoicesApi.createDraft(orgId, body)
       invalidate(['invoices', orgId])
       navigate(`/invoices/${created.id}`, { replace: true })
@@ -151,6 +159,20 @@ export default function InvoiceCreate() {
             <label htmlFor="inv-due">Due date</label>
             <input id="inv-due" type="date" value={form.due_date} onChange={(e) => set('due_date', e.target.value)} />
             <div className="hint">{proforma ? 'When the customer is asked to pay.' : 'Blank: the company’s payment terms after issue.'}</div>
+          </div>
+        </div>
+
+        <div className="grid-3">
+          <div className="field">
+            <label htmlFor="inv-po">Customer’s PO / work order number</label>
+            <input id="inv-po" maxLength={100} value={form.customer_po_number} onChange={(e) => set('customer_po_number', e.target.value)} />
+            <div className="hint">
+              {contract ? 'Blank: the contract’s, if it has one.' : 'Printed on the document, if the customer sent one.'}
+            </div>
+          </div>
+          <div className="field">
+            <label htmlFor="inv-po-date">PO date</label>
+            <input id="inv-po-date" type="date" value={form.customer_po_date} onChange={(e) => set('customer_po_date', e.target.value)} />
           </div>
         </div>
 

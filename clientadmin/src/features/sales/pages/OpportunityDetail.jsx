@@ -203,9 +203,11 @@ export default function OpportunityDetail() {
   const opp = oppQuery.data
   const quotations = quotationsQuery.data?.data ?? []
   const contracts = contractsQuery.data?.data ?? []
+  // A contract cancelled as a mistake doesn't count: onboarding is started again.
+  const liveContracts = contracts.filter((c) => c.status !== 'cancelled')
   // The project delivering the sale, found by its contract (as the journey and the contract page
   // find it): "Start the project" is offered only while there is none, so it is never made twice.
-  const projectContract = contracts.find((c) => c.status === 'active') || contracts[0]
+  const projectContract = liveContracts.find((c) => c.status === 'active') || liveContracts[0]
   const canSeeProjects = hasAccess(me, ACCESS.projects)
   const { data: projectPage } = useQuery(
     ['journey-projects', orgId, projectContract?.id],
@@ -360,7 +362,7 @@ export default function OpportunityDetail() {
   const currentQuote =
     quotations.find((q) => q.is_main && OPEN_QUOTATION_STATUSES.includes(q.status)) || accepted || quotations[0]
   const canManageContracts = hasAccess(me, ACCESS.manageContracts)
-  const canCreateContract = accepted && contracts.length === 0 && canManageContracts
+  const canCreateContract = accepted && liveContracts.length === 0 && canManageContracts
   const proposals = proposalsQuery.data?.data ?? []
   const proposal = proposals[0]
   const acceptedProposal = proposals.find((p) => p.status === 'accepted')
@@ -397,7 +399,7 @@ export default function OpportunityDetail() {
   }
 
   // The project delivering the sale, started from its contract (delivery finds a sale's project
-  // by its contract, and can't link one later): the customer, contract and sale filled in, the
+  // by its contract; one started without it is linked from its Details): the customer, contract and sale filled in, the
   // accepted proposal's and quotation's files attached to it once made. Once there is one, the
   // button opens it instead, so nobody starts a second.
   const canStartProject = hasAccess(me, ACCESS.manageProjects)
@@ -980,41 +982,40 @@ export default function OpportunityDetail() {
               onCancel={() => setPanel(null)}
             />
           )}
-          {contracts.length === 0 ? (
-            !(panel === 'contract' && canCreateContract) && (
-              <p className="muted small" style={{ margin: 0 }}>
-                {accepted
-                  ? 'The quotation was accepted. Start onboarding next.'
-                  : 'The contract comes after the customer accepts a quotation.'}
-              </p>
-            )
-          ) : (
-            contracts.map((c) => (
-              <div key={c.id} className="section-head" style={{ margin: 0 }}>
-                <p style={{ margin: 0 }}>
-                  <Link to={`/contracts/${c.id}`} className="mono">{c.contract_no}</Link> <StatusBadge status={c.status} />{' '}
-                  <span className="muted small">{formatMoney(c.total_value)}</span>
-                  {['draft', 'pending_signature'].includes(c.status) && (
-                    <span className="muted small">
-                      {' · '}
-                      {c.signed_document_id ? 'signed copy attached: activate it on the contract page' : 'waiting for the signed copy'}
-                    </span>
-                  )}
-                </p>
-                {canManageContracts && CONTRACT_EMAILABLE.includes(c.status) && emailingContract?.id !== c.id && (
-                  <button
-                    className="btn secondary small-btn"
-                    onClick={() => {
-                      setContractEmailed(null)
-                      setEmailingContract(c)
-                    }}
-                  >
-                    Email contract
-                  </button>
-                )}
-              </div>
-            ))
+          {liveContracts.length === 0 && !(panel === 'contract' && canCreateContract) && (
+            <p className="muted small" style={{ margin: contracts.length ? '0 0 8px' : 0 }}>
+              {accepted
+                ? contracts.length
+                  ? 'Its contract was cancelled. Start onboarding again.'
+                  : 'The quotation was accepted. Start onboarding next.'
+                : 'The contract comes after the customer accepts a quotation.'}
+            </p>
           )}
+          {contracts.map((c) => (
+            <div key={c.id} className="section-head" style={{ margin: 0 }}>
+              <p style={{ margin: 0 }}>
+                <Link to={`/contracts/${c.id}`} className="mono">{c.contract_no}</Link> <StatusBadge status={c.status} />{' '}
+                <span className="muted small">{formatMoney(c.total_value)}</span>
+                {['draft', 'pending_signature'].includes(c.status) && (
+                  <span className="muted small">
+                    {' · '}
+                    {c.signed_document_id ? 'signed copy attached: activate it on the contract page' : 'waiting for the signed copy'}
+                  </span>
+                )}
+              </p>
+              {canManageContracts && CONTRACT_EMAILABLE.includes(c.status) && emailingContract?.id !== c.id && (
+                <button
+                  className="btn secondary small-btn"
+                  onClick={() => {
+                    setContractEmailed(null)
+                    setEmailingContract(c)
+                  }}
+                >
+                  Email contract
+                </button>
+              )}
+            </div>
+          ))}
           {contractEmailed && (
             <div className="alert success" role="status" style={{ marginTop: 10 }}>
               Emailed {contractEmailed.contract.contract_no} to {contractEmailed.to.join(', ')}
