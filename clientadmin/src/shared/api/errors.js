@@ -437,6 +437,27 @@ const FRIENDLY = {
   VALIDATION_ERROR: 'Please fix the highlighted fields and try again.',
   RATE_LIMIT_EXCEEDED: 'Too many requests. Please wait a moment and try again.',
 
+  // ---- Sale → project → billing (link a project, milestones, correct or cancel a contract, leads) ----
+  WORKSTREAM_FOLLOWS_PROJECT: 'A workstream follows its project: link the project to the contract instead.',
+  PROJECT_ALREADY_HAS_CONTRACT: 'This project is already linked to a contract. Reload the page to see it.',
+  CONTRACT_CUSTOMER_MISMATCH: 'That contract is another customer’s. Choose one of this project’s customer’s contracts.',
+  CONTRACT_NOT_LINKABLE: 'Only a contract waiting for signature or running can be linked to a project.',
+  CONTRACT_ALREADY_HAS_PROJECT: (err) => {
+    const code = err.details?.detail?.meta?.code
+    return `That contract already has a project${code ? ` (${code})` : ''}. Choose another contract.`
+  },
+  SCHEDULE_LINE_NOT_PLANNED: 'Only a payment that is still planned can change its milestone. Reload the page to see the latest.',
+  SCHEDULE_LINE_NOT_MILESTONE: 'Only a milestone payment can be matched to a project milestone.',
+  CONTRACT_ALREADY_BILLED: 'This contract has been invoiced, so its dates and payments can’t change any more. Cancel the invoice first, or raise a credit note.',
+  CONTRACT_DATES_INVALID: 'The end date must be on or after the start date.',
+  CONTRACT_PAYMENT_READY: 'A payment of this contract is ready to bill. Bill it, or put it back to planned on the billing schedule, before changing the dates or payments.',
+  CONTRACT_HAS_PROJECT: 'A project is linked to this contract, so it can’t be cancelled.',
+  QUOTATION_HAS_CONTRACT: (err) => {
+    const no = err.details?.detail?.meta?.contract_no
+    return `This quotation already has a contract${no ? ` (${no})` : ''}. Open it, or cancel it first to make a new one.`
+  },
+  LEAD_DETAILS_FROZEN: 'This lead has been qualified, so its details are kept as they were. Change them on the customer or the opportunity instead.',
+
   // ---- Gateway / transport ----
   SERVICE_UNAVAILABLE: BUSY,
   GATEWAY_TIMEOUT: 'The server took too long to respond. Please try again.',
