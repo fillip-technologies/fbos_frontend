@@ -17,6 +17,8 @@ import useMyWorker from '../useMyWorker.js'
 import { CLAIM_CATEGORIES } from '../selfService.js'
 import { usePageSlice } from '@/shared/api/usePaging.js'
 import Pager from '@/shared/components/Pager.jsx'
+import SearchBox from '@/shared/components/SearchBox.jsx'
+import { searchRows } from '@/shared/utils/search.js'
 
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -113,7 +115,9 @@ export default function PayrollHub() {
 
   const waitingClaims = canManage ? reimbursements.filter((c) => c.status === 'submitted' && c.worker_id !== me?.id) : []
   const unpaidRuns = canManage ? runs.filter((r) => r.status === 'calculated') : []
-  const pagedReimbursements = usePageSlice(reimbursements)
+  const [claimQuery, setClaimQuery] = useState('')
+  const shownClaims = searchRows(reimbursements, claimQuery, (c) => [c.claim_code, CLAIM_CATEGORIES[c.category] || c.category, c.description, statusLabel(c.status), formatDate(c.spent_date)])
+  const pagedReimbursements = usePageSlice(shownClaims)
   const pagedRuns = usePageSlice(runs)
 
   return (
@@ -210,6 +214,11 @@ export default function PayrollHub() {
 
       <div className="people-section">
         <h2>Reimbursement claims</h2>
+        {reimbursements.length > 0 && (
+          <div className="toolbar">
+            <SearchBox value={claimQuery} placeholder="Search claim, category, description or status" immediate onChange={setClaimQuery} />
+          </div>
+        )}
         <div className="panel" style={{ padding: 0, overflowX: 'auto' }}>
           <table className="table-plain">
             <thead>
@@ -226,8 +235,8 @@ export default function PayrollHub() {
             <tbody>
               {loading ? (
                 <TableSkeleton cols={7} rows={4} />
-              ) : reimbursements.length === 0 ? (
-                <tr><td colSpan={7} className="center-note">No reimbursement claims yet.</td></tr>
+              ) : shownClaims.length === 0 ? (
+                <tr><td colSpan={7} className="center-note">{claimQuery ? `No claims match “${claimQuery}”.` : 'No reimbursement claims yet.'}</td></tr>
               ) : (
                 pagedReimbursements.rows.map((c) => (
                   <tr key={c.id}>

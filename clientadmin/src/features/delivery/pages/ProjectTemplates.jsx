@@ -14,6 +14,8 @@ import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import { usePageSlice } from '@/shared/api/usePaging.js'
 import Pager from '@/shared/components/Pager.jsx'
+import SearchBox from '@/shared/components/SearchBox.jsx'
+import { searchRows } from '@/shared/utils/search.js'
 
 const CODE_PATTERN = /^[A-Za-z0-9_-]+$/
 
@@ -29,11 +31,13 @@ export default function ProjectTemplates() {
     ({ signal }) => setupApi.templates(orgId, { signal }),
     { enabled }
   )
-  const paged = usePageSlice(templates)
   const { data: types = [] } = useLookup(['project-types', orgId], ({ signal }) => setupApi.projectTypes(orgId, { signal }), { enabled })
+  const [q, setQ] = useState('')
   // false: no form; true: a blank one; an example: the form filled from it.
   const [creating, setCreating] = useState(false)
   const typeName = (code) => projectTypeName(types.find((t) => t.code === code)) || code
+  const shown = searchRows(templates, q, (t) => [t.name, t.code, typeName(t.work_unit_type_code), t.owning_unit ? names.unitName(t.owning_unit) : ''])
+  const paged = usePageSlice(shown)
 
   return (
     <div>
@@ -64,6 +68,12 @@ export default function ProjectTemplates() {
         <NewTemplate key={creating.id ?? 'blank'} orgId={orgId} types={types} units={names.units} takenCodes={templates.map((t) => t.code)} example={creating.id ? creating : null} onClose={() => setCreating(false)} />
       )}
 
+      {templates.length > 0 && (
+        <div className="toolbar">
+          <SearchBox value={q} placeholder="Search template, code, kind or team" immediate onChange={setQ} />
+        </div>
+      )}
+
       <ErrorBanner error={error} onRetry={reload} />
       <div className="panel" style={{ padding: 0, overflowX: 'auto' }}>
         <table>
@@ -79,6 +89,8 @@ export default function ProjectTemplates() {
           <tbody>
             {loading ? (
               <TableSkeleton cols={5} rows={3} />
+            ) : q && shown.length === 0 ? (
+              <tr><td colSpan={5} className="center-note">No templates match “{q}”.</td></tr>
             ) : templates.length === 0 ? (
               <tr>
                 <td colSpan={5} className="center-note">

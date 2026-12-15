@@ -15,6 +15,8 @@ import AttendanceImportModal from '../components/AttendanceImportModal.jsx'
 import { asUtc, WORK_LOCATIONS } from '../selfService.js'
 import { usePageSlice } from '@/shared/api/usePaging.js'
 import Pager from '@/shared/components/Pager.jsx'
+import SearchBox from '@/shared/components/SearchBox.jsx'
+import { searchRows } from '@/shared/utils/search.js'
 
 const newForm = () => ({
   worker_id: '',
@@ -41,6 +43,7 @@ export default function AttendanceBoard() {
   const [form, setForm] = useState(newForm)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
+  const [q, setQ] = useState('')
   const fieldErrors = getFieldErrors(error)
 
   const workerNames = useMemo(() => Object.fromEntries(workers.map((w) => [w.id, workerLabel(w)])), [workers])
@@ -102,7 +105,8 @@ export default function AttendanceBoard() {
 
   // How the records on this page break down by status.
   const byStatus = records.reduce((acc, r) => ({ ...acc, [r.status]: (acc[r.status] || 0) + 1 }), {})
-  const pagedRecords = usePageSlice(records)
+  const shownRecords = searchRows(records, q, (r) => [workerNames[r.worker_id], r.work_date, formatDate(r.work_date), statusLabel(r.status), WORK_LOCATIONS[r.work_location], r.notes])
+  const pagedRecords = usePageSlice(shownRecords)
 
   return (
     <div>
@@ -138,6 +142,12 @@ export default function AttendanceBoard() {
         </div>
       )}
 
+      {records.length > 0 && (
+        <div className="toolbar">
+          <SearchBox value={q} placeholder="Search employee, date, status or notes" immediate onChange={setQ} />
+        </div>
+      )}
+
       <div className="panel" style={{ padding: 0, overflowX: 'auto' }}>
         <table className="table-plain">
           <thead>
@@ -155,6 +165,8 @@ export default function AttendanceBoard() {
           <tbody>
             {loading ? (
               <TableSkeleton cols={8} />
+            ) : q && shownRecords.length === 0 ? (
+              <tr><td colSpan={8} className="center-note">No records match “{q}”.</td></tr>
             ) : records.length === 0 ? (
               <tr><td colSpan={8} className="center-note">No attendance records yet. Employees check in from the home page{canManage ? ', or use “+ Add attendance”' : ''}.</td></tr>
             ) : (
