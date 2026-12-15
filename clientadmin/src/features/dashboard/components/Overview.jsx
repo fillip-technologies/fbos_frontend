@@ -12,6 +12,7 @@ import {
   BarList,
   ChartCard,
   ColumnChart,
+  DonutChart,
   LineChart,
   ORDINAL,
   Ring,
@@ -186,6 +187,8 @@ const TILE_ICONS = {
 function Kpi({ icon, title, value, format, sub, tone, to, bar }) {
   const shown = useCountUp(num(value))
   const [path, color] = TILE_ICONS[icon] ?? TILE_ICONS.pipeline
+  const ringPct = bar && bar.max > 0 ? Math.min(100, Math.round((bar.value / bar.max) * 100)) : null
+  const ringColor = bar?.bad ? STATUS.critical : color
   const body = (
     <>
       <span className="kpi-icon" style={{ '--tile': color }} aria-hidden="true">
@@ -195,12 +198,13 @@ function Kpi({ icon, title, value, format, sub, tone, to, bar }) {
         <div className="kpi-label">{title}</div>
         <div className="kpi-value">{format(shown)}</div>
         {sub && <div className={`kpi-sub${tone ? ` ${tone}` : ''}`}>{sub}</div>}
-        {bar && bar.max > 0 && (
-          <span className={`kpi-bar${bar.bad ? ' bad' : ''}`} role="meter" aria-label={`${title}: ${bar.label}`} aria-valuemin={0} aria-valuemax={bar.max} aria-valuenow={bar.value}>
-            <span style={{ width: `${Math.min(100, (bar.value / bar.max) * 100)}%` }} />
-          </span>
-        )}
       </div>
+      {ringPct !== null && (
+        <span className="kpi-ring" title={`${ringPct}% — ${bar.label}`}>
+          <Ring value={bar.value} max={bar.max} size={46} color={ringColor} label={`${title}: ${bar.label} (${ringPct}%)`} />
+          <strong>{ringPct}%</strong>
+        </span>
+      )}
     </>
   )
   return to ? (
@@ -342,16 +346,23 @@ function FlowStrip({ q }) {
         <span className="chart-sub">Where the business is right now, step by step</span>
       </div>
       <ol className="flowv-steps">
-        {steps.map((s, i) => (
-          <li key={s.key} style={{ '--i': i, '--c': FLOW_COLORS[Math.min(i, FLOW_COLORS.length - 1)] }}>
-            <Link to={s.to}>
-              <span className="flowv-title">{s.title}</span>
-              <span className="flowv-big">{s.big}</span>
-              <span className="flowv-note">{s.note}</span>
-              <span className="flowv-detail">{s.detail}</span>
-            </Link>
-          </li>
-        ))}
+        {steps.map((s, i) => {
+          const share = Math.max(18, Math.round(100 - i * (65 / Math.max(1, steps.length - 1))))
+          return (
+            <li key={s.key} style={{ '--i': i, '--c': FLOW_COLORS[Math.min(i, FLOW_COLORS.length - 1)] }}>
+              <Link to={s.to}>
+                <span className="flowv-step-top">
+                  <span className="flowv-num">{String(i + 1).padStart(2, '0')}</span>
+                  <span className="flowv-title">{s.title}</span>
+                </span>
+                <span className="flowv-big">{s.big}</span>
+                <span className="flowv-note">{s.note}</span>
+                <span className="flowv-detail">{s.detail}</span>
+                <span className="flowv-meter" aria-hidden="true"><span style={{ width: `${share}%` }} /></span>
+              </Link>
+            </li>
+          )
+        })}
       </ol>
       {(gauges.length > 0 || (inv && moneyParts.some((p) => p.value > 0))) && (
         <div className="flowv-visuals">
@@ -456,13 +467,12 @@ function SalesSection({ q, names }) {
             key="leads"
             title="Leads"
             subtitle={`${count(leads.total)} in all · where they stand and where they came from`}
-            legend={leadParts.map((p) => ({ label: p.label, color: p.color }))}
             table={{
               columns: ['Status or source', 'Leads'],
               rows: [...leads.by_status.map((b) => [label(b.key), count(b.count)]), ...leads.by_source.map((b) => [`Source: ${label(b.key)}`, count(b.count)])],
             }}
           >
-            <SegmentedBar parts={leadParts} format={count} label="Leads" />
+            <DonutChart parts={leadParts} totalLabel="Leads" totalValue={count(leads.total)} format={count} />
             <div className="mini-head">Where they came from</div>
             <BarList fill format={count} rows={leads.by_source.slice(0, 5).map((b) => ({ key: b.key, label: label(b.key), value: b.count, tipLabel: 'Leads' }))} />
           </ChartCard>
@@ -624,13 +634,16 @@ function WorkSection({ q, names }) {
             key="board"
             title="Task board"
             subtitle={`${count(tasks.due_next_7_days)} due this week · ${count(tasks.unassigned)} waiting for someone`}
-            legend={columns.map((c, i) => ({ label: c.label || label(c.key), color: c.key === 'done' ? '#94a3b8' : SERIES[i] }))}
             table={{ columns: ['Column', 'Tasks'], rows: columns.map((c) => [c.label || label(c.key), count(c.count)]) }}
           >
-            <SegmentedBar
+            <DonutChart
+              parts={columns.map((c, i) => ({
+                label: c.key === 'done' ? `Done (${tasks.done_within_days}d)` : c.label || label(c.key),
+                value: c.count,
+                color: c.key === 'done' ? '#94a3b8' : SERIES[i % SERIES.length],
+              }))}
+              totalLabel="Tasks"
               format={count}
-              label="Tasks"
-              parts={columns.map((c, i) => ({ label: c.key === 'done' ? `Done (last ${tasks.done_within_days} days)` : c.label, value: c.count, color: c.key === 'done' ? '#94a3b8' : SERIES[i], ink: c.key === 'blocked' ? '#0b0b0b' : '#fff' }))}
             />
             <div className="mini-head">Open tasks by priority</div>
             <BarList fill format={count} rows={(tasks.by_priority ?? []).map((p) => ({ key: p.key, label: label(p.key), value: p.count, tipLabel: 'Open tasks' }))} />
@@ -666,18 +679,15 @@ function WorkSection({ q, names }) {
               rows: [...projects.by_health.map((h) => [`Health: ${HEALTH[h.key]?.label || h.key}`, count(h.count)]), ...projects.by_status.map((s) => [label(s.key), count(s.count)])],
             }}
           >
-            <div className="health-row">
-              {projects.by_health.map((h) => {
+            <DonutChart
+              parts={projects.by_health.map((h) => {
                 const meta = HEALTH[h.key] || HEALTH.unknown
-                return (
-                  <div key={h.key} className="health-chip">
-                    <span className="health-icon" style={{ color: meta.color }} aria-hidden="true">{meta.icon}</span>
-                    <strong>{count(h.count)}</strong>
-                    <span>{meta.label}</span>
-                  </div>
-                )
+                return { label: meta.label, value: h.count, color: meta.color }
               })}
-            </div>
+              totalLabel="Running"
+              totalValue={count(projects.running)}
+              format={count}
+            />
             <div className="mini-head">By status</div>
             <BarList fill format={count} rows={projects.by_status.map((s) => ({ key: s.key, label: label(s.key), value: s.count, tipLabel: 'Projects' }))} />
           </ChartCard>
@@ -766,11 +776,10 @@ function PeopleSection({ q, names }) {
             key="today"
             title="Today"
             subtitle={`${count(att.expected)} expected at work${att.late ? ` · ${count(att.late)} came in late` : ''}`}
-            legend={attParts.map((p) => ({ label: p.label, color: p.color }))}
             action={<Link className="link-btn" to="/people/attendance">Attendance</Link>}
             table={{ columns: ['Attendance', 'People'], rows: attParts.map((p) => [p.label, count(p.value)]) }}
           >
-            <SegmentedBar parts={attParts} format={count} label="Attendance today" />
+            <DonutChart parts={attParts} totalLabel="Expected" totalValue={count(att.expected)} format={count} />
             {people.leave && (
               <div className="stat-trio fill">
                 <Link to="/people/leaves">

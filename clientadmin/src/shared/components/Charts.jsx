@@ -386,13 +386,14 @@ export function LineChart({ categories, series, format = String, axisFormat = fo
   const plotW = Math.max(0, width - PAD.left - PAD.right)
   const plotH = height - PAD.top - PAD.bottom
   const n = categories.length
+  if (n === 0) return <p className="chart-empty">Nothing yet.</p>
   const x = (i) => PAD.left + (n <= 1 ? plotW / 2 : (i / (n - 1)) * plotW)
   const y = (v) => PAD.top + plotH - (v / top) * plotH
   const every = Math.max(1, Math.ceil(n / Math.max(1, Math.floor(plotW / 64))))
 
   function onMove(e) {
-    const box = e.currentTarget.getBoundingClientRect()
-    const rel = e.clientX - box.left - PAD.left
+    const rect = e.currentTarget.getBoundingClientRect()
+    const rel = e.clientX - rect.left - PAD.left
     const i = Math.max(0, Math.min(n - 1, Math.round((rel / Math.max(1, plotW)) * (n - 1))))
     setHover(i)
     ctx?.show(e, <TipRows title={categories[i].title || categories[i].label} rows={series.map((s) => ({ label: s.label, value: format(s.values[i]), color: s.color }))} />)
@@ -413,9 +414,17 @@ export function LineChart({ categories, series, format = String, axisFormat = fo
           }}
         >
           <title id={`${id}-t`}>{series.map((s) => s.label).join(' and ')} over {n} periods</title>
+          <defs>
+            {series.map((s) => (
+              <linearGradient key={s.key} id={`${id}-grad-${s.key}`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={s.color} stopOpacity="0.22" />
+                <stop offset="100%" stopColor={s.color} stopOpacity="0.0" />
+              </linearGradient>
+            ))}
+          </defs>
           {yt.map((t) => (
             <g key={t}>
-              <line className="grid" x1={PAD.left} x2={width - PAD.right} y1={y(t)} y2={y(t)} />
+              <line className="grid" x1={PAD.left} x2={width - PAD.right} y1={y(t)} y2={y(t)} strokeDasharray={t > 0 ? '3 3' : undefined} />
               <text className="axis" x={PAD.left - 8} y={y(t)} dy="0.32em" textAnchor="end">
                 {axisFormat(t)}
               </text>
@@ -430,15 +439,105 @@ export function LineChart({ categories, series, format = String, axisFormat = fo
             ) : null,
           )}
           {hover !== null && <line className="crosshair" x1={x(hover)} x2={x(hover)} y1={PAD.top} y2={y(0)} />}
-          {series.map((s) => (
-            <g key={s.key}>
-              <path d={`M${s.values.map((v, i) => `${x(i)},${y(v || 0)}`).join(' L')}`} fill="none" stroke={s.color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
-              <circle cx={x(n - 1)} cy={y(s.values[n - 1] || 0)} r="4" fill={s.color} className="end-dot" />
-              {hover !== null && <circle cx={x(hover)} cy={y(s.values[hover] || 0)} r="4.5" fill={s.color} className="end-dot" />}
-            </g>
-          ))}
+          {series.map((s) => {
+            const pts = s.values.map((v, i) => `${x(i)},${y(v || 0)}`).join(' L')
+            const area = n > 1 ? `M${x(0)},${y(0)} L${pts} L${x(n - 1)},${y(0)} Z` : null
+            return (
+              <g key={s.key}>
+                {area && <path d={area} fill={`url(#${id}-grad-${s.key})`} />}
+                <path d={`M${pts}`} fill="none" stroke={s.color} strokeWidth="2.25" strokeLinejoin="round" strokeLinecap="round" />
+                <circle cx={x(n - 1)} cy={y(s.values[n - 1] || 0)} r="4" fill={s.color} className="end-dot" />
+                {hover !== null && <circle cx={x(hover)} cy={y(s.values[hover] || 0)} r="5" fill={s.color} className="end-dot" />}
+              </g>
+            )
+          })}
         </svg>
       )}
+    </div>
+  )
+}
+
+// ---------- Multi-segment donut chart with center total and interactive slice tooltips ----------
+function DonutSlice({ part, share, total, r, circ, gap, offset, cx, cy, thickness, format }) {
+  const pct = Math.round(share * 100)
+  const tip = useTip(<TipRows title={part.label} rows={[{ label: `${pct}% of ${format(total)}`, value: format(part.value), color: part.color }]} />)
+  const seg = Math.max(2, share * circ - gap)
+  return (
+    <circle
+      cx={cx}
+      cy={cy}
+      r={r}
+      fill="none"
+      stroke={part.color}
+      strokeWidth={thickness}
+      strokeDasharray={`${seg} ${Math.max(0, circ - seg)}`}
+      strokeDashoffset={-offset}
+      transform={`rotate(-90 ${cx} ${cy})`}
+      className="donut-slice"
+      aria-label={`${part.label}: ${format(part.value)} (${pct}%)`}
+      {...tip}
+    />
+  )
+}
+
+export function DonutChart({ parts, totalLabel = 'Total', totalValue, format = String, size = 136, thickness = 16 }) {
+  const active = (parts || []).filter((p) => Number(p.value) > 0)
+  const total = active.reduce((s, p) => s + Number(p.value), 0)
+  if (total === 0) return <p className="chart-empty">Nothing yet.</p>
+
+  const r = (size - thickness) / 2
+  const circ = 2 * Math.PI * r
+  const gap = active.length > 1 ? Math.min(4, circ * 0.015) : 0
+  const cx = size / 2
+  const cy = size / 2
+  let cursor = 0
+  const slices = active.map((p) => {
+    const share = Number(p.value) / total
+    const startOffset = cursor
+    cursor += share * circ
+    return { part: p, share, offset: startOffset }
+  })
+
+  return (
+    <div className="donut-wrap">
+      <div className="donut-ring-box" style={{ width: size, height: size }}>
+        <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`${totalLabel}: ${totalValue ?? format(total)}`}>
+          <circle cx={cx} cy={cy} r={r} fill="none" className="donut-track" strokeWidth={thickness} />
+          {slices.map(({ part, share, offset }) => (
+            <DonutSlice
+              key={part.label}
+              part={part}
+              share={share}
+              total={total}
+              r={r}
+              circ={circ}
+              gap={gap}
+              offset={offset}
+              cx={cx}
+              cy={cy}
+              thickness={thickness}
+              format={format}
+            />
+          ))}
+        </svg>
+        <div className="donut-center">
+          <strong>{totalValue ?? format(total)}</strong>
+          <span>{totalLabel}</span>
+        </div>
+      </div>
+      <ul className="donut-list">
+        {active.map((p) => {
+          const share = Math.round((Number(p.value) / total) * 100)
+          return (
+            <li key={p.label}>
+              <span className="donut-dot" style={{ background: p.color }} aria-hidden="true" />
+              <span className="donut-name">{p.label}</span>
+              <strong className="donut-val">{format(p.value)}</strong>
+              <span className="donut-pct">{share}%</span>
+            </li>
+          )
+        })}
+      </ul>
     </div>
   )
 }

@@ -16,7 +16,7 @@ export default function MyHome() {
   const where = [user.organization?.name, user.home_unit?.name].filter(Boolean).join(' · ')
 
   return (
-    <div className="home-v2">
+    <div className="home-v2 dash-page">
       <HomeBanner where={where} />
 
       <NeedsYou />

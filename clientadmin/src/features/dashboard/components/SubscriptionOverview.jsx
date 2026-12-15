@@ -62,7 +62,7 @@ export default function SubscriptionOverview() {
   const left = noExpiry ? null : daysUntil(client.subscription_end)
   const period = noExpiry ? null : periodUse(client.subscription_start, client.subscription_end)
   return (
-    <div>
+    <div className="home-v2 dash-page">
       <HomeHero
         eyebrow={
           <>
@@ -89,9 +89,10 @@ export default function SubscriptionOverview() {
         </div>
       )}
 
-      <NeedsYou />
-
-      <SelfService />
+      <div className="home-bento-top">
+        <NeedsYou />
+        <SelfService />
+      </div>
 
       <Overview />
 

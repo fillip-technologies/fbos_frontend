@@ -50,6 +50,8 @@ export default function TaskCreate() {
   // Most work (HR, accounts, sales, support) is about no project: a task is linked to one only when
   // opened from it (?project=) or when the person picks one, so nobody must find a project to save.
   const initialSubject = params.get('lead') ? 'lead' : params.get('project') ? 'project' : 'none'
+  const rawDue = params.get('due') || ''
+  const initialDue = /^\d{4}-\d{2}-\d{2}$/.test(rawDue) ? rawDue : ''
   const [form, setForm] = useState({
     title: '',
     description: '',
@@ -61,7 +63,7 @@ export default function TaskCreate() {
     owning_unit_id: '',
     reviewer_user_id: '',
     priority: 'p3',
-    due_date: '',
+    due_date: initialDue,
     estimate: '',
     checklist: '',
     labels: '',
