@@ -1,0 +1,62 @@
+/* Check-in / Check-out in the top bar (HeaderCheckIn): phones only; wider screens use the
+   Self-Service panel on the page. The panel reuses the New menu's .new-menu-pop look. */
+.hdr-check {
+  display: none;
+  position: relative;
+}
+
+.hdr-check-btn {
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.hdr-check-btn.is-out {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+}
+
+.hdr-check-pop ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.hdr-check-pop li > button {
+  display: block;
+  width: 100%;
+  padding: 10px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.hdr-check-pop li > button:hover,
+.hdr-check-pop li > button:focus-visible {
+  background: var(--brand-tint);
+  outline: none;
+}
+
+.hdr-check-pop li > button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.hdr-check-confirm {
+  width: 100%;
+  margin: 4px 0 2px;
+}
+
+.hdr-check-pop .alert {
+  margin: 8px 0 0;
+}
+
+@media (max-width: 760px) {
+  .hdr-check {
+    display: block;
+  }
+}
