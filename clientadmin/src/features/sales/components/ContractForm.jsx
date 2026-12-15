@@ -223,11 +223,12 @@ export default function ContractForm({ orgId, quotation, onCreated, onCancel }) 
           {value && shareOf(value, total) ? ` (${formatMoney(shareOf(value, total))})` : ''}
         </span>
       </div>
-      {/* Nothing tells billing when the project reaches a milestone: say who moves it. */}
+      {/* The project moves it only when the company has the billing-milestones switch on: say both ways. */}
       {terms.some((t) => ['milestone', 'on_completion'].includes(t.trigger_type)) && (
         <p className="muted small" style={{ margin: '8px 0 0' }}>
-          A milestone or on-completion payment is billed when someone marks it reached on the contract’s billing schedule.
-          Finishing the work in the project doesn’t do it by itself.
+          A milestone or on-completion payment becomes ready to bill when the project reaches it: by itself when
+          “Make a payment ready to bill when its milestone is reached” is on (Task types), matched by the milestone’s
+          code, else when someone marks it reached on the contract’s billing schedule.
         </p>
       )}
       </div>
