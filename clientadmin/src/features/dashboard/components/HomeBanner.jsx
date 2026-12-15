@@ -11,7 +11,7 @@ import IdPortrait from '@/features/dashboard/components/IdPortrait.jsx'
 import fillipLogo from '@/assets/brand/fillip-logo-name.png'
 
 // The welcome banner at the top of the home. Left: greeting, name, role, a live clock and the
-// person's task counts. Right: their employee ID card, hanging from a strap and swinging slowly.
+// person's task counts. Right: their employee ID card, hanging still from a strap.
 // The photo is the passport photo on the person's employee file, else a portrait by gender (IdPortrait).
 function greeting(hour) {
   if (hour < 5) return 'Working late'

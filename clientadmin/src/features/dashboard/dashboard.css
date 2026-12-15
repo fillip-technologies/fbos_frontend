@@ -1110,7 +1110,10 @@
   box-shadow: var(--shadow-2);
 }
 
-.home-v2 .home-hero::after {
+/* The page's ribbon image, multiplied into the greeting card: the admin hero and the employee
+   banner (.hx, HomeBanner). It fades out on the left so the greeting stays easy to read. */
+.home-v2 .home-hero::after,
+.hx::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -1123,13 +1126,15 @@
   mask-image: linear-gradient(108deg, transparent 28%, rgba(0, 0, 0, 0.65) 70%, #000 100%);
 }
 
-:root[data-theme='dark'] .home-v2 .home-hero::after {
+:root[data-theme='dark'] .home-v2 .home-hero::after,
+:root[data-theme='dark'] .hx::after {
   filter: invert(0.92) hue-rotate(180deg) saturate(1.25);
   mix-blend-mode: lighten;
   opacity: 0.2;
 }
 
-.home-v2 .home-hero > * {
+.home-v2 .home-hero > *,
+.hx > * {
   position: relative;
   z-index: 1;
 }
@@ -1460,13 +1465,6 @@
   flex-direction: column;
   align-items: center;
   margin-top: -30px;
-  transform-origin: 50% 0;
-  animation: hx-swing 5s ease-in-out infinite;
-}
-
-@keyframes hx-swing {
-  0%, 100% { transform: rotate(1.8deg); }
-  50% { transform: rotate(-1.8deg); }
 }
 
 .hx-lanyard {
@@ -1622,12 +1620,6 @@
   margin: 0;
   font-weight: 600;
   overflow-wrap: anywhere;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hx-badge {
-    animation: none;
-  }
 }
 
 @media (max-width: 900px) {
