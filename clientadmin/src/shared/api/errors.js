@@ -61,6 +61,7 @@ const FRIENDLY = {
   POST_NOT_CONCURRENT: 'Only a concurrent post can become the primary post.',
   POST_NOT_FOUND: 'That post is no longer there. Reload and try again.',
   JOB_PROFILE_NOT_FOUND: 'That designation no longer exists.',
+  PHOTO_NOT_FOUND: 'No photograph is on this employee file yet. HR adds it under Documents.',
   JOB_DESCRIPTION_NOT_FOUND: 'There is no job description for this yet.',
   JOB_DESCRIPTION_DRAFT_EXISTS: 'This designation already has a draft. Open it instead of starting another.',
   JOB_DESCRIPTION_PUBLISHED: 'A published job description cannot be changed. Start a new draft from it.',

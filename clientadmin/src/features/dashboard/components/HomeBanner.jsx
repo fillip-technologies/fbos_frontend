@@ -6,11 +6,13 @@ import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import { tasksApi } from '@/features/delivery/api.js'
 import { useQuery } from '@/shared/api/useQuery.js'
 import useMyWorker from '@/features/people/useMyWorker.js'
+import { getMyPhoto } from '@/features/people/api.js'
 import IdPortrait from '@/features/dashboard/components/IdPortrait.jsx'
+import fillipLogo from '@/assets/brand/fillip-logo-name.png'
 
 // The welcome banner at the top of the home. Left: greeting, name, role, a live clock and the
 // person's task counts. Right: their employee ID card, hanging from a strap and swinging slowly.
-// The photo is a drawn portrait (IdPortrait) until the backend stores a real employee photo.
+// The photo is the passport photo on the person's employee file, else a portrait by gender (IdPortrait).
 function greeting(hour) {
   if (hour < 5) return 'Working late'
   if (hour < 12) return 'Good morning'
@@ -33,9 +35,67 @@ function useNow(stepMs) {
   return now
 }
 
+// A fabric lanyard: two straps from the top edge meeting in a V at a knurled crimp, a swivel and a
+// flat J-hook through the slot punched in the card (the usual office badge fitting).
+function Lanyard() {
+  return (
+    <svg className="hx-lanyard" viewBox="0 0 140 108" aria-hidden="true">
+      <defs>
+        <linearGradient id="hx-strap-l" x1="0" x2="1">
+          <stop offset="0" stopColor="#01306f" />
+          <stop offset="0.55" stopColor="#0242a2" />
+          <stop offset="1" stopColor="#0a56c4" />
+        </linearGradient>
+        <linearGradient id="hx-strap-r" x1="1" x2="0">
+          <stop offset="0" stopColor="#01306f" />
+          <stop offset="0.55" stopColor="#0242a2" />
+          <stop offset="1" stopColor="#0a56c4" />
+        </linearGradient>
+        <linearGradient id="hx-metal" x1="0" x2="1">
+          <stop offset="0" stopColor="#8d9aab" />
+          <stop offset="0.35" stopColor="#eef2f6" />
+          <stop offset="0.7" stopColor="#b3bfcc" />
+          <stop offset="1" stopColor="#7d8a9b" />
+        </linearGradient>
+        <pattern id="hx-weave" width="4" height="4" patternUnits="userSpaceOnUse">
+          <rect width="4" height="1.2" fill="rgba(255,255,255,0.09)" />
+        </pattern>
+      </defs>
+
+      {/* Straps, back one first */}
+      <path d="M92 0h20L80 70H66z" fill="url(#hx-strap-r)" />
+      <path d="M92 0h20L80 70H66z" fill="url(#hx-weave)" />
+      <path d="M28 0h20l26 70H60z" fill="url(#hx-strap-l)" />
+      <path d="M28 0h20l26 70H60z" fill="url(#hx-weave)" />
+      <path d="M31 0l31.5 68M45 0l26 68" stroke="rgba(255,255,255,0.28)" strokeWidth="0.8" strokeDasharray="2.5 2" fill="none" />
+      <path d="M109 0L77.5 68M95 0L69 68" stroke="rgba(255,255,255,0.22)" strokeWidth="0.8" strokeDasharray="2.5 2" fill="none" />
+
+      {/* Crimp over the sewn fold where the straps meet, knurled */}
+      <rect x="56" y="60" width="28" height="16" rx="2.5" fill="url(#hx-metal)" stroke="#5f6b7b" strokeWidth="0.6" />
+      <path d="M59 64h22M59 67h22M59 70h22M59 73h22" stroke="rgba(70,82,98,0.45)" strokeWidth="0.6" />
+
+      {/* Swivel: a small barrel that lets the badge turn */}
+      <rect x="66.5" y="76" width="7" height="3" fill="#7d8a9b" />
+      <rect x="64" y="79" width="12" height="10" rx="3" fill="url(#hx-metal)" stroke="#5f6b7b" strokeWidth="0.6" />
+      <path d="M64.5 84h11" stroke="#6b7889" strokeWidth="0.8" />
+
+      {/* Flat J-hook, its tip going through the card's slot */}
+      <path d="M66.5 89h7l0.5 2v12.5h-8V91z" fill="url(#hx-metal)" stroke="#5f6b7b" strokeWidth="0.6" />
+      <path d="M68.6 91.5v11" stroke="rgba(255,255,255,0.75)" strokeWidth="0.9" strokeLinecap="round" />
+      {/* Where the hook passes into the slot: its shadow on the hole's far edge */}
+      <rect x="65" y="103" width="10" height="2.6" rx="1" fill="rgba(1,24,60,0.55)" />
+    </svg>
+  )
+}
+
 function IdCard({ name, role, worker, user }) {
+  // The passport photo on the person's file; without one (404) the portrait falls back.
+  const { data: photo } = useQuery(
+    ['my-photo', user.organization?.id, user.id],
+    ({ signal }) => getMyPhoto({ signal, background: true }),
+    { enabled: Boolean(worker) },
+  )
   const rows = [
-    ['Employee ID', worker?.worker_code || user.employee_code],
     ['Team', user.home_unit?.name],
     ['Email', worker?.work_email || user.email],
     ['Phone', worker?.phone || user.phone],
@@ -46,13 +106,15 @@ function IdCard({ name, role, worker, user }) {
 
   return (
     <div className="hx-badge">
-      <span className="hx-strap" aria-hidden="true" />
-      <span className="hx-clip" aria-hidden="true"><span /></span>
+      <Lanyard />
       <Link to="/profile" className="hx-card" aria-label={`${name}, open my profile`}>
-        <span className="hx-card-org">{user.organization?.name || 'Employee card'}</span>
+        <span className="hx-slot" aria-hidden="true" />
+        <span className="hx-card-org">
+          <img src={fillipLogo} alt="Fillip Technologies" />
+        </span>
         <span className="hx-card-body">
           <span className="hx-card-left">
-            <span className="hx-photo"><IdPortrait gender={worker?.gender} /></span>
+            <span className="hx-photo"><IdPortrait photoUrl={photo?.url} gender={worker?.gender} name={name} /></span>
             <span className="hx-barcode" aria-hidden="true" />
             <span className="hx-code">{String(code).slice(0, 12)}</span>
           </span>
