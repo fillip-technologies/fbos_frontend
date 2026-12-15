@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { recurringApi, tasksApi } from '@/features/delivery/api.js'
 import { describeAssigneeRule } from '@/features/delivery/assigneeRules.js'
@@ -38,7 +38,9 @@ import {
 } from '@/features/delivery/utils.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import { invalidate, useQuery } from '@/shared/api/useQuery.js'
+import DeleteRecordDialog from '@/shared/components/DeleteRecordDialog.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
+import MoreMenu from '@/shared/components/MoreMenu.jsx'
 import { DetailSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 
@@ -66,6 +68,8 @@ export default function TaskDetail() {
   const [repeatCfg, setRepeatCfg] = useState(() => defaultRepeatConfig())
   const [repeatBusy, setRepeatBusy] = useState(false)
   const [repeatErr, setRepeatErr] = useState(null)
+  const [deleteOpen, setDeleteOpen] = useState(false)
+  const loadDeleteImpact = useCallback(({ signal }) => tasksApi.deletionImpact(orgId, id, { signal }), [orgId, id])
   const { typeOf } = useTaskTypes(orgId)
   const taskType = task ? typeOf(task.task_type) : null
   const fields = useEffectiveTaskFields(orgId, task, taskType)
@@ -194,6 +198,13 @@ export default function TaskDetail() {
               {makeRepeatOpen ? 'Close repeat' : 'Make this repeat'}
             </button>
           )}
+          {hasAccess(me, ACCESS.deleteRecords) && (
+            <MoreMenu>
+              <button type="button" className="more-menu-item danger" onClick={() => setDeleteOpen(true)}>
+                Delete task…
+              </button>
+            </MoreMenu>
+          )}
           <button className="btn secondary" onClick={() => navigate(-1)}>← Back</button>
         </div>
       </div>
@@ -320,6 +331,22 @@ export default function TaskDetail() {
         />
         <TaskDependencies {...props} />
       </details>
+
+      {deleteOpen && (
+        <DeleteRecordDialog
+          title="Delete task"
+          fallbackName={task.title}
+          loadImpact={loadDeleteImpact}
+          onDelete={() => tasksApi.remove(orgId, task.id)}
+          onDeleted={() => {
+            setDeleteOpen(false)
+            invalidate(['tasks', orgId])
+            if (task.work_unit_id) invalidate(['project', orgId, task.work_unit_id])
+            navigate('/tasks', { replace: true })
+          }}
+          onClose={() => setDeleteOpen(false)}
+        />
+      )}
     </div>
   )
 }

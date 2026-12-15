@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { leadsApi, opportunitiesApi } from '@/features/sales/api.js'
 import { campaignsApi } from '@/features/marketing/api.js'
@@ -7,7 +7,9 @@ import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import useOwners from '@/features/customers/useOwners.js'
 import { invalidate, useLookup, useQuery } from '@/shared/api/useQuery.js'
+import DeleteRecordDialog from '@/shared/components/DeleteRecordDialog.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
+import MoreMenu from '@/shared/components/MoreMenu.jsx'
 import JourneyPath from '@/features/journey/components/JourneyPath.jsx'
 import { DetailSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
@@ -121,6 +123,8 @@ export default function LeadDetail() {
   const [disqualify, setDisqualify] = useState({ reason: 'no_need', note: '' })
   // Bumped after a call so the timeline shows it.
   const [timelineKey, setTimelineKey] = useState(0)
+  const [deleteOpen, setDeleteOpen] = useState(false)
+  const loadDeleteImpact = useCallback(({ signal }) => leadsApi.deletionImpact(orgId, id, { signal }), [orgId, id])
 
   // A qualified lead's opportunity, found through its customer.
   useEffect(() => {
@@ -179,7 +183,16 @@ export default function LeadDetail() {
             {activeOrg && ` · ${activeOrg.name}`}
           </p>
         </div>
-        <button className="btn secondary" onClick={() => navigate('/leads')}>← Back</button>
+        <div className="row-actions">
+          {hasAccess(me, ACCESS.deleteRecords) && (
+            <MoreMenu>
+              <button type="button" className="more-menu-item danger" onClick={() => setDeleteOpen(true)}>
+                Delete lead…
+              </button>
+            </MoreMenu>
+          )}
+          <button className="btn secondary" onClick={() => navigate('/leads')}>← Back</button>
+        </div>
       </div>
 
       <ErrorBanner error={error || loadError} onRetry={error ? undefined : reload} />
@@ -470,6 +483,22 @@ export default function LeadDetail() {
         />
       )}
       <LeadHistory orgId={orgId} leadId={lead.id} version={lead.version} personName={personName} verticalName={verticalName} />
+
+      {deleteOpen && (
+        <DeleteRecordDialog
+          title="Delete lead"
+          fallbackName={lead.contact_name || lead.company_name || lead.name || lead.code}
+          loadImpact={loadDeleteImpact}
+          onDelete={() => leadsApi.remove(orgId, lead.id)}
+          onDeleted={() => {
+            setDeleteOpen(false)
+            invalidate(['leads', orgId])
+            invalidate(['tasks', orgId])
+            navigate('/leads', { replace: true })
+          }}
+          onClose={() => setDeleteOpen(false)}
+        />
+      )}
     </div>
   )
 }

@@ -92,19 +92,23 @@ function CashFlow({ invoices, payments }) {
   ].filter(Boolean)
   const invoicedTotal = series.find((s) => s.key === 'invoiced')?.values.reduce((a, b) => a + b, 0)
   const collectedTotal = series.find((s) => s.key === 'collected')?.values.reduce((a, b) => a + b, 0)
+  const bothTotals = invoicedTotal !== undefined && collectedTotal !== undefined
+  // The empty state follows a list this person may read: one they may not read is never asked.
+  const waitingOn = !invoices.enabled ? payments : !payments.enabled ? invoices : invoices.data ? payments : invoices
   return (
     <ChartCard title="Cash flow" subtitle={`Invoiced and collected per month · last ${MONTHS} months`}
       legend={series.map((s) => ({ label: s.label, color: s.color }))}
       table={{ columns: ['Month', ...series.map((s) => s.label)], rows: keys.map((k, i) => [monthLong.format(monthOf(k)), ...series.map((s) => moneyIN(s.values[i], cur))]) }}>
       {keys.length === 0 ? (
-        <Empty query={invoices.data ? payments : invoices} text="Nothing invoiced or collected yet." />
+        <Empty query={waitingOn} text="Nothing invoiced or collected yet." />
       ) : (
         <>
-          {invoicedTotal !== undefined && collectedTotal !== undefined && (
+          {/* Each total shows when its own list is here; what is still to collect needs both. */}
+          {(invoicedTotal !== undefined || collectedTotal !== undefined) && (
             <div className="cc-stats">
-              <Stat label="Invoiced" value={moneyIN(invoicedTotal, cur)} />
-              <Stat label="Collected" value={moneyIN(collectedTotal, cur)} tone="good" />
-              <Stat label="Still to collect" value={moneyIN(Math.max(0, invoicedTotal - collectedTotal), cur)} tone={invoicedTotal > collectedTotal ? 'warn' : ''} />
+              {invoicedTotal !== undefined && <Stat label="Invoiced" value={moneyIN(invoicedTotal, cur)} />}
+              {collectedTotal !== undefined && <Stat label="Collected" value={moneyIN(collectedTotal, cur)} tone="good" />}
+              {bothTotals && <Stat label="Still to collect" value={moneyIN(Math.max(0, invoicedTotal - collectedTotal), cur)} tone={invoicedTotal > collectedTotal ? 'warn' : ''} />}
             </div>
           )}
           <div className="cc-chart">

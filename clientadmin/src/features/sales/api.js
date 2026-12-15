@@ -26,6 +26,9 @@ export const leadsApi = {
   // `page` (from 1) pages by number instead of cursor and answers page.total.
   list: (orgId, opts, { signal } = {}) => api.get(`${REVENUE}/leads?${pageQuery(opts)}`, { headers: inOrg(orgId), signal }),
   get: (orgId, id, { signal } = {}) => api.get(`${REVENUE}/leads/${id}`, { headers: inOrg(orgId), signal }),
+  deletionImpact: (orgId, id, { signal } = {}) =>
+    api.get(`${REVENUE}/leads/${id}/deletion-impact`, { headers: inOrg(orgId), signal }),
+  remove: (orgId, id) => api.del(`${REVENUE}/leads/${id}`, { headers: inOrg(orgId) }),
   create: (orgId, body) => api.post(`${REVENUE}/leads`, body, { headers: inOrg(orgId) }),
   // Score and details only: status and who handles the lead have their own actions below.
   update: (orgId, id, version, body) => api.patch(`${REVENUE}/leads/${id}`, body, { headers: ifMatch(orgId, version) }),
