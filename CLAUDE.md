@@ -518,3 +518,10 @@ Backend: growth-fbos `feat/list-search` (`GET /clients?q=` and `GET /assets?q=`)
 - Lists the server pages: the text goes as `q`. Customers: code, name, legal name, GSTIN, or a contact's name, email or phone. Assets: tag, name or serial number. Client subscriptions: service name (the API already took it).
 - Lists the page holds in full: `shared/utils/search.js` `searchRows(rows, q, textsOf)`. Every word typed must appear somewhere in the row (`tests/list_search.test.mjs`). Used on Collections, Project templates, Offerings, Recurring revenue, Attendance, Leave applications, Reimbursement claims, Designations, Repairs and Disposals. A customer segment from the Command Center is searched the same way.
 - Already searchable before this: leads, opportunities, contracts, invoices, payments, projects, tasks, users, employees, campaigns, suppliers, devices, issues, meetings, documents, expenses, policies, tenders, support, recruitment, mail.
+
+## Home banner with ID card (2026-12-15)
+
+- `dashboard/components/HomeBanner.jsx` (MyHome): left, greeting, name, role and team, a live clock (`useNow`, 15 s), the person's task counts (`tasks/my-summary`) as one row of figures, and the action buttons; right, their employee ID card on a lanyard (`IdCard`), swinging slowly (`hx-swing`, off with reduced motion), opening `/profile`. Styles are the `.hx*` rules in `dashboard.css`; the card keeps its own light-blue colours in both themes.
+- The card reads `GET /workers/me` first (`worker_code`, `work_email`, `phone`, `blood_group`, `date_of_joining`, `designation`) and falls back to `/auth/me`'s `employee_code` and `phone` (Identity, fbos_services `feat/home-id-card`); a row without a value is left out.
+- The photo is `IdPortrait.jsx`, a drawn portrait picked from the employee's `gender` (`portraitKind`: male → boy, female → girl, anything else or blank → a neutral figure) until employee photos exist.
+- A `<select>` inside `.row-actions` is styled like the other inputs at button height (`styles.css`).

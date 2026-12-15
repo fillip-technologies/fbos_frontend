@@ -83,7 +83,7 @@ export default function SelfService({ links = true, onChecked }) {
         </div>
         <div className="row-actions">
           {canCheck && step === 'in' && (
-            <select aria-label="Working from" value={location} onChange={(e) => setLocation(e.target.value)} style={{ width: 'auto' }}>
+            <select aria-label="Working from" value={location} onChange={(e) => setLocation(e.target.value)}>
               {Object.entries(WORK_LOCATIONS).map(([value, text]) => <option key={value} value={value}>{text}</option>)}
             </select>
           )}
