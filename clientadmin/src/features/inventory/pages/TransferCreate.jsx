@@ -6,6 +6,7 @@ import { LOCATION_TYPE_LABELS, TRANSFER_ROUTES, TRANSFER_TYPE_LABELS } from '@/f
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import { invalidate, useLookup, useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
+import SearchableSelect from '@/shared/components/SearchableSelect.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 
 const IN_STOCK = 'in_platform_stock,in_company_stock,in_client_stock'
@@ -71,17 +72,17 @@ export default function TransferCreate() {
           </label>
           <label className="field">
             <span>From</span>
-            <select required value={fromId} onChange={(e) => { setFromId(e.target.value); setToId(''); setPicked(new Set()) }}>
+            <SearchableSelect required searchPlaceholder="Search locations…" value={fromId} onChange={(e) => { setFromId(e.target.value); setToId(''); setPicked(new Set()) }}>
               <option value="">Choose…</option>
               {sources.map((l) => <option key={l.id} value={l.id}>{label(l)}</option>)}
-            </select>
+            </SearchableSelect>
           </label>
           <label className="field">
             <span>To</span>
-            <select required value={toId} onChange={(e) => setToId(e.target.value)} disabled={!fromId}>
+            <SearchableSelect required searchPlaceholder="Search destinations…" value={toId} onChange={(e) => setToId(e.target.value)} disabled={!fromId}>
               <option value="">Choose…</option>
               {targets.map((l) => <option key={l.id} value={l.id}>{label(l)}</option>)}
-            </select>
+            </SearchableSelect>
           </label>
         </div>
       </div>

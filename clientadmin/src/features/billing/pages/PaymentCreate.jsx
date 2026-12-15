@@ -5,6 +5,7 @@ import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import { customersApi } from '@/features/customers/api.js'
 import { uuidv4 } from '@/shared/api/http.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
+import SearchableSelect from '@/shared/components/SearchableSelect.jsx'
 import { todayIso } from '@/shared/utils/dates.js'
 import AllocationEditor, { allocatedTotal, cashExpected, rowsFit, toAllocations } from '@/features/billing/components/AllocationEditor.jsx'
 import { PAYMENT_METHODS, expectedTds, isPayable } from '@/features/billing/utils.js'
@@ -99,12 +100,12 @@ export default function PaymentCreate() {
         <div className="grid-3">
           <div className="field">
             <label htmlFor="pay-customer">Customer *</label>
-            <select id="pay-customer" required value={form.client_id} onChange={(e) => set('client_id', e.target.value)}>
+            <SearchableSelect id="pay-customer" required searchPlaceholder="Search customer name or code…" value={form.client_id} onChange={(e) => set('client_id', e.target.value)}>
               <option value="">— Choose —</option>
               {customers.map((c) => (
                 <option key={c.id} value={c.id}>{c.name} ({c.code})</option>
               ))}
-            </select>
+            </SearchableSelect>
           </div>
           <div className="field">
             <label htmlFor="pay-date">Received on *</label>

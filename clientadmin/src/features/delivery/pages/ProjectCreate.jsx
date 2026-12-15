@@ -13,6 +13,7 @@ import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import { getFieldErrors } from '@/shared/api/errors.js'
 import { invalidate, useLookup, useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
+import SearchableSelect from '@/shared/components/SearchableSelect.jsx'
 import { checkFields, toAttributes } from '@/shared/utils/customFields.js'
 import { todayIso } from '@/shared/utils/dates.js'
 
@@ -216,12 +217,12 @@ export default function ProjectCreate() {
         {forCustomer && (
           <div className="field">
             <label htmlFor="client_id">Customer *</label>
-            <select id="client_id" required value={form.client_id} onChange={(e) => set('client_id', e.target.value)}>
+            <SearchableSelect id="client_id" required searchPlaceholder="Search customers…" value={form.client_id} onChange={(e) => set('client_id', e.target.value)}>
               <option value="">— Choose the customer —</option>
               {(names.customers || []).map((c) => (
                 <option key={c.id} value={c.id}>{c.name}</option>
               ))}
-            </select>
+            </SearchableSelect>
             {/* A sale's project is found by its contract: one made without it can be linked from its Details tab. */}
             {!contractId && !parentId && (
               <div className="hint">
@@ -275,21 +276,21 @@ export default function ProjectCreate() {
         <div className="grid-3">
           <div className="field">
             <label htmlFor="manager_user_id">Project manager *</label>
-            <select id="manager_user_id" required value={form.manager_user_id} onChange={(e) => set('manager_user_id', e.target.value)}>
+            <SearchableSelect id="manager_user_id" required searchPlaceholder="Search managers…" value={form.manager_user_id} onChange={(e) => set('manager_user_id', e.target.value)}>
               <option value="">— Choose —</option>
               {managers.map((u) => (
                 <option key={u.id} value={u.id}>{u.id === me?.id ? `${u.name} (you)` : u.name}</option>
               ))}
-            </select>
+            </SearchableSelect>
           </div>
           <div className="field">
             <label htmlFor="owning_unit_id">Delivering team *</label>
-            <select id="owning_unit_id" required value={form.owning_unit_id} onChange={(e) => handleUnitChange(e.target.value)}>
+            <SearchableSelect id="owning_unit_id" required searchPlaceholder="Search teams…" value={form.owning_unit_id} onChange={(e) => handleUnitChange(e.target.value)}>
               <option value="">— Choose —</option>
               {units.map((u) => (
                 <option key={u.id} value={u.id}>{u.name}</option>
               ))}
-            </select>
+            </SearchableSelect>
             {names.units?.length === 0 && <div className="hint">No branches, departments or teams yet. Add them under Company structure.</div>}
           </div>
           <div className="field">
@@ -306,8 +307,9 @@ export default function ProjectCreate() {
         {partnerOptions.length > 0 && (
           <div className="field">
             <label htmlFor="partner_organization_id">Associate doing the work</label>
-            <select
+            <SearchableSelect
               id="partner_organization_id"
+              searchPlaceholder="Search companies…"
               value={form.partner_organization_id}
               onChange={(e) => set('partner_organization_id', e.target.value)}
             >
@@ -315,7 +317,7 @@ export default function ProjectCreate() {
               {partnerOptions.map((o) => (
                 <option key={o.id} value={o.id}>{o.name}{o.relationship === 'associate' ? ' (associate)' : ''}</option>
               ))}
-            </select>
+            </SearchableSelect>
             <div className="hint">What you pay them goes on the project as a “subcontract” cost.</div>
           </div>
         )}
@@ -375,17 +377,17 @@ export default function ProjectCreate() {
                   </div>
                   <div className="field">
                     <label htmlFor={`ws-unit-${index}`}>Team *</label>
-                    <select id={`ws-unit-${index}`} required value={w.owning_unit_id} onChange={(e) => put('owning_unit_id', e.target.value)}>
+                    <SearchableSelect id={`ws-unit-${index}`} required searchPlaceholder="Search teams…" value={w.owning_unit_id} onChange={(e) => put('owning_unit_id', e.target.value)}>
                       <option value="">— Choose —</option>
                       {units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
-                    </select>
+                    </SearchableSelect>
                   </div>
                   <div className="field">
                     <label htmlFor={`ws-manager-${index}`}>Manager *</label>
-                    <select id={`ws-manager-${index}`} required value={w.manager_user_id} onChange={(e) => put('manager_user_id', e.target.value)}>
+                    <SearchableSelect id={`ws-manager-${index}`} required searchPlaceholder="Search managers…" value={w.manager_user_id} onChange={(e) => put('manager_user_id', e.target.value)}>
                       <option value="">— Choose —</option>
                       {managers.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
-                    </select>
+                    </SearchableSelect>
                   </div>
                   <div className="field">
                     <label htmlFor={`ws-vertical-${index}`}>Business line</label>

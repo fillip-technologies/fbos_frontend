@@ -5,6 +5,7 @@ import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import { getFieldErrors } from '@/shared/api/errors.js'
 import { invalidate, useLookup } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
+import SearchableSelect from '@/shared/components/SearchableSelect.jsx'
 
 const emptyLine = () => ({ device_model_id: '', quantity_ordered: 1, unit_price: '', tax_percent: 18 })
 
@@ -61,10 +62,10 @@ export default function PurchaseOrderCreate() {
         <div className="grid-2">
           <label className="field">
             <span>Vendor</span>
-            <select required value={form.vendor_id} onChange={(e) => setForm({ ...form, vendor_id: e.target.value })}>
+            <SearchableSelect required searchPlaceholder="Search vendors…" value={form.vendor_id} onChange={(e) => setForm({ ...form, vendor_id: e.target.value })}>
               <option value="">Choose…</option>
               {(vendors.data ?? []).filter((v) => v.is_active).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
-            </select>
+            </SearchableSelect>
             {fieldErrors.vendor_id && <small className="error">{fieldErrors.vendor_id}</small>}
           </label>
           <label className="field">
@@ -78,10 +79,10 @@ export default function PurchaseOrderCreate() {
             {form.items.map((l, i) => (
               <tr key={i}>
                 <td>
-                  <select required value={l.device_model_id} onChange={(e) => pickModel(i, e.target.value)}>
+                  <SearchableSelect required searchPlaceholder="Search model or manufacturer…" value={l.device_model_id} onChange={(e) => pickModel(i, e.target.value)}>
                     <option value="">Choose a model…</option>
                     {(models.data ?? []).filter((m) => m.is_active).map((m) => <option key={m.id} value={m.id}>{m.manufacturer} {m.name} ({m.model_number})</option>)}
-                  </select>
+                  </SearchableSelect>
                 </td>
                 <td><input type="number" min="1" required value={l.quantity_ordered} onChange={(e) => setLine(i, { quantity_ordered: e.target.value })} /></td>
                 <td><input type="number" min="0" step="0.01" required value={l.unit_price} onChange={(e) => setLine(i, { unit_price: e.target.value })} /></td>

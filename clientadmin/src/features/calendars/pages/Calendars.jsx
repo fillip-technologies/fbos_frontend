@@ -9,6 +9,7 @@ import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { invalidate, useLookup } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
+import SearchableSelect from '@/shared/components/SearchableSelect.jsx'
 import { PanelSkeleton } from '@/shared/components/Skeleton.jsx'
 import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
 import DayRanges from '@/features/calendars/components/DayRanges.jsx'
@@ -250,11 +251,11 @@ function CalendarForm({ orgId, defaultTimezone, onCancel, onSaved }) {
         </div>
         <div className="field">
           <label htmlFor="c-tz">Timezone *</label>
-          <select id="c-tz" value={timezone} onChange={(e) => setTimezone(e.target.value)} required>
+          <SearchableSelect id="c-tz" searchPlaceholder="Search timezone…" value={timezone} onChange={(e) => setTimezone(e.target.value)} required>
             {zones.map((z) => (
               <option key={z} value={z}>{z}</option>
             ))}
-          </select>
+          </SearchableSelect>
           {fieldErrors.timezone && <div className="field-error">{fieldErrors.timezone}</div>}
         </div>
       </div>

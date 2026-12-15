@@ -4,6 +4,7 @@ import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useLookup } from '@/shared/api/useQuery.js'
 import { EMPTY_FILTERS, RANGES } from '@/features/customers/listFilters.js'
+import SearchableSelect from '@/shared/components/SearchableSelect.jsx'
 
 // One filter bar for the money lists (opportunities, onboarding, invoices, payments): a customer, a
 // salesperson and a date range, the way an accounting app lays them out. Each list passes only the filters
@@ -41,16 +42,16 @@ export default function ListFilters({ orgId, value, onChange, owners = null, dat
       {search && <SearchBox value={value.q ?? ''} placeholder={search} onChange={(q) => set({ q })} />}
       {children}
       {(customers?.length ?? 0) > 0 && (
-        <select aria-label="Customer" value={value.customer} onChange={(e) => set({ customer: e.target.value })}>
+        <SearchableSelect aria-label="Customer" searchPlaceholder="Search customers…" value={value.customer} onChange={(e) => set({ customer: e.target.value })}>
           <option value="">All customers</option>
           {customers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-        </select>
+        </SearchableSelect>
       )}
       {owners && owners.length > 0 && (
-        <select aria-label="Salesperson" value={value.owner} onChange={(e) => set({ owner: e.target.value })}>
+        <SearchableSelect aria-label="Salesperson" searchPlaceholder="Search salespeople…" value={value.owner} onChange={(e) => set({ owner: e.target.value })}>
           <option value="">Everyone</option>
           {owners.map((u) => <option key={u.id} value={u.id}>{u.id === me?.id ? `${u.name} (you)` : u.name}</option>)}
-        </select>
+        </SearchableSelect>
       )}
       {dateLabel && (
         <>

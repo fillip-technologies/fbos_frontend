@@ -8,6 +8,7 @@ import { EMPTY_ADDRESS, addressFromForm } from '@/features/customers/utils.js'
 import { friendlyMessage, getFieldErrors } from '@/shared/api/errors.js'
 import { useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
+import SearchableSelect from '@/shared/components/SearchableSelect.jsx'
 import { toIsoDate } from '@/shared/utils/dates.js'
 
 const MATCH_REASONS = { gstin: 'same GSTIN', pan: 'same PAN', email: 'same contact email', name: 'similar name' }
@@ -147,12 +148,12 @@ export default function QualifyLead({ orgId, lead, owners, defaultCurrency, onQu
       {mode === 'existing' ? (
         <div className="field">
           <label htmlFor="existing-customer">Customer *</label>
-          <select id="existing-customer" required value={existingId} onChange={(e) => setExistingId(e.target.value)}>
+          <SearchableSelect id="existing-customer" required searchPlaceholder="Search customer name or code…" value={existingId} onChange={(e) => setExistingId(e.target.value)}>
             <option value="">— Choose —</option>
             {customers.map((c) => (
               <option key={c.id} value={c.id}>{c.name} ({c.code})</option>
             ))}
-          </select>
+          </SearchableSelect>
         </div>
       ) : (
         <>

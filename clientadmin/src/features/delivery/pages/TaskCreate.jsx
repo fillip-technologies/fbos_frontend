@@ -28,6 +28,7 @@ import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import { getFieldErrors } from '@/shared/api/errors.js'
+import SearchableSelect from '@/shared/components/SearchableSelect.jsx'
 import { invalidate, useLookup, useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { formatDate } from '@/shared/utils/format.js'
@@ -349,24 +350,24 @@ export default function TaskCreate() {
           {form.subject_kind === 'project' && (
             <div className="field">
               <label htmlFor="project_id">Which project? *</label>
-              <select id="project_id" required value={form.project_id} onChange={(e) => set('project_id', e.target.value)}>
+              <SearchableSelect id="project_id" required searchPlaceholder="Search project code or name…" value={form.project_id} onChange={(e) => set('project_id', e.target.value)}>
                 <option value="">Choose the project…</option>
                 {openProjects.map((p) => (
                   <option key={p.id} value={p.id}>{p.code} · {p.name}</option>
                 ))}
-              </select>
+              </SearchableSelect>
               {openProjects.length === 0 && <div className="hint">No running projects. Choose “No, it stands on its own” above.</div>}
             </div>
           )}
           {form.subject_kind === 'lead' && (
             <div className="field">
               <label htmlFor="lead_id">Which lead? *</label>
-              <select id="lead_id" required value={form.lead_id} onChange={(e) => chooseLead(e.target.value)}>
+              <SearchableSelect id="lead_id" required searchPlaceholder="Search lead code or name…" value={form.lead_id} onChange={(e) => chooseLead(e.target.value)}>
                 <option value="">Choose the lead…</option>
                 {(leads ?? []).map((l) => (
                   <option key={l.id} value={l.id}>{l.code} · {l.contact_name || l.company_name || 'Lead'}{l.company_name && l.contact_name ? ` (${l.company_name})` : ''}</option>
                 ))}
-              </select>
+              </SearchableSelect>
               {chosenLead && <div className="hint">{[chosenLead.contact_email, chosenLead.contact_phone].filter(Boolean).join(' · ')}</div>}
             </div>
           )}
@@ -429,9 +430,10 @@ export default function TaskCreate() {
               <div className="grid-2">
                 <div className="field">
                   <label htmlFor="owning_unit_id">Which team? *</label>
-                  <select
+                  <SearchableSelect
                     id="owning_unit_id"
                     required
+                    searchPlaceholder="Search teams…"
                     value={owningUnitId}
                     onChange={(e) => {
                       const nextUnit = e.target.value
@@ -443,7 +445,7 @@ export default function TaskCreate() {
                     {(names.units || []).filter((u) => u.status !== 'inactive').map((u) => (
                       <option key={u.id} value={u.id}>{u.name}</option>
                     ))}
-                  </select>
+                  </SearchableSelect>
                   {!form.owning_unit_id && routedUnitId && <div className="hint">Filled in from “Who gets the work” for this kind of work.</div>}
                   {!form.owning_unit_id && !routedUnitId && chosenProject?.owning_unit?.id && <div className="hint">The project’s team. Pick another team if the work is theirs.</div>}
                   {!form.owning_unit_id && !routedUnitId && !chosenProject?.owning_unit?.id && homeUnitId && <div className="hint">Your own department. Pick another team if the work is theirs.</div>}
@@ -482,25 +484,25 @@ export default function TaskCreate() {
               <label htmlFor="reviewer_user_id">Who checks it?</label>
               {form.personal ? (
                 <>
-                  <select id="reviewer_user_id" value={form.reviewer_user_id} onChange={(e) => set('reviewer_user_id', e.target.value)}>
+                  <SearchableSelect id="reviewer_user_id" searchPlaceholder="Search reviewers…" value={form.reviewer_user_id} onChange={(e) => set('reviewer_user_id', e.target.value)}>
                     <option value="">{taskType?.requires_review ? 'Choose when handing it in' : 'No one'}</option>
                     {reviewers.people.map((u) => (
                       <option key={u.id} value={u.id}>{u.name}</option>
                     ))}
-                  </select>
+                  </SearchableSelect>
                   <div className="hint">
                     {taskType?.requires_review ? 'This kind of task goes for review: name who checks it now, or when you hand it in.' : 'Optional: someone checks it before it counts as done.'}
                   </div>
                   {reviewers.error && <div className="hint">The company’s people couldn’t be loaded. Try again shortly.</div>}
                 </>
               ) : (
-                <select id="reviewer_user_id" value={form.reviewer_user_id} onChange={(e) => set('reviewer_user_id', e.target.value)}>
+                <SearchableSelect id="reviewer_user_id" searchPlaceholder="Search reviewers…" value={form.reviewer_user_id} onChange={(e) => set('reviewer_user_id', e.target.value)}>
                   {/* A kind of work that isn't checked is done when handed in, unless someone is named here. */}
                   <option value="">{taskType && !taskType.requires_review ? 'No one: done when handed in' : 'Anyone allowed to review'}</option>
                   {people.map((u) => (
                     <option key={u.id} value={u.id}>{u.id === me?.id ? `${u.name} (you)` : u.name}</option>
                   ))}
-                </select>
+                </SearchableSelect>
               )}
               {!form.personal && form.reviewer_user_id && taskType && !taskType.requires_review && reviewRules === false && (
                 <div className="alert warn" style={{ marginTop: 6 }}>

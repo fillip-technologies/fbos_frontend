@@ -11,6 +11,7 @@ import {
   formatMoney,
 } from '@/features/marketing/campaigns.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
+import SearchableSelect from '@/shared/components/SearchableSelect.jsx'
 
 export default function CampaignForm({
   initial = null,
@@ -140,9 +141,10 @@ export default function CampaignForm({
         {form.for_whom === 'customer' && (
           <div className="field">
             <label htmlFor="cmp-client">Customer *</label>
-            <select
+            <SearchableSelect
               id="cmp-client"
               required
+              searchPlaceholder="Search customer…"
               value={form.client_id}
               onChange={(e) => set('client_id', e.target.value)}
             >
@@ -150,17 +152,17 @@ export default function CampaignForm({
               {customers.map((c) => (
                 <option key={c.id} value={c.id}>{c.name}</option>
               ))}
-            </select>
+            </SearchableSelect>
           </div>
         )}
         <div className="field">
           <label htmlFor="cmp-project">Project (optional)</label>
-          <select id="cmp-project" value={form.project_id} onChange={(e) => set('project_id', e.target.value)}>
+          <SearchableSelect id="cmp-project" searchPlaceholder="Search project…" value={form.project_id} onChange={(e) => set('project_id', e.target.value)}>
             <option value="">— None —</option>
             {projects.map((p) => (
               <option key={p.id} value={p.id}>{p.code ? `${p.code} · ` : ''}{p.name}</option>
             ))}
-          </select>
+          </SearchableSelect>
           {form.for_whom === 'customer' && (
             <div className="hint">A contract’s fees on ad spend count only campaigns on its projects.</div>
           )}
@@ -230,21 +232,21 @@ export default function CampaignForm({
       <div className="grid-3">
         <div className="field">
           <label htmlFor="cmp-owner">Campaign owner</label>
-          <select id="cmp-owner" value={form.owner_user_id} onChange={(e) => set('owner_user_id', e.target.value)}>
+          <SearchableSelect id="cmp-owner" searchPlaceholder="Search owners…" value={form.owner_user_id} onChange={(e) => set('owner_user_id', e.target.value)}>
             <option value="">— Unassigned —</option>
             {owners.map((u) => (
               <option key={u.id} value={u.id}>{u.name}</option>
             ))}
-          </select>
+          </SearchableSelect>
         </div>
         <div className="field">
           <label htmlFor="cmp-unit">Marketing team</label>
-          <select id="cmp-unit" value={form.team_unit_id} onChange={(e) => set('team_unit_id', e.target.value)}>
+          <SearchableSelect id="cmp-unit" searchPlaceholder="Search teams…" value={form.team_unit_id} onChange={(e) => set('team_unit_id', e.target.value)}>
             <option value="">— None —</option>
             {orgUnits.map((u) => (
               <option key={u.id} value={u.id}>{u.name}</option>
             ))}
-          </select>
+          </SearchableSelect>
         </div>
         <div className="field">
           <label htmlFor="cmp-acct">Ad account id (optional)</label>

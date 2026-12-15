@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getFieldErrors } from '@/shared/api/errors.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
+import SearchableSelect from '@/shared/components/SearchableSelect.jsx'
 import { checkFields, replacedAttributes, toFormValues } from '@/shared/utils/customFields.js'
 import { todayIso } from '@/shared/utils/dates.js'
 import CustomFieldsSection from '@/features/custom-fields/components/CustomFieldsSection.jsx'
@@ -104,21 +105,21 @@ export default function ServiceForm({ orgId, service, providers, categories, def
       <div className="grid-3">
         <div className="field">
           <label htmlFor="svc-provider">Supplier *</label>
-          <select id="svc-provider" required value={form.provider_id} onChange={(e) => pickProvider(e.target.value)}>
+          <SearchableSelect id="svc-provider" required searchPlaceholder="Search suppliers…" value={form.provider_id} onChange={(e) => pickProvider(e.target.value)}>
             <option value="">— Choose —</option>
             {providers.map((p) => (
               <option key={p.id} value={p.id}>{p.name}</option>
             ))}
-          </select>
+          </SearchableSelect>
         </div>
         <div className="field">
           <label htmlFor="svc-category">Category</label>
-          <select id="svc-category" value={form.category_id} onChange={(e) => set('category_id', e.target.value)}>
+          <SearchableSelect id="svc-category" searchPlaceholder="Search categories…" value={form.category_id} onChange={(e) => set('category_id', e.target.value)}>
             <option value="">{service ? '— None —' : "— Supplier's category —"}</option>
             {activeCategories.map((c) => (
               <option key={c.id} value={c.id}>{c.name}</option>
             ))}
-          </select>
+          </SearchableSelect>
         </div>
         <div className="field">
           <label htmlFor="svc-managed">Managed</label>

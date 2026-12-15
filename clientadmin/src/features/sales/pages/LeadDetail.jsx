@@ -9,6 +9,7 @@ import useOwners from '@/features/customers/useOwners.js'
 import { invalidate, useLookup, useQuery } from '@/shared/api/useQuery.js'
 import DeleteRecordDialog from '@/shared/components/DeleteRecordDialog.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
+import SearchableSelect from '@/shared/components/SearchableSelect.jsx'
 import MoreMenu from '@/shared/components/MoreMenu.jsx'
 import JourneyPath from '@/features/journey/components/JourneyPath.jsx'
 import { DetailSkeleton } from '@/shared/components/Skeleton.jsx'
@@ -236,12 +237,12 @@ export default function LeadDetail() {
           <Detail label="Campaign">
             {editingCampaign ? (
               <div className="row-actions" style={{ margin: 0, gap: 6 }}>
-                <select value={campaignDraft} onChange={(e) => setCampaignDraft(e.target.value)} disabled={busy}>
+                <SearchableSelect searchPlaceholder="Search campaign…" value={campaignDraft} onChange={(e) => setCampaignDraft(e.target.value)} disabled={busy}>
                   <option value="">— None —</option>
                   {campaignOptions.map((c) => (
                     <option key={c.id} value={c.id}>{c.campaign_no} · {c.name}</option>
                   ))}
-                </select>
+                </SearchableSelect>
                 <button
                   type="button"
                   className="btn small-btn"

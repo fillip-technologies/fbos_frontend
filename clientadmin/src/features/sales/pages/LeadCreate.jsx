@@ -7,6 +7,7 @@ import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import { getFieldErrors } from '@/shared/api/errors.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
+import SearchableSelect from '@/shared/components/SearchableSelect.jsx'
 import useLeadPeople from '@/features/sales/useLeadPeople.js'
 import useVerticals from '@/features/sales/useVerticals.js'
 import { CONSENT_CHANNELS, DEFAULT_CONSENT_TEXT, LEAD_SOURCES, OUTREACH_LABEL } from '@/features/sales/utils.js'
@@ -166,12 +167,12 @@ export default function LeadCreate() {
           </div>
           <div className="field">
             <label htmlFor="owner_user_id">{OUTREACH_LABEL}</label>
-            <select id="owner_user_id" value={form.owner_user_id} onChange={(e) => set('owner_user_id', e.target.value)}>
+            <SearchableSelect id="owner_user_id" searchPlaceholder="Search person…" value={form.owner_user_id} onChange={(e) => set('owner_user_id', e.target.value)}>
               <option value="">— Unclaimed: anyone may claim it —</option>
               {ownerChoices.map((u) => (
                 <option key={u.id} value={u.id}>{u.id === me?.id ? `${u.name} (you)` : u.name}</option>
               ))}
-            </select>
+            </SearchableSelect>
           </div>
         </div>
         {(campaigns.length > 0 || form.source === 'campaign') && (
@@ -179,12 +180,12 @@ export default function LeadCreate() {
             {campaigns.length > 0 && (
               <div className="field">
                 <label htmlFor="campaign_id">Marketing campaign</label>
-                <select id="campaign_id" value={form.campaign_id} onChange={(e) => set('campaign_id', e.target.value)}>
+                <SearchableSelect id="campaign_id" searchPlaceholder="Search campaign…" value={form.campaign_id} onChange={(e) => set('campaign_id', e.target.value)}>
                   <option value="">— None —</option>
                   {campaigns.map((c) => (
                     <option key={c.id} value={c.id}>{c.campaign_no} · {c.name}</option>
                   ))}
-                </select>
+                </SearchableSelect>
               </div>
             )}
             <div className="field">

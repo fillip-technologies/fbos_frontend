@@ -8,6 +8,7 @@ import { usersApi } from '@/features/users/api.js'
 import { formatDay } from '@/features/delivery/utils.js'
 import { invalidate, useLookup, useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
+import SearchableSelect from '@/shared/components/SearchableSelect.jsx'
 import { PanelSkeleton } from '@/shared/components/Skeleton.jsx'
 
 const REQUEST_TYPE_OPTIONS = [
@@ -117,12 +118,12 @@ export default function ApprovalDelegations() {
           <div className="field">
             <label htmlFor="del-user">Delegate to *</label>
             {canListUsers ? (
-              <select id="del-user" required value={toUserId} onChange={(e) => setToUserId(e.target.value)}>
+              <SearchableSelect id="del-user" required searchPlaceholder="Search people…" value={toUserId} onChange={(e) => setToUserId(e.target.value)}>
                 <option value="">Choose a person…</option>
                 {users.map((u) => (
                   <option key={u.id} value={u.id}>{u.name} ({u.email})</option>
                 ))}
-              </select>
+              </SearchableSelect>
             ) : (
               <input
                 id="del-user"

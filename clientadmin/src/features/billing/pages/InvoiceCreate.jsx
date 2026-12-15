@@ -10,6 +10,7 @@ import TaxCategorySelect from '@/features/tax/components/TaxCategorySelect.jsx'
 import { useTaxCategories } from '@/features/tax/useTaxConfig.js'
 import AddressNeeded from '@/features/customers/components/AddressNeeded.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
+import SearchableSelect from '@/shared/components/SearchableSelect.jsx'
 import { invalidate } from '@/shared/api/useQuery.js'
 
 const newLine = () => ({ description: '', sac_code: '', quantity: '1', unit_price: '', tax_category_code: '', discount: '' })
@@ -129,9 +130,10 @@ export default function InvoiceCreate() {
         <div className="grid-3">
           <div className="field">
             <label htmlFor="inv-customer">Customer *</label>
-            <select
+            <SearchableSelect
               id="inv-customer"
               required
+              searchPlaceholder="Search customer name or code…"
               value={form.client_id}
               onChange={(e) => setForm((f) => ({ ...f, client_id: e.target.value, contract_id: '' }))}
             >
@@ -139,12 +141,13 @@ export default function InvoiceCreate() {
               {customers.map((c) => (
                 <option key={c.id} value={c.id}>{c.name} ({c.code})</option>
               ))}
-            </select>
+            </SearchableSelect>
           </div>
           <div className="field">
             <label htmlFor="inv-contract">Contract</label>
-            <select
+            <SearchableSelect
               id="inv-contract"
+              searchPlaceholder="Search contracts…"
               value={form.contract_id}
               disabled={!contracts.length}
               onChange={(e) => set('contract_id', e.target.value)}
@@ -153,7 +156,7 @@ export default function InvoiceCreate() {
               {contracts.map((c) => (
                 <option key={c.id} value={c.id}>{c.contract_no} · {formatMoney(c.total_value)}</option>
               ))}
-            </select>
+            </SearchableSelect>
           </div>
           <div className="field">
             <label htmlFor="inv-due">Due date</label>

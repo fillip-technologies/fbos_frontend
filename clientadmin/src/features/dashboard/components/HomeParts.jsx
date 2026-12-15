@@ -31,7 +31,8 @@ export function HomeHero({ eyebrow, name, title, sub, children }) {
   return (
     <header className="home-hero">
       <div className="home-hero-main">
-        <h1 className="home-title" title={sub}>
+        {eyebrow && <div className="home-eyebrow">{eyebrow}</div>}
+        <h1 className="home-title">
           {title ?? (
             <>
               {partOfDay(now.getHours())}
@@ -39,14 +40,19 @@ export function HomeHero({ eyebrow, name, title, sub, children }) {
             </>
           )}
         </h1>
-        <span className="home-eyebrow">{eyebrow}</span>
+        {sub && <p className="home-sub">{sub}</p>}
       </div>
       <div className="home-hero-side">
+        <div className="home-clock" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" />
+          </svg>
+          <div>
+            <strong>{clockFormat.format(now)}</strong>
+            <small>{dayFormat.format(now)}</small>
+          </div>
+        </div>
         {children}
-        <span className="home-clock" aria-hidden="true">
-          {clockFormat.format(now)}
-          <small>{dayFormat.format(now)}</small>
-        </span>
       </div>
     </header>
   )

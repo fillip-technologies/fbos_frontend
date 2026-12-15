@@ -10,6 +10,7 @@ import UnitSelect from '@/features/access/components/UnitSelect.jsx'
 import useAccessCatalog from '@/features/access/useAccessCatalog.js'
 import { toRequestAccess } from '@/features/access/permissions.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
+import SearchableSelect from '@/shared/components/SearchableSelect.jsx'
 import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
 import { formatDateTime, INVITABLE_USER_TYPES } from '@/features/users/utils.js'
 import { todayIso } from '@/shared/utils/dates.js'
@@ -185,14 +186,14 @@ export default function UserInvite() {
             </div>
             <div className="field">
               <label htmlFor="manager">Reports to</label>
-              <select id="manager" className={inputClass('manager_user_id')} value={profile.manager_user_id} onChange={(e) => set('manager_user_id', e.target.value)}>
+              <SearchableSelect id="manager" className={inputClass('manager_user_id')} searchPlaceholder="Search managers…" value={profile.manager_user_id} onChange={(e) => set('manager_user_id', e.target.value)}>
                 <option value="">— No manager —</option>
                 {managers.map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.name} ({m.email}){m.status === 'invited' ? ' · invited' : ''}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
               {fieldError('manager_user_id')}
             </div>
           </div>

@@ -101,45 +101,50 @@ export default function SubscriptionOverview() {
           <h2>Your plan</h2>
           <span>Service period and limits of your account</span>
         </div>
-      <div className="cards">
-        <div className="panel home-feature">
-          <div className="stat-label">{noExpiry ? 'Service status' : 'Service period ends'}</div>
-          <div className="stat-value">{noExpiry ? 'Unlimited' : formatDate(client.subscription_end)}</div>
-          <div className="stat-sub">
-            {noExpiry
-              ? `Since ${formatDate(client.subscription_start)} · No expiry`
-              : `${formatDate(client.subscription_start)} → ${formatDate(client.subscription_end)}`}
-            {left !== null && left >= 0 && ` · ${left} day${left === 1 ? '' : 's'} left`}
+        <div className="cards plan-cards">
+          <div className="panel home-feature">
+            <div className="plan-card-body">
+              <div className="stat-label">{noExpiry ? 'Service status' : 'Service period ends'}</div>
+              <div className="stat-value">{noExpiry ? 'Unlimited' : formatDate(client.subscription_end)}</div>
+              <div className="stat-sub">
+                {noExpiry
+                  ? `Since ${formatDate(client.subscription_start)} · No expiry`
+                  : `${formatDate(client.subscription_start)} → ${formatDate(client.subscription_end)}`}
+                {left !== null && left >= 0 && ` · ${left} day${left === 1 ? '' : 's'} left`}
+              </div>
+            </div>
+            {period && <PlanRing value={period.used} max={period.total} what="of the service period used" />}
           </div>
-          {period && <PlanRing value={period.used} max={period.total} what="of the service period used" />}
+          <div className="panel">
+            <div className="plan-card-body">
+              <div className="stat-label">Companies</div>
+              <div className="stat-value">
+                {orgCount} <span className="muted">/ {client.max_organizations ?? 'Unlimited'}</span>
+              </div>
+              {client.max_organizations != null && <PlanRing value={orgCount} max={client.max_organizations} what="of your companies used" />}
+            </div>
+            <div className="stat-sub plan-card-foot">
+              <Link to="/organizations">Manage companies</Link>
+            </div>
+          </div>
+          <div className="panel">
+            <div className="plan-card-body">
+              <div className="stat-label">Users per company</div>
+              <div className="stat-value">
+                {client.max_users_per_org == null ? (
+                  'Unlimited'
+                ) : (
+                  <>
+                    <span className="muted">up to</span> {client.max_users_per_org}
+                  </>
+                )}
+              </div>
+            </div>
+            <div className="stat-sub plan-card-foot">
+              <Link to="/users">Manage users</Link>
+            </div>
+          </div>
         </div>
-        <div className="panel">
-          <div className="stat-label">Companies</div>
-          <div className="stat-value">
-            {orgCount} <span className="muted">/ {client.max_organizations ?? 'Unlimited'}</span>
-          </div>
-          <div className="stat-sub">
-            <Link to="/organizations">Manage companies</Link>
-          </div>
-          {client.max_organizations != null && <PlanRing value={orgCount} max={client.max_organizations} what="of your companies used" />}
-        </div>
-        <div className="panel">
-          <div className="stat-label">Users per company</div>
-          <div className="stat-value">
-            {client.max_users_per_org == null ? (
-              'Unlimited'
-            ) : (
-              <>
-                <span className="muted">up to</span> {client.max_users_per_org}
-              </>
-            )}
-          </div>
-          <div className="stat-sub">
-            <Link to="/users">Manage users</Link>
-          </div>
-        </div>
-      </div>
-
       </section>
 
       <WelcomeCard canCreate={CREATE_ACTIONS.some((a) => hasAccess(user, a.access))} />

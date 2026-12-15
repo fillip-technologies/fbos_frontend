@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { leadsApi } from '@/features/sales/api.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
+import SearchableSelect from '@/shared/components/SearchableSelect.jsx'
 
 const UNCLAIMED = 'unclaimed'
 
@@ -33,13 +34,13 @@ export default function TransferLead({ orgId, lead, people, onTransferred, onCan
       <div className="grid-2">
         <div className="field">
           <label htmlFor="transfer-to">To *</label>
-          <select id="transfer-to" required value={to} onChange={(e) => setTo(e.target.value)}>
+          <SearchableSelect id="transfer-to" required searchPlaceholder="Search person…" value={to} onChange={(e) => setTo(e.target.value)}>
             <option value="">— Choose —</option>
             {others.map((p) => (
               <option key={p.id} value={p.id}>{p.name}</option>
             ))}
             {lead.owner && <option value={UNCLAIMED}>Nobody: put it back with the unclaimed leads</option>}
-          </select>
+          </SearchableSelect>
         </div>
         <div className="field">
           <label htmlFor="transfer-reason">Reason *</label>

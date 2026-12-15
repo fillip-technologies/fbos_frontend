@@ -8,6 +8,7 @@ import useOwners from '@/features/customers/useOwners.js'
 import { getFieldErrors } from '@/shared/api/errors.js'
 import { invalidate, useLookup } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
+import SearchableSelect from '@/shared/components/SearchableSelect.jsx'
 import { toIsoDate } from '@/shared/utils/dates.js'
 import { SALESPERSON_LABEL } from '@/features/sales/utils.js'
 
@@ -92,9 +93,10 @@ export default function OpportunityCreate() {
         <div className="grid-2">
           <div className="field">
             <label htmlFor="new-opp-customer">Customer *</label>
-            <select
+            <SearchableSelect
               id="new-opp-customer"
               required
+              searchPlaceholder="Search customer name or code…"
               value={form.client_id}
               disabled={customers === null}
               onChange={(e) => set('client_id', e.target.value)}
@@ -105,7 +107,7 @@ export default function OpportunityCreate() {
                   {c.name} ({c.code}){c.status === 'prospect' ? ' · prospect' : ''}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
             {chosen && (
               <div className="muted small" style={{ marginTop: 4 }}>
                 <Link to={`/customers/${chosen.id}`}>Open customer</Link>
@@ -114,11 +116,11 @@ export default function OpportunityCreate() {
           </div>
           <div className="field">
             <label htmlFor="new-opp-owner">{SALESPERSON_LABEL}</label>
-            <select id="new-opp-owner" value={form.owner_user_id} onChange={(e) => set('owner_user_id', e.target.value)}>
+            <SearchableSelect id="new-opp-owner" searchPlaceholder="Search owners…" value={form.owner_user_id} onChange={(e) => set('owner_user_id', e.target.value)}>
               {ownerChoices.map((u) => (
                 <option key={u.id} value={u.id}>{u.name || u.email}</option>
               ))}
-            </select>
+            </SearchableSelect>
           </div>
         </div>
         <div className="field">

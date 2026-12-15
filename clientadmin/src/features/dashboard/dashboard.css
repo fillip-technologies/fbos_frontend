@@ -1090,16 +1090,175 @@
 }
 
 /* ===================================================================
-   Admin home hero inside .home-v2 (SubscriptionOverview)
+   Admin / CEO home hero inside .home-v2 (SubscriptionOverview)
    =================================================================== */
 .home-v2 .home-hero {
   position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px 24px;
+  flex-wrap: wrap;
   margin: 4px 0 0;
-  padding: 22px 26px;
-  border-radius: 22px;
-  background: var(--surface);
+  padding: 24px 26px;
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  backdrop-filter: blur(16px) saturate(1.25);
+  -webkit-backdrop-filter: blur(16px) saturate(1.25);
   border: 1px solid color-mix(in srgb, var(--line) 78%, transparent);
   box-shadow: var(--shadow-2);
+}
+
+.home-v2 .home-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: url('../../assets/dashboard-bg.jpg') 82% 42% / cover no-repeat;
+  opacity: 0.25;
+  mix-blend-mode: multiply;
+  -webkit-mask-image: linear-gradient(108deg, transparent 28%, rgba(0, 0, 0, 0.65) 70%, #000 100%);
+  mask-image: linear-gradient(108deg, transparent 28%, rgba(0, 0, 0, 0.65) 70%, #000 100%);
+}
+
+:root[data-theme='dark'] .home-v2 .home-hero::after {
+  filter: invert(0.92) hue-rotate(180deg) saturate(1.25);
+  mix-blend-mode: lighten;
+  opacity: 0.2;
+}
+
+.home-v2 .home-hero > * {
+  position: relative;
+  z-index: 1;
+}
+
+.home-v2 .home-hero-main {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.home-v2 .home-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 4px 10px 4px 12px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--ink-2);
+}
+
+.home-v2 .home-title {
+  margin: 2px 0 0;
+  font-size: clamp(24px, 2.5vw, 31px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+  color: var(--ink);
+}
+
+.home-v2 .home-title em {
+  font-style: normal;
+  color: var(--brand);
+}
+
+:root[data-theme='dark'] .home-v2 .home-title em {
+  color: #7dd3fc;
+}
+
+.home-v2 .home-sub {
+  margin: 2px 0 0;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.home-v2 .home-hero-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.home-v2 .home-clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 13px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface-2) 86%, transparent);
+  border: 1px solid var(--line);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.home-v2 .home-clock svg {
+  flex: none;
+  color: var(--brand);
+}
+
+:root[data-theme='dark'] .home-v2 .home-clock svg {
+  color: #7dd3fc;
+}
+
+.home-v2 .home-clock strong {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  line-height: 1.2;
+}
+
+.home-v2 .home-clock small {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--muted);
+  line-height: 1.25;
+}
+
+.home-v2 .home-hero .home-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.home-v2 .home-hero .btn {
+  min-height: 34px;
+  padding: 6px 14px;
+  font-size: 12.5px;
+  border-radius: 10px;
+}
+
+@media (max-width: 720px) {
+  .home-v2 .home-hero {
+    padding: 18px 16px;
+    border-radius: 20px;
+  }
+
+  .home-v2 .home-hero-side {
+    align-items: flex-start;
+    width: 100%;
+  }
+
+  .home-v2 .home-clock {
+    display: inline-flex;
+  }
+
+  .home-v2 .home-hero .home-actions {
+    justify-content: flex-start;
+  }
 }
 
 /* ===================================================================
@@ -1620,4 +1779,111 @@
 /* "Your access" fold card */
 .home-v2 .home-fold>.panel {
   margin-top: 8px;
+}
+
+/* ===================================================================
+   Admin / CEO "Your plan" Bento Quota Cards & Welcome polish
+   =================================================================== */
+.home-v2 .alert {
+  margin-top: 18px;
+  border-radius: 16px;
+}
+
+.home-v2 .plan-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 0;
+}
+
+@media (max-width: 960px) {
+  .home-v2 .plan-cards {
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  }
+}
+
+.home-v2 .plan-cards > .panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 20px 22px;
+  margin: 0;
+  transition: box-shadow 0.16s var(--ease), transform 0.16s var(--ease);
+}
+
+.home-v2 .plan-cards > .panel:hover {
+  box-shadow: var(--shadow-2);
+  transform: translateY(-2px);
+}
+
+.home-v2 .plan-cards .home-feature {
+  background: linear-gradient(145deg, var(--night) 0%, #0d2742 100%);
+  border-color: color-mix(in srgb, #38bdf8 22%, var(--night-line));
+  box-shadow: 0 14px 34px -18px rgba(8, 28, 46, 0.55);
+}
+
+.home-v2 .plan-card-body {
+  min-width: 0;
+}
+
+.home-v2 .plan-cards .stat-value {
+  font-size: clamp(24px, 2.2vw, 30px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  margin: 8px 0 6px;
+}
+
+.home-v2 .plan-ring {
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  border: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+  margin-top: 14px;
+}
+
+.home-v2 .home-feature .plan-ring {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(148, 163, 184, 0.22);
+  color: #cbd5e1;
+}
+
+.home-v2 .plan-card-foot {
+  padding-top: 12px;
+  border-top: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+}
+
+.home-v2 .plan-card-foot a {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--brand-tint);
+  color: var(--brand);
+  font-size: 12.5px;
+  font-weight: 650;
+  text-decoration: none;
+  transition: background-color 0.14s var(--ease), color 0.14s var(--ease);
+}
+
+.home-v2 .plan-card-foot a:hover {
+  background: var(--brand);
+  color: #fff;
+  text-decoration: none;
+}
+
+:root[data-theme='dark'] .home-v2 .plan-card-foot a {
+  background: color-mix(in srgb, var(--brand) 24%, transparent);
+  color: #93c5fd;
+}
+
+:root[data-theme='dark'] .home-v2 .plan-card-foot a:hover {
+  background: var(--brand);
+  color: #fff;
+}
+
+.home-v2 .welcome {
+  margin-top: 24px;
+  border-radius: 20px;
 }

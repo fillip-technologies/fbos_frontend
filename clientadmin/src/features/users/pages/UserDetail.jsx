@@ -25,6 +25,7 @@ import {
 import { invalidate, useLookup, useQuery } from '@/shared/api/useQuery.js'
 import '@/features/users/users.css'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
+import SearchableSelect from '@/shared/components/SearchableSelect.jsx'
 import { DetailSkeleton, PanelSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import { formatDate, formatDateTime, USER_TYPE_LABELS } from '@/features/users/utils.js'
@@ -639,12 +640,12 @@ function ProfileForm({ orgId, user, units, managers, onCancel, onSaved }) {
         </div>
         <div className="field">
           <label htmlFor="e-manager">Reports to</label>
-          <select id="e-manager" value={form.manager_user_id} onChange={(e) => set('manager_user_id', e.target.value)}>
+          <SearchableSelect id="e-manager" searchPlaceholder="Search managers…" value={form.manager_user_id} onChange={(e) => set('manager_user_id', e.target.value)}>
             <option value="">— No manager —</option>
             {managers.map((m) => (
               <option key={m.id} value={m.id}>{m.name} ({m.email})</option>
             ))}
-          </select>
+          </SearchableSelect>
           {fieldErrors.manager_user_id && <div className="field-error">{fieldErrors.manager_user_id}</div>}
         </div>
       </div>
@@ -694,12 +695,12 @@ function DeactivateForm({ orgId, user, candidates, onCancel, onDone }) {
         </div>
         <div className="field">
           <label htmlFor="d-reassign">Hand their open work to</label>
-          <select id="d-reassign" value={reassignTo} onChange={(e) => setReassignTo(e.target.value)}>
+          <SearchableSelect id="d-reassign" searchPlaceholder="Search people…" value={reassignTo} onChange={(e) => setReassignTo(e.target.value)}>
             <option value="">— Back to unassigned —</option>
             {candidates.map((c) => (
               <option key={c.id} value={c.id}>{c.name} ({c.email})</option>
             ))}
-          </select>
+          </SearchableSelect>
         </div>
       </div>
       <div className="row-actions">

@@ -1,4 +1,5 @@
 import { CUSTOMER_STATUSES, CUSTOMER_TYPES, GST_STATES, capitalize } from '@/features/customers/utils.js'
+import SearchableSelect from '@/shared/components/SearchableSelect.jsx'
 
 function Field({ id, label, error, hint, children }) {
   return (
@@ -64,9 +65,10 @@ export default function CustomerFields({ form, set, setAddress, fieldErrors, own
           error={fieldErrors.owner_user_id}
           hint={owners ? 'The person responsible for this customer.' : 'You can only pick yourself: the user list needs permission to view users.'}
         >
-          <select
+          <SearchableSelect
             id="owner_user_id"
             required
+            searchPlaceholder="Search owner…"
             value={form.owner_user_id}
             onChange={(e) => set('owner_user_id', e.target.value)}
           >
@@ -75,7 +77,7 @@ export default function CustomerFields({ form, set, setAddress, fieldErrors, own
             {ownerChoices.map((u) => (
               <option key={u.id} value={u.id}>{u.id === me?.id ? `${u.name} (you)` : u.name}</option>
             ))}
-          </select>
+          </SearchableSelect>
         </Field>
       </div>
 
