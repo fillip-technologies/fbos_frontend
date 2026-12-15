@@ -9,6 +9,7 @@ import { useUnreadCountPolling } from '@/features/notifications/hooks.js'
 import CommandPalette, { rememberPage, shortcutLabel, usePaletteShortcut } from '@/app/layout/CommandPalette.jsx'
 import { CREATE_ACTIONS, NAV_ITEMS, navItemFor, navSections } from '@/app/navigation.jsx'
 import NewMenu from '@/app/layout/NewMenu.jsx'
+import HeaderCheckIn from '@/features/people/components/HeaderCheckIn.jsx'
 import { WORK_TABS, sidebarRows } from '@/app/settingsMenu.js'
 import { preloadPage } from '@/app/pages.js'
 import { PageSkeleton } from '@/shared/components/Skeleton.jsx'
@@ -320,6 +321,8 @@ export default function Layout() {
           </nav>
           <span className="spacer" />
           <span className="pagebar-date">{today.format(new Date())}</span>
+          {/* Phones only (CSS), and only on the dashboard. */}
+          {location.pathname === '/' && <HeaderCheckIn />}
           <NewMenu actions={creates} />
           <button type="button" className="pagebar-search" onClick={() => setPalette(true)} aria-label="Search FBOS">
             {ICONS.search}
