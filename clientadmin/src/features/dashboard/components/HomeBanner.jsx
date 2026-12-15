@@ -145,13 +145,14 @@ export default function HomeBanner() {
   const now = useNow(15000)
 
   const name = worker?.display_name || [worker?.first_name, worker?.last_name].filter(Boolean).join(' ').trim() || user.name
-  const firstName = name.split(/\s+/)[0]
   const role = worker?.designation || worker?.job_title
   const unit = user.home_unit?.name
   const roleLine = role && unit ? `${role}, ${unit}` : role || unit
   const time = now.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true }).toLowerCase()
   const date = now.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 
+  const canCeo = hasAccess(user, ACCESS.ceoDashboard)
+  const canInvite = hasAccess(user, ACCESS.inviteUsers)
   const overdue = sum?.overdue ?? 0
   const stats = [
     { key: 'open', label: 'open tasks', value: sum?.assigned_open ?? 0 },
@@ -162,8 +163,8 @@ export default function HomeBanner() {
   return (
     <section className="hx">
       <div className="hx-left">
-        <p className="hx-greet">{greeting(now.getHours())}, {firstName}</p>
-        <h1 className="hx-name">{name}</h1>
+        <p className="hx-greet">{greeting(now.getHours())},</p>
+        <h1 className="hx-name"><Link to="/profile" title="Open my profile">{name}</Link></h1>
         {roleLine && <p className="hx-role">{roleLine}</p>}
 
         <p className="hx-clock">
@@ -180,11 +181,12 @@ export default function HomeBanner() {
           ))}
         </div>
 
-        <div className="hx-actions">
-          {hasAccess(user, ACCESS.ceoDashboard) && <Link className="btn" to="/ceo">CEO Command Center</Link>}
-          {hasAccess(user, ACCESS.inviteUsers) && <Link className="btn secondary" to="/users/new">Invite a user</Link>}
-          <Link className="btn secondary" to="/profile">My profile</Link>
-        </div>
+        {(canCeo || canInvite) && (
+          <div className="hx-actions">
+            {canCeo && <Link className="btn" to="/ceo">CEO Command Center</Link>}
+            {canInvite && <Link className="btn secondary" to="/users/new">Invite a user</Link>}
+          </div>
+        )}
       </div>
 
       <IdCard name={name} role={role} worker={worker} user={user} />
