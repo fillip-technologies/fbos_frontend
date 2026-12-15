@@ -9,6 +9,7 @@ import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 export default function TaskChecklist({ orgId, task, setTask }) {
   const { user: me } = useAuth()
   const [busyId, setBusyId] = useState(null)
+  const [busyAll, setBusyAll] = useState(false)
   const [error, setError] = useState(null)
   if (task.checklist.length === 0) {
     return <div className="panel muted small">This task has no checklist. Follow its description, or ask whoever gave it to you.</div>
@@ -17,6 +18,29 @@ export default function TaskChecklist({ orgId, task, setTask }) {
   const canTick =
     (task.assignee?.id === me?.id || hasAccess(me, ACCESS.manageTasks)) && !['done', 'cancelled'].includes(task.status)
   const doneCount = task.checklist.filter((i) => i.done).length
+  const allDone = doneCount === task.checklist.length
+
+  // Ticks (or clears) every item, one after another: delivery saves one item per call. It stops at
+  // the first refusal, and the items saved before it stay shown.
+  async function tickAll(done) {
+    setError(null)
+    setBusyAll(true)
+    let checklist = task.checklist
+    try {
+      for (const item of task.checklist) {
+        if (item.done === done) continue
+        setBusyId(item.id)
+        const saved = await tasksApi.tickChecklistItem(orgId, task.id, item.id, done)
+        checklist = checklist.map((i) => (i.id === saved.id ? saved : i))
+        setTask({ ...task, checklist })
+      }
+    } catch (err) {
+      setError(err)
+    } finally {
+      setBusyId(null)
+      setBusyAll(false)
+    }
+  }
 
   async function tick(item, done) {
     setError(null)
@@ -50,7 +74,7 @@ export default function TaskChecklist({ orgId, task, setTask }) {
             <input
               type="checkbox"
               checked={item.done}
-              disabled={!canTick || busyId === item.id}
+              disabled={!canTick || busyAll || busyId === item.id}
               onChange={(e) => tick(item, e.target.checked)}
             />
             <span style={item.done ? { textDecoration: 'line-through', color: 'var(--muted)' } : undefined}>{item.text}</span>
@@ -61,9 +85,22 @@ export default function TaskChecklist({ orgId, task, setTask }) {
 
   return (
     <div className="panel">
-      <h2 style={{ marginTop: 0, fontSize: 17 }}>
-        Checklist <span className="muted small">{doneCount} of {task.checklist.length}</span>
-      </h2>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 10 }}>
+        <h2 style={{ margin: 0, fontSize: 17 }}>
+          Checklist <span className="muted small">{doneCount} of {task.checklist.length}</span>
+        </h2>
+        {canTick && task.checklist.length > 1 && (
+          <button
+            type="button"
+            className="btn secondary small-btn"
+            onClick={() => tickAll(!allDone)}
+            disabled={busyAll || busyId !== null}
+            aria-busy={busyAll}
+          >
+            {allDone ? 'Unselect all' : 'Select all'}
+          </button>
+        )}
+      </div>
       <ErrorBanner error={error} />
       {groups.map((g) => (
         <div key={g.key}>
