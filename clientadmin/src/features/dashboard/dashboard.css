@@ -156,9 +156,7 @@
 /* An airy tinted wash behind the whole page, so every card floats — strongest at the top. */
 .home-v2::before {
   content: ''; position: absolute; inset: -28px -4px 0 -4px; z-index: 0; pointer-events: none;
-  background:
-    radial-gradient(70% 360px at 100% -12%, rgba(56, 189, 248, 0.12), transparent 70%),
-    linear-gradient(180deg, #f6f9ff 0%, color-mix(in srgb, var(--canvas) 55%, #ffffff) 220px, transparent 560px);
+  background: radial-gradient(60% 320px at 100% -12%, rgba(56, 189, 248, 0.10), transparent 72%);
 }
 .home-v2 > * { position: relative; z-index: 1; }
 
