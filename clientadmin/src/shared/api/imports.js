@@ -133,7 +133,7 @@ export const IMPORT_SPECS = [
     allowExtra: true,
     keepLabel: "Keep with the project's imported details",
     updateLabel: 'Update existing imported projects matching external_ref or code instead of skipping.',
-    doneNote: 'Imported projects keep their codes, planned dates and customer links.',
+    doneNote: 'Imported projects keep their codes, planned dates and customer links. A row with contract_no is linked to that contract; any other customer project can be linked later from its Details.',
     api: projectImportsApi,
     invalidateKeys: (orgId) => [['projects', orgId], ['names', orgId], ['import-history', orgId]],
     labelOf: refLabel,
