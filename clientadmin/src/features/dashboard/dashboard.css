@@ -1310,34 +1310,13 @@
   50% { transform: rotate(-1.8deg); }
 }
 
-.hx-strap {
-  width: 26px;
-  height: 52px;
-  background:
-    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.12) 0 2px, transparent 2px 6px),
-    linear-gradient(90deg, #01368a, var(--brand) 45%, #0b5ed7);
-}
-
-.hx-clip {
+.hx-lanyard {
   position: relative;
   z-index: 2;
-  width: 46px;
-  height: 40px;
-  margin-top: -4px;
-  border-radius: 10px 10px 7px 7px;
-  background: linear-gradient(180deg, #4b6a8b, #2a4562);
-  box-shadow: 0 6px 10px -4px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-  display: flex;
-  justify-content: center;
-  padding-top: 9px;
-}
-
-.hx-clip span {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: #e7edf4;
-  box-shadow: inset 0 0 0 3px #9aabbf;
+  display: block;
+  width: 140px;
+  height: 108px;
+  filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.25));
 }
 
 .hx-card {
@@ -1345,7 +1324,7 @@
   z-index: 1;
   display: block;
   width: 100%;
-  margin-top: -14px;
+  margin-top: -16px;
   padding: 22px 16px 16px;
   border-radius: 16px;
   background: var(--badge-bg);
@@ -1359,6 +1338,19 @@
   text-decoration: none;
 }
 
+/* The punched slot the J-hook goes through. */
+.hx-slot {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 30px;
+  height: 7px;
+  transform: translateX(-50%);
+  border-radius: 4px;
+  background: linear-gradient(180deg, #2c4a70, #5f84ad);
+  box-shadow: inset 0 1.5px 2px rgba(1, 20, 50, 0.6), 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
 .hx-card:focus-visible {
   outline: none;
   box-shadow: var(--ring);
@@ -1367,12 +1359,13 @@
 .hx-card-org {
   display: block;
   margin: 0 0 10px 2px;
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--brand);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+}
+
+.hx-card-org img {
+  display: block;
+  height: 28px;
+  width: auto;
+  max-width: 100%;
 }
 
 .hx-card-body {
@@ -1403,6 +1396,9 @@
   display: block;
   width: 100%;
   height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  background: #bcdaf6;
 }
 
 .hx-barcode {
