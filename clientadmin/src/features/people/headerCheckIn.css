@@ -1,7 +1,6 @@
-/* Check-in / Check-out in the top bar (HeaderCheckIn): phones only; wider screens use the
-   Self-Service panel on the page. The panel reuses the New menu's .new-menu-pop look. */
+/* Check-in / Check-out in the top bar (HeaderCheckIn), on the dashboard at every screen size.
+   The panel reuses the New menu's .new-menu-pop look. */
 .hdr-check {
-  display: none;
   position: relative;
 }
 
@@ -53,10 +52,4 @@
 
 .hdr-check-pop .alert {
   margin: 8px 0 0;
-}
-
-@media (max-width: 760px) {
-  .hdr-check {
-    display: block;
-  }
 }

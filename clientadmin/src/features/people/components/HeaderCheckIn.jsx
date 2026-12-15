@@ -11,7 +11,7 @@ import '../headerCheckIn.css'
 
 const time = (value) => new Date(asUtc(value)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 
-// Check-in / Check-out in the top bar, for phones on the dashboard (shown by CSS below 761px).
+// Check-in / Check-out in the top bar on the dashboard, at every screen size.
 // Reads today's record under the same key as SelfService, so both always agree. The button opens
 // a small panel: where you work today (check-in), or a confirm with your check-in time (check-out).
 // Nothing shows without attendance access, an employee record, or once the day is checked out.
