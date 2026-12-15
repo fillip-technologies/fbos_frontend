@@ -14,7 +14,7 @@ import { feeTermLine, oneTimeLines, recurringLines } from '@/features/sales/sell
 export default function ContractForm({ orgId, quotation, onCreated, onCancel }) {
   const fees = recurringLines(quotation)
   const hasOneTime = oneTimeLines(quotation).length > 0 || fees.length === 0
-  const [form, setForm] = useState({ contract_type: fees.length ? 'retainer' : 'project', start_date: todayIso(), end_date: '', sla_tier: '' })
+  const [form, setForm] = useState({ contract_type: fees.length ? 'retainer' : 'project', start_date: todayIso(), end_date: '', sla_tier: '', customer_po_number: '', customer_po_date: '' })
   const [terms, setTerms] = useState([newTerm(1, '100')])
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
@@ -48,6 +48,8 @@ export default function ContractForm({ orgId, quotation, onCreated, onCancel }) 
       }
       if (form.end_date) body.end_date = form.end_date
       if (form.sla_tier.trim()) body.sla_tier = form.sla_tier.trim()
+      if (form.customer_po_number.trim()) body.customer_po_number = form.customer_po_number.trim()
+      if (form.customer_po_date) body.customer_po_date = form.customer_po_date
       onCreated(await contractsApi.create(orgId, body))
     } catch (err) {
       setError(err)
@@ -101,6 +103,24 @@ export default function ContractForm({ orgId, quotation, onCreated, onCancel }) 
           />
           {fees.length > 0 && <div className="hint">Leave empty for ongoing work: the fees run until the contract is ended.</div>}
           {fieldErrors.end_date && <div className="field-error">{fieldErrors.end_date}</div>}
+        </div>
+      </div>
+
+      <div className="grid-2 form-narrow">
+        <div className="field">
+          <label htmlFor="ct-po">Customer’s PO / work order number</label>
+          <input
+            id="ct-po"
+            maxLength={100}
+            value={form.customer_po_number}
+            onChange={(e) => set('customer_po_number', e.target.value)}
+          />
+          <div className="hint">Printed on every invoice of this contract. It can be added later.</div>
+          {fieldErrors.customer_po_number && <div className="field-error">{fieldErrors.customer_po_number}</div>}
+        </div>
+        <div className="field">
+          <label htmlFor="ct-po-date">PO date</label>
+          <input id="ct-po-date" type="date" value={form.customer_po_date} onChange={(e) => set('customer_po_date', e.target.value)} />
         </div>
       </div>
 

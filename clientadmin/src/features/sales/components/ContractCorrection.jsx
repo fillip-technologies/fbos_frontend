@@ -39,7 +39,8 @@ export function CorrectContract({ orgId, contract, onSaved, onCancel }) {
         <div>
           <h3>Correct contract {contract.contract_no}</h3>
           <p className="form-panel-sub">
-            Fix the dates or payments while nothing is invoiced. The change is noted on the contract’s history.
+            Fix the dates or payments while nothing is invoiced, and the customer’s PO at any time. The change is noted on the
+            contract’s history.
           </p>
         </div>
         <button type="button" className="btn secondary small-btn" onClick={onCancel} disabled={saving}>Close</button>
@@ -74,6 +75,18 @@ export function CorrectContract({ orgId, contract, onSaved, onCancel }) {
             onChange={(e) => set('sla_tier', e.target.value)}
           />
           {fieldErrors.sla_tier && <div className="field-error">{fieldErrors.sla_tier}</div>}
+        </div>
+      </div>
+      <div className="grid-2 form-narrow">
+        <div className="field">
+          <label htmlFor="cc-po">Customer’s PO / work order number</label>
+          <input id="cc-po" maxLength={100} value={form.customer_po_number} onChange={(e) => set('customer_po_number', e.target.value)} />
+          <div className="hint">Can change even after invoicing; invoices already made keep theirs.</div>
+          {fieldErrors.customer_po_number && <div className="field-error">{fieldErrors.customer_po_number}</div>}
+        </div>
+        <div className="field">
+          <label htmlFor="cc-po-date">PO date</label>
+          <input id="cc-po-date" type="date" value={form.customer_po_date} onChange={(e) => set('customer_po_date', e.target.value)} />
         </div>
       </div>
 

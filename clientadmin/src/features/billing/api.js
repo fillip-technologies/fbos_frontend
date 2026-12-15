@@ -18,6 +18,8 @@ export const invoicesApi = {
   get: (orgId, id, { signal } = {}) => api.get(`${REVENUE}/invoices/${id}`, { headers: inOrg(orgId), signal }),
   // body.doc_type: 'tax_invoice' (default) | 'proforma' (numbered PF-… at once, owes nothing).
   createDraft: (orgId, body) => api.post(`${REVENUE}/invoices`, body, { headers: inOrg(orgId) }),
+  // A draft (tax invoice or proforma) only: { customer_po_number?, customer_po_date? } (null clears) → the invoice.
+  update: (orgId, invoice, body) => api.patch(`${REVENUE}/invoices/${invoice.id}`, body, { headers: ifMatch(orgId, invoice.version) }),
   // Proformas only: draft → sent (marked, no email), draft/sent → cancelled, and into a draft tax invoice
   // (answers with the new invoice; converting twice is PROFORMA_ALREADY_CONVERTED with meta.converted_to_id).
   send: (orgId, invoice) => api.post(`${REVENUE}/invoices/${invoice.id}/send`, undefined, { headers: ifMatch(orgId, invoice.version) }),

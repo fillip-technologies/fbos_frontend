@@ -260,6 +260,14 @@ export default function ContractDetail() {
           <Detail label="Starts">{formatDate(contract.start_date)}</Detail>
           <Detail label="Ends">{contract.end_date && formatDate(contract.end_date)}</Detail>
           <Detail label="Signed">{contract.signed_at && formatDateTime(contract.signed_at)}</Detail>
+          <Detail label="Customer’s PO">
+            {contract.customer_po_number && (
+              <>
+                <span className="mono">{contract.customer_po_number}</span>
+                {contract.customer_po_date && ` dated ${formatDate(contract.customer_po_date)}`}
+              </>
+            )}
+          </Detail>
         </div>
         {canActivate && !hasSignedCopy && (canAttach ? (
           <div className="alert info" role="status" style={{ margin: '14px 0 0' }}>
