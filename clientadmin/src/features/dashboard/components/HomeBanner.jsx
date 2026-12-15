@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import { tasksApi } from '@/features/delivery/api.js'
@@ -11,7 +10,7 @@ import IdPortrait from '@/features/dashboard/components/IdPortrait.jsx'
 import fillipLogo from '@/assets/brand/fillip-logo-name.png'
 
 // The welcome banner at the top of the home. Left: greeting, name, role, a live clock and the
-// person's task counts. Right: their employee ID card, hanging still from a strap.
+// person's task counts. Right: their employee ID card, hanging still from a strap (Swing on hover sets it moving).
 // The photo is the passport photo on the person's employee file, else a portrait by gender (IdPortrait).
 function greeting(hour) {
   if (hour < 5) return 'Working late'
@@ -23,6 +22,42 @@ function fmtDate(value) {
   if (!value) return null
   const d = new Date(value)
   return Number.isNaN(d.getTime()) ? null : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+}
+
+// An on/off choice kept in this browser (localStorage); falls back to `false` where storage is blocked.
+function useStoredFlag(key) {
+  const [on, setOn] = useState(() => {
+    try {
+      return localStorage.getItem(key) === '1'
+    } catch {
+      return false
+    }
+  })
+  const toggle = () => {
+    setOn((was) => {
+      try {
+        localStorage.setItem(key, was ? '0' : '1')
+      } catch {
+        // Storage blocked: the choice lasts until the page reloads.
+      }
+      return !was
+    })
+  }
+  return [on, toggle]
+}
+
+const ICONS_SMALL = {
+  pause: <path d="M9 5v14M15 5v14" />,
+  play: <path d="M8 5.5v13l10-6.5z" />,
+  eyeOff: <><path d="M3 3l18 18" /><path d="M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 9 6 9 6a17 17 0 0 1-2.6 3.2M6.2 7.6C4.1 9.1 3 12 3 12s4 6 9 6c1.3 0 2.5-.3 3.6-.8" /><path d="M9.9 10a3 3 0 0 0 4.1 4.1" /></>,
+  eye: <><path d="M3 12s4-6 9-6 9 6 9 6-4 6-9 6-9-6-9-6z" /><circle cx="12" cy="12" r="2.8" /></>,
+}
+function SmallIcon({ name }) {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {ICONS_SMALL[name]}
+    </svg>
+  )
 }
 
 // Re-renders every `stepMs` so the clock and greeting stay current.
@@ -39,7 +74,7 @@ function useNow(stepMs) {
 // flat J-hook through the slot punched in the card (the usual office badge fitting).
 function Lanyard() {
   return (
-    <svg className="hx-lanyard" viewBox="0 0 140 108" aria-hidden="true">
+    <svg className="hx-lanyard" viewBox="0 28 140 80" aria-hidden="true">
       <defs>
         <linearGradient id="hx-strap-l" x1="0" x2="1">
           <stop offset="0" stopColor="#01306f" />
@@ -95,6 +130,9 @@ function IdCard({ name, role, worker, user }) {
     ({ signal }) => getMyPhoto({ signal, background: true }),
     { enabled: Boolean(worker) },
   )
+  // Both choices are the person's own and kept in this browser.
+  const [swinging, toggleSwinging] = useStoredFlag('fbos_badge_swing')
+  const [photoHidden, togglePhotoHidden] = useStoredFlag('fbos_badge_photo_hidden')
   const rows = [
     ['Team', user.home_unit?.name],
     ['Email', worker?.work_email || user.email],
@@ -104,17 +142,44 @@ function IdCard({ name, role, worker, user }) {
   ].filter(([, v]) => v)
   const code = worker?.worker_code || user.employee_code || user.id || ''
 
+  const hasPhoto = Boolean(photo?.url)
+
   return (
-    <div className="hx-badge">
+    <div className={`hx-badge${swinging ? ' is-swinging' : ''}`}>
       <Lanyard />
-      <Link to="/profile" className="hx-card" aria-label={`${name}, open my profile`}>
+      <div className="hx-card">
+        <Link to="/profile" className="hx-card-link" aria-label={`${name}, open my profile`} />
+        <button
+          type="button"
+          className="hx-card-btn hx-motion"
+          onClick={toggleSwinging}
+          aria-pressed={swinging}
+          title={swinging ? 'Hold the card still' : 'Let the card swing'}
+        >
+          <SmallIcon name={swinging ? 'pause' : 'play'} />
+          <span>{swinging ? 'Hold still' : 'Swing'}</span>
+        </button>
         <span className="hx-slot" aria-hidden="true" />
         <span className="hx-card-org">
           <img src={fillipLogo} alt="Fillip Technologies" />
         </span>
         <span className="hx-card-body">
           <span className="hx-card-left">
-            <span className="hx-photo"><IdPortrait photoUrl={photo?.url} gender={worker?.gender} name={name} /></span>
+            <span className="hx-photo">
+              <IdPortrait photoUrl={photoHidden ? null : photo?.url} gender={worker?.gender} name={name} />
+              {hasPhoto && (
+                <button
+                  type="button"
+                  className="hx-card-btn hx-photo-btn"
+                  onClick={togglePhotoHidden}
+                  aria-pressed={photoHidden}
+                  title={photoHidden ? 'Show my photo on the card' : 'Show the picture instead of my photo'}
+                >
+                  <SmallIcon name={photoHidden ? 'eye' : 'eyeOff'} />
+                  <span>{photoHidden ? 'Show photo' : 'Hide photo'}</span>
+                </button>
+              )}
+            </span>
             <span className="hx-barcode" aria-hidden="true" />
             <span className="hx-code">{String(code).slice(0, 12)}</span>
           </span>
@@ -128,7 +193,7 @@ function IdCard({ name, role, worker, user }) {
             </dl>
           </span>
         </span>
-      </Link>
+      </div>
     </div>
   )
 }
@@ -151,8 +216,6 @@ export default function HomeBanner() {
   const time = now.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true }).toLowerCase()
   const date = now.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 
-  const canCeo = hasAccess(user, ACCESS.ceoDashboard)
-  const canInvite = hasAccess(user, ACCESS.inviteUsers)
   const overdue = sum?.overdue ?? 0
   const stats = [
     { key: 'open', label: 'open tasks', value: sum?.assigned_open ?? 0 },
@@ -181,12 +244,6 @@ export default function HomeBanner() {
           ))}
         </div>
 
-        {(canCeo || canInvite) && (
-          <div className="hx-actions">
-            {canCeo && <Link className="btn" to="/ceo">CEO Command Center</Link>}
-            {canInvite && <Link className="btn secondary" to="/users/new">Invite a user</Link>}
-          </div>
-        )}
       </div>
 
       <IdCard name={name} role={role} worker={worker} user={user} />
