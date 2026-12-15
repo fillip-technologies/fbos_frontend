@@ -1,5 +1,7 @@
-import { useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { useCallback, useState } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { ACCESS, hasAccess } from '@/features/auth/access.js'
+import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { setupApi } from '@/features/delivery/api.js'
 import TemplatePlanEditor from '@/features/delivery/components/TemplatePlanEditor.jsx'
 import { starterTemplate } from '@/features/delivery/starterTemplates.js'
@@ -9,7 +11,9 @@ import { formatDateTime, isOngoingType, projectTypeName } from '@/features/deliv
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import { getFieldErrors } from '@/shared/api/errors.js'
 import { invalidate, useLookup, useQuery } from '@/shared/api/useQuery.js'
+import DeleteRecordDialog from '@/shared/components/DeleteRecordDialog.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
+import MoreMenu from '@/shared/components/MoreMenu.jsx'
 import { PanelSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 
@@ -18,7 +22,9 @@ import StatusBadge from '@/shared/components/StatusBadge.jsx'
 // team head sets them up; projects already set up keep theirs.
 export default function ProjectTemplateBuilder() {
   const { code } = useParams()
+  const navigate = useNavigate()
   const { orgId } = useActiveOrg()
+  const { user: me } = useAuth()
   const enabled = Boolean(orgId)
   const names = useDeliveryNames(orgId)
   const templates = useQuery(['project-templates', orgId], ({ signal }) => setupApi.templates(orgId, { signal }), { enabled })
@@ -30,9 +36,14 @@ export default function ProjectTemplateBuilder() {
   const { data: types = [] } = useLookup(['project-types', orgId], ({ signal }) => setupApi.projectTypes(orgId, { signal }), { enabled })
   // Kept here, not in the editor: publishing reloads the versions, which starts a fresh editor.
   const [notice, setNotice] = useState('')
+  const [deleteOpen, setDeleteOpen] = useState(false)
   const [search] = useSearchParams()
 
   const template = (templates.data ?? []).find((t) => t.code === code)
+  const loadDeleteImpact = useCallback(
+    ({ signal }) => setupApi.templateDeletionImpact(orgId, template.id, { signal }),
+    [orgId, template?.id],
+  )
   // Just created: the cached list doesn't have it until its refetch lands.
   if (templates.loading || versions.loading || (!template && templates.fetching)) return <PanelSkeleton />
   if (!template) {
@@ -60,7 +71,16 @@ export default function ProjectTemplateBuilder() {
             {counts ? ` · ${counts.milestones} milestone${counts.milestones === 1 ? '' : 's'}, ${counts.stages} stage${counts.stages === 1 ? '' : 's'}, ${counts.tasks} task${counts.tasks === 1 ? '' : 's'}` : ''}
           </p>
         </div>
-        <Link className="btn secondary" to="/project-templates">Back to templates</Link>
+        <div className="row-actions">
+          {hasAccess(me, ACCESS.deleteRecords) && (
+            <MoreMenu>
+              <button type="button" className="more-menu-item danger" onClick={() => setDeleteOpen(true)}>
+                Delete template…
+              </button>
+            </MoreMenu>
+          )}
+          <Link className="btn secondary" to="/project-templates">Back to templates</Link>
+        </div>
       </div>
       <p className="muted small" style={{ margin: '-4px 0 12px' }}>
         How it is used: when a project is handed to this team, its head opens the project and chooses Set up. The milestones, stages and tasks below become that project’s plan.
@@ -92,6 +112,21 @@ export default function ProjectTemplateBuilder() {
         }
       />
       <VersionHistory versions={all} inUse={template.published_version_no} />
+
+      {deleteOpen && (
+        <DeleteRecordDialog
+          title="Delete project template"
+          fallbackName={template.name}
+          loadImpact={loadDeleteImpact}
+          onDelete={() => setupApi.removeTemplate(orgId, template.id)}
+          onDeleted={() => {
+            setDeleteOpen(false)
+            invalidate(['project-templates', orgId])
+            navigate('/project-templates', { replace: true })
+          }}
+          onClose={() => setDeleteOpen(false)}
+        />
+      )}
     </div>
   )
 }

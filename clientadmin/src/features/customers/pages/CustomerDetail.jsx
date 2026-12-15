@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { customersApi } from '@/features/customers/api.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
@@ -6,7 +6,9 @@ import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import { friendlyMessage, getFieldErrors } from '@/shared/api/errors.js'
 import { invalidate, useQuery } from '@/shared/api/useQuery.js'
+import DeleteRecordDialog from '@/shared/components/DeleteRecordDialog.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
+import MoreMenu from '@/shared/components/MoreMenu.jsx'
 import CustomerRecords from '@/features/journey/components/CustomerRecords.jsx'
 import { useRecordForm } from '@/shared/utils/useRecordForm.js'
 import { DetailSkeleton } from '@/shared/components/Skeleton.jsx'
@@ -141,6 +143,8 @@ export default function CustomerDetail() {
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState(null)
+  const [deleteOpen, setDeleteOpen] = useState(false)
+  const loadDeleteImpact = useCallback(({ signal }) => customersApi.deletionImpact(orgId, id, { signal }), [orgId, id])
   const editing = canManage && editingForId === id
   const fieldErrors = getFieldErrors(error)
   if (error?.code === 'GSTIN_INVALID' || error?.code === 'DUPLICATE_CLIENT') fieldErrors.gstin = friendlyMessage(error)
@@ -230,6 +234,13 @@ export default function CustomerDetail() {
           {/* Delivery, linked by route only: the modules of this customer's projects on one board. */}
           {hasAccess(me, ACCESS.projects) && (
             <Link className="btn secondary" to={`/customer-boards/${customer.id}`}>Board</Link>
+          )}
+          {hasAccess(me, ACCESS.deleteRecords) && (
+            <MoreMenu>
+              <button type="button" className="more-menu-item danger" onClick={() => setDeleteOpen(true)}>
+                Delete customer…
+              </button>
+            </MoreMenu>
           )}
           <button className="btn secondary" onClick={() => navigate('/customers')}>← Back</button>
         </div>
@@ -368,6 +379,24 @@ export default function CustomerDetail() {
 
       {tab === 'credentials' && canSeeVault && (
         <CustomerCredentials key={`${orgId}-${customer.id}`} orgId={orgId} customerId={customer.id} />
+      )}
+
+      {deleteOpen && (
+        <DeleteRecordDialog
+          title="Delete customer"
+          fallbackName={customer.name}
+          loadImpact={loadDeleteImpact}
+          onDelete={() => customersApi.remove(orgId, customer.id)}
+          onDeleted={() => {
+            setDeleteOpen(false)
+            invalidate(['customers', orgId])
+            invalidate(['projects', orgId])
+            invalidate(['tasks', orgId])
+            invalidate(['leads', orgId])
+            navigate('/customers', { replace: true })
+          }}
+          onClose={() => setDeleteOpen(false)}
+        />
       )}
     </div>
   )

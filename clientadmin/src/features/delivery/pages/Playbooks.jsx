@@ -1,7 +1,9 @@
 import '@/features/delivery/playbooks.css'
 import '@/features/delivery/task-types.css'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { ACCESS, hasAccess } from '@/features/auth/access.js'
+import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { projectsApi, routingApi, setupApi, tasksApi } from '@/features/delivery/api.js'
 import { PLAYBOOK_LABEL, STARTER_CHECKLISTS, fillTitle } from '@/features/delivery/playbooks.js'
 import { disciplineLabel } from '@/features/delivery/taskFields.js'
@@ -12,6 +14,7 @@ import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
 import { getFieldErrors } from '@/shared/api/errors.js'
 import { invalidate, useLookup, useQuery } from '@/shared/api/useQuery.js'
+import DeleteRecordDialog from '@/shared/components/DeleteRecordDialog.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { PanelSkeleton } from '@/shared/components/Skeleton.jsx'
 
@@ -25,12 +28,18 @@ const PRIORITIES = ['p1', 'p2', 'p3', 'p4']
 // A checklist is a task template, so the same ones also serve workflows and recurring tasks.
 export default function Playbooks() {
   const { orgId, activeOrg } = useActiveOrg()
+  const { user: me } = useAuth()
   const names = useDeliveryNames(orgId)
   const { active: types, byCode } = useTaskTypes(orgId)
   const [editing, setEditing] = useState(null) // { template?, draft }
   const [starting, setStarting] = useState(null) // template
+  const [deleting, setDeleting] = useState(null) // template
   const [notice, setNotice] = useState(null)
   const [params] = useSearchParams()
+  const loadDeleteImpact = useCallback(
+    ({ signal }) => setupApi.taskTemplateDeletionImpact(orgId, deleting.id, { signal }),
+    [orgId, deleting?.id],
+  )
 
   const { data, error, loading, reload } = useQuery(['task-templates', orgId], ({ signal }) => setupApi.taskTemplates(orgId, { signal }), {
     enabled: Boolean(orgId),
@@ -144,10 +153,35 @@ export default function Playbooks() {
               <div className="row-actions">
                 <button className="btn" onClick={() => { setEditing(null); setNotice(null); setStarting(t) }}>Start for a client</button>
                 <button className="btn secondary" onClick={() => { setStarting(null); setEditing({ template: t, draft: toDraft(t) }) }}>Edit</button>
+                {hasAccess(me, ACCESS.deleteRecords) && (
+                  <button
+                    type="button"
+                    className="btn danger-outline"
+                    onClick={() => { setEditing(null); setStarting(null); setNotice(null); setDeleting(t) }}
+                  >
+                    Delete
+                  </button>
+                )}
               </div>
             </article>
           ))}
         </div>
+      )}
+
+      {deleting && (
+        <DeleteRecordDialog
+          title="Delete task template"
+          fallbackName={deleting.title_template}
+          loadImpact={loadDeleteImpact}
+          onDelete={() => setupApi.removeTaskTemplate(orgId, deleting.id)}
+          onDeleted={() => {
+            const name = deleting.title_template
+            setDeleting(null)
+            invalidate(['task-templates', orgId])
+            setNotice({ text: `“${name}” deleted.` })
+          }}
+          onClose={() => setDeleting(null)}
+        />
       )}
     </div>
   )
