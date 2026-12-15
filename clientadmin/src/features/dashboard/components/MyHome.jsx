@@ -13,11 +13,10 @@ import { CREATE_ACTIONS, NAV_ITEMS } from '@/app/navigation.jsx'
 export default function MyHome() {
   const { user } = useAuth()
   const canOpenAnything = NAV_ITEMS.some((item) => item.to !== '/' && hasAccess(user, item.access))
-  const where = [user.organization?.name, user.home_unit?.name].filter(Boolean).join(' · ')
 
   return (
     <div className="home-v2 dash-page">
-      <HomeBanner where={where} />
+      <HomeBanner />
 
       <NeedsYou />
 

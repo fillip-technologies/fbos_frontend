@@ -339,7 +339,8 @@ label.field>span {
 .editor-row select,
 .sla-table input,
 .move-menu,
-.mfa-confirm input {
+.mfa-confirm input,
+.row-actions select {
   font: inherit;
   color: var(--ink);
   background-color: var(--surface);
@@ -416,10 +417,23 @@ label.field>span {
 .editor-row select:focus,
 .sla-table input:focus,
 .move-menu:focus,
-.mfa-confirm input:focus {
+.mfa-confirm input:focus,
+.row-actions select:focus {
   outline: none;
   border-color: var(--brand-ring);
   box-shadow: 0 0 0 3px rgba(15, 111, 255, 0.18);
+}
+
+/* A select beside buttons in an action row sits at the buttons' height. */
+.row-actions select {
+  width: auto;
+  min-height: 38px;
+  padding: 7px 12px;
+  font-size: 13.5px;
+}
+
+.row-actions select:hover {
+  border-color: var(--muted);
 }
 
 input::placeholder,
