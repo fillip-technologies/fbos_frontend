@@ -29,6 +29,16 @@ describe('journeyStages', () => {
     assert.strictEqual(stages.find((s) => s.key === 'contract').to, '/contracts/k1')
   })
 
+  it('a cancelled contract leaves onboarding to do again, and a new one takes its place', () => {
+    const cancelledOnly = { ...base, contracts: [{ id: 'k0', number: 'CT-0', status: 'cancelled' }] }
+    const alone = journeyStages(cancelledOnly, [], { canSeeProjects: true }).find((s) => s.key === 'contract')
+    assert.strictEqual(alone.state, 'todo')
+    assert.strictEqual(alone.to, null)
+    const redone = { ...base, contracts: [{ id: 'k2', number: 'CT-2', status: 'pending_signature' }, { id: 'k0', number: 'CT-0', status: 'cancelled' }] }
+    const stage = journeyStages(redone, [], { canSeeProjects: true }).find((s) => s.key === 'contract')
+    assert.strictEqual(stage.state, 'current')
+    assert.strictEqual(stage.to, '/contracts/k2')
+  })
   it('leaves out delivery for someone who cannot see projects', () => {
     const keys = journeyStages(base, [], { canSeeProjects: false }).map((s) => s.key)
     assert.ok(!keys.includes('project'))

@@ -20,6 +20,8 @@ import DocumentPanel from '@/features/documents/components/DocumentPanel.jsx'
 import { DOCUMENT_SUBJECTS } from '@/features/documents/api.js'
 import { feeTermLine } from '@/features/sales/sellingTerms.js'
 import RetainerChanges from '@/features/sales/components/RetainerChanges.jsx'
+import { CancelContract, CorrectContract } from '@/features/sales/components/ContractCorrection.jsx'
+import { CORRECTABLE_CONTRACT } from '@/features/sales/contractCorrection.js'
 import { isRunningRetainer, termDates } from '@/features/sales/retainers.js'
 import { CONTRACT_EMAILABLE, CONTRACT_TYPES, PAYMENT_TRIGGERS, SUBJECTS, formatDateTime } from '@/features/sales/utils.js'
 
@@ -57,6 +59,9 @@ export default function ContractDetail() {
   const [error, setError] = useState(null)
   const [emailing, setEmailing] = useState(false)
   const [emailed, setEmailed] = useState(null)
+  // 'correct' | 'cancel' while that form is open; `fixed` says what the last one did.
+  const [fixing, setFixing] = useState(null)
+  const [fixed, setFixed] = useState(null)
   // Remounts the timeline: signing, activating and emailing each add a line to it.
   const [timelineKey, setTimelineKey] = useState(0)
 
@@ -95,10 +100,31 @@ export default function ContractDetail() {
   const hasSignedCopy = Boolean(contract.signed_document_id)
   // A finished contract keeps its files but takes no new ones (the backend enforces it too).
   const canAttach =
-    canManage && hasAccess(me, ACCESS.uploadDocuments) && !['completed', 'terminated', 'expired'].includes(contract.status)
+    canManage && hasAccess(me, ACCESS.uploadDocuments) && !['completed', 'terminated', 'expired', 'cancelled'].includes(contract.status)
   // Before activation the button here starts the project, unless the onboarding checklist below
   // already offers it; once active, the journey's next step does. Never once a project exists.
   const noProjectYet = delivery.canSee ? !delivery.loading && !delivery.project : true
+  const correctable = canManage && CORRECTABLE_CONTRACT.includes(contract.status)
+  // Revenue refuses to cancel while a project is linked: don't offer it once one is known.
+  const cancellable = correctable && !delivery.project
+  const openFix = (kind) => {
+    setFixed(null)
+    setEmailing(false)
+    setFixing(kind)
+  }
+  const afterFix = (next, text) => {
+    setFixing(null)
+    if (!next) {
+      setFixed('Nothing was changed.')
+      return
+    }
+    setContract(next)
+    setFixed(text)
+    setTimelineKey((k) => k + 1)
+    invalidate(['billing-schedules', orgId])
+    invalidate(['billing-schedule-lines', orgId])
+    invalidate(['journey', orgId])
+  }
   const offerProject =
     hasAccess(me, ACCESS.manageProjects) && signable && noProjectYet && !fulfilment.includes('project')
 
@@ -141,6 +167,7 @@ export default function ContractDetail() {
               className="btn secondary"
               onClick={() => {
                 setEmailed(null)
+                setFixing(null)
                 setEmailing(true)
               }}
             >
@@ -158,6 +185,12 @@ export default function ContractDetail() {
               Open the project
             </Link>
           )}
+          {correctable && fixing !== 'correct' && (
+            <button className="btn secondary" disabled={busy} onClick={() => openFix('correct')}>Correct contract</button>
+          )}
+          {cancellable && fixing !== 'cancel' && (
+            <button className="btn danger-outline" disabled={busy} onClick={() => openFix('cancel')}>Cancel contract</button>
+          )}
           <button className="btn secondary" onClick={() => navigate('/contracts')}>← Back</button>
         </div>
       </div>
@@ -170,6 +203,28 @@ export default function ContractDetail() {
         <div className="alert success" role="status">
           Emailed to {emailed.to.join(', ')}
           {emailed.attachments.length > 0 && ` with ${emailed.attachments.map((f) => f.file_name).join(', ')}`}.
+        </div>
+      )}
+      {fixed && <div className="alert success" role="status">{fixed}</div>}
+      {fixing === 'correct' && (
+        <CorrectContract
+          orgId={orgId}
+          contract={contract}
+          onSaved={(next) => afterFix(next, 'Contract corrected. The change is on its history below.')}
+          onCancel={() => setFixing(null)}
+        />
+      )}
+      {fixing === 'cancel' && (
+        <CancelContract
+          orgId={orgId}
+          contract={contract}
+          onCancelled={(next) => afterFix(next, 'Contract cancelled. Its quotation can be onboarded again.')}
+          onClose={() => setFixing(null)}
+        />
+      )}
+      {contract.status === 'cancelled' && (
+        <div className="alert warn" role="status">
+          This contract was cancelled{contract.end_reason ? `: ${contract.end_reason}` : '.'} Nothing on it is billed.
         </div>
       )}
       {emailing && (

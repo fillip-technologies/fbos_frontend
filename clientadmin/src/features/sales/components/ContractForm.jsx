@@ -3,19 +3,10 @@ import { contractsApi } from '@/features/sales/api.js'
 import { getFieldErrors } from '@/shared/api/errors.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { todayIso } from '@/shared/utils/dates.js'
-import { CONTRACT_TYPES, ONE_TIME_TRIGGERS } from '@/features/sales/utils.js'
+import { CONTRACT_TYPES } from '@/features/sales/utils.js'
+import PaymentTermsEditor, { newTerm, termsTotal } from '@/features/sales/components/PaymentTermsEditor.jsx'
 import { formatMoney } from '@/features/customers/utils.js'
 import { feeTermLine, oneTimeLines, recurringLines } from '@/features/sales/sellingTerms.js'
-
-const newTerm = (seq, percent = '') => ({ seq, trigger_type: 'advance', milestone_code: '', percent, due_offset_days: '15' })
-
-// What a share of the contract comes to: the contract is worth the accepted quotation's grand total.
-function shareOf(total, percent) {
-  const amount = Number(total?.amount)
-  const pct = Number(percent)
-  if (!total || !Number.isFinite(amount) || !Number.isFinite(pct) || String(percent).trim() === '') return null
-  return { amount: Math.round(amount * pct) / 100, currency: total.currency }
-}
 
 // Turns an accepted quotation into a contract with a payment schedule (percentages total 100).
 // Recurring lines become ongoing fees, billed every period from the start date; the percentages are
@@ -29,9 +20,7 @@ export default function ContractForm({ orgId, quotation, onCreated, onCancel }) 
   const [error, setError] = useState(null)
   const fieldErrors = getFieldErrors(error)
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
-  const setTerm = (index, k, v) => setTerms(terms.map((t, i) => (i === index ? { ...t, [k]: v } : t)))
-  const total = terms.reduce((sum, t) => sum + Number(t.percent || 0), 0)
-  const remaining = Math.round((100 - total) * 100) / 100
+  const { remaining } = termsTotal(terms)
   const totalWrong = hasOneTime && Math.abs(remaining) > 0.01
   // What each payment comes to, shown only when every line is one-time: the percentages are then
   // shares of the accepted quotation's grand total. With ongoing fees they are of the one-time lines.
@@ -134,107 +123,11 @@ export default function ContractForm({ orgId, quotation, onCreated, onCancel }) 
       <div className="form-subsection">
       <div className="form-subsection-title">{fees.length ? 'Payment schedule for the one-time lines' : 'Payment schedule'}</div>
       <p className="form-subsection-hint">Split percentages across billing stages so the total equals 100%.</p>
-      <table>
-        <thead>
-          <tr>
-            <th>When</th>
-            <th>Milestone</th>
-            <th style={{ width: 100 }}>%</th>
-            {value && <th style={{ width: 140, textAlign: 'right' }}>Amount</th>}
-            <th style={{ width: 120 }}>Due after (days)</th>
-            <th />
-          </tr>
-        </thead>
-        <tbody>
-          {terms.map((t, index) => (
-            <tr key={index} style={{ cursor: 'default' }}>
-              <td>
-                <select aria-label="Trigger" value={t.trigger_type} onChange={(e) => setTerm(index, 'trigger_type', e.target.value)}>
-                  {Object.entries(ONE_TIME_TRIGGERS).map(([value, label]) => (
-                    <option key={value} value={value}>{label}</option>
-                  ))}
-                </select>
-              </td>
-              <td>
-                {t.trigger_type === 'milestone' ? (
-                  <input
-                    aria-label="Milestone"
-                    placeholder="e.g. UAT signed off"
-                    value={t.milestone_code}
-                    onChange={(e) => setTerm(index, 'milestone_code', e.target.value)}
-                  />
-                ) : (
-                  <span className="muted small">Not needed (fixed trigger)</span>
-                )}
-              </td>
-              <td>
-                <input
-                  aria-label="Percent"
-                  type="number"
-                  required
-                  min="0"
-                  max="100"
-                  step="any"
-                  value={t.percent}
-                  onChange={(e) => setTerm(index, 'percent', e.target.value)}
-                />
-              </td>
-              {value && (
-                <td className="mono small" style={{ textAlign: 'right' }}>
-                  {shareOf(value, t.percent) ? formatMoney(shareOf(value, t.percent)) : '—'}
-                </td>
-              )}
-              <td>
-                <input
-                  aria-label="Due after days"
-                  type="number"
-                  min="0"
-                  value={t.due_offset_days}
-                  onChange={(e) => setTerm(index, 'due_offset_days', e.target.value)}
-                />
-              </td>
-              <td>
-                {terms.length > 1 && (
-                  <button
-                    type="button"
-                    className="btn secondary small-btn line-editor-remove"
-                    aria-label="Remove term"
-                    title="Remove payment"
-                    onClick={() => setTerms(terms.filter((_, i) => i !== index))}
-                  >
-                    ✕
-                  </button>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <div className="line-editor-foot">
-        <button type="button" className="btn secondary small-btn" onClick={() => setTerms([...terms, newTerm(terms.length + 1)])}>
-          + Add payment
-        </button>
-        <span className={totalWrong ? 'field-error' : 'muted small'}>
-          {Math.abs(remaining) <= 0.01
-            ? '100% allocated'
-            : remaining > 0
-              ? `${total}% allocated — ${remaining}% remaining`
-              : `${total}% allocated — ${Math.abs(remaining)}% over 100%`}
-          {value && shareOf(value, total) ? ` (${formatMoney(shareOf(value, total))})` : ''}
-        </span>
-      </div>
-      {/* The project moves it only when the company has the billing-milestones switch on: say both ways. */}
-      {terms.some((t) => ['milestone', 'on_completion'].includes(t.trigger_type)) && (
-        <p className="muted small" style={{ margin: '8px 0 0' }}>
-          A milestone or on-completion payment becomes ready to bill when the project reaches it: by itself when
-          “Make a payment ready to bill when its milestone is reached” is on (Task types), matched by the milestone’s
-          code, else when someone marks it reached on the contract’s billing schedule.
-        </p>
-      )}
+      <PaymentTermsEditor terms={terms} setTerms={setTerms} value={value} />
       </div>
       )}
       <p className="muted small" style={{ margin: '8px 0 0' }}>
-        Check the payments before starting: there is no screen to change them afterwards.
+        Until anything is invoiced, the dates and payments can still be corrected from the contract’s page.
       </p>
 
       {error && Object.keys(fieldErrors).length === 0 && <ErrorBanner error={error} />}
