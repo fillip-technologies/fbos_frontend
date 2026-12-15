@@ -79,27 +79,34 @@
 /* Your plan: a ring and what it counts. */
 .plan-ring { display: flex; align-items: center; gap: 12px; margin-top: 12px; font-size: 12.5px; color: var(--muted); }
 
-/* Profile: an ID-badge style card for the signed-in person, with a big photo block (a coloured
-   monogram until the backend stores a real photo), name, role, department and employee code. */
-.id-card {
-  margin: 16px 0; background: var(--surface); border: 1px solid var(--line);
-  border-radius: var(--r-lg); overflow: hidden; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+/* Profile band: a profile card on the left, a few info tiles on the right (medspa-style). The photo
+   is a coloured monogram until the backend stores a real employee photo. */
+.profile-band { display: flex; gap: 16px; align-items: stretch; flex-wrap: wrap; margin: 16px 0; }
+.pb-card {
+  flex: 1 1 340px; display: flex; gap: 18px; align-items: center; padding: 18px 20px;
+  border: 1px solid var(--line); border-radius: var(--r-lg);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--brand) 9%, var(--surface)), var(--surface) 70%);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
 }
-.id-card-band { height: 8px; background: linear-gradient(90deg, var(--brand), var(--sky, #38bdf8)); }
-.id-card-body { display: flex; gap: 20px; padding: 18px 20px; align-items: center; }
-.id-photo {
-  flex: none; width: 108px; height: 128px; border-radius: 16px;
+.pb-photo {
+  flex: none; width: 92px; height: 110px; border-radius: 16px;
   display: inline-flex; align-items: center; justify-content: center;
-  color: #fff; font-weight: 800; font-size: 42px; letter-spacing: 0.02em;
-  box-shadow: 0 10px 22px rgba(2, 66, 162, 0.22);
+  color: #fff; font-weight: 800; font-size: 36px; letter-spacing: 0.02em;
+  box-shadow: 0 8px 20px rgba(2, 66, 162, 0.22);
 }
-.id-info { min-width: 0; flex: 1; }
-.id-org { display: inline-block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 3px; }
-.id-name { margin: 0; font-size: 25px; letter-spacing: -0.02em; line-height: 1.1; }
-.id-role { margin: 5px 0 0; font-weight: 700; color: var(--brand); font-size: 15px; }
-.id-meta { margin: 7px 0 0; font-size: 12.5px; color: var(--muted); }
-.id-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
-@media (max-width: 560px) {
-  .id-card-body { flex-direction: column; align-items: flex-start; text-align: left; }
-  .id-photo { width: 96px; height: 116px; }
+.pb-main { min-width: 0; }
+.pb-name { margin: 0; font-size: 23px; letter-spacing: -0.02em; line-height: 1.1; }
+.pb-role { margin: 4px 0 0; font-weight: 700; color: var(--brand); font-size: 14.5px; }
+.pb-org { margin: 2px 0 0; }
+.pb-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.pb-facts { flex: 1 1 320px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.pb-tile { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: 14px; }
+.pb-tile-label { font-size: 12px; font-weight: 600; color: var(--muted); }
+.pb-tile-value { font-size: 17px; font-weight: 800; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.pb-tile.blue { background: #eef5ff; } .pb-tile.blue .pb-tile-value { color: #1d4ed8; }
+.pb-tile.violet { background: #f5edfe; } .pb-tile.violet .pb-tile-value { color: #7c3aed; }
+.pb-tile.green { background: #e9faf0; } .pb-tile.green .pb-tile-value { color: #15803d; }
+.pb-tile.amber { background: #fef4e6; } .pb-tile.amber .pb-tile-value { color: #b45309; }
+@media (max-width: 520px) {
+  .pb-card { flex-direction: column; align-items: flex-start; text-align: left; }
 }
