@@ -528,3 +528,10 @@ Backend: growth-fbos `feat/list-search` (`GET /clients?q=` and `GET /assets?q=`)
 - The card's header is `assets/brand/fillip-logo-name.png` (the colour logo without the tagline).
 - Hover controls (`.hx-card-btn`, always shown on touch screens): on the card, **Swing** / **Hold still** (`fbos_badge_swing`; the card hangs still by default, a teammate's choice on main 9a7126d); on an uploaded photo, **Hide photo** / **Show photo**, which shows the gender fallback instead (`fbos_badge_photo_hidden`). Both are kept in localStorage per browser. The card is a `div` with a stretched profile link (`.hx-card-link`) so the buttons aren't inside a link.
 - A `<select>` inside `.row-actions` is styled like the other inputs at button height (`styles.css`).
+
+## Project team from its tasks (2026-12-15)
+
+- A project's **Team** tab (`delivery/components/ProjectTeam.jsx`) reads delivery's `GET /work-units/{id}/team` (fbos_services `feat/project-team-from-tasks`), worked out when asked; nothing is stored. On it: the manager (`manager`), people added by hand (`manual`, with role, % of time, since) and everyone **assigned** a task linked to the project or who logged time on one (`tasks`). The tasks are the ones the project's Tasks tab lists: linked by `work_unit_id` or a `work.work_unit` subject, a top-level project's workstreams included. Cancelled tasks don't count. A task's reviewer doesn't join by reviewing; reviews only add to the count of someone already on the team.
+- Per person, from this project's tasks only: tasks done of total, open, late, time logged, reviews, last active. Helpers in `delivery/projectTeam.js` (`tests/project_team.test.mjs`).
+- **Edit team** still uses `PUT /work-units/{id}/members` and changes only the people added by hand (`manualTeamRows`); someone from tasks leaves the team when their tasks go to someone else. The old `GET /members` is kept for other callers.
+- Unchanged on purpose: credentials' "project team sharing" (`/internal/work-unit-memberships`) and the staffing count in delivery's business summary still read only the manager and people added by hand.

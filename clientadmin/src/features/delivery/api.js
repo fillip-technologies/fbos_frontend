@@ -46,6 +46,8 @@ export const projectsApi = {
   changeStatus: (orgId, project, body) =>
     api.post(`${DELIVERY}/work-units/${project.id}/status`, body, { headers: ifMatch(orgId, project.version) }),
   members: (orgId, id, { signal } = {}) => api.get(`${DELIVERY}/work-units/${id}/members`, { headers: inOrg(orgId), signal }),
+  // The team worked out from the project's tasks, with what each person did: manager, added by hand, from tasks.
+  team: (orgId, id, { signal } = {}) => api.get(`${DELIVERY}/work-units/${id}/team`, { headers: inOrg(orgId), signal }),
   replaceMembers: (orgId, project, members) =>
     api.put(`${DELIVERY}/work-units/${project.id}/members`, { members }, { headers: ifMatch(orgId, project.version) }),
   milestones: (orgId, id, { signal } = {}) => listAll(`${DELIVERY}/work-units/${id}/milestones`, orgId, {}, { signal }),
