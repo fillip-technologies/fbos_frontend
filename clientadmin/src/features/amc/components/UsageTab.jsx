@@ -1,7 +1,12 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { amcSettingsApi, amcsApi } from '@/features/amc/api.js'
-import { pickVisitEntitlementKind, uncountedCompletedVisits } from '@/features/amc/utils.js'
+import {
+  PREVENTIVE_VISITS_CAP,
+  amcPlanIdSet,
+  pickVisitEntitlementKind,
+  summarizeVisitsPage,
+} from '@/features/amc/utils.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { formatMoney } from '@/features/customers/utils.js'
@@ -36,10 +41,17 @@ export default function UsageTab({ orgId, amc, onChanged }) {
     ({ signal }) => maintenanceApi.plans(orgId, {}, { signal }).catch(() => []),
     { enabled: Boolean(orgId && canReadVisits) },
   )
-  const { data: visits } = useLookup(
+  const amcPlanIds = useMemo(
+    () => amcPlanIdSet(maintPlans, amc.amc_contract_id),
+    [maintPlans, amc.amc_contract_id],
+  )
+  const { data: visitsPage } = useLookup(
     ['amc-preventive-visits', orgId],
-    ({ signal }) => maintenanceApi.visits(orgId, { status: 'completed', visit_type: 'preventive' }, { signal }).catch(() => []),
-    { enabled: Boolean(orgId && canReadVisits) },
+    ({ signal }) =>
+      maintenanceApi
+        .visits(orgId, { status: 'completed', visit_type: 'preventive', limit: PREVENTIVE_VISITS_CAP }, { signal })
+        .catch(() => ({ data: [], page: null })),
+    { enabled: Boolean(orgId && canReadVisits && amcPlanIds.size > 0) },
   )
 
   const entitlements = usage?.entitlements || []
@@ -49,13 +61,9 @@ export default function UsageTab({ orgId, amc, onChanged }) {
     return (settings?.entitlement_kinds || []).filter((k) => k.active).map((k) => ({ kind: k.key, label: k.label }))
   }, [entitlements, settings])
 
-  const amcPlanIds = useMemo(
-    () => new Set((maintPlans ?? []).filter((p) => p.contract_id === amc.amc_contract_id).map((p) => p.id)),
-    [maintPlans, amc.amc_contract_id],
-  )
-  const pendingVisits = useMemo(
-    () => uncountedCompletedVisits(visits, amcPlanIds, entries),
-    [visits, amcPlanIds, entries],
+  const { pendingVisits, hasMore: visitsTruncated } = useMemo(
+    () => summarizeVisitsPage(visitsPage, amcPlanIds, entries),
+    [visitsPage, amcPlanIds, entries],
   )
   const visitKind = pickVisitEntitlementKind(amc.terms, settings?.entitlement_kinds)
 
@@ -260,6 +268,11 @@ export default function UsageTab({ orgId, amc, onChanged }) {
               ))}
             </tbody>
           </table>
+          {visitsTruncated && (
+            <p className="muted small" style={{ marginTop: 8, marginBottom: 0 }}>
+              Showing uncounted matches from the latest {PREVENTIVE_VISITS_CAP} completed preventive visits.
+            </p>
+          )}
         </div>
       )}
 

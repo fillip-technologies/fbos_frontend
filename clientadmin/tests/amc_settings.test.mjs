@@ -2,6 +2,8 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert'
 
 import {
+  PREVENTIVE_VISITS_CAP,
+  amcPlanIdSet,
   frequencyDaysForAmc,
   hasSiteMaintenancePlan,
   moveListItem,
@@ -10,6 +12,7 @@ import {
   pickVisitEntitlementKind,
   preventiveVisitsPerTerm,
   suggestSettingKey,
+  summarizeVisitsPage,
   uncountedCompletedVisits,
   validateSettingsList,
 } from '../src/features/amc/utils.js'
@@ -124,5 +127,30 @@ describe('AMC settings helpers', () => {
     assert.equal(hasSiteMaintenancePlan(plans, 'contract-1', 'site-1'), true)
     assert.equal(hasSiteMaintenancePlan(plans, 'contract-1', 'site-2'), false)
     assert.equal(hasSiteMaintenancePlan(plans, 'contract-1', null), false)
+  })
+
+  it('summarizes capped preventive visit pages for the AMC plans only', () => {
+    assert.equal(PREVENTIVE_VISITS_CAP, 100)
+    const plans = [
+      { id: 'mp-1', contract_id: 'contract-1', site_id: 'site-1' },
+      { id: 'mp-2', contract_id: 'contract-other', site_id: 'site-2' },
+    ]
+    const planIds = amcPlanIdSet(plans, 'contract-1')
+    assert.deepEqual([...planIds], ['mp-1'])
+    assert.equal(amcPlanIdSet(plans, 'missing').size, 0)
+
+    const summary = summarizeVisitsPage(
+      {
+        data: [
+          { id: 'v1', status: 'completed', visit_type: 'preventive', maintenance_plan: { id: 'mp-1' } },
+          { id: 'v2', status: 'completed', visit_type: 'preventive', maintenance_plan: { id: 'mp-2' } },
+        ],
+        page: { has_more: true, limit: 100 },
+      },
+      planIds,
+      [],
+    )
+    assert.deepEqual(summary.pendingVisits.map((v) => v.id), ['v1'])
+    assert.equal(summary.hasMore, true)
   })
 })

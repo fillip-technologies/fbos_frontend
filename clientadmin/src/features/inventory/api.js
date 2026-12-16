@@ -138,5 +138,6 @@ export const warrantiesApi = {
 export const maintenanceApi = {
   plans: (orgId, opts = {}, { signal } = {}) => listAll(`${INVENTORY}/maintenance-plans`, orgId, opts, { signal }),
   createPlan: (orgId, body) => api.post(`${INVENTORY}/maintenance-plans`, body, { headers: inOrg(orgId) }),
-  visits: (orgId, opts = {}, { signal } = {}) => listAll(`${INVENTORY}/visits`, orgId, opts, { signal }),
+  visits: (orgId, opts = {}, { signal } = {}) =>
+    api.get(`${INVENTORY}/visits?${pageQuery({ limit: 100, ...opts })}`, { headers: inOrg(orgId), signal }),
 }

@@ -155,6 +155,20 @@ export function frequencyDaysForAmc(startIso, endIso, terms, entitlementKinds = 
   return Math.max(1, Math.min(730, Math.floor(termDays / visits)))
 }
 
+export const PREVENTIVE_VISITS_CAP = 100
+
+export function amcPlanIdSet(maintPlans, contractId) {
+  if (!contractId) return new Set()
+  return new Set((maintPlans || []).filter((p) => p.contract_id === contractId).map((p) => p.id))
+}
+
+export function summarizeVisitsPage(pageRes, amcPlanIds, usageEntries) {
+  return {
+    pendingVisits: uncountedCompletedVisits(pageRes?.data, amcPlanIds, usageEntries),
+    hasMore: Boolean(pageRes?.page?.has_more),
+  }
+}
+
 export function hasSiteMaintenancePlan(maintPlans, contractId, siteId) {
   if (!contractId || !siteId) return false
   return (maintPlans || []).some((p) => p.contract_id === contractId && p.site_id === siteId)
