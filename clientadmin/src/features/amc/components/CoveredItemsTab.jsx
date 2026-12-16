@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { amcSettingsApi, amcsApi } from '@/features/amc/api.js'
-import { frequencyDaysForAmc, preventiveVisitsPerTerm } from '@/features/amc/utils.js'
+import { frequencyDaysForAmc, hasSiteMaintenancePlan, preventiveVisitsPerTerm } from '@/features/amc/utils.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { devicesApi, maintenanceApi, warrantiesApi } from '@/features/inventory/api.js'
@@ -114,7 +114,7 @@ function InventoryCoverAction({ orgId, amc, item, maintPlans, entitlementKinds, 
   const hasWarranty = (warranties ?? []).some((w) => w.contract_id === amc.amc_contract_id && w.warranty_type === 'amc')
   const needsMaint = preventiveVisitsPerTerm(amc.terms, entitlementKinds) > 0
   const frequencyDays = frequencyDaysForAmc(amc.start_date, amc.end_date, amc.terms, entitlementKinds)
-  const hasMaintPlan = (maintPlans ?? []).some((p) => p.contract_id === amc.amc_contract_id)
+  const hasMaintPlan = hasSiteMaintenancePlan(maintPlans, amc.amc_contract_id, device?.site?.id)
 
   if (!canCreateWarranty && !canCreateMaint) return null
   if (hasWarranty && (!needsMaint || hasMaintPlan)) {
@@ -152,7 +152,11 @@ function InventoryCoverAction({ orgId, amc, item, maintPlans, entitlementKinds, 
             frequency_days: frequencyDays,
             next_due_at: amc.start_date,
           })
-          setDoneMsg('Added AMC warranty and preventive maintenance plan in Inventory.')
+          setDoneMsg(
+            hasWarranty
+              ? 'Added preventive maintenance plan in Inventory.'
+              : 'Added AMC warranty and preventive maintenance plan in Inventory.',
+          )
         }
       } else {
         setDoneMsg('Added AMC cover in Inventory.')

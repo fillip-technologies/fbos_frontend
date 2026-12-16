@@ -3,6 +3,7 @@ import assert from 'node:assert'
 
 import {
   frequencyDaysForAmc,
+  hasSiteMaintenancePlan,
   moveListItem,
   normalizeSettingsPayload,
   offeringAmcSummary,
@@ -113,5 +114,15 @@ describe('AMC settings helpers', () => {
       entitlements: [{ kind: 'emergency_visit', quantity: 5, per: 'term' }],
     }
     assert.equal(preventiveVisitsPerTerm(ticketsOnly, kinds), 0)
+  })
+
+  it('checks existing AMC maintenance plans per site_id', () => {
+    const plans = [
+      { id: 'mp-1', contract_id: 'contract-1', site_id: 'site-1' },
+      { id: 'mp-2', contract_id: 'contract-other', site_id: 'site-2' },
+    ]
+    assert.equal(hasSiteMaintenancePlan(plans, 'contract-1', 'site-1'), true)
+    assert.equal(hasSiteMaintenancePlan(plans, 'contract-1', 'site-2'), false)
+    assert.equal(hasSiteMaintenancePlan(plans, 'contract-1', null), false)
   })
 })
