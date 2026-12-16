@@ -1,11 +1,13 @@
-import { useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { amcsApi } from '@/features/amc/api.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
+import { customersApi } from '@/features/customers/api.js'
 import { supportApi } from '@/features/support/api.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
-import { invalidate, useQuery } from '@/shared/api/useQuery.js'
+import { invalidate, useLookup, useQuery } from '@/shared/api/useQuery.js'
 import Dialog from '@/shared/components/Dialog.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
@@ -17,20 +19,38 @@ import Pager from '@/shared/components/Pager.jsx'
 const PRIORITIES = ['critical', 'high', 'medium', 'low']
 const STATUSES = ['open', 'acknowledged', 'in_progress', 'waiting_customer', 'resolved', 'verified', 'closed', 'reopened']
 
+function AmcCoverageBadge({ amc }) {
+  if (!amc) return <span className="muted">—</span>
+  if (amc.over_limit) {
+    return <span className="badge expiring">Over limit — extra use is billed</span>
+  }
+  if (amc.covered) {
+    return <span className="badge active">Covered</span>
+  }
+  return <span className="badge expired">Not covered</span>
+}
+
 export default function SupportDesk() {
   const { user } = useAuth()
   const { orgId } = useActiveOrg()
   const canWrite = hasAccess(user, ACCESS.manageSupport)
   const [params, setParams] = useSearchParams()
   const tab = params.get('tab') === 'sla' ? 'sla' : 'tickets'
+  const initialCustomerId = params.get('customer') || ''
+  const initialAmcId = params.get('amc') || ''
 
   const [statusFilter, setStatusFilter] = useState('')
   const [priority, setPriority] = useState('')
   const [breachedOnly, setBreachedOnly] = useState(false)
   const [search, setSearch] = useState('')
   const [creating, setCreating] = useState(false)
-  const [selectedId, setSelectedId] = useState(null)
+  const [selectedId, setSelectedId] = useState(params.get('ticket') || null)
   const [error, setError] = useState(null)
+
+  useEffect(() => {
+    const tParam = params.get('ticket')
+    if (tParam) setSelectedId(tParam)
+  }, [params])
 
   const summary = useQuery(['support-summary', orgId], (o) => supportApi.summary(orgId, o), { enabled: Boolean(orgId) })
   const list = useQuery(
@@ -114,6 +134,7 @@ export default function SupportDesk() {
               <thead>
                 <tr>
                   <th>Ticket</th>
+                  <th>AMC</th>
                   <th>Priority</th>
                   <th>Status</th>
                   <th>SLA status</th>
@@ -123,15 +144,27 @@ export default function SupportDesk() {
               </thead>
               <tbody>
                 {list.loading ? (
-                  <TableSkeleton cols={6} rows={4} />
+                  <TableSkeleton cols={7} rows={4} />
                 ) : rows.length === 0 ? (
-                  <tr><td colSpan={6} className="center-note">No support tickets match these filters.</td></tr>
+                  <tr><td colSpan={7} className="center-note">No support tickets match these filters.</td></tr>
                 ) : (
                   paged.rows.map((t) => (
                     <tr key={t.id}>
                       <td>
                         <div style={{ fontWeight: 600 }}>{t.subject}</div>
                         <div className="muted small mono">{t.ticket_no} · {t.category}</div>
+                      </td>
+                      <td>
+                        {t.amc ? (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                            <Link className="mono small" to={`/amc/${t.amc.id}`}>
+                              {t.amc.amc_no || t.amc.id.slice(0, 8)}
+                            </Link>
+                            <div><AmcCoverageBadge amc={t.amc} /></div>
+                          </div>
+                        ) : (
+                          <span className="muted small">—</span>
+                        )}
                       </td>
                       <td>{t.priority}</td>
                       <td><StatusBadge status={t.status === 'closed' || t.status === 'verified' ? 'done' : t.status} label={t.status.replace('_', ' ')} /></td>
@@ -159,6 +192,8 @@ export default function SupportDesk() {
       {creating && (
         <CreateTicketDialog
           orgId={orgId}
+          initialCustomerId={initialCustomerId}
+          initialAmcId={initialAmcId}
           onClose={() => setCreating(false)}
           onSaved={(created) => {
             setCreating(false)
@@ -207,6 +242,13 @@ function TicketDetailPanel({ orgId, user, ticket, canWrite, onClose, onChanged, 
           <p className="muted small" style={{ margin: '4px 0 0' }}>
             Status: <strong>{ticket.status.replace('_', ' ')}</strong> · SLA: {ticket.sla_status.replace('_', ' ')}
             {ticket.escalation_level > 0 ? ` · Escalation level ${ticket.escalation_level}` : ''}
+            {ticket.amc && (
+              <>
+                {' · AMC '}
+                <Link className="mono" to={`/amc/${ticket.amc.id}`}>{ticket.amc.amc_no || ticket.amc.id.slice(0, 8)}</Link>{' '}
+                <AmcCoverageBadge amc={ticket.amc} />
+              </>
+            )}
           </p>
         </div>
         <button type="button" className="btn secondary small-btn" onClick={onClose}>Close</button>
@@ -325,14 +367,38 @@ function SlaPoliciesPanel({ orgId, policies, loading, canWrite, onSaved, onError
   )
 }
 
-function CreateTicketDialog({ orgId, onClose, onSaved }) {
+function CreateTicketDialog({ orgId, initialCustomerId = '', initialAmcId = '', onClose, onSaved }) {
+  const { user } = useAuth()
+  const canReadCustomers = hasAccess(user, ACCESS.customers)
+  const canReadAmcs = hasAccess(user, ACCESS.amcs)
+
   const [subject, setSubject] = useState('')
   const [description, setDescription] = useState('')
   const [category, setCategory] = useState('general')
   const [priority, setPriority] = useState('medium')
+  const [clientId, setClientId] = useState(initialCustomerId)
+  const [amcId, setAmcId] = useState(initialAmcId)
   const [contactEmail, setContactEmail] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
+
+  const { data: customers } = useLookup(
+    ['customers', orgId, 'all'],
+    ({ signal }) => customersApi.listAll(orgId, { signal }).catch(() => []),
+    { enabled: Boolean(orgId && canReadCustomers) },
+  )
+  const { data: clientAmcs } = useQuery(
+    ['amcs', orgId, 'ticket-picker', clientId],
+    ({ signal }) => amcsApi.list(orgId, { client_id: clientId, limit: 100 }, { signal }),
+    { enabled: Boolean(orgId && canReadAmcs && clientId) },
+  )
+  const { data: coveragePreview } = useQuery(
+    ['amc-coverage-preview', orgId, amcId, priority],
+    ({ signal }) => amcsApi.coverage(orgId, amcId, { priority }, { signal }).catch(() => null),
+    { enabled: Boolean(orgId && canReadAmcs && amcId) },
+  )
+
+  const selectableAmcs = (clientAmcs?.data || []).filter((a) => ['active', 'expiring'].includes(a.status) || a.id === amcId)
 
   async function submit(e) {
     e.preventDefault()
@@ -344,6 +410,8 @@ function CreateTicketDialog({ orgId, onClose, onSaved }) {
         description: description.trim() || null,
         category: category.trim() || 'general',
         priority,
+        client_id: clientId || null,
+        amc_id: amcId || null,
         contact_email: contactEmail.trim() || null,
       })
       onSaved(created)
@@ -358,6 +426,47 @@ function CreateTicketDialog({ orgId, onClose, onSaved }) {
       <form onSubmit={submit}>
         <ErrorBanner error={error} />
         <div className="field"><label htmlFor="st-sub">Subject</label><input id="st-sub" required value={subject} onChange={(e) => setSubject(e.target.value)} /></div>
+        {canReadCustomers && (
+          <div className="field">
+            <label htmlFor="st-client">Customer</label>
+            <select
+              id="st-client"
+              value={clientId}
+              onChange={(e) => {
+                setClientId(e.target.value)
+                setAmcId('')
+              }}
+            >
+              <option value="">— Optional —</option>
+              {(customers ?? []).map((c) => (
+                <option key={c.id} value={c.id}>{c.name}</option>
+              ))}
+            </select>
+          </div>
+        )}
+        {canReadAmcs && clientId && (
+          <div className="field">
+            <label htmlFor="st-amc">AMC</label>
+            <select id="st-amc" value={amcId} onChange={(e) => setAmcId(e.target.value)}>
+              <option value="">— No AMC linked —</option>
+              {selectableAmcs.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.amc_no} · {a.plan.name} ({a.status})
+                </option>
+              ))}
+            </select>
+            {amcId && coveragePreview && (
+              <div style={{ marginTop: 6 }}>
+                <AmcCoverageBadge amc={coveragePreview} />
+                {coveragePreview.service_level && coveragePreview.covered && (
+                  <span className="muted small" style={{ marginLeft: 8 }}>
+                    SLA: {coveragePreview.service_level.response_hours}h response / {coveragePreview.service_level.resolution_hours}h resolution
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+        )}
         <div className="field"><label htmlFor="st-desc">Description</label><textarea id="st-desc" rows={3} value={description} onChange={(e) => setDescription(e.target.value)} /></div>
         <div className="field"><label htmlFor="st-cat">Category</label><input id="st-cat" value={category} onChange={(e) => setCategory(e.target.value)} /></div>
         <div className="field">
