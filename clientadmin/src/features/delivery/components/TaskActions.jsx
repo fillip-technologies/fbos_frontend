@@ -71,13 +71,14 @@ export default function TaskActions({ orgId, task, setTask, names, taskType, fie
     !task.assignee && ['draft', 'open'].includes(task.status) && (
       <button key="claim" className="btn" disabled={busy} onClick={() => run(() => tasksApi.claim(orgId, task))}>Take it</button>
     ),
-    !review && !governed && isAssignee && ['assigned', 'rework'].includes(task.status) && (
+    // Work sent back goes straight back in with Resubmit; "Start work" there only confused people.
+    !review && !governed && isAssignee && task.status === 'assigned' && (
       <button key="start" className="btn" disabled={busy} onClick={() => run(() => tasksApi.start(orgId, task))}>Start work</button>
     ),
     !review && !governed && isAssignee && ['in_progress', 'rework'].includes(task.status) && (
       <button key="submit" className="btn" onClick={() => openForm('submit')}>
         {task.status === 'rework'
-          ? 'Resubmit'
+          ? 'Resubmit for review'
           : forReview === true ? 'Submit for review' : forReview === null ? 'Hand in' : taskType?.outcomes?.length ? 'Log outcome' : 'Complete'}
       </button>
     ),
@@ -122,6 +123,12 @@ export default function TaskActions({ orgId, task, setTask, names, taskType, fie
           // The steps are read per task version, so they reload once the step is taken.
           onStep={(code, note) => run(() => tasksApi.takeStep(orgId, task, code, note))}
         />
+      )}
+      {!review && !governed && isAssignee && task.status === 'rework' && !form && (
+        <div className="alert info" style={{ marginTop: 0 }}>
+          When you have fixed what was asked, press <strong>Resubmit for review</strong>: it goes back to{' '}
+          {task.reviewer?.name || 'the reviewer'} to check again. Adding files or comments alone does not send it.
+        </div>
       )}
       {mainButtons.length > 0 && <div className="ta-primary">{mainButtons}</div>}
       {sideButtons.length > 0 && (

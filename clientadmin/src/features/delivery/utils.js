@@ -120,10 +120,16 @@ export function parseDuration(text) {
 export const toUpperCode = (text) =>
   text.trim().toUpperCase().replace(/[^A-Z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 100)
 
+// Delivery keeps times in UTC and answers them without a zone ("2026-12-15T12:35:12"), which
+// the browser would read as local time. A date-time with no zone is read as UTC; a plain day
+// ("2026-12-15") and a time that names its zone are left as they are.
+export const asUtc = (value) =>
+  typeof value === 'string' && /T\d\d:\d\d/.test(value) && !/(Z|[+-]\d\d:?\d\d)$/i.test(value) ? `${value}Z` : value
+
 // ISO date-time -> local "06-10-2026 10:15 am", or "—".
 export function formatDateTime(iso) {
   if (!iso) return '—'
-  return toDisplayDateTime(iso) ?? iso
+  return toDisplayDateTime(asUtc(iso)) ?? iso
 }
 
 export function isOverdue(task) {

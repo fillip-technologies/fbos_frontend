@@ -50,8 +50,8 @@ export function movesFor(task, { me, canManage, canReview }) {
     return [...moves, ...holdMoves]
   }
   if (!task.assignee && ['draft', 'open'].includes(task.status)) moves.push({ to: 'in_progress', label: 'Take it and start', kind: 'claim_start' })
-  if (isAssignee && ['assigned', 'rework'].includes(task.status)) moves.push({ to: 'in_progress', label: 'Start work', kind: 'start' })
-  if (isAssignee && ['in_progress', 'rework'].includes(task.status)) moves.push({ to: finishColumn, label: 'Submit…', kind: 'submit' })
+  if (isAssignee && task.status === 'assigned') moves.push({ to: 'in_progress', label: 'Start work', kind: 'start' })
+  if (isAssignee && ['in_progress', 'rework'].includes(task.status)) moves.push({ to: finishColumn, label: task.status === 'rework' ? 'Resubmit for review…' : 'Submit…', kind: 'submit' })
   if (worksOn && ['open', 'assigned', 'in_progress', 'rework'].includes(task.status)) moves.push({ to: 'blocked', label: 'Mark blocked…', kind: 'block' })
   if (worksOn && task.status === 'blocked') moves.push({ to: 'in_progress', label: 'Unblock', kind: 'unblock' })
   if (mayReview && ['submitted', 'in_review'].includes(task.status)) {
