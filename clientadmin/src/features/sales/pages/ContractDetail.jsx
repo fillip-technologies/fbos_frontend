@@ -24,6 +24,7 @@ import { CancelContract, CorrectContract } from '@/features/sales/components/Con
 import { CORRECTABLE_CONTRACT } from '@/features/sales/contractCorrection.js'
 import { isRunningRetainer, termDates } from '@/features/sales/retainers.js'
 import { CONTRACT_EMAILABLE, CONTRACT_TYPES, PAYMENT_TRIGGERS, SUBJECTS, formatDateTime } from '@/features/sales/utils.js'
+import ContractAmcsPanel from '@/features/amc/components/ContractAmcsPanel.jsx'
 
 function Detail({ label, children }) {
   return (
@@ -147,6 +148,19 @@ export default function ContractDetail() {
               <>
                 {' · '}
                 <Link to={`/quotations/${contract.accepted_quotation_id}`}>Accepted quotation</Link>
+              </>
+            )}
+            {contract.amc_of && (
+              <>
+                {' · AMC '}
+                <Link to={`/amc/${contract.amc_of.amc_id}`}>{contract.amc_of.amc_no}</Link>
+                {contract.amc_of.sale_contract_id && (
+                  <>
+                    {' (for sale '}
+                    <Link to={`/contracts/${contract.amc_of.sale_contract_id}`}>contract</Link>
+                    {')'}
+                  </>
+                )}
               </>
             )}
           </p>
@@ -373,6 +387,8 @@ export default function ContractDetail() {
           }}
         />
       )}
+
+      <ContractAmcsPanel orgId={orgId} contract={contract} onAdded={reload} />
 
       {hasAccess(me, ACCESS.tasks) && <RecordTasks orgId={orgId} subjectType={SUBJECTS.contract} subjectId={contract.id} />}
       {hasAccess(me, ACCESS.activities) && (
