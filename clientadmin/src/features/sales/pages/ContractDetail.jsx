@@ -21,7 +21,7 @@ import { DOCUMENT_SUBJECTS } from '@/features/documents/api.js'
 import { feeTermLine } from '@/features/sales/sellingTerms.js'
 import RetainerChanges from '@/features/sales/components/RetainerChanges.jsx'
 import { CancelContract, CorrectContract } from '@/features/sales/components/ContractCorrection.jsx'
-import { CORRECTABLE_CONTRACT } from '@/features/sales/contractCorrection.js'
+import { CORRECTABLE_CONTRACT, canCorrectContract } from '@/features/sales/contractCorrection.js'
 import { isRunningRetainer, termDates } from '@/features/sales/retainers.js'
 import { CONTRACT_EMAILABLE, CONTRACT_TYPES, PAYMENT_TRIGGERS, SUBJECTS, formatDateTime } from '@/features/sales/utils.js'
 import ContractAmcsPanel from '@/features/amc/components/ContractAmcsPanel.jsx'
@@ -105,9 +105,9 @@ export default function ContractDetail() {
   // Before activation the button here starts the project, unless the onboarding checklist below
   // already offers it; once active, the journey's next step does. Never once a project exists.
   const noProjectYet = delivery.canSee ? !delivery.loading && !delivery.project : true
-  const correctable = canManage && CORRECTABLE_CONTRACT.includes(contract.status)
+  const correctable = canManage && canCorrectContract(contract)
   // Revenue refuses to cancel while a project is linked: don't offer it once one is known.
-  const cancellable = correctable && !delivery.project
+  const cancellable = canManage && CORRECTABLE_CONTRACT.includes(contract.status) && !delivery.project
   const openFix = (kind) => {
     setFixed(null)
     setEmailing(false)
