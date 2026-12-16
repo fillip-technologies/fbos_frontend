@@ -69,6 +69,8 @@ export const scorecardApi = {
 
 export const budgetsApi = {
   list: (orgId, opts, { signal } = {}) => get(orgId, `/budgets?${pageQuery(opts)}`, { signal }),
+  summary: (orgId, { fiscalYearId } = {}, { signal } = {}) =>
+    get(orgId, `/budgets/summary${fiscalYearId ? `?${qs({ fiscal_year_id: fiscalYearId })}` : ''}`, { signal }),
   get: (orgId, id, { signal } = {}) => get(orgId, `/budgets/${id}`, { signal }),
   create: (orgId, body) => post(orgId, '/budgets', body),
   addLine: (orgId, id, body) => post(orgId, `/budgets/${id}/lines`, body),

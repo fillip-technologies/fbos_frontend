@@ -571,3 +571,11 @@ Section 2 of `FBOS_FTEML_GAPS.md` in growth-fbos (`fbos_services`) (AP6). Backen
 - **Department view:** `GET /appraisal-cycles/{id}/summary` per unit (stages, ratings 1–5, average score, changed by HR); for HR also a calibration table from the cycle's appraisals.
 - **Pay:** a finished appraisal asks for a raise (`POST /appraisals/{id}/salary-revision`: one of `increment_pct`, `increment_flat_amount`, `new_annual_ctc`, plus `effective_date`; it becomes a salary role change others approve) or a performance bonus (`POST /appraisals/{id}/bonus`: `amount`, `payout_month`); `salary_change_status` / `bonus_status` say where each stands, and a rejected or withdrawn one can be asked again (`APPRAISAL_PAY_LINKED` otherwise).
 - The 1–5 scale (`RatingScale`, `.ap-scale` in `people/appraisals.css`) is a radio group whose chosen number deepens in blue with the rating.
+
+## Department dashboard (2026-12-16)
+
+P3–P4 of `FBOS_DASHBOARDS_PLAN.md` in growth-fbos (`fbos_services`). Backend: `fbos_services` branch `feat/dashboards` (Delivery `GET /tasks/time-limits/summary`, `include_sub_units` on `GET /tasks/performance`; no migration). Deploy Delivery first.
+
+- `/team-dashboard` is the **Department dashboard** (route and `ACCESS.teamDashboard` unchanged): a unit and every unit under it, `?unit=` and `?tab=` (`workload`, `time-limits`, `kpis`). Workload reads `/tasks/stats` with `include_sub_units`, grouped to the direct child units (`delivery/departmentDashboard.js`, `tests/department_dashboard.test.mjs`); Time limits reads `/tasks/time-limits/summary` (`DepartmentTimeLimits.jsx`).
+- **KPIs** (`management/components/DepartmentKpis.jsx`, behind `ACCESS.kpiResults`; rules in `management/departmentKpis.js`, `tests/department_kpis.test.mjs`): the unit's own KPI results and goals for one planning period, each direct child unit's own, its people (results asked for when a person is opened), budget status (`ACCESS.budgets`) and utilisation (`ACCESS.capacity`). Management matches units exactly, no roll-up; its `unit_id` filter also returns targets of a person filed under the unit, which `ownUnitResults` leaves to the person.
+- **Imports:** `delivery`'s `TeamDashboard` imports `management`'s `DepartmentKpis`, which imports `delivery`'s `departmentDashboard.js` and `DashboardParts.jsx` (no cycle: neither of those imports `management`).

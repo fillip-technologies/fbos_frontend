@@ -4,6 +4,7 @@ import '@/features/delivery/team-dashboard.css'
 import { projectsApi, tasksApi, teamApi } from '@/features/delivery/api.js'
 import DepartmentTimeLimits from '@/features/delivery/components/DepartmentTimeLimits.jsx'
 import TeamDrawer from '@/features/delivery/components/TeamDrawer.jsx'
+import DepartmentKpis from '@/features/management/components/DepartmentKpis.jsx'
 import { Card, PRIORITY_COLOR, Perf, STATUS_COLOR, initials } from '@/features/delivery/components/DashboardParts.jsx'
 import {
   DEPARTMENT_PERIODS,
@@ -66,8 +67,13 @@ export default function TeamDashboard() {
   const unitName = unit?.name ?? 'Department'
   const parentName = unit?.parent_id ? units.find((u) => u.id === unit.parent_id)?.name : null
 
+  const canReadKpis = hasAccess(me, ACCESS.kpiResults)
+  const visibleTabs = useMemo(
+    () => (canReadKpis ? [...DEPARTMENT_TABS, { key: 'kpis', label: 'KPIs' }] : DEPARTMENT_TABS),
+    [canReadKpis],
+  )
   const requestedTab = params.get('tab')
-  const tab = DEPARTMENT_TABS.some((t) => t.key === requestedTab) ? requestedTab : 'workload'
+  const tab = visibleTabs.some((t) => t.key === requestedTab) ? requestedTab : 'workload'
   const range = useMemo(() => periodRange(periodKey, customRange), [periodKey, customRange])
   const periodLabel = DEPARTMENT_PERIODS.find((p) => p.key === periodKey)?.label ?? 'This month'
 
@@ -116,7 +122,7 @@ export default function TeamDashboard() {
   const members = useQuery(
     ['team-members', orgId, unitId],
     ({ signal }) => teamApi.members(orgId, unitId, { signal }),
-    { enabled: enabled && tab === 'workload' && hasAccess(me, ACCESS.users) },
+    { enabled: enabled && (tab === 'workload' || tab === 'kpis') && hasAccess(me, ACCESS.users) },
   )
   const utilization = useQuery(
     ['team-utilization', orgId, unitId, range.from, range.to],
@@ -197,7 +203,11 @@ export default function TeamDashboard() {
           <p>
             {unitName}
             {unitIds.length > 1 ? ` and ${unitIds.length - 1} ${unitIds.length === 2 ? 'unit' : 'units'} under it` : ''}
-            <span>|</span> {periodLabel} ({range.from} to {range.to})
+            {tab !== 'kpis' && (
+              <>
+                <span>|</span> {periodLabel} ({range.from} to {range.to})
+              </>
+            )}
           </p>
         </div>
         <div className="td-head-tools">
@@ -207,25 +217,29 @@ export default function TeamDashboard() {
               {options.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
             </select>
           )}
-          <select aria-label="Period" value={periodKey} onChange={(e) => setPeriodKey(e.target.value)}>
-            {DEPARTMENT_PERIODS.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
-          </select>
-          {periodKey === 'custom' && (
+          {tab !== 'kpis' && (
             <>
-              <input
-                type="date"
-                aria-label="From date"
-                value={customRange.from}
-                max={customRange.to}
-                onChange={(e) => setCustomRange((prev) => ({ ...prev, from: e.target.value }))}
-              />
-              <input
-                type="date"
-                aria-label="To date"
-                value={customRange.to}
-                min={customRange.from}
-                onChange={(e) => setCustomRange((prev) => ({ ...prev, to: e.target.value }))}
-              />
+              <select aria-label="Period" value={periodKey} onChange={(e) => setPeriodKey(e.target.value)}>
+                {DEPARTMENT_PERIODS.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
+              </select>
+              {periodKey === 'custom' && (
+                <>
+                  <input
+                    type="date"
+                    aria-label="From date"
+                    value={customRange.from}
+                    max={customRange.to}
+                    onChange={(e) => setCustomRange((prev) => ({ ...prev, from: e.target.value }))}
+                  />
+                  <input
+                    type="date"
+                    aria-label="To date"
+                    value={customRange.to}
+                    min={customRange.from}
+                    onChange={(e) => setCustomRange((prev) => ({ ...prev, to: e.target.value }))}
+                  />
+                </>
+              )}
             </>
           )}
         </div>
@@ -233,7 +247,7 @@ export default function TeamDashboard() {
 
       <div className="td-page-tabs">
         <div className="segmented" role="tablist" aria-label="Dashboard sections">
-          {DEPARTMENT_TABS.map((t) => (
+          {visibleTabs.map((t) => (
             <button
               key={t.key}
               type="button"
@@ -262,7 +276,18 @@ export default function TeamDashboard() {
         )}
       </div>
 
-      {tab === 'time-limits' ? (
+      {tab === 'kpis' ? (
+        <DepartmentKpis
+          orgId={orgId}
+          units={units}
+          unitId={unitId}
+          unitName={unitName}
+          unitIdSet={unitIdSet}
+          membersQuery={members}
+          range={range}
+          onSelectUnit={(id) => updateParams({ unit: id, tab: 'kpis' })}
+        />
+      ) : tab === 'time-limits' ? (
         <DepartmentTimeLimits
           query={timeLimits}
           units={units}
