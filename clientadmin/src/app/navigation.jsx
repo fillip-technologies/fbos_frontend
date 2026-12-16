@@ -358,6 +358,12 @@ const ALL_NAV_ITEMS = [
     icon: icon(<><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></>),
   },
   {
+    to: '/settings/amc',
+    label: 'AMC options',
+    access: ACCESS.amcs,
+    icon: icon(<><path d="M12 2l7 4v5c0 5-3 9-7 11-4-2-7-6-7-11V6l7-4z" /><path d="M9 12l2 2 4-4" /></>),
+  },
+  {
     to: '/it-infra',
     label: 'IT infra & helpdesk',
     access: ACCESS.itInfra,
@@ -598,6 +604,7 @@ const DESCRIPTIONS = {
   '/marketing/campaigns': 'Marketing & ad campaigns: budgets, daily results, CSV imports, linked leads and ROAS.',
   '/tenders': 'Tender & bid management: go/no-bid checklists, EMD tracking and outcomes.',
   '/support': 'Support desk tickets, SLA response/resolution tracking, and customer surveys.',
+  '/settings/amc': 'The building blocks your AMC plans are made from.',
   '/dev': 'Software requirements, sprint planning, Git PR links and releases.',
   '/qa': 'QA test cases, execution runs, defects and release QA signoffs.',
   '/it-infra': 'Domains, SSL certificates, cloud services with expiry tracking, and internal IT helpdesk tickets.',

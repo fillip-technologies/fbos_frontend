@@ -50,6 +50,7 @@ const Contracts = lazy(pages.Contracts)
 const ContractDetail = lazy(pages.ContractDetail)
 const Retainers = lazy(pages.Retainers)
 const Offerings = lazy(pages.Offerings)
+const AmcSettings = lazy(pages.AmcSettings)
 const Invoices = lazy(pages.Invoices)
 const InvoiceCreate = lazy(pages.InvoiceCreate)
 const InvoiceDetail = lazy(pages.InvoiceDetail)
@@ -208,6 +209,7 @@ export default function App() {
           <Route path="/compliance" element={<RequireAccess rule={ACCESS.compliance}><Compliance /></RequireAccess>} />
           <Route path="/tenders" element={<RequireAccess rule={ACCESS.tenders}><Tenders /></RequireAccess>} />
           <Route path="/support" element={<RequireAccess rule={ACCESS.support}><SupportDesk /></RequireAccess>} />
+          <Route path="/settings/amc" element={<RequireAccess rule={ACCESS.amcs}><AmcSettings /></RequireAccess>} />
           <Route path="/dev" element={<RequireAccess rule={ACCESS.softwareDev}><SoftwareDev /></RequireAccess>} />
           <Route path="/qa" element={<RequireAccess rule={ACCESS.qa}><QaTesting /></RequireAccess>} />
           <Route path="/it-infra" element={<RequireAccess rule={ACCESS.itInfra}><ItInfra /></RequireAccess>} />
