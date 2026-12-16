@@ -1,3 +1,4 @@
+import { quotationAmcHint } from '@/features/amc/utils.js'
 import { formatMoney } from '@/features/customers/utils.js'
 import { estimateRowsSubtotal } from '@/features/sales/utils.js'
 import TaxCategorySelect from '@/features/tax/components/TaxCategorySelect.jsx'
@@ -93,6 +94,9 @@ export default function QuotationItemsEditor({ rows, setRows, offerings, orgId, 
                       {offering.billing_model === 'recurring' && offering.minimum_term_periods ? `, min ${offering.minimum_term_periods} × ${offering.billing_period || 'month'}` : ''}
                       {offering.gst_rate != null && `, default GST ${offering.gst_rate}%`}
                     </div>
+                  )}
+                  {quotationAmcHint(offering) && (
+                    <div className="muted small" style={{ marginTop: 2 }}>{quotationAmcHint(offering)}</div>
                   )}
                 </td>
                 <td>
