@@ -358,6 +358,12 @@ const ALL_NAV_ITEMS = [
     icon: icon(<><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></>),
   },
   {
+    to: '/amc',
+    label: 'AMCs',
+    access: ACCESS.amcs,
+    icon: icon(<><path d="M12 2l8 4v6c0 5-3.5 9-8 10-4.5-1-8-5-8-10V6l8-4z" /><path d="M9 12l2 2 4-4" /></>),
+  },
+  {
     to: '/amc/plans',
     label: 'AMC plans',
     access: ACCESS.amcPlansRead,
@@ -611,6 +617,7 @@ const DESCRIPTIONS = {
   '/tenders': 'Tender & bid management: go/no-bid checklists, EMD tracking and outcomes.',
   '/support': 'Support desk tickets, SLA response/resolution tracking, and customer surveys.',
   '/settings/amc': 'The building blocks your AMC plans are made from.',
+  '/amc': 'Every customer’s maintenance contract: what it covers, what has been used and when it renews.',
   '/amc/plans': 'Maintenance plan templates offerings can include and customers can choose from.',
   '/dev': 'Software requirements, sprint planning, Git PR links and releases.',
   '/qa': 'QA test cases, execution runs, defects and release QA signoffs.',

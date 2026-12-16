@@ -120,3 +120,49 @@ export function offeringAmcSummary(offering) {
   const names = opts.map((o) => `${o.name}${o.is_default ? ' (default)' : ''}`).join(', ')
   return `AMC: ${names} · ${req}`
 }
+
+const PERIOD_MONTHS = { month: 1, quarter: 3, year: 12 }
+
+export function preventiveVisitsPerTerm(terms) {
+  const ents = terms?.entitlements || []
+  const visitEnt = ents.find((e) => e.kind === 'preventive_visit') || ents.find((e) => e.kind?.includes('visit'))
+  if (!visitEnt || visitEnt.quantity == null) return 0
+  if (visitEnt.per === 'term') return Number(visitEnt.quantity)
+  const step = PERIOD_MONTHS[terms?.billing_period] || 12
+  const periods = Math.max(1, Math.floor(Number(terms?.term_months || 12) / step))
+  return Number(visitEnt.quantity) * periods
+}
+
+export function frequencyDaysForAmc(startIso, endIso, terms) {
+  const visits = preventiveVisitsPerTerm(terms)
+  if (!visits || !startIso || !endIso) return null
+  const startMs = Date.parse(`${startIso}T00:00:00Z`)
+  const endMs = Date.parse(`${endIso}T00:00:00Z`)
+  if (Number.isNaN(startMs) || Number.isNaN(endMs) || endMs < startMs) return null
+  const termDays = Math.floor((endMs - startMs) / 86400000) + 1
+  return Math.max(1, Math.min(730, Math.floor(termDays / visits)))
+}
+
+export function uncountedCompletedVisits(visits, amcPlanIds, usageEntries) {
+  const recordedIds = new Set(
+    (usageEntries || []).filter((e) => e.source === 'visit' && e.source_id).map((e) => e.source_id),
+  )
+  return (visits || []).filter(
+    (v) =>
+      v.status === 'completed' &&
+      v.visit_type === 'preventive' &&
+      v.maintenance_plan?.id &&
+      amcPlanIds.has(v.maintenance_plan.id) &&
+      !recordedIds.has(v.id),
+  )
+}
+
+export function pickVisitEntitlementKind(terms, entitlementKinds = []) {
+  const byVisits = new Set((entitlementKinds || []).filter((k) => k.counted_by === 'visits').map((k) => k.key))
+  const ents = terms?.entitlements || []
+  const fromSettings = ents.find((e) => byVisits.has(e.kind))
+  if (fromSettings) return fromSettings.kind
+  const pVisit = ents.find((e) => e.kind === 'preventive_visit' || e.kind?.includes('visit'))
+  if (pVisit) return pVisit.kind
+  return ents[0]?.kind || 'preventive_visit'
+}

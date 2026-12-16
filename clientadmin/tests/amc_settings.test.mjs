@@ -2,10 +2,14 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert'
 
 import {
+  frequencyDaysForAmc,
   moveListItem,
   normalizeSettingsPayload,
   offeringAmcSummary,
+  pickVisitEntitlementKind,
+  preventiveVisitsPerTerm,
   suggestSettingKey,
+  uncountedCompletedVisits,
   validateSettingsList,
 } from '../src/features/amc/utils.js'
 
@@ -64,5 +68,25 @@ describe('AMC settings helpers', () => {
       }),
       'AMC: Gold (default), Silver · optional',
     )
+  })
+
+  it('computes maintenance frequency days and uncounted completed visits', () => {
+    const terms = {
+      term_months: 12,
+      billing_period: 'quarter',
+      entitlements: [{ kind: 'preventive_visit', quantity: 1, per: 'period' }],
+    }
+    assert.equal(preventiveVisitsPerTerm(terms), 4)
+    assert.equal(frequencyDaysForAmc('2026-01-01', '2026-12-31', terms), 91)
+    assert.equal(pickVisitEntitlementKind(terms, [{ key: 'preventive_visit', counted_by: 'visits' }]), 'preventive_visit')
+
+    const planIds = new Set(['mp-1'])
+    const visits = [
+      { id: 'v1', status: 'completed', visit_type: 'preventive', maintenance_plan: { id: 'mp-1' } },
+      { id: 'v2', status: 'completed', visit_type: 'preventive', maintenance_plan: { id: 'mp-1' } },
+      { id: 'v3', status: 'completed', visit_type: 'preventive', maintenance_plan: { id: 'mp-other' } },
+    ]
+    const entries = [{ id: 'e1', source: 'visit', source_id: 'v1' }]
+    assert.deepEqual(uncountedCompletedVisits(visits, planIds, entries).map((v) => v.id), ['v2'])
   })
 })

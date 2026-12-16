@@ -130,3 +130,13 @@ export const inventoryReportsApi = {
   get: (orgId, name, params = {}, { signal } = {}) =>
     api.get(`${INVENTORY}/reports/${name}?${new URLSearchParams(params)}`, { headers: inOrg(orgId), signal }).then((r) => r.data),
 }
+
+export const warrantiesApi = {
+  create: (orgId, body) => api.post(`${INVENTORY}/warranties`, body, { headers: inOrg(orgId) }),
+}
+
+export const maintenanceApi = {
+  plans: (orgId, opts = {}, { signal } = {}) => listAll(`${INVENTORY}/maintenance-plans`, orgId, opts, { signal }),
+  createPlan: (orgId, body) => api.post(`${INVENTORY}/maintenance-plans`, body, { headers: inOrg(orgId) }),
+  visits: (orgId, opts = {}, { signal } = {}) => listAll(`${INVENTORY}/visits`, orgId, opts, { signal }),
+}
