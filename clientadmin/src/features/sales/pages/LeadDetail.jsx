@@ -168,7 +168,7 @@ export default function LeadDetail() {
   const canQualify = canWork && canMakeCustomer && (lead.status === 'contacted' || (lead.status === 'qualified' && !lead.client_id))
   // Unclaimed junk (spam, duplicates) may be closed by anyone who works leads.
   const canClose = canWorkLeads && (!owner || canWork)
-  const canReopen = lead.status === 'disqualified' && !lead.client_id && canClose
+  const canReopen = lead.status === 'disqualified' && canClose
   // Its details are corrected by whoever works it (anyone who works leads while it is unclaimed), until qualified.
   const canEditDetails = canWorkLeads && (!owner || canWork) && !LEAD_DETAILS_FROZEN.includes(lead.status)
 

@@ -191,7 +191,6 @@ const FRIENDLY = {
   },
   LEAD_ASSIGNEE_NOT_ALLOWED: 'That person can’t take leads: they need to be active and allowed to work leads.',
   LEAD_CALL_REQUIRED: 'Log a call with this lead before qualifying it.',
-  LEAD_REOPEN_NOT_ALLOWED: 'This lead was qualified before it was disqualified, so it can’t be reopened. Open a new opportunity on its customer instead.',
   OPPORTUNITY_NOT_FOUND: 'This opportunity no longer exists.',
   QUOTATION_NOT_FOUND: 'This quotation no longer exists.',
   QUOTATION_NOT_EMAILABLE: 'Only an open or accepted quotation can be emailed to the customer.',
