@@ -1,0 +1,83 @@
+/* Appraisal form: the 1–5 scale is the one element with its own look; everything else is the console's kit. */
+
+.ap-scale {
+  display: inline-grid;
+  grid-template-columns: repeat(5, 2.25rem);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+  position: relative;
+  background: var(--surface);
+}
+.ap-scale input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.ap-scale label {
+  display: grid;
+  place-items: center;
+  height: 2.25rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  cursor: pointer;
+  border-left: 1px solid var(--line);
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.ap-scale label:first-of-type { border-left: 0; }
+.ap-scale label:hover { background: var(--brand-tint); color: var(--brand); }
+/* Each step deepens the blue, so the chosen number reads as a level, not a button. */
+.ap-scale input:checked + label { color: #fff; }
+.ap-scale input[value='1']:checked + label { background: #7c93b8; }
+.ap-scale input[value='2']:checked + label { background: #4f74ad; }
+.ap-scale input[value='3']:checked + label { background: #2a5ba5; }
+.ap-scale input[value='4']:checked + label { background: var(--brand); }
+.ap-scale input[value='5']:checked + label { background: var(--night-2); }
+.ap-scale input:focus-visible + label { outline: 2px solid var(--brand-ring); outline-offset: -2px; }
+.ap-scale.read-only label { cursor: default; }
+.ap-scale.read-only label:hover { background: inherit; color: var(--muted); }
+.ap-scale.read-only input:checked + label:hover { color: #fff; }
+
+.ap-scale-label { min-width: 11rem; }
+
+.ap-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 16px 24px;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+.ap-line:first-child { border-top: 0; padding-top: 4px; }
+.ap-line h3 { margin: 0 0 4px; font-size: 15px; }
+.ap-line .ap-rate { display: grid; gap: 8px; align-content: start; }
+.ap-other { font-size: 13px; color: var(--muted); }
+.ap-other strong { color: var(--ink-2); }
+
+.ap-part-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 4px; }
+.ap-part-head h2 { margin: 0; font-size: 16px; }
+
+.ap-steps { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.ap-steps li {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  background: var(--surface-2);
+  color: var(--muted);
+}
+.ap-steps li.done { background: var(--green-bg); color: var(--green-fg); }
+.ap-steps li.here { background: var(--brand); color: #fff; font-weight: 600; }
+
+.ap-dist { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--surface-2); min-width: 120px; }
+.ap-dist span:nth-child(1) { background: #7c93b8; }
+.ap-dist span:nth-child(2) { background: #4f74ad; }
+.ap-dist span:nth-child(3) { background: #2a5ba5; }
+.ap-dist span:nth-child(4) { background: var(--brand); }
+.ap-dist span:nth-child(5) { background: var(--night-2); }
+
+@media (max-width: 760px) {
+  .ap-line { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ap-scale label { transition: none; }
+}

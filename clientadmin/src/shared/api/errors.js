@@ -497,6 +497,14 @@ const FRIENDLY = {
   AMC_NOT_ACTIVE: 'Usage can only be recorded while the AMC is active or expiring.',
   AMC_CONTRACT_MANAGED_ON_AMC: 'Change it on the AMC page.',
 
+  // ---- Appraisals ----
+  APPRAISAL_NOT_FOUND: 'That appraisal could not be found, or it is not one you take part in.',
+  APPRAISAL_CYCLE_NOT_FOUND: 'That appraisal cycle could not be found.',
+  APPRAISAL_CYCLE_EMPTY: 'Nobody is in this cycle: no active person works in the units chosen.',
+  APPRAISAL_LINES_UNRATED: (err) => err.message || 'Rate every line first.',
+  NOT_YOUR_APPRAISAL_STEP: 'This appraisal is waiting for someone else’s step. Reload to see where it is.',
+  APPRAISAL_PAY_LINKED: (err) => err.message || 'This appraisal already has one waiting or in effect.',
+
   // ---- Gateway / transport ----
   SERVICE_UNAVAILABLE: BUSY,
   GATEWAY_TIMEOUT: 'The server took too long to respond. Please try again.',

@@ -230,3 +230,31 @@ export const importJobDescriptions = (rows, apply) => api.post(`${PEOPLE}/job-de
 export const getMyJobDescriptions = (opts) => api.get(`${PEOPLE}/workers/me/job-descriptions`, opts)
 export const acknowledgeJobDescription = (jobDescriptionId) =>
   api.post(`${PEOPLE}/workers/me/job-description-acknowledgements`, { job_description_id: jobDescriptionId })
+
+// -------------------------------------------------------------
+// Appraisals: cycles (HR), each person's appraisal and its steps (self → manager → head of unit → HR).
+// Everyone reads the appraisals they are the employee, manager or reviewer of; HR (people.appraisal.manage) all.
+// -------------------------------------------------------------
+export const getAppraisalCycles = (opts) => api.get(`${PEOPLE}/appraisal-cycles`, opts)
+export const getAppraisalCycle = (id, opts) => api.get(`${PEOPLE}/appraisal-cycles/${id}`, opts)
+export const createAppraisalCycle = (data) => api.post(`${PEOPLE}/appraisal-cycles`, data)
+// A draft changes anything; an open cycle only its name and due dates.
+export const updateAppraisalCycle = (id, data) => api.patch(`${PEOPLE}/appraisal-cycles/${id}`, data)
+// { cycle, created, without_manager: [worker ids], without_lines: [worker ids], kpis_available }
+export const openAppraisalCycle = (id) => api.post(`${PEOPLE}/appraisal-cycles/${id}/open`)
+export const closeAppraisalCycle = (id) => api.post(`${PEOPLE}/appraisal-cycles/${id}/close`)
+// { cycle_id, complete, overall, units: [{ unit_id, total, stages, ratings, rated, average_score, calibrated }] }
+export const getAppraisalCycleSummary = (id, opts) => api.get(`${PEOPLE}/appraisal-cycles/${id}/summary`, opts)
+// params: cycle_id, stage, unit_id, worker_id, role ('employee' | 'manager' | 'reviewer' | 'to_act'). No lines.
+export const getAppraisals = (params = {}, opts) => api.get(`${PEOPLE}/appraisals${toQuery(params)}`, opts)
+export const getAppraisal = (id, opts) => api.get(`${PEOPLE}/appraisals/${id}`, opts)
+// The caller's own step: { lines: [{ id, rating, comment }], comment }.
+export const saveAppraisalPart = (id, data) => api.patch(`${PEOPLE}/appraisals/${id}`, data)
+// HR's step may add { final_rating, calibration_reason }.
+export const submitAppraisalPart = (id, data = {}) => api.post(`${PEOPLE}/appraisals/${id}/submit`, data)
+export const sendBackAppraisal = (id, reason) => api.post(`${PEOPLE}/appraisals/${id}/send-back`, { reason })
+export const updateAppraisalPeople = (id, data) => api.patch(`${PEOPLE}/appraisals/${id}/people`, data)
+export const cancelAppraisal = (id, reason) => api.post(`${PEOPLE}/appraisals/${id}/cancel`, { reason })
+// A finished appraisal leads to a raise (a salary revision others approve) or a performance bonus.
+export const proposeAppraisalRaise = (id, data) => api.post(`${PEOPLE}/appraisals/${id}/salary-revision`, data)
+export const awardAppraisalBonus = (id, data) => api.post(`${PEOPLE}/appraisals/${id}/bonus`, data)

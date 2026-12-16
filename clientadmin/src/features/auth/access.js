@@ -260,6 +260,12 @@ export const ACCESS = {
   // role changes may delegate their own approvals.
   roleChangeSetup: { anyPermissions: ['people.role_change.manage', 'people.role_change.approve'] },
   manageRoleChangeSetup: { permissions: ['people.role_change.manage'] },
+  // Appraisals: everyone holds people.appraisal.read for the ones they are the employee, manager or reviewer of
+  // (Identity's EVERYONE_HOLDS); a full grant (HR) reads all. Manage: cycles, the HR step, calibration.
+  appraisals: { permissions: ['people.appraisal.read'] },
+  manageAppraisals: { permissions: ['people.appraisal.manage'] },
+  // A finished appraisal's raise or bonus also needs the pay permission over the person.
+  appraisalPay: { permissions: ['people.appraisal.manage', 'people.compensation.manage'] },
   // Finance: operating expenses (rent, travel, marketing…), investments and income outside sales.
   // The reads are company-wide money, so they are not in the member preset.
   expenses: { permissions: ['finance.expense.read'] },
