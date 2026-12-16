@@ -370,6 +370,12 @@ const ALL_NAV_ITEMS = [
     icon: icon(<><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" /><rect x="9" y="3" width="6" height="4" rx="1" /><path d="M9 12h6M9 16h4" /></>),
   },
   {
+    to: '/amc/declined',
+    label: 'Customers without AMC',
+    access: ACCESS.amcs,
+    icon: icon(<><circle cx="12" cy="12" r="9" /><path d="M8 12h8" /></>),
+  },
+  {
     to: '/settings/amc',
     label: 'AMC options',
     access: ACCESS.amcs,
@@ -618,6 +624,7 @@ const DESCRIPTIONS = {
   '/support': 'Support desk tickets, SLA response/resolution tracking, and customer surveys.',
   '/settings/amc': 'The building blocks your AMC plans are made from.',
   '/amc': 'Every customer’s maintenance contract: what it covers, what has been used and when it renews.',
+  '/amc/declined': 'Customers who declined an optional AMC at onboarding and can still add one.',
   '/amc/plans': 'Maintenance plan templates offerings can include and customers can choose from.',
   '/dev': 'Software requirements, sprint planning, Git PR links and releases.',
   '/qa': 'QA test cases, execution runs, defects and release QA signoffs.',

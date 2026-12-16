@@ -286,7 +286,7 @@ export function Amc({ n, screen, fmt, rangeLabel }) {
   // Retainers' monthly recurring revenue at the period's end, and how it moved in it (B6).
   const mrr = screen.revenue.retainers
   return (
-    <Panel n={n} title="AMC & Services Business" state={screen.revenue} rangeLabel={rangeLabel} to="/contracts">
+    <Panel n={n} title="AMC & Services Business" state={screen.revenue} rangeLabel={rangeLabel} to="/amc">
       {amc && (
         <>
           <div className="cc-stats">
@@ -438,7 +438,7 @@ export function KeyAlerts({ n, screen, fmt, approvals }) {
   const items = [
     a.overdue_receivables > 0 && { key: 'overdue', text: `Receivables of ${fmt(a.overdue_receivables)} are overdue`, level: 'High', to: '/collections' },
     a.at_risk_projects > 0 && { key: 'risk', text: `${a.at_risk_projects} projects at risk of delay`, level: 'High', to: '/projects' },
-    a.renewals_due > 0 && { key: 'renewals', text: `AMC renewals due (${a.renewals_due})`, level: 'Medium', to: '/contracts' },
+    a.renewals_due > 0 && { key: 'renewals', text: `AMC renewals due (${a.renewals_due})`, level: 'Medium', to: '/amc?ending_within_days=30' },
     a.expenses_awaiting_approval > 0 && { key: 'expenses', text: `${a.expenses_awaiting_approval} expenses waiting for approval`, level: 'Medium', to: '/expenses?approval_status=pending_approval' },
     inboxTotal > 0 && { key: 'approvals', text: `${inboxTotal}${inboxMore ? '+' : ''} approvals waiting for you`, level: 'Medium', to: '/approvals' },
     a.open_repairs > 0 && { key: 'repairs', text: `${a.open_repairs} devices out for repair`, level: 'Low', to: '/inventory/repairs' },

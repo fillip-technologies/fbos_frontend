@@ -55,6 +55,7 @@ const AmcPlans = lazy(pages.AmcPlans)
 const AmcPlanDetail = lazy(pages.AmcPlanDetail)
 const Amcs = lazy(pages.Amcs)
 const AmcDetail = lazy(pages.AmcDetail)
+const AmcDeclines = lazy(pages.AmcDeclines)
 const Invoices = lazy(pages.Invoices)
 const InvoiceCreate = lazy(pages.InvoiceCreate)
 const InvoiceDetail = lazy(pages.InvoiceDetail)
@@ -218,6 +219,7 @@ export default function App() {
           <Route path="/amc/plans/new" element={<RequireAccess rule={ACCESS.amcPlans}><AmcPlanDetail /></RequireAccess>} />
           <Route path="/amc/plans/:id" element={<RequireAccess rule={ACCESS.amcPlansRead}><AmcPlanDetail /></RequireAccess>} />
           <Route path="/amc" element={<RequireAccess rule={ACCESS.amcs}><Amcs /></RequireAccess>} />
+          <Route path="/amc/declined" element={<RequireAccess rule={ACCESS.amcs}><AmcDeclines /></RequireAccess>} />
           <Route path="/amc/:id" element={<RequireAccess rule={ACCESS.amcs}><AmcDetail /></RequireAccess>} />
           <Route path="/dev" element={<RequireAccess rule={ACCESS.softwareDev}><SoftwareDev /></RequireAccess>} />
           <Route path="/qa" element={<RequireAccess rule={ACCESS.qa}><QaTesting /></RequireAccess>} />

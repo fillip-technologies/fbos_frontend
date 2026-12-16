@@ -85,6 +85,7 @@ export default function Amcs() {
         </div>
         <div className="row-actions">
           <OrgSwitcher onChange={() => setCursor(null)} />
+          <Link className="btn secondary" to="/amc/declined">Customers without AMC</Link>
         </div>
       </div>
 
