@@ -83,6 +83,7 @@ export const pages = {
   InvestmentDetail: () => import('@/features/finance/pages/InvestmentDetail.jsx'),
   FinanceSetup: () => import('@/features/finance/pages/FinanceSetup.jsx'),
   Planning: () => import('@/features/management/pages/Planning.jsx'),
+  Kpis: () => import('@/features/management/pages/Kpis.jsx'),
   Budgets: () => import('@/features/management/pages/Budgets.jsx'),
   BudgetDetail: () => import('@/features/management/pages/BudgetDetail.jsx'),
   Capacity: () => import('@/features/management/pages/Capacity.jsx'),

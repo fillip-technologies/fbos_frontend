@@ -118,6 +118,12 @@ const ALL_NAV_ITEMS = [
     icon: icon(<><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1" /></>),
   },
   {
+    to: '/kpis',
+    label: 'KPIs & targets',
+    access: ACCESS.kpiPage,
+    icon: icon(<><path d="M3 3v18h18" /><path d="M7 15l4-4 3 3 5-6" /></>),
+  },
+  {
     to: '/budgets',
     label: 'Budgets',
     access: ACCESS.budgets,
@@ -636,6 +642,7 @@ const DESCRIPTIONS = {
   '/assets': 'Company equipment and software: who has what, servicing and disposal.',
   '/scorecard': 'How each KPI is doing against its target this period.',
   '/planning': 'Financial years, quarters and the goals set for them.',
+  '/kpis': 'Set KPIs, give the company, each department, team and person a target, and record the values.',
   '/budgets': 'What each unit may spend, and what it has spent so far.',
   '/capacity': 'Who is busy and who is free: hours available against hours booked.',
   '/expenses': 'Running costs such as rent, travel and marketing, with bills attached and approval above a limit.',

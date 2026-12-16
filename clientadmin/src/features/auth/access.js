@@ -285,6 +285,13 @@ export const ACCESS = {
   meetingsWrite: { anyPermissions: ['management.meeting.write', 'management.meeting.manage'] },
   manageMeetings: { permissions: ['management.meeting.manage'] },
   scorecard: { permissions: ['management.result.read', 'management.period.read'] },
+  // KPIs & targets: the KPI list, targets per company / unit / person, and the values recorded.
+  kpiPage: { anyPermissions: ['management.kpi.read', 'management.kpi_target.read', 'management.result.read'] },
+  kpis: { permissions: ['management.kpi.read'] },
+  manageKpis: { permissions: ['management.kpi.manage'] },
+  kpiTargets: { permissions: ['management.kpi_target.read', 'management.period.read', 'management.fiscal_year.read'] },
+  manageKpiTargets: { permissions: ['management.kpi_target.manage'] },
+  recordKpiValues: { permissions: ['management.measurement.create'] },
   budgets: { permissions: ['management.budget.read'] },
   manageBudgets: { permissions: ['management.budget.manage'] },
   capacity: { anyPermissions: ['management.capacity.read', 'management.resource.read'] },

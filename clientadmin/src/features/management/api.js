@@ -15,6 +15,10 @@ export const planningApi = {
     listAll(`${MANAGEMENT}/planning-periods`, orgId, { fiscal_year_id: fiscalYearId }, { signal }),
   goals: (orgId, opts, { signal } = {}) => get(orgId, `/goals?${pageQuery(opts)}`, { signal }),
   createGoal: (orgId, body) => post(orgId, '/goals', body),
+  updateGoal: (orgId, id, version, body) =>
+    api.patch(`${MANAGEMENT}/goals/${id}`, body, { headers: inOrg(orgId, { 'If-Match': `"${version}"` }) }),
+  // Replaces the goal's KPIs: send the whole list, [] removes them all.
+  setGoalKpis: (orgId, id, items) => api.put(`${MANAGEMENT}/goals/${id}/kpis`, { items }, { headers: inOrg(orgId) }),
   checkIns: (orgId, goalId, { signal } = {}) => get(orgId, `/goals/${goalId}/check-ins`, { signal }),
   checkIn: (orgId, goalId, body) => post(orgId, `/goals/${goalId}/check-ins`, body),
   plan: (orgId, params = {}, { signal } = {}) => get(orgId, `/plan?${qs(params)}`, { signal }),
@@ -35,8 +39,32 @@ export const initiativesApi = {
   addRoadmapItem: (orgId, body) => post(orgId, '/roadmap-items', body),
 }
 
+// KPIs, their targets per company / unit / person, values recorded against them and the results.
+// Targets change with the version they were read at (If-Match); measurements are never edited, only reversed.
+const versioned = (orgId, version) => inOrg(orgId, { 'If-Match': `"${version}"` })
+export const kpisApi = {
+  list: (orgId, { signal } = {}) => listAll(`${MANAGEMENT}/kpi-definitions`, orgId, {}, { signal }),
+  create: (orgId, body) => post(orgId, '/kpi-definitions', body),
+  update: (orgId, code, body) => api.patch(`${MANAGEMENT}/kpi-definitions/${encodeURIComponent(code)}`, body, { headers: inOrg(orgId) }),
+  addThreshold: (orgId, code, body) => post(orgId, `/kpi-definitions/${encodeURIComponent(code)}/thresholds`, body),
+  removeThreshold: (orgId, code, id) =>
+    api.del(`${MANAGEMENT}/kpi-definitions/${encodeURIComponent(code)}/thresholds/${id}`, { headers: inOrg(orgId) }),
+  targets: (orgId, params = {}, { signal } = {}) => listAll(`${MANAGEMENT}/kpi-targets`, orgId, params, { signal }),
+  target: (orgId, id, { signal } = {}) => get(orgId, `/kpi-targets/${id}`, { signal }),
+  createTarget: (orgId, body) => post(orgId, '/kpi-targets', body),
+  updateTarget: (orgId, id, version, body) => api.patch(`${MANAGEMENT}/kpi-targets/${id}`, body, { headers: versioned(orgId, version) }),
+  submitTarget: (orgId, id, version) => api.post(`${MANAGEMENT}/kpi-targets/${id}/submit`, undefined, { headers: versioned(orgId, version) }),
+  reviseTarget: (orgId, id, body) => post(orgId, `/kpi-targets/${id}/revisions`, body),
+  measurements: (orgId, opts = {}, { signal } = {}) => get(orgId, `/measurements?${pageQuery(opts)}`, { signal }),
+  record: (orgId, body) => post(orgId, '/measurements', body),
+  reverse: (orgId, id, body = {}) => post(orgId, `/measurements/${id}/reversal`, body),
+  results: (orgId, params, { signal } = {}) => listAll(`${MANAGEMENT}/kpi-results`, orgId, params, { signal }),
+  calculate: (orgId, body) => post(orgId, '/kpi-results/calculations', body),
+}
+
 export const scorecardApi = {
-  scorecard: (orgId, periodId, { signal } = {}) => get(orgId, `/scorecard?${qs({ period_id: periodId })}`, { signal }),
+  scorecard: (orgId, periodId, { signal, unitId } = {}) =>
+    get(orgId, `/scorecard?${qs({ period_id: periodId, unit_id: unitId })}`, { signal }),
 }
 
 export const budgetsApi = {

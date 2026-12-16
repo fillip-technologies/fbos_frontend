@@ -126,6 +126,7 @@ const PrivateClients = lazy(pages.PrivateClients)
 const InternationalClients = lazy(pages.InternationalClients)
 const GovernmentClients = lazy(pages.GovernmentClients)
 const Planning = lazy(pages.Planning)
+const Kpis = lazy(pages.Kpis)
 const Budgets = lazy(pages.Budgets)
 const Expenses = lazy(pages.Expenses)
 const ExpenseDetail = lazy(pages.ExpenseDetail)
@@ -230,6 +231,7 @@ export default function App() {
           <Route path="/business/international" element={<RequireAccess rule={ACCESS.ceoDashboard}><InternationalClients /></RequireAccess>} />
           <Route path="/business/government" element={<RequireAccess rule={ACCESS.ceoDashboard}><GovernmentClients /></RequireAccess>} />
           <Route path="/planning" element={<RequireAccess rule={ACCESS.planning}><Planning /></RequireAccess>} />
+          <Route path="/kpis" element={<RequireAccess rule={ACCESS.kpiPage}><Kpis /></RequireAccess>} />
           <Route path="/budgets" element={<RequireAccess rule={ACCESS.budgets}><Budgets /></RequireAccess>} />
           <Route path="/budgets/:id" element={<RequireAccess rule={ACCESS.budgets}><BudgetDetail /></RequireAccess>} />
           <Route path="/expenses" element={<RequireAccess rule={ACCESS.expenses}><Expenses /></RequireAccess>} />

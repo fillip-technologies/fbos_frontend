@@ -258,3 +258,37 @@ export async function submitScheduleMeeting(
     setSaving(false)
   }
 }
+
+export const GOAL_STATUS_LABELS = { active: 'Active', achieved: 'Achieved', missed: 'Missed', cancelled: 'Cancelled' }
+
+// The ids of every goal under `goalId` (its sub-goals, theirs, …) plus itself: none of them can be its parent.
+export function goalDescendants(goals = [], goalId) {
+  const found = new Set([goalId])
+  let grew = true
+  while (grew) {
+    grew = false
+    for (const g of goals) {
+      if (g.parent_goal_id && found.has(g.parent_goal_id) && !found.has(g.id)) {
+        found.add(g.id)
+        grew = true
+      }
+    }
+  }
+  return found
+}
+
+// What is wrong with a goal's KPI weights (Management takes weights above 0, up to 999), or null.
+export function goalKpiProblem(links = []) {
+  for (const l of links) {
+    const w = Number(l.weight)
+    if (l.weight === '' || !Number.isFinite(w) || w <= 0 || w > 999) return 'Each weight must be a number above 0, up to 999.'
+  }
+  return null
+}
+
+// Whether the goal's saved KPIs already match the form's (order doesn't matter).
+export function sameGoalKpis(saved = [], items = []) {
+  if (saved.length !== items.length) return false
+  const byCode = new Map(saved.map((k) => [k.kpi_code, Number(k.weight)]))
+  return items.every((i) => byCode.has(i.kpi_code) && byCode.get(i.kpi_code) === Number(i.weight))
+}
