@@ -105,7 +105,7 @@ export const ACCESS = {
   amcs: { permissions: ['revenue.amc.read'] },
   manageAmcs: { permissions: ['revenue.amc.write'] },
   amcPlans: { permissions: ['revenue.amc_plan.manage'] },
-  amcPlansRead: { anyPermissions: ['revenue.amc.read', 'revenue.amc_plan.manage', 'revenue.offering.read'] },
+  amcPlansRead: { anyPermissions: ['revenue.amc.read', 'revenue.offering.read'] },
   activities: { permissions: ['revenue.activity.read'] },
   logActivities: { permissions: ['revenue.activity.write'] },
   // Billing: invoices → payments → collections for overdue money.
