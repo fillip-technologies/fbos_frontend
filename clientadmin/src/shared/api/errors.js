@@ -485,6 +485,7 @@ const FRIENDLY = {
   AMC_DEVICE_ALREADY_COVERED: 'That device is already covered by another active AMC.',
   AMC_CLIENT_MISMATCH: 'That AMC belongs to a different customer.',
   AMC_USAGE_NOT_FOUND: 'That usage entry could not be found.',
+  AMC_NOT_ACTIVE: 'Usage can only be recorded while the AMC is active or expiring.',
 
   // ---- Gateway / transport ----
   SERVICE_UNAVAILABLE: BUSY,
