@@ -68,7 +68,7 @@ export default function TaskFlow({ orgId, task, taskType, names }) {
     in_progress: `You are working on it. Tick the steps and log your time, then hand it in.${todoLeft}`,
     blocked: `Stuck${blockedWhy}. Press “Unblock” when work can go on.`,
     on_hold: `On hold${heldWhy}. Press “Resume” when work can go on.`,
-    rework: 'It was sent back for changes. Fix it, then resubmit.',
+    rework: 'It was sent back for changes. Fix it, then press “Resubmit for review”.',
     submitted: `You handed it in. Waiting for ${reviewer ?? 'a reviewer'} to check it.`,
     in_review: `${reviewer ?? 'A reviewer'} is checking it.`,
     done: 'You finished this. Well done, nothing more to do.',
