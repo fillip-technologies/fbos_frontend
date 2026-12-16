@@ -530,3 +530,30 @@ a.cc-ratio:hover { border-color: var(--line-strong); border-left-color: var(--br
 .cc-link:hover, .cc-link:focus-visible { color: var(--brand); border-bottom-color: var(--brand); }
 .cc-map-state[role='link'] { outline: none; }
 .cc-map-state[role='link']:hover, .cc-map-state[role='link']:focus-visible { stroke: var(--brand); stroke-width: 1.5; }
+
+/* Page-level Overview / Departments tabs and the consolidated departments table. */
+.cc-page-tabs { margin-bottom: 14px; }
+.cc-page-tabs .cc-tabs button { padding: 7px 16px; font-size: 13px; font-weight: 550; }
+.cc-dept-hint {
+  margin: 0 0 10px; padding: 8px 10px; border-radius: 8px;
+  background: var(--surface-2); border: 1px solid var(--line); font-size: 12px; color: var(--muted);
+}
+.cc-dept-table { display: table; }
+@media (max-width: 900px) { .cc-dept-table { display: block; overflow-x: auto; } }
+.cc-dept-th-btn {
+  display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: transparent;
+  color: inherit; font: inherit; cursor: pointer; text-align: inherit; white-space: nowrap;
+}
+.cc-dept-table th.r .cc-dept-th-btn { justify-content: flex-end; width: 100%; }
+.cc-dept-th-btn:hover { color: var(--ink); }
+.cc-dept-table th.is-unavailable .cc-dept-th-btn { color: var(--muted); opacity: 0.85; }
+.cc-dept-info { font-size: 11px; color: var(--muted); }
+.cc-dept-arrow { font-size: 11px; color: var(--brand); }
+.cc-dept-name-cell { display: flex; flex-direction: column; gap: 2px; }
+.cc-dept-link { font-weight: 600; align-self: flex-start; }
+.cc-dept-org { font-size: 11px; color: var(--muted); }
+.cc-dept-muted { color: var(--muted); }
+.cc-dept-bad { color: #dc2626; font-weight: 600; }
+.cc-dept-warn { color: #d97706; font-weight: 600; }
+.cc-dept-good { color: #16a34a; font-weight: 600; }
+.cc-dept-empty { text-align: center; color: var(--muted); padding: 20px 8px; }
