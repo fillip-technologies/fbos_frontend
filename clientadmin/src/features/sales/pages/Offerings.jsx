@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { offeringsApi } from '@/features/sales/api.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
@@ -25,6 +26,12 @@ import { termsBody, termsForm, termsLine, termsProblems } from '@/features/sales
 import { errorMeta } from '@/features/tax/utils.js'
 import OfferingAmcDialog from '@/features/amc/components/OfferingAmcDialog.jsx'
 import { offeringAmcSummary } from '@/features/amc/utils.js'
+
+// "AMC" as a product line means the offering is the maintenance contract itself, the line AMC plans
+// are invoiced as; a product sold with an AMC keeps its own line and gets plans in "AMC options".
+const PRODUCT_LINE_CHOICES = { ...PRODUCT_LINES, amc: 'AMC (billing item for AMC plans)' }
+const AMC_LINE_HINT =
+  'Only for the line AMC plans are invoiced as. To sell an AMC with a product, keep the product’s own line and use AMC options in the list.'
 
 const EMPTY = (currency) => ({
   code: '',
@@ -199,10 +206,12 @@ function OfferingForm({ orgId, verticals, takenCodes = [], defaultCurrency, offe
           <label htmlFor="off-product-line">Product line</label>
           <select id="off-product-line" value={form.product_line} onChange={(e) => set('product_line', e.target.value)}>
             <option value="">Not said</option>
-            {Object.entries(PRODUCT_LINES).map(([value, label]) => (
+            {Object.entries(PRODUCT_LINE_CHOICES).map(([value, label]) => (
               <option key={value} value={value}>{label}</option>
             ))}
           </select>
+          {form.product_line === 'amc' && <div className="hint">{AMC_LINE_HINT}</div>}
+          {fieldErrors.product_line && <div className="field-error">{fieldErrors.product_line}</div>}
         </div>
         <div className="field">
           <label htmlFor="off-fulfilment">Once won, set up</label>
@@ -278,6 +287,19 @@ export default function Offerings() {
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState(null) // the offering being changed
   const [amcTarget, setAmcTarget] = useState(null)
+  const [amcPreselect, setAmcPreselect] = useState('')
+  // Back from New plan (opened from an offering's AMC options): reopen that box with the plan ticked.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const amcFor = searchParams.get('amc_for')
+  useEffect(() => {
+    if (!amcFor || !data) return
+    const target = data.find((o) => o.id === amcFor)
+    if (target && target.product_line !== 'amc') {
+      setAmcTarget(target)
+      setAmcPreselect(searchParams.get('amc_plan') || '')
+    }
+    setSearchParams({}, { replace: true })
+  }, [amcFor, data, searchParams, setSearchParams])
   const [savingId, setSavingId] = useState(null)
   const [saveError, setSaveError] = useState(null)
 
@@ -346,12 +368,17 @@ export default function Offerings() {
         <OfferingAmcDialog
           orgId={orgId}
           offering={amcTarget}
+          preselectPlanId={amcPreselect}
           onSaved={() => {
             setAmcTarget(null)
+            setAmcPreselect('')
             invalidate(['offerings', orgId])
             invalidate(['amc-plans', orgId])
           }}
-          onClose={() => setAmcTarget(null)}
+          onClose={() => {
+            setAmcTarget(null)
+            setAmcPreselect('')
+          }}
         />
       )}
       {offerings.length > 0 && (
@@ -426,7 +453,7 @@ export default function Offerings() {
                         onChange={(e) => saveOffering(o, { product_line: e.target.value || null })}
                       >
                         <option value="">Not said</option>
-                        {Object.entries(PRODUCT_LINES).map(([value, label]) => (
+                        {Object.entries(PRODUCT_LINE_CHOICES).map(([value, label]) => (
                           <option key={value} value={value}>{label}</option>
                         ))}
                       </select>
@@ -452,7 +479,9 @@ export default function Offerings() {
                   </td>
                   <td>
                     {o.product_line === 'amc' ? (
-                      <span className="muted small">—</span>
+                      <div className="muted small" title={AMC_LINE_HINT}>
+                        Billing item for <Link to="/amc/plans">AMC plans</Link>
+                      </div>
                     ) : (
                       <div>
                         <div className="small">

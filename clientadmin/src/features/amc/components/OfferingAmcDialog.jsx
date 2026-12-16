@@ -11,7 +11,8 @@ const REQUIREMENTS = [
   { value: 'required', label: 'Required at onboarding' },
 ]
 
-export default function OfferingAmcDialog({ orgId, offering, onSaved, onClose }) {
+// `preselectPlanId`: a plan just made from this box (New plan → back here), ticked and offered.
+export default function OfferingAmcDialog({ orgId, offering, preselectPlanId = '', onSaved, onClose }) {
   const { data: activePlans, loading, error: loadError } = useLookup(
     ['amc-plans', orgId, 'active'],
     ({ signal }) => amcPlansApi.listAll(orgId, { status: 'active' }, { signal }),
@@ -19,8 +20,14 @@ export default function OfferingAmcDialog({ orgId, offering, onSaved, onClose })
   )
 
   const initialOpts = offering.amc_options || []
-  const [requirement, setRequirement] = useState(offering.amc_requirement || 'none')
-  const [selectedIds, setSelectedIds] = useState(() => initialOpts.map((o) => o.plan_id))
+  const [requirement, setRequirement] = useState(() => {
+    const saved = offering.amc_requirement || 'none'
+    return preselectPlanId && saved === 'none' ? 'optional' : saved
+  })
+  const [selectedIds, setSelectedIds] = useState(() => {
+    const ids = initialOpts.map((o) => o.plan_id)
+    return preselectPlanId && !ids.includes(preselectPlanId) ? [...ids, preselectPlanId] : ids
+  })
   const [defaultPlanId, setDefaultPlanId] = useState(
     () => initialOpts.find((o) => o.is_default)?.plan_id || '',
   )
@@ -47,6 +54,7 @@ export default function OfferingAmcDialog({ orgId, offering, onSaved, onClose })
   }
 
   const missingPlans = requirement !== 'none' && selectedIds.length === 0
+  const newPlanPath = `/amc/plans/new?for_offering=${encodeURIComponent(offering.id)}`
 
   async function save(e) {
     e.preventDefault()
@@ -76,6 +84,10 @@ export default function OfferingAmcDialog({ orgId, offering, onSaved, onClose })
         <ErrorBanner error={loadError} />
         <ErrorBanner error={saveError} />
 
+        <p className="muted small" style={{ margin: 0 }}>
+          When {offering.name} is sold, the onboarding form offers these AMC plans to the customer.
+        </p>
+
         <div className="field">
           <label>AMC at contract onboarding</label>
           <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', marginTop: 4 }}>
@@ -98,13 +110,17 @@ export default function OfferingAmcDialog({ orgId, offering, onSaved, onClose })
           <div className="subpanel">
             <div className="subpanel-head">
               <div className="subpanel-title">Offered plans</div>
-              <Link className="small" to="/amc/plans">Manage plans</Link>
+              <span className="small" style={{ display: 'inline-flex', gap: 12 }}>
+                <Link to={newPlanPath}>+ New plan</Link>
+                <Link to="/amc/plans">Manage plans</Link>
+              </span>
             </div>
             {loading && !activePlans ? (
               <p className="muted small">Loading AMC plans…</p>
             ) : allPlans.length === 0 ? (
               <p className="muted small" style={{ margin: 0 }}>
-                No active AMC plans yet. <Link to="/amc/plans/new">Create one first</Link>.
+                No active AMC plans yet. <Link to={newPlanPath}>Create the first plan</Link>: you will come back
+                here with it ticked.
               </p>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -147,7 +163,9 @@ export default function OfferingAmcDialog({ orgId, offering, onSaved, onClose })
               </div>
             )}
             {missingPlans && (
-              <div className="field-error" style={{ marginTop: 8 }}>Pick at least one active AMC plan.</div>
+              <div className="field-error" style={{ marginTop: 8 }}>
+                {allPlans.length === 0 ? 'Create a plan first, or choose No AMC.' : 'Tick at least one plan.'}
+              </div>
             )}
           </div>
         )}

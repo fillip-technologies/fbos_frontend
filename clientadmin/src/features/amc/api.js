@@ -1,5 +1,5 @@
 import { api } from '@/shared/api/http.js'
-import { REVENUE } from '@/shared/api/paths.js'
+import { IDENTITY, REVENUE } from '@/shared/api/paths.js'
 import { inOrg, listAll, pageQuery } from '@/shared/api/query.js'
 
 const ifMatch = (orgId, version) => inOrg(orgId, { 'If-Match': `"${version}"` })
@@ -65,4 +65,12 @@ export const amcsApi = {
   recordUsage: (orgId, id, body) => api.post(`${REVENUE}/amcs/${id}/usage`, body, { headers: inOrg(orgId) }),
   deleteUsage: (orgId, id, entryId) => api.del(`${REVENUE}/amcs/${id}/usage/${entryId}`, { headers: inOrg(orgId) }),
   renew: (orgId, id, body = {}) => api.post(`${REVENUE}/amcs/${id}/renew`, body, { headers: inOrg(orgId) }),
+}
+
+// The AMC billing item (an offering with product line AMC), made from the new-plan page.
+export const amcBillingItemApi = {
+  create: (orgId, body) => api.post(`${REVENUE}/offerings`, body, { headers: inOrg(orgId) }),
+  // Same key and error handling as sales' useVerticals: ['verticals', orgId, 'active'].
+  verticals: (orgId, { signal } = {}) =>
+    listAll(`${IDENTITY}/verticals`, orgId, { status: 'active' }, { signal }).catch(() => []),
 }

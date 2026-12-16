@@ -141,7 +141,7 @@ export function planFormProblems(form, { isNew = false } = {}) {
   const problems = []
   if (isNew && !String(form.code || '').trim()) problems.push('Enter a plan code.')
   if (!String(form.name || '').trim()) problems.push('Enter a plan name.')
-  if (!form.billed_as_offering_id) problems.push('Pick an active AMC offering to bill this plan under.')
+  if (!form.billed_as_offering_id) problems.push('Choose the AMC billing item this plan is invoiced as (or create it above).')
 
   const t = form.terms || {}
   const term = Number(t.term_months)
@@ -170,3 +170,51 @@ export function planFormProblems(form, { isNew = false } = {}) {
 }
 
 export const suggestPlanCode = (name, takenCodes = []) => suggestCode(name, takenCodes, { max: 50 })
+
+// --- The AMC billing item ---------------------------------------------------------------------
+// A plan is billed under an offering whose product line is AMC: its name, SAC code and tax go on
+// the AMC invoices. It is not a product the customer buys; products get AMC through "AMC options".
+
+export const AMC_BILLING_ITEM_NAME = 'Annual Maintenance Contract'
+
+export const emptyBillingItem = (currency = 'INR') => ({
+  name: AMC_BILLING_ITEM_NAME,
+  code: '',
+  vertical_id: '',
+  sac_code: '',
+  tax_category_code: '',
+  currency,
+})
+
+export function billingItemProblems(item) {
+  const problems = []
+  if (!String(item.name || '').trim()) problems.push('Enter a name for the AMC billing item.')
+  if (!String(item.code || '').trim()) problems.push('Enter a code for the AMC billing item.')
+  if (!item.vertical_id) problems.push('Choose the business line the AMC billing item belongs to.')
+  return problems
+}
+
+// POST /offerings body. The price on the invoice comes from the plan, so the list price is 0;
+// billing every period is set by the AMC itself, so the item is one-time.
+export function billingItemBody(item) {
+  const body = {
+    code: String(item.code || '').trim(),
+    name: String(item.name || '').trim(),
+    vertical_id: item.vertical_id,
+    product_line: 'amc',
+    unit: 'unit',
+    billing_model: 'one_time',
+    fulfilment: 'none',
+    list_price: { amount: 0, currency: (item.currency || 'INR').trim().toUpperCase() || 'INR' },
+  }
+  const sac = String(item.sac_code || '').trim()
+  if (sac) body.sac_code = sac
+  if (item.tax_category_code) body.tax_category_code = item.tax_category_code
+  return body
+}
+
+// With exactly one AMC billing item and none chosen yet, use it.
+export function defaultBillingItemId(amcOfferings, currentId) {
+  if (currentId) return currentId
+  return (amcOfferings || []).length === 1 ? amcOfferings[0].id : ''
+}

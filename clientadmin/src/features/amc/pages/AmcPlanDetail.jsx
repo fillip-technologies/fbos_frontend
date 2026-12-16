@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { amcPlansApi, amcSettingsApi } from '@/features/amc/api.js'
+import AmcBillingItemForm from '@/features/amc/components/AmcBillingItemForm.jsx'
 import {
   PRIORITIES,
+  defaultBillingItemId,
   emptyPlanForm,
   planFormProblems,
   planToForm,
@@ -37,10 +39,14 @@ export default function AmcPlanDetail() {
   const isNew = !id || id === 'new'
   const navigate = useNavigate()
   const location = useLocation()
+  // Opened from an offering's AMC options: go back there with the new plan ticked.
+  const [searchParams] = useSearchParams()
+  const forOfferingId = isNew ? searchParams.get('for_offering') || '' : ''
   const { user } = useAuth()
   const { orgId, activeOrg } = useActiveOrg()
   const canManage = hasAccess(user, ACCESS.amcPlans)
   const canReadSettings = hasAccess(user, ACCESS.amcs)
+  const canCreateOfferings = hasAccess(user, ACCESS.manageOfferings)
   const defaultCurrency = activeOrg?.base_currency || 'INR'
 
   const { data: plan, error: loadError, loading, reload } = useLookup(
@@ -64,10 +70,12 @@ export default function AmcPlanDetail() {
     { enabled: Boolean(orgId && canReadSettings) },
   )
 
-  const amcOfferings = useMemo(
-    () => (offerings ?? []).filter((o) => o.status === 'active' && o.product_line === 'amc'),
-    [offerings],
-  )
+  // A billing item made on this page counts at once, before the offerings list reloads.
+  const [madeItem, setMadeItem] = useState(null)
+  const amcOfferings = useMemo(() => {
+    const rows = (offerings ?? []).filter((o) => o.status === 'active' && o.product_line === 'amc')
+    return madeItem && !rows.some((o) => o.id === madeItem.id) ? [...rows, madeItem] : rows
+  }, [offerings, madeItem])
   const coverageTypes = settings?.coverage_types ?? [
     { key: 'comprehensive', label: 'Comprehensive (labour and parts)', active: true },
     { key: 'labour_only', label: 'Labour only (parts billed)', active: true },
@@ -100,6 +108,23 @@ export default function AmcPlanDetail() {
       setCustomValues(toFormValues(customFields, plan.attributes || {}))
     }
   }, [isNew, plan, defaultCurrency, customFields.length])
+
+  // With exactly one AMC billing item, a new plan uses it without asking.
+  useEffect(() => {
+    if (!isNew) return
+    setForm((f) => {
+      const id = defaultBillingItemId(amcOfferings, f.billed_as_offering_id)
+      return id === f.billed_as_offering_id ? f : { ...f, billed_as_offering_id: id }
+    })
+  }, [isNew, amcOfferings])
+
+  const noBillingItem = isNew && offerings != null && amcOfferings.length === 0
+
+  function adoptBillingItem(created) {
+    setMadeItem(created)
+    invalidate(['offerings', orgId])
+    setForm((f) => ({ ...f, billed_as_offering_id: created.id }))
+  }
 
   const takenCodes = (existingPlans ?? []).map((p) => p.code)
   const codeFor = (name) => suggestPlanCode(name, takenCodes)
@@ -214,7 +239,11 @@ export default function AmcPlanDetail() {
       if (isNew) {
         const created = await amcPlansApi.create(orgId, body)
         invalidate(['amc-plans', orgId])
-        navigate(`/amc/plans/${created.id}`, { replace: true, state: { savedVersion: created.current_version } })
+        if (forOfferingId) {
+          navigate(`/offerings?amc_for=${encodeURIComponent(forOfferingId)}&amc_plan=${encodeURIComponent(created.id)}`, { replace: true })
+        } else {
+          navigate(`/amc/plans/${created.id}`, { replace: true, state: { savedVersion: created.current_version } })
+        }
       } else {
         const updated = await amcPlansApi.updateTerms(orgId, plan.id, plan.version, body)
         invalidate(['amc-plan', orgId, id])
@@ -293,9 +322,19 @@ export default function AmcPlanDetail() {
           </div>
         </div>
 
+        {noBillingItem && (
+          <AmcBillingItemForm
+            orgId={orgId}
+            currency={defaultCurrency}
+            takenCodes={(offerings ?? []).map((o) => o.code)}
+            canCreate={canCreateOfferings}
+            onCreated={adoptBillingItem}
+          />
+        )}
+
         <div className="grid-2">
           <div className="field">
-            <label htmlFor="plan-offering">Billed as offering (product line: AMC) *</label>
+            <label htmlFor="plan-offering">Billed as (AMC billing item) *</label>
             <select
               id="plan-offering"
               required
@@ -303,7 +342,7 @@ export default function AmcPlanDetail() {
               value={form.billed_as_offering_id}
               onChange={(e) => setField('billed_as_offering_id', e.target.value)}
             >
-              <option value="">— Choose an AMC offering —</option>
+              <option value="">{noBillingItem ? '— Create the billing item above —' : '— Choose an AMC billing item —'}</option>
               {amcOfferings.map((o) => (
                 <option key={o.id} value={o.id}>{o.name} ({o.code})</option>
               ))}
@@ -312,7 +351,8 @@ export default function AmcPlanDetail() {
               )}
             </select>
             <div className="hint">
-              Invoices and tax rules come from this offering. <Link to="/offerings">Add one in Offerings</Link>.
+              The line on AMC invoices: its name, SAC code and tax. These are offerings with product line AMC, not the
+              products you sell.
             </div>
           </div>
 

@@ -70,3 +70,36 @@ describe('AMC plan form helpers', () => {
     assert.equal(createBody.code, 'GOLD-CARE')
   })
 })
+
+describe('AMC billing item helpers', () => {
+  it('builds an AMC offering body: product line AMC, one-time, price from the plan', async () => {
+    const { billingItemBody, emptyBillingItem } = await import('../src/features/amc/plans.js')
+    const item = { ...emptyBillingItem('inr'), code: ' AMC ', vertical_id: 'v1', sac_code: ' 998713 ' }
+    assert.deepEqual(billingItemBody(item), {
+      code: 'AMC',
+      name: 'Annual Maintenance Contract',
+      vertical_id: 'v1',
+      product_line: 'amc',
+      unit: 'unit',
+      billing_model: 'one_time',
+      fulfilment: 'none',
+      list_price: { amount: 0, currency: 'INR' },
+      sac_code: '998713',
+    })
+    assert.equal('tax_category_code' in billingItemBody(item), false)
+  })
+
+  it('asks for name, code and business line', async () => {
+    const { billingItemProblems, emptyBillingItem } = await import('../src/features/amc/plans.js')
+    assert.equal(billingItemProblems({ ...emptyBillingItem(), code: '' }).length, 2)
+    assert.deepEqual(billingItemProblems({ ...emptyBillingItem(), code: 'AMC', vertical_id: 'v1' }), [])
+  })
+
+  it('uses the only billing item when none is chosen, never overrides a choice', async () => {
+    const { defaultBillingItemId } = await import('../src/features/amc/plans.js')
+    assert.equal(defaultBillingItemId([{ id: 'a' }], ''), 'a')
+    assert.equal(defaultBillingItemId([{ id: 'a' }, { id: 'b' }], ''), '')
+    assert.equal(defaultBillingItemId([{ id: 'a' }], 'b'), 'b')
+    assert.equal(defaultBillingItemId([], ''), '')
+  })
+})
