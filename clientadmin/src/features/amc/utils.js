@@ -123,9 +123,21 @@ export function offeringAmcSummary(offering) {
 
 const PERIOD_MONTHS = { month: 1, quarter: 3, year: 12 }
 
-export function preventiveVisitsPerTerm(terms) {
+function findVisitEntitlement(terms, entitlementKinds = []) {
   const ents = terms?.entitlements || []
-  const visitEnt = ents.find((e) => e.kind === 'preventive_visit') || ents.find((e) => e.kind?.includes('visit'))
+  const byKey = new Map((entitlementKinds || []).map((k) => [k.key, k.counted_by]))
+  const fromSettings = ents.find((e) => byKey.get(e.kind) === 'visits')
+  if (fromSettings) return fromSettings
+  return (
+    ents.find((e) => {
+      if (byKey.has(e.kind) && byKey.get(e.kind) !== 'visits') return false
+      return e.kind === 'preventive_visit' || e.kind?.includes('visit')
+    }) || null
+  )
+}
+
+export function preventiveVisitsPerTerm(terms, entitlementKinds = []) {
+  const visitEnt = findVisitEntitlement(terms, entitlementKinds)
   if (!visitEnt || visitEnt.quantity == null) return 0
   if (visitEnt.per === 'term') return Number(visitEnt.quantity)
   const step = PERIOD_MONTHS[terms?.billing_period] || 12
@@ -133,8 +145,8 @@ export function preventiveVisitsPerTerm(terms) {
   return Number(visitEnt.quantity) * periods
 }
 
-export function frequencyDaysForAmc(startIso, endIso, terms) {
-  const visits = preventiveVisitsPerTerm(terms)
+export function frequencyDaysForAmc(startIso, endIso, terms, entitlementKinds = []) {
+  const visits = preventiveVisitsPerTerm(terms, entitlementKinds)
   if (!visits || !startIso || !endIso) return null
   const startMs = Date.parse(`${startIso}T00:00:00Z`)
   const endMs = Date.parse(`${endIso}T00:00:00Z`)
@@ -158,11 +170,8 @@ export function uncountedCompletedVisits(visits, amcPlanIds, usageEntries) {
 }
 
 export function pickVisitEntitlementKind(terms, entitlementKinds = []) {
-  const byVisits = new Set((entitlementKinds || []).filter((k) => k.counted_by === 'visits').map((k) => k.key))
+  const visitEnt = findVisitEntitlement(terms, entitlementKinds)
+  if (visitEnt) return visitEnt.kind
   const ents = terms?.entitlements || []
-  const fromSettings = ents.find((e) => byVisits.has(e.kind))
-  if (fromSettings) return fromSettings.kind
-  const pVisit = ents.find((e) => e.kind === 'preventive_visit' || e.kind?.includes('visit'))
-  if (pVisit) return pVisit.kind
   return ents[0]?.kind || 'preventive_visit'
 }

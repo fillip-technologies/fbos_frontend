@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { amcsApi } from '@/features/amc/api.js'
+import { amcSettingsApi, amcsApi } from '@/features/amc/api.js'
 import { frequencyDaysForAmc, preventiveVisitsPerTerm } from '@/features/amc/utils.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
@@ -90,7 +90,7 @@ function MatchDeviceDialog({ orgId, amcId, item, onMatched, onClose }) {
   )
 }
 
-function InventoryCoverAction({ orgId, amc, item, maintPlans, onDone }) {
+function InventoryCoverAction({ orgId, amc, item, maintPlans, entitlementKinds, onDone }) {
   const { user } = useAuth()
   const canCreateWarranty = hasAccess(user, ACCESS.manageWarranties)
   const canCreateMaint = hasAccess(user, ACCESS.manageMaintenancePlans)
@@ -112,8 +112,8 @@ function InventoryCoverAction({ orgId, amc, item, maintPlans, onDone }) {
   const [doneMsg, setDoneMsg] = useState(null)
 
   const hasWarranty = (warranties ?? []).some((w) => w.contract_id === amc.amc_contract_id && w.warranty_type === 'amc')
-  const needsMaint = preventiveVisitsPerTerm(amc.terms) > 0
-  const frequencyDays = frequencyDaysForAmc(amc.start_date, amc.end_date, amc.terms)
+  const needsMaint = preventiveVisitsPerTerm(amc.terms, entitlementKinds) > 0
+  const frequencyDays = frequencyDaysForAmc(amc.start_date, amc.end_date, amc.terms, entitlementKinds)
   const hasMaintPlan = (maintPlans ?? []).some((p) => p.contract_id === amc.amc_contract_id)
 
   if (!canCreateWarranty && !canCreateMaint) return null
@@ -190,6 +190,11 @@ export default function CoveredItemsTab({ orgId, amc, onChanged }) {
   const { data: items, error, loading, reload } = useLookup(
     ['amc-items', orgId, amc.id],
     ({ signal }) => amcsApi.items(orgId, amc.id, { signal }),
+    { enabled: Boolean(orgId) },
+  )
+  const { data: settings } = useLookup(
+    ['amc-settings', orgId],
+    ({ signal }) => amcSettingsApi.get(orgId, { signal }).catch(() => null),
     { enabled: Boolean(orgId) },
   )
   const { data: maintPlans, reload: reloadPlans } = useLookup(
@@ -326,6 +331,7 @@ export default function CoveredItemsTab({ orgId, amc, onChanged }) {
                           amc={amc}
                           item={item}
                           maintPlans={maintPlans}
+                          entitlementKinds={settings?.entitlement_kinds}
                           onDone={() => reloadPlans()}
                         />
                       )}

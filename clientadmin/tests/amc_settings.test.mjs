@@ -89,4 +89,29 @@ describe('AMC settings helpers', () => {
     const entries = [{ id: 'e1', source: 'visit', source_id: 'v1' }]
     assert.deepEqual(uncountedCompletedVisits(visits, planIds, entries).map((v) => v.id), ['v2'])
   })
+
+  it('uses counted_by visits from settings for renamed visit kinds', () => {
+    const kinds = [
+      { key: 'emergency_visit', counted_by: 'tickets' },
+      { key: 'routine_inspection', counted_by: 'visits' },
+    ]
+    const renamedTerms = {
+      term_months: 12,
+      billing_period: 'year',
+      entitlements: [
+        { kind: 'emergency_visit', quantity: 5, per: 'term' },
+        { kind: 'routine_inspection', quantity: 2, per: 'term' },
+      ],
+    }
+    assert.equal(preventiveVisitsPerTerm(renamedTerms, kinds), 2)
+    assert.equal(frequencyDaysForAmc('2026-01-01', '2026-12-31', renamedTerms, kinds), 182)
+    assert.equal(pickVisitEntitlementKind(renamedTerms, kinds), 'routine_inspection')
+
+    const ticketsOnly = {
+      term_months: 12,
+      billing_period: 'year',
+      entitlements: [{ kind: 'emergency_visit', quantity: 5, per: 'term' }],
+    }
+    assert.equal(preventiveVisitsPerTerm(ticketsOnly, kinds), 0)
+  })
 })
