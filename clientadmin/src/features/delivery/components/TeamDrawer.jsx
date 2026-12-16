@@ -15,8 +15,14 @@ import StatusBadge from '@/shared/components/StatusBadge.jsx'
 // A side panel over the team dashboard: the tasks a card or a person stands for, grouped in folding
 // sections, and one task worked right here (its steps, its next action, comments) without leaving the
 // dashboard. What can be done is decided by the same task pieces as the task page, so access is the same.
-export default function TeamDrawer({ orgId, title, tasks, names, onClose, truncated, initialTaskId = null, reportUserId = null }) {
+// `groups` ([{ key, label, rows }]) replaces the grouping by stage, for finished work; `detail(task)` then
+// says what each row is counted for, and `note` explains the list.
+export default function TeamDrawer({
+  orgId, title, tasks = [], names, onClose, truncated, initialTaskId = null, reportUserId = null, groups = null, detail = null, note = null,
+}) {
   const [taskId, setTaskId] = useState(initialTaskId) // a single task opens straight away
+  const sections = groups ?? OPEN_COLUMNS.map(([key, label]) => ({ key, label, rows: tasks.filter((t) => columnOf(t) === key) }))
+  const total = groups ? groups.reduce((n, g) => n + g.rows.length, 0) : tasks.length
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', onKey)
@@ -31,19 +37,19 @@ export default function TeamDrawer({ orgId, title, tasks, names, onClose, trunca
           {taskId ? (
             <button type="button" className="btn secondary small-btn" onClick={() => setTaskId(null)}>← {title}</button>
           ) : (
-            <h2>{title} <span className="muted">· {tasks.length}</span></h2>
+            <h2>{title} <span className="muted">· {total}</span></h2>
           )}
           <button type="button" className="btn secondary small-btn" onClick={onClose} aria-label="Close">✕</button>
         </div>
         <div className="td-drawer-body">
           {!taskId && reportUserId && <p><Link className="btn small-btn" to={`/performance/${reportUserId}`}>Full performance report →</Link></p>}
+          {!taskId && note && <p className="muted small">{note}</p>}
           {taskId ? (
             <DrawerTask orgId={orgId} id={taskId} names={names} />
-          ) : tasks.length === 0 ? (
+          ) : total === 0 ? (
             <p className="center-note">Nothing here.</p>
           ) : (
-            OPEN_COLUMNS.map(([key, label]) => {
-              const rows = tasks.filter((t) => columnOf(t) === key)
+            sections.map(({ key, label, rows }) => {
               if (!rows.length) return null
               return (
                 <details key={key} className="td-acc" open>
@@ -53,12 +59,16 @@ export default function TeamDrawer({ orgId, title, tasks, names, onClose, trunca
                       <li key={t.id}>
                         <button type="button" onClick={() => setTaskId(t.id)}>
                           <span className="td-list-title">{t.title}</span>
-                          <span className="muted small">
-                            {t.code}
-                            {t.assignee ? ` · ${names.personName(t.assignee)}` : ' · nobody yet'}
-                            {t.checklist?.length ? ` · ${t.checklist.filter((i) => i.done).length}/${t.checklist.length} steps` : ''}
-                            {t.due_at ? <span className={isLate(t) ? 'td-late' : ''}> · {isLate(t) ? 'late ' : 'due '}{formatDay(t.due_at)}</span> : ''}
-                          </span>
+                          {detail ? (
+                            <span className="muted small">{t.code} · {detail(t)}</span>
+                          ) : (
+                            <span className="muted small">
+                              {t.code}
+                              {t.assignee ? ` · ${names.personName(t.assignee)}` : ' · nobody yet'}
+                              {t.checklist?.length ? ` · ${t.checklist.filter((i) => i.done).length}/${t.checklist.length} steps` : ''}
+                              {t.due_at ? <span className={isLate(t) ? 'td-late' : ''}> · {isLate(t) ? 'late ' : 'due '}{formatDay(t.due_at)}</span> : ''}
+                            </span>
+                          )}
                           <span className={`td-prio ${t.priority}`}>{TASK_PRIORITY_LABELS[t.priority]}</span>
                         </button>
                       </li>

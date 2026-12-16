@@ -1,5 +1,5 @@
 import '@/features/delivery/tasks.css'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { tasksApi } from '@/features/delivery/api.js'
 import Handovers from '@/features/delivery/components/Handovers.jsx'
@@ -17,6 +17,8 @@ import useDepartment from '@/features/dashboard/useDepartment.js'
 import useDeliveryNames from '@/features/delivery/useDeliveryNames.js'
 import useTaskTypes from '@/features/delivery/useTaskTypes.js'
 import { departmentUnitParams, OPEN_TASK_STATUSES, TASK_STATUS_LABELS } from '@/features/delivery/utils.js'
+import { MY_TASK_LINKS, STILL_TO_DO, filtersFromLink, hasTaskLinkFilter } from '@/features/delivery/taskLinks.js'
+import { todayIso } from '@/shared/utils/dates.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
@@ -65,7 +67,20 @@ export default function Tasks() {
   const runsCompany = hasAccess(me, ACCESS.deliverySetup) || hasAccess(me, ACCESS.ceoDashboard)
   const [scope, setScope] = useState(runsCompany ? 'company' : 'team')
   const [myTeamView, setMyTeamView] = useState('list')
-  const [myView, setMyView] = useState('calendar')
+  // A tile's link (?status=todo, ?due=today, ?overdue=1) opens the list already filtered: My work as a
+  // list, scrolled to it, or All tasks. A new link starts the list again from its filters.
+  const fromLink = hasTaskLinkFilter(params)
+  const linkKey = fromLink ? params.toString() : ''
+  const linkFilters = filtersFromLink(params, todayIso(), Object.keys(TASK_STATUS_LABELS))
+  const [myView, setMyView] = useState(fromLink ? 'list' : 'calendar')
+  useEffect(() => {
+    if (linkKey) setMyView('list')
+  }, [linkKey])
+  useEffect(() => {
+    if (!linkKey || tab !== 'mine' || myView !== 'list') return
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    document.getElementById('all-my-tasks')?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' })
+  }, [linkKey, tab, myView])
   const unitId = dept && scope === 'team' ? dept.unit.id : ''
 
   return (
@@ -131,14 +146,21 @@ export default function Tasks() {
               <MyWorkLinks />
               <MyWorkUnified key={`unified-${orgId}`} orgId={orgId} />
               <TeamQueue key={`team-queue-${orgId}`} orgId={orgId} names={names} />
-              <section style={{ marginTop: 28 }}>
+              <section id="all-my-tasks" style={{ marginTop: 28, scrollMarginTop: 80 }}>
                 <div className="page-head" style={{ marginBottom: 6 }}>
                   <h2 style={{ margin: 0, fontSize: 17 }}>All my tasks</h2>
                 </div>
                 <p className="muted small" style={{ marginTop: 0 }}>
                   Search and filter everything assigned to you, finished ones included.
                 </p>
-                <TaskList key={`mine-${orgId}`} orgId={orgId} names={names} taskTypes={taskTypes} mine />
+                <TaskList
+                  key={`mine-${orgId}-${linkKey}`}
+                  orgId={orgId}
+                  names={names}
+                  taskTypes={taskTypes}
+                  mine
+                  initial={{ ...linkFilters, status: linkFilters.status === STILL_TO_DO ? '' : linkFilters.status }}
+                />
               </section>
             </>
           )}
@@ -180,7 +202,9 @@ export default function Tasks() {
             </div>
           )}
           {(show === 'list' || show === 'board') && <TeamOverview key={`ov-${orgId}-${unitId}`} orgId={orgId} names={names} unitId={unitId} />}
-          {show === 'list' && <TaskList key={`all-${orgId}-${unitId}`} orgId={orgId} names={names} taskTypes={taskTypes} unitId={unitId} />}
+          {show === 'list' && (
+            <TaskList key={`all-${orgId}-${unitId}-${linkKey}`} orgId={orgId} names={names} taskTypes={taskTypes} unitId={unitId} initial={linkFilters} />
+          )}
           {show === 'board' && <TaskBoard key={`board-${orgId}`} orgId={orgId} names={names} taskTypes={taskTypes} unitId={unitId} />}
           {show === 'queue' && <WorkQueue key={`queue-${orgId}`} orgId={orgId} names={names} taskTypes={taskTypes} />}
           {show === 'handovers' && <Handovers key={orgId} orgId={orgId} names={names} />}
@@ -193,23 +217,32 @@ export default function Tasks() {
 }
 
 // My tasks, at a glance: how many are open, due today and late, drawn as bars against what is open.
+// Each opens the list below with just those tasks.
 function MyStrip({ orgId }) {
+  const [params] = useSearchParams()
   const { data } = useQuery(['tasks', orgId, 'my-summary'], ({ signal }) => tasksApi.mySummary(orgId, { signal }), { enabled: Boolean(orgId) })
   if (!data) return null
   const open = Number(data.assigned_open) || 0
   const parts = [
     { key: 'open', label: 'Open', value: open, share: open ? 1 : 0, tone: '' },
     { key: 'today', label: 'Due today', value: Number(data.due_today) || 0, share: open ? (Number(data.due_today) || 0) / open : 0, tone: 'warn' },
-    { key: 'late', label: 'Overdue', value: Number(data.overdue) || 0, share: open ? (Number(data.overdue) || 0) / open : 0, tone: 'bad' },
+    { key: 'overdue', label: 'Overdue', value: Number(data.overdue) || 0, share: open ? (Number(data.overdue) || 0) / open : 0, tone: 'bad' },
   ]
+  const here = `/tasks?${params.toString()}`
   return (
     <div className="task-strip" aria-label="Your tasks at a glance">
       {parts.map((p) => (
-        <div key={p.key} className={`task-strip-item ${p.tone}`}>
+        <Link
+          key={p.key}
+          to={MY_TASK_LINKS[p.key]}
+          className={`task-strip-item ${p.tone}`}
+          aria-current={here === MY_TASK_LINKS[p.key] ? 'true' : undefined}
+          title="Show only these tasks in the list below"
+        >
           <span className="task-strip-label">{p.label}</span>
           <strong>{p.value}</strong>
           <span className="task-strip-bar" aria-hidden="true"><span style={{ width: `${Math.min(100, p.share * 100)}%` }} /></span>
-        </div>
+        </Link>
       ))}
     </div>
   )
@@ -273,14 +306,18 @@ function TeamQueue({ orgId, names }) {
   )
 }
 
-function TaskList({ orgId, names, taskTypes, mine = false, myTeam = false, unitId = '' }) {
-  const [filters, setFilters] = useState({ ...NO_TASK_FILTERS, status: '', overdue: false, personal: false, due_from: '', due_to: '' })
+// `initial`: the filters a tile's link asked for (taskLinks.js); the list starts from them.
+function TaskList({ orgId, names, taskTypes, mine = false, myTeam = false, unitId = '', initial = null }) {
+  const [filters, setFilters] = useState(() => ({ ...NO_TASK_FILTERS, status: '', overdue: false, personal: false, due_from: '', due_to: '', ...initial }))
   const [showFinished, setShowFinished] = useState(false)
   const paging = useNumberedPaging()
   const { page: pageNo, limit: pageLimit } = paging
 
-  // My tasks: what's still to do unless asked otherwise. My team / All tasks: as filtered.
-  const status = filters.status || (mine && !showFinished ? OPEN_TASK_STATUSES : '')
+  // My tasks: what's still to do unless asked otherwise. My team / All tasks: as filtered, where
+  // "Still to do" means every status that isn't finished.
+  const status = filters.status === STILL_TO_DO
+    ? OPEN_TASK_STATUSES
+    : filters.status || (mine && !showFinished ? OPEN_TASK_STATUSES : '')
   const query = {
     ...filters,
     status,
@@ -305,21 +342,21 @@ function TaskList({ orgId, names, taskTypes, mine = false, myTeam = false, unitI
       <TaskFilterBar filters={filters} setFilter={setFilter} names={names} taskTypes={taskTypes} hide={mine ? ['assignee', 'owning_unit_id'] : []}>
         <select aria-label="Status" value={filters.status} onChange={(e) => setFilter('status', e.target.value)}>
           <option value="">{mine && !showFinished ? 'Still to do' : 'All statuses'}</option>
+          {!mine && <option value={STILL_TO_DO}>Still to do</option>}
           {Object.entries(TASK_STATUS_LABELS).map(([value, label]) => (
             <option key={value} value={value}>{label}</option>
           ))}
         </select>
-        {mine ? (
+        {mine && (
           <label className="inline-check">
             <input type="checkbox" checked={showFinished} onChange={(e) => { paging.reset(); setShowFinished(e.target.checked) }} />
             Show finished
           </label>
-        ) : (
-          <label className="inline-check">
-            <input type="checkbox" checked={filters.overdue} onChange={(e) => setFilter('overdue', e.target.checked)} />
-            Overdue only
-          </label>
         )}
+        <label className="inline-check">
+          <input type="checkbox" checked={filters.overdue} onChange={(e) => setFilter('overdue', e.target.checked)} />
+          Overdue only
+        </label>
         <label className="inline-check" title="Due on or after this day">
           Due from
           <input type="date" value={filters.due_from} max={filters.due_to || undefined} onChange={(e) => setFilter('due_from', e.target.value)} />

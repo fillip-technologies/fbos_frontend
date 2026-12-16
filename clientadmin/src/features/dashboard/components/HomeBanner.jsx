@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import { tasksApi } from '@/features/delivery/api.js'
+import { MY_TASK_LINKS } from '@/features/delivery/taskLinks.js'
 import { useQuery } from '@/shared/api/useQuery.js'
 import useMyWorker from '@/features/people/useMyWorker.js'
 import { getMyPhoto } from '@/features/people/api.js'
@@ -220,7 +221,7 @@ export default function HomeBanner() {
   const stats = [
     { key: 'open', label: 'open tasks', value: sum?.assigned_open ?? 0 },
     { key: 'today', label: 'due today', value: sum?.due_today ?? 0 },
-    { key: 'over', label: 'overdue', value: overdue, alert: overdue > 0 },
+    { key: 'overdue', label: 'overdue', value: overdue, alert: overdue > 0 },
   ]
 
   return (
@@ -237,7 +238,7 @@ export default function HomeBanner() {
 
         <div className="hx-stats">
           {stats.map((s) => (
-            <Link key={s.key} to="/tasks" className={`hx-stat${s.alert ? ' is-alert' : ''}`}>
+            <Link key={s.key} to={MY_TASK_LINKS[s.key]} className={`hx-stat${s.alert ? ' is-alert' : ''}`} title={`Open my ${s.label}`}>
               <strong>{s.value}</strong>
               <span>{s.label}</span>
             </Link>

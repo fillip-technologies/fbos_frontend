@@ -1,4 +1,5 @@
 // The pieces the team dashboard and a person's report are both drawn with (styles: team-dashboard.css).
+import { Link } from 'react-router-dom'
 import { TASK_PRIORITY_LABELS } from '@/features/delivery/utils.js'
 
 export const STATUS_COLOR = { done: '#22b45e', in_progress: '#2f80ed', todo: '#8e99ab', in_review: '#f59e0b', blocked: '#e5484d' }
@@ -24,7 +25,8 @@ export const Icon = ({ name, size = 22 }) => (
 )
 export const initials = (name) => String(name || '?').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase()
 
-export function Card({ icon, tone, label, value, note, alert, compared, onClick }) {
+// A figure; with `onClick` it opens what it counts, with `to` it goes to the page that lists it.
+export function Card({ icon, tone, label, value, note, alert, compared, onClick, to, title }) {
   const body = (
     <>
       <span className={`td-card-icon ${tone}`}><Icon name={icon} size={24} /></span>
@@ -35,7 +37,8 @@ export function Card({ icon, tone, label, value, note, alert, compared, onClick 
       </span>
     </>
   )
-  return onClick ? <button type="button" className="td-card" onClick={onClick}>{body}</button> : <div className="td-card">{body}</div>
+  if (to) return <Link className="td-card" to={to} title={title}>{body}</Link>
+  return onClick ? <button type="button" className="td-card" onClick={onClick} title={title}>{body}</button> : <div className="td-card">{body}</div>
 }
 
 export function Perf({ tone, icon, label, value = null }) {

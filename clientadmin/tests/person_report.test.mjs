@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { activityText, compare, finishedSince, fromMeasures, fromPerformance, hoursText, measures, periodDates, priorityCounts, statusParts, weeklyCounts } from '../src/features/delivery/personReport.js'
+import { activityText, cardGroups, compare, finishedSince, fromMeasures, fromPerformance, hoursText, measures, periodDates, priorityCounts, statusParts, tookHours, weeklyCounts } from '../src/features/delivery/personReport.js'
 
 const now = new Date('2026-12-07T12:00:00Z')
 const task = (over) => ({ status: 'done', priority: 'p2', review_round: 0, created_at: '2026-12-01T12:00:00Z', ...over })
@@ -66,4 +66,28 @@ test('activity reads as a sentence', () => {
   assert.equal(activityText({ kind: 'sent_back', actor: { name: 'Priya' }, task: { title: 'Fix login' } }, name), 'Priya sent back “Fix login”')
   assert.equal(activityText({ kind: 'assigned', actor: { name: 'Priya' }, assignee: { name: 'Ravi' }, task: { title: 'X' } }, name), 'Priya assigned “X” to Ravi')
   assert.equal(activityText({ kind: 'status_changed', actor: null, to_status: 'blocked', task: { title: 'X' } }, name, () => 'Blocked'), 'FBOS moved “X” to blocked')
+})
+
+test('each card opens the finished tasks behind it, newest first', () => {
+  const review = (outcome, at) => task({ completed_at: at, attributes: { automatic_event: 'delivery.task.review', outcome } })
+  const done = [
+    task({ id: 'a', completed_at: '2026-12-03T12:00:00Z', due_at: '2026-12-04T12:00:00Z', reviewer: { id: 'r' } }),
+    task({ id: 'b', completed_at: '2026-12-05T12:00:00Z', due_at: '2026-12-04T12:00:00Z', review_round: 2 }),
+    task({ id: 'c', completed_at: '2026-12-04T12:00:00Z', due_at: null }),
+    { ...review('sent_back', '2026-12-06T12:00:00Z'), id: 'r1' },
+    { ...review('passed', '2026-12-02T12:00:00Z'), id: 'r2' },
+  ]
+  const ids = (groups) => groups.map((g) => [g.key, g.rows.map((t) => t.id)])
+  assert.deepEqual(ids(cardGroups('completed', { done })), [['done', ['r1', 'b', 'c', 'a', 'r2']]])
+  assert.deepEqual(ids(cardGroups('reviews', { done })), [['sent_back', ['r1']], ['passed', ['r2']]])
+  assert.deepEqual(ids(cardGroups('rating', { done })), [['reviewed', ['a']]])
+  assert.deepEqual(ids(cardGroups('on_time', { done })), [['late', ['b']], ['on_time', ['a']]])
+  assert.deepEqual(ids(cardGroups('rework', { done })), [['sent_back', ['b']], ['first_time', ['r1', 'c', 'a', 'r2']]])
+  assert.deepEqual(ids(cardGroups('duration', { done }))[0][1].slice(0, 2), ['r1', 'b'])
+  assert.equal(cardGroups('open', { done }), null)
+})
+
+test('a task took the hours from being added to being finished', () => {
+  assert.equal(tookHours(task({ completed_at: '2026-12-01T15:30:00Z' })), 3.5)
+  assert.equal(tookHours(task({ completed_at: null })), null)
 })

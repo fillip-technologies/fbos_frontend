@@ -1,5 +1,6 @@
 // A person's performance figures, worked out from their tasks (no React, tested in
 // tests/person_report.test.mjs). A figure with nothing to measure is null, never zero.
+import { isReviewTask } from './reviewTasks.js'
 import { columnOf } from './teamDashboard.js'
 
 const DAY = 864e5
@@ -122,6 +123,39 @@ export const fromMeasures = (m) => ({
 export function hoursText(h) {
   if (h === null || h === undefined) return '—'
   return h >= 48 ? `${oneDecimal(h / 24)} d` : `${h} h`
+}
+
+// ---------- The tasks behind each card, for the side panel ----------
+
+// Hours from a task being added to it being finished, or null.
+export const tookHours = (t) =>
+  t.created_at && t.completed_at ? oneDecimal((new Date(t.completed_at) - new Date(t.created_at)) / 36e5) : null
+
+const finishedLate = (t) => new Date(t.completed_at) > new Date(t.due_at)
+const wasSentBack = (t) => t.review_round > 0
+
+// The groups ({ key, label, rows }) a card opens: finished work newest first, unless the card is about
+// something else. 'open' answers null: the panel groups open work by stage itself.
+export function cardGroups(card, { done = [] } = {}) {
+  const finished = [...done].sort((a, b) => new Date(b.completed_at) - new Date(a.completed_at))
+  const group = (key, label, rows) => ({ key, label, rows })
+  if (card === 'completed') return [group('done', 'Finished', finished)]
+  if (card === 'reviews') {
+    const reviews = finished.filter(isReviewTask)
+    const sentBack = (t) => t.attributes?.outcome === 'sent_back'
+    return [group('sent_back', 'Sent back', reviews.filter(sentBack)), group('passed', 'Passed', reviews.filter((t) => !sentBack(t)))]
+  }
+  if (card === 'rating') return [group('reviewed', 'Checked by a reviewer', finished.filter((t) => t.reviewer && !isReviewTask(t)))]
+  if (card === 'on_time') {
+    const dated = finished.filter((t) => t.due_at)
+    return [group('late', 'Finished late', dated.filter(finishedLate)), group('on_time', 'Finished on time', dated.filter((t) => !finishedLate(t)))]
+  }
+  if (card === 'duration') {
+    const timed = finished.filter((t) => tookHours(t) !== null).sort((a, b) => tookHours(b) - tookHours(a))
+    return [group('took', 'Longest first', timed)]
+  }
+  if (card === 'rework') return [group('sent_back', 'Sent back at least once', finished.filter(wasSentBack)), group('first_time', 'Done first time', finished.filter((t) => !wasSentBack(t)))]
+  return null
 }
 
 // One line of the activity feed: "<who> <did what> “<task>”".

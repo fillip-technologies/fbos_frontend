@@ -2373,6 +2373,16 @@ table.compact tbody tr.clickable:hover {
   font: 12.5px/1.6 var(--font-mono);
 }
 
+/* One line high like the inputs beside it, growing with each line typed (GrowingText). */
+.field textarea.grow-text {
+  min-height: 40px;
+  padding: 9px 12px;
+  overflow: hidden;
+  line-height: 1.45;
+  resize: none;
+  overflow-wrap: anywhere;
+}
+
 .field table input[type='checkbox'] {
   width: auto;
 }
@@ -3636,97 +3646,299 @@ td.skeleton-wait {
   margin-top: 2px;
 }
 
-/* Tasks grouped by stage: a folding list, one line per task. */
-.gl {
+/* Task board (features/delivery/components/FlowBoard.jsx): a flow line with a segment per stage, each as
+   wide as its share of the work so the stage where work piles up shows at once, and the open stage's
+   tasks in the lane below. On a path the segments join as arrows; detours (blocked, on hold) sit apart. */
+.flow-hint {
+  margin: -4px 0 12px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.flow-board {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
 }
 
-.gl-section {
+/* Pinned under the page bar, so a task far down the lane can still be dropped on a stage. */
+.flow-line {
+  position: sticky;
+  top: 58px;
+  z-index: 6;
+  display: flex;
+  align-items: stretch;
+  gap: 14px;
+  margin: -8px 0;
+  padding: 8px 0;
+  background: var(--canvas);
+}
+
+.flow-main {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.flow-line:not(.is-path) .flow-main {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+
+.flow-aside {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  padding-left: 14px;
+  border-left: 1px dashed var(--line-strong);
+}
+
+:is(.flow-seg, .flow-lane) {
+  --tone: var(--brand);
+}
+:is(.flow-seg, .flow-lane):is([data-tone="todo"], [data-tone="open"]) { --tone: #7eaee8; }
+:is(.flow-seg, .flow-lane)[data-tone="in_progress"] { --tone: #2a78d6; }
+:is(.flow-seg, .flow-lane)[data-tone="in_review"] { --tone: #eda100; }
+:is(.flow-seg, .flow-lane)[data-tone="blocked"] { --tone: #d03b3b; }
+:is(.flow-seg, .flow-lane):is([data-tone="on_hold"], [data-tone="cancelled"]) { --tone: #8e99ab; }
+:is(.flow-seg, .flow-lane)[data-tone="done"] { --tone: #1baf7a; }
+:is(.flow-seg, .flow-lane)[data-tone="p1"] { --tone: #d03b3b; }
+:is(.flow-seg, .flow-lane)[data-tone="p2"] { --tone: #e08a00; }
+:is(.flow-seg, .flow-lane)[data-tone="p3"] { --tone: #5b9bd5; }
+:is(.flow-seg, .flow-lane)[data-tone="p4"] { --tone: #9aa6b2; }
+
+.flow-seg {
+  display: flex;
+  flex: 0 0 150px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  min-width: 150px;
+  padding: 10px 16px 12px;
+  background: var(--surface);
+  border: 0;
+  border-radius: var(--r-lg);
+  box-shadow: inset 0 -3px 0 var(--tone);
+  color: var(--ink-2);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s var(--ease), opacity 0.15s var(--ease);
+}
+
+/* A path: joined arrows, the first flat on the left, the last flat on the right. */
+.flow-line.is-path .flow-main .flow-seg {
+  margin-right: -10px;
+  padding-left: 30px;
+  border-radius: 0;
+  clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 50%, calc(100% - 16px) 100%, 0 100%, 16px 50%);
+}
+
+.flow-line.is-path .flow-main .flow-seg:first-child {
+  padding-left: 18px;
+  border-radius: var(--r-lg) 0 0 var(--r-lg);
+  clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 50%, calc(100% - 16px) 100%, 0 100%);
+}
+
+.flow-line.is-path .flow-main .flow-seg:last-child {
+  margin-right: 0;
+  border-radius: 0 var(--r-lg) var(--r-lg) 0;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 16px 50%);
+}
+
+.flow-line.is-path .flow-main .flow-seg:only-child {
+  padding-left: 18px;
+  border-radius: var(--r-lg);
+  clip-path: none;
+}
+
+.flow-seg-name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.flow-seg-count {
+  color: var(--ink);
+  font-size: 26px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.flow-seg-note {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.flow-seg-note.late {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.flow-seg-note.drop {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.flow-seg:hover {
+  background: color-mix(in srgb, var(--tone) 8%, var(--surface));
+}
+
+.flow-seg.is-on {
+  background: color-mix(in srgb, var(--tone) 16%, var(--surface));
+  box-shadow: inset 0 -4px 0 var(--tone);
+}
+
+.flow-seg.is-on .flow-seg-name {
+  color: var(--ink);
+}
+
+.flow-seg:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--brand-ring), inset 0 -4px 0 var(--tone);
+}
+
+/* While a task is dragged: where it may go is tinted, where it can't is faded. */
+.flow-line.is-dragging .flow-seg.no-drop {
+  opacity: 0.45;
+}
+
+.flow-seg.can-drop {
+  background: color-mix(in srgb, var(--tone) 24%, var(--surface));
+}
+
+.flow-seg.drop-over {
+  background: color-mix(in srgb, var(--tone) 40%, var(--surface));
+  box-shadow: inset 0 -6px 0 var(--tone);
+}
+
+/* The open stage: its colour runs along the top, its tasks grouped by how soon they are due. */
+.flow-lane {
+  overflow: hidden;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-left: 4px solid var(--line-strong);
+  border-top: 3px solid var(--tone);
   border-radius: var(--r-lg);
-  overflow: hidden;
 }
 
-.gl-section[data-stage="todo"] {
-  border-left-color: #9cc3f2;
+.flow-lane-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: 14px 18px 12px;
 }
 
-.gl-section[data-stage="in_progress"] {
-  border-left-color: #2a78d6;
+.flow-lane-head h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
-.gl-section[data-stage="in_review"] {
-  border-left-color: #eda100;
+.flow-lane-count {
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
 }
 
-.gl-section[data-stage="blocked"] {
-  border-left-color: #d03b3b;
+.flow-lane-facts {
+  color: var(--muted);
+  font-size: 12.5px;
 }
 
-.gl-section[data-stage="on_hold"] {
-  border-left-color: #8e99ab;
-}
-
-.gl-section[data-stage="done"] {
-  border-left-color: #1baf7a;
-}
-
-.gl-section.can-drop {
-  outline: 2px dashed var(--line-strong);
-  outline-offset: -2px;
-}
-
-.gl-section.drop-over {
-  outline-color: var(--ink);
-  background: var(--signal-tint);
-}
-
-.gl-head {
+.flow-band h4 {
   display: flex;
   align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 12px 14px;
-  background: transparent;
-  border: 0;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--ink-2);
-  cursor: pointer;
-  text-align: left;
-}
-
-.gl-head:hover {
-  background: var(--sunken);
-}
-
-.gl-head .count {
-  background: var(--sunken);
-  border-radius: 999px;
-  padding: 1px 9px;
-  font-size: 12px;
-  color: var(--muted);
-  letter-spacing: 0;
-}
-
-.gl-caret {
-  width: 12px;
-  color: var(--muted);
-}
-
-.gl-rows {
+  gap: 8px;
+  margin: 0;
+  padding: 7px 18px;
+  background: color-mix(in srgb, var(--sunken) 55%, var(--surface));
   border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
 }
 
-.gl-empty {
-  padding: 14px;
+.flow-band.is-late h4 {
+  color: var(--danger);
+}
+
+.flow-band-count {
+  min-width: 22px;
+  padding: 0 7px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--ink-2);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.flow-band.is-late .flow-band-count {
+  border-color: color-mix(in srgb, var(--danger) 35%, var(--line));
+  color: var(--danger);
+}
+
+.flow-rows .gl-row {
+  padding-right: 18px;
+  padding-left: 18px;
+}
+
+.flow-empty,
+.flow-more {
+  margin: 0;
+  padding: 14px 18px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.flow-empty {
+  padding: 32px 18px;
+  text-align: center;
+}
+
+.flow-lane > .flow-load {
+  margin: 10px 18px 14px;
+}
+
+@media (max-width: 860px) {
+  .flow-line {
+    position: static;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+  }
+
+  .flow-aside {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .flow-seg {
+    flex-basis: 132px;
+    min-width: 132px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flow-seg {
+    transition: none;
+  }
 }
 
 .gl-row {

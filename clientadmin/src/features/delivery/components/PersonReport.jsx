@@ -9,7 +9,8 @@ import { reviewCounts } from '@/features/delivery/reviewTasks.js'
 import useDeliveryNames from '@/features/delivery/useDeliveryNames.js'
 import { assignedWork, columnOf, isLate, recentChanges, timeAgo } from '@/features/delivery/teamDashboard.js'
 import {
-  activityText, compare, finishedSince, fromMeasures, fromPerformance, hoursText, measures, openTasks, periodDates, priorityCounts, statusParts, weeklyCounts,
+  activityText, cardGroups, compare, finishedSince, fromMeasures, fromPerformance, hoursText, measures, openTasks, periodDates, priorityCounts, statusParts,
+  tookHours, weeklyCounts,
 } from '@/features/delivery/personReport.js'
 import { TASK_PRIORITY_LABELS, TASK_STATUS_LABELS, formatDay } from '@/features/delivery/utils.js'
 import { useInsightQueries } from '@/features/insights/data.js'
@@ -33,13 +34,41 @@ const dayShort = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'shor
 // Their own report is anyone's; someone else's is for people who run work (the team dashboard's rule).
 export const canSeeReport = (me, userId) => userId === me?.id || hasAccess(me, ACCESS.teamDashboard)
 
+// What each card opens in the side panel: its title, a line on what the list is, and what each row is counted for.
+const finishedOn = (t) => `finished ${formatDay(t.completed_at)}`
+const CARD_LISTS = {
+  open: { title: 'Open tasks' },
+  completed: { title: 'Completed', note: (period) => `Finished in the ${period}.`, detail: finishedOn },
+  reviews: { title: 'Reviews done', note: (period) => `Reviews finished in the ${period}.`, detail: finishedOn },
+  rating: {
+    title: 'Checked tasks',
+    note: (period) => `Finished in the ${period} and checked by a reviewer. Open a task to see its rating in its history.`,
+    detail: finishedOn,
+  },
+  on_time: { title: 'On-time completion', note: (period) => `Finished in the ${period} with a due day.`, detail: (t) => `due ${formatDay(t.due_at)} · ${finishedOn(t)}` },
+  duration: {
+    title: 'Task duration',
+    note: (period) => `Finished in the ${period}, timed from when each task was added to when it was finished.`,
+    detail: (t) => `took ${hoursText(tookHours(t))} · ${finishedOn(t)}`,
+  },
+  rework: {
+    title: 'Rework',
+    note: (period) => `Finished in the ${period}. A task is rework when its reviewer sent it back at least once.`,
+    detail: (t) => (t.review_round > 0 ? `sent back ${t.review_round === 1 ? 'once' : `${t.review_round} times`} · ${finishedOn(t)}` : finishedOn(t)),
+  },
+}
+
 export default function PersonReport({ userId, unitId: givenUnit = null }) {
   const { user: me } = useAuth()
   const { orgId } = useActiveOrg()
   const names = useDeliveryNames(orgId)
   const [days, setDays] = useState(30)
   const [openId, setOpenId] = useState(null)
-  const closeDrawer = useCallback(() => setOpenId(null), [])
+  const [card, setCard] = useState(null) // the card whose tasks the side panel lists
+  const closeDrawer = useCallback(() => {
+    setOpenId(null)
+    setCard(null)
+  }, [])
   const allowed = canSeeReport(me, userId)
   const enabled = Boolean(orgId && userId) && allowed
 
@@ -139,6 +168,14 @@ export default function PersonReport({ userId, unitId: givenUnit = null }) {
   }
   const rated = (v) => (v === null || v === undefined ? '—' : `${v} / 5`)
   const hours = time.data ? Math.round((time.data.minutes / 60) * 10) / 10 : null
+  // A card opens the tasks behind its figure; a task in the list opens right there in the panel.
+  const opens = (key) => ({ onClick: () => setCard(key), title: 'See these tasks' })
+  const list = card ? CARD_LISTS[card] : null
+  const listNote = list?.note
+    ? [list.note(periodLabel), perf.data && card !== 'reviews' ? 'Delivery counts each task for whoever finished it, so the card can differ a little from this list.' : null]
+        .filter(Boolean)
+        .join(' ')
+    : null
 
   return (
     <div className="team-dash person-report">
@@ -150,14 +187,22 @@ export default function PersonReport({ userId, unitId: givenUnit = null }) {
       </div>
 
       <div className="td-cards">
-        <Card icon="active" tone="azure" label="Open Tasks" value={open.length} note={`${late.length} overdue`} alert={late.length > 0} />
-        <Card icon="done" tone="teal" label="Completed" value={finishedCount} {...(teamFigures?.perPerson !== null && teamFigures?.perPerson !== undefined ? { note: `team ${teamFigures.perPerson} each` } : { note: periodLabel })} />
+        <Card icon="active" tone="azure" label="Open Tasks" value={open.length} note={`${late.length} overdue`} alert={late.length > 0} {...opens('open')} />
+        <Card
+          icon="done"
+          tone="teal"
+          label="Completed"
+          value={finishedCount}
+          {...(teamFigures?.perPerson !== null && teamFigures?.perPerson !== undefined ? { note: `team ${teamFigures.perPerson} each` } : { note: periodLabel })}
+          {...opens('completed')}
+        />
         <Card
           icon="done"
           tone="purple"
           label="Reviews Done"
           value={reviewed.total}
           note={reviewed.total ? `${reviewed.sentBack} sent back · ${periodLabel}` : periodLabel}
+          {...opens('reviews')}
         />
         <Card
           icon="star"
@@ -165,11 +210,19 @@ export default function PersonReport({ userId, unitId: givenUnit = null }) {
           label="Quality Rating"
           value={rated(m.rating)}
           {...(m.rating === null ? { note: perf.data ? 'no reviews rated' : 'not available' } : against('rating', rated))}
+          {...opens('rating')}
         />
-        <Card icon="booked" tone="green" label="On-Time Completion" value={pct(m.onTimePct)} {...against('onTimePct', pct)} />
-        <Card icon="review" tone="orange" label="Avg. Task Duration" value={hoursText(m.avgHours)} {...against('avgHours', hoursText, false)} />
-        <Card icon="loop" tone="pink" label="Rework Rate" value={pct(m.reworkPct)} {...against('reworkPct', pct, false)} />
-        <Card icon="queue" tone="blue" label="Hours Logged" value={hours === null ? '—' : `${hours} h`} note={hours === null ? 'no time access' : periodLabel} />
+        <Card icon="booked" tone="green" label="On-Time Completion" value={pct(m.onTimePct)} {...against('onTimePct', pct)} {...opens('on_time')} />
+        <Card icon="review" tone="orange" label="Avg. Task Duration" value={hoursText(m.avgHours)} {...against('avgHours', hoursText, false)} {...opens('duration')} />
+        <Card icon="loop" tone="pink" label="Rework Rate" value={pct(m.reworkPct)} {...against('reworkPct', pct, false)} {...opens('rework')} />
+        <Card
+          icon="queue"
+          tone="blue"
+          label="Hours Logged"
+          value={hours === null ? '—' : `${hours} h`}
+          note={hours === null ? 'no time access' : periodLabel}
+          {...(self || hours !== null ? { to: self ? '/tasks?view=time' : `/tasks?view=time&person=${userId}`, title: 'Open the timesheet' } : {})}
+        />
       </div>
       {teamFigures?.tooFewPeople ? (
         <p className="td-note td-compare">Not enough people finished work in {teamName} to compare.</p>
@@ -309,6 +362,18 @@ export default function PersonReport({ userId, unitId: givenUnit = null }) {
           title={tasks.find((t) => t.id === openId)?.title ?? 'Task'}
           initialTaskId={openId}
           tasks={tasks.filter((t) => t.id === openId)}
+          onClose={closeDrawer}
+        />
+      )}
+      {list && (
+        <TeamDrawer
+          orgId={orgId}
+          names={names}
+          title={list.title}
+          tasks={card === 'open' ? open : []}
+          groups={cardGroups(card, { done })}
+          detail={list.detail ?? null}
+          note={listNote}
           onClose={closeDrawer}
         />
       )}

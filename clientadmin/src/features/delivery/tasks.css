@@ -15,6 +15,11 @@
 .task-strip-bar > span { display: block; height: 100%; border-radius: 3px; background: var(--brand); transition: width 0.5s var(--ease); }
 .task-strip-item.warn .task-strip-bar > span { background: #f59e0b; }
 .task-strip-item.bad .task-strip-bar > span { background: #dc2626; }
+/* Each figure opens the list below filtered to it; the one in use keeps a brand border. */
+a.task-strip-item { color: inherit; text-decoration: none; transition: border-color 0.15s var(--ease); }
+a.task-strip-item:hover { border-color: var(--brand); text-decoration: none; }
+a.task-strip-item:focus-visible { outline: none; box-shadow: var(--ring); }
+a.task-strip-item[aria-current='true'] { border-color: var(--brand); }
 
 /* All tasks: the overview above the list. */
 .tov { margin: 0 0 18px; }

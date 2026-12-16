@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useId, useLayoutEffect, useRef } from 'react'
 import {
   CUSTOM_FIELD_TYPES,
   formatFieldValue,
@@ -20,9 +20,43 @@ const PLACEHOLDERS = {
   phone: '+91 98765 43210',
 }
 
+// A text box one line high that grows with what is typed: Enter starts a new line, and long text wraps
+// instead of running out of sight.
+function GrowingText({ id, className, value, onChange, placeholder }) {
+  const ref = useRef(null)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return undefined
+    const fit = () => {
+      el.style.height = 'auto'
+      el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`
+    }
+    fit()
+    // Wrapping changes with the box's width, so fit again when the form is resized.
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fit)
+    observer?.observe(el)
+    return () => observer?.disconnect()
+  }, [value])
+  return (
+    <textarea
+      ref={ref}
+      id={id}
+      className={`grow-text${className ? ` ${className}` : ''}`}
+      rows={1}
+      placeholder={placeholder}
+      value={value ?? ''}
+      onChange={(e) => onChange(e.target.value)}
+    />
+  )
+}
+
 // Single scalar value control shared across configured fields, entry columns, and ad-hoc custom fields.
-export function ScalarFieldInput({ id, field, value, onChange, invalid }) {
+// `multiline`: a Text value may run to more lines (ad-hoc custom fields).
+export function ScalarFieldInput({ id, field, value, onChange, invalid, multiline = false }) {
   const className = invalid ? 'invalid' : undefined
+  if (multiline && field.type === 'text') {
+    return <GrowingText id={id} className={className} value={value} onChange={onChange} placeholder="Press Enter for a new line" />
+  }
   if (field.type === 'long_text') {
     return (
       <textarea
@@ -185,6 +219,7 @@ export function CustomFieldsEditor({
                   value={item?.value}
                   onChange={(val) => updateItem(idx, { value: val })}
                   invalid={Boolean(valErr)}
+                  multiline
                 />
                 {valErr && <div className="field-error">{valErr}</div>}
               </div>

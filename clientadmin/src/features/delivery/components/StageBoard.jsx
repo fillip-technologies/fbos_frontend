@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { tasksApi } from '@/features/delivery/api.js'
 import { departmentUnitParams } from '@/features/delivery/utils.js'
+import { lateCount, openSection } from '@/features/delivery/boardSections.js'
+import { FlowLane, FlowLine } from '@/features/delivery/components/FlowBoard.jsx'
 import Dialog from '@/features/delivery/components/Dialog.jsx'
 import { ReasonForm } from '@/features/delivery/components/TaskForms.jsx'
 import TaskRow from '@/features/delivery/components/TaskRow.jsx'
@@ -17,7 +19,7 @@ import { PanelSkeleton } from '@/shared/components/Skeleton.jsx'
 export default function StageBoard({ orgId, names, filters, unitId, workflow, myTeam = false }) {
   const navigate = useNavigate()
   const [more, setMore] = useState({}) // column key -> { tasks, cursor } loaded past the first page
-  const [opened, setOpened] = useState({})
+  const [picked, setPicked] = useState(undefined) // the stage opened by hand
   const [dragging, setDragging] = useState(null) // { task, from: column }
   const [overColumn, setOverColumn] = useState(null)
   const [noteFor, setNoteFor] = useState(null) // { task, step }
@@ -40,6 +42,9 @@ export default function StageBoard({ orgId, names, filters, unitId, workflow, my
   const stepTo = (from, to) => columns.find((c) => c.key === from)?.steps?.find((s) => s.to_stage === to) ?? null
   const movable = (task) => task.governing_workflow?.can_move !== false && task.governing_workflow
   const finished = (column) => column.status_category === 'done' || column.status_category === 'cancelled'
+  // The stage shown in the lane: the one picked, else an in-progress stage with work.
+  const working = columns.find((c) => c.status_category === 'in_progress' && c.count > 0)?.key
+  const openKey = openSection(columns, picked, { isFinished: finished, preferred: working })
 
   async function take(task, step, reason) {
     setMoveError(null)
@@ -81,106 +86,96 @@ export default function StageBoard({ orgId, names, filters, unitId, workflow, my
     }
   }
 
-  if (!workflow) return <div className="panel center-note">Choose a workflow: its stages are the columns.</div>
+  if (!workflow) return <div className="panel center-note">Choose a workflow: its stages make up the board.</div>
   if (loading) return <PanelSkeleton />
+
+  const tasksOf = (column) => [...column.tasks, ...(more[column.key]?.tasks ?? [])]
+  const moreToLoad = (column) => (more[column.key] ? Boolean(more[column.key].cursor) : Boolean(column.has_more))
+  const parts = columns.map((column) => {
+    const late = lateCount(tasksOf(column))
+    return { key: column.key, label: column.label, count: column.count, late, lateMore: moreToLoad(column) && late > 0, tone: column.status_category }
+  })
+  const lane = columns.find((c) => c.key === openKey)
+  const drag = dragging
+    ? {
+        canDrop: (key) => Boolean(stepTo(dragging.from, key)),
+        over: overColumn,
+        setOver: setOverColumn,
+        drop: (key) => {
+          const moving = dragging
+          const step = stepTo(moving.from, key)
+          setDragging(null)
+          setOverColumn(null)
+          if (step) move(moving.task, moving.from, step)
+        },
+      }
+    : null
+
+  const renderRow = (task) => {
+    const steps = movable(task) && !finished(lane) ? lane.steps ?? [] : []
+    return (
+      <TaskRow
+        key={task.id}
+        task={task}
+        names={names}
+        onOpen={() => navigate(`/tasks/${task.id}`)}
+        dragProps={
+          steps.length
+            ? {
+                draggable: true,
+                onDragStart: (e) => {
+                  e.dataTransfer.effectAllowed = 'move'
+                  e.dataTransfer.setData('text/plain', task.id)
+                  setDragging({ task, from: lane.key })
+                },
+                onDragEnd: () => {
+                  setDragging(null)
+                  setOverColumn(null)
+                },
+                onMouseEnter: () => prefetch(['task', orgId, task.id], ({ signal }) => tasksApi.get(orgId, task.id, { signal })),
+              }
+            : undefined
+        }
+        footer={
+          steps.length > 0 && (
+            <select
+              className="move-menu"
+              aria-label={`Move ${task.code}`}
+              value=""
+              disabled={busy}
+              onClick={(e) => e.stopPropagation()}
+              onKeyDown={(e) => e.stopPropagation()}
+              onChange={(e) => {
+                const chosen = steps[Number(e.target.value)]
+                if (chosen) move(task, lane.key, chosen)
+              }}
+            >
+              <option value="">Move…</option>
+              {steps.map((s, i) => <option key={s.code} value={i}>{s.name}</option>)}
+            </select>
+          )
+        }
+      />
+    )
+  }
+
   return (
     <>
       {!noteFor && <ErrorBanner error={moveError || error} onRetry={moveError ? undefined : reload} />}
-      <p className="muted small" style={{ margin: '-4px 0 10px' }}>
-        Drag a task to the stage its next step leads to, or use its Move menu. Finished stages show the last 14 days.
+      <p className="flow-hint">
+        Pick a stage to see its tasks. To move one, drag it onto the stage its next step leads to, or use its Move menu. Finished stages show the last 14 days.
       </p>
-      <div className={`gl${refreshing ? ' is-refreshing' : ''}`}>
-        {columns.map((column) => {
-          const shown = [...column.tasks, ...(more[column.key]?.tasks ?? [])]
-          const step = dragging ? stepTo(dragging.from, column.key) : null
-          const droppable = Boolean(step)
-          const isOpen = opened[column.key] ?? (column.count > 0 && !finished(column))
-          const hasMore = more[column.key] ? Boolean(more[column.key].cursor) : column.has_more
-          return (
-            <section
-              key={column.key}
-              className={`gl-section${droppable ? ' can-drop' : ''}${overColumn === column.key && droppable ? ' drop-over' : ''}`}
-              aria-label={column.label}
-              onDragOver={(e) => {
-                if (!droppable) return
-                e.preventDefault()
-                setOverColumn(column.key)
-              }}
-              onDragLeave={() => setOverColumn((c) => (c === column.key ? null : c))}
-              onDrop={(e) => {
-                e.preventDefault()
-                const moving = dragging
-                setDragging(null)
-                setOverColumn(null)
-                if (moving && step) move(moving.task, moving.from, step)
-              }}
-            >
-              <button type="button" className="gl-head" aria-expanded={isOpen} onClick={() => setOpened((o) => ({ ...o, [column.key]: !isOpen }))}>
-                <span className="gl-caret" aria-hidden="true">{isOpen ? '▾' : '▸'}</span>
-                <span>{column.label}</span>
-                <span className="count">{column.count}</span>
-                <span className="muted small" style={{ marginLeft: 8, fontWeight: 400 }}>{columnFacts(column, names)}</span>
+      <div className={`flow-board${refreshing ? ' is-refreshing' : ''}`}>
+        <FlowLine label="Workflow stages" parts={parts} selected={openKey} onSelect={setPicked} path drag={drag} />
+        {lane && (
+          <FlowLane part={parts.find((p) => p.key === lane.key)} tasks={tasksOf(lane)} facts={columnFacts(lane, names)} renderRow={renderRow}>
+            {moreToLoad(lane) && (
+              <button type="button" className="btn secondary small-btn flow-load" onClick={() => loadMore(lane)}>
+                Show more ({lane.count - tasksOf(lane).length} left)
               </button>
-              {isOpen && (
-                <div className="gl-rows">
-                  {shown.length === 0 && <div className="muted small gl-empty">Nothing here</div>}
-                  {shown.map((task) => {
-                    const steps = movable(task) && !finished(column) ? column.steps ?? [] : []
-                    return (
-                      <TaskRow
-                        key={task.id}
-                        task={task}
-                        names={names}
-                        onOpen={() => navigate(`/tasks/${task.id}`)}
-                        dragProps={
-                          steps.length
-                            ? {
-                                draggable: true,
-                                onDragStart: (e) => {
-                                  e.dataTransfer.effectAllowed = 'move'
-                                  e.dataTransfer.setData('text/plain', task.id)
-                                  setDragging({ task, from: column.key })
-                                },
-                                onDragEnd: () => {
-                                  setDragging(null)
-                                  setOverColumn(null)
-                                },
-                                onMouseEnter: () => prefetch(['task', orgId, task.id], ({ signal }) => tasksApi.get(orgId, task.id, { signal })),
-                              }
-                            : undefined
-                        }
-                        footer={
-                          steps.length > 0 && (
-                            <select
-                              className="move-menu"
-                              aria-label={`Move ${task.code}`}
-                              value=""
-                              disabled={busy}
-                              onClick={(e) => e.stopPropagation()}
-                              onKeyDown={(e) => e.stopPropagation()}
-                              onChange={(e) => {
-                                const chosen = steps[Number(e.target.value)]
-                                if (chosen) move(task, column.key, chosen)
-                              }}
-                            >
-                              <option value="">Move…</option>
-                              {steps.map((s, i) => <option key={s.code} value={i}>{s.name}</option>)}
-                            </select>
-                          )
-                        }
-                      />
-                    )
-                  })}
-                  {hasMore && (
-                    <button type="button" className="btn secondary small-btn" style={{ margin: 8 }} onClick={() => loadMore(column)}>
-                      Show more ({column.count - shown.length} left)
-                    </button>
-                  )}
-                </div>
-              )}
-            </section>
-          )
-        })}
+            )}
+          </FlowLane>
+        )}
       </div>
 
       {noteFor && (

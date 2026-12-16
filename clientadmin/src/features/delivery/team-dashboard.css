@@ -16,8 +16,9 @@
 
 .td-cards { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; margin-bottom: 10px; }
 .td-card { display: flex; gap: 10px; align-items: center; text-align: left; padding: 12px 10px; font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--td-line); border-radius: 10px; min-width: 0; }
-button.td-card { cursor: pointer; }
-button.td-card:hover { border-color: #2f80ed; box-shadow: 0 4px 14px -8px rgba(47,128,237,.6); }
+button.td-card, a.td-card { cursor: pointer; text-decoration: none; }
+button.td-card:hover, a.td-card:hover { border-color: #2f80ed; box-shadow: 0 4px 14px -8px rgba(47,128,237,.6); text-decoration: none; }
+button.td-card:focus-visible, a.td-card:focus-visible { outline: none; box-shadow: var(--ring); }
 .td-card-icon { width: 44px; height: 48px; flex: none; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #fff; }
 .td-card-icon.blue { background: #2f80ed; } .td-card-icon.azure { background: #3b9cf5; } .td-card-icon.teal { background: #14b8a6; }
 .td-card-icon.purple { background: #8b5cf6; } .td-card-icon.red { background: #ef4f55; } .td-card-icon.orange { background: #f9a13a; } .td-card-icon.green { background: #22b45e; } .td-card-icon.pink { background: #ee6fb8; } .td-card-icon.gold { background: #f5a623; }

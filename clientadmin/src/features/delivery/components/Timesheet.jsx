@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { tasksApi, timeApi } from '@/features/delivery/api.js'
 import { formatMinutes } from '@/features/delivery/utils.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
@@ -23,7 +23,10 @@ export default function Timesheet({ orgId, names }) {
   const { user: me } = useAuth()
   const canSeeEveryone = hasAccess(me, ACCESS.everyonesTime)
   const [weekStart, setWeekStart] = useState(() => mondayOf(new Date()))
-  const [person, setPerson] = useState('me')
+  // ?person= (from a person's report) opens on their time, for those who may see everyone's.
+  const [params] = useSearchParams()
+  const asked = params.get('person')
+  const [person, setPerson] = useState(() => (asked && canSeeEveryone && asked !== me?.id ? asked : 'me'))
   const [removeError, setRemoveError] = useState(null)
   const dateFrom = toIsoDate(weekStart)
   const dateTo = toIsoDate(addDays(weekStart, 6))

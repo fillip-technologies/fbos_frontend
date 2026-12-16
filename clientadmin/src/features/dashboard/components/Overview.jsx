@@ -5,6 +5,7 @@ import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { overviewApi } from '@/features/dashboard/api.js'
 import useDepartment from '@/features/dashboard/useDepartment.js'
 import useDeliveryNames from '@/features/delivery/useDeliveryNames.js'
+import { ALL_OPEN_TASKS_LINK } from '@/features/delivery/taskLinks.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
 import { useQuery } from '@/shared/api/useQuery.js'
@@ -241,7 +242,7 @@ function Headlines({ q, only }) {
       sub: `in the last ${pay.collected_by_month.length} months`,
     },
     tasks && {
-      key: 'tasks', title: 'Open tasks', value: tasks.open, format: count, to: '/tasks',
+      key: 'tasks', title: 'Open tasks', value: tasks.open, format: count, to: ALL_OPEN_TASKS_LINK,
       sub: tasks.overdue ? `${count(tasks.overdue)} overdue` : 'None overdue', tone: tasks.overdue ? 'bad' : 'good',
     },
     projects && {

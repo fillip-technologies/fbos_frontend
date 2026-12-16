@@ -7,6 +7,8 @@ import TaskRow from '@/features/delivery/components/TaskRow.jsx'
 import TaskFilterBar, { NO_TASK_FILTERS } from '@/features/delivery/components/TaskFilterBar.jsx'
 import { ReasonForm, ReviewForm, SubmitForm } from '@/features/delivery/components/TaskForms.jsx'
 import { useEffectiveTaskFields } from '@/features/delivery/useTaskTypes.js'
+import { DETOURS, lateCount, openSection } from '@/features/delivery/boardSections.js'
+import { FlowLane, FlowLine } from '@/features/delivery/components/FlowBoard.jsx'
 import { departmentUnitParams, TASK_PRIORITY_LABELS } from '@/features/delivery/utils.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
@@ -60,8 +62,8 @@ export function movesFor(task, { me, canManage, canReview }) {
   return [...moves, ...holdMoves]
 }
 
-// The tasks as columns. Grouped by status, cards move between columns by dragging or with
-// their "Move" menu; each move is the task's real next step (start, submit, review, block),
+// The tasks as a flow line of sections and the open one's lane (FlowBoard). Grouped by status, a task
+// moves by dragging it onto a section or with its "Move" menu; each move is the task's real next step (start, submit, review, block),
 // shown at once and undone if the backend refuses it.
 export default function TaskBoard({ orgId, names, taskTypes, unitId = '', myTeam = false }) {
   const { user: me } = useAuth()
@@ -79,7 +81,7 @@ export default function TaskBoard({ orgId, names, taskTypes, unitId = '', myTeam
   )
   const published = (workflows ?? []).filter((w) => w.current_version_no)
   const [moved, setMoved] = useState({}) // task id -> column it was just moved to
-  const [opened, setOpened] = useState({}) // column key -> folded open or shut by hand
+  const [picked, setPicked] = useState(undefined) // the section opened by hand
   const [dragging, setDragging] = useState(null)
   const [overColumn, setOverColumn] = useState(null)
   const [dialog, setDialog] = useState(null) // { task, kind }
@@ -99,6 +101,21 @@ export default function TaskBoard({ orgId, names, taskTypes, unitId = '', myTeam
   const byStatus = groupBy === 'status'
 
   const columns = placeCards(data?.columns ?? [], byStatus ? moved : {})
+  // The flow line: a segment per column; the one open shows its tasks in the lane below.
+  const parts = columns.map((column) => {
+    const late = lateCount(column.tasks)
+    return {
+      key: column.key,
+      label: columnLabel(column, groupBy, names),
+      count: column.count,
+      late,
+      lateMore: Boolean(column.has_more) && late > 0,
+      tone: byStatus || groupBy === 'priority' ? column.key : undefined,
+      aside: byStatus && DETOURS.includes(column.key),
+    }
+  })
+  const openKey = openSection(columns, picked)
+  const lane = columns.find((c) => c.key === openKey)
   const typeOf = (task) => taskTypes.find((t) => t.code === task.task_type.code)
 
   const refresh = () => invalidate(['tasks', orgId])
@@ -145,6 +162,74 @@ export default function TaskBoard({ orgId, names, taskTypes, unitId = '', myTeam
   }
 
   const dropMove = (columnKey) => (dragging ? movesFor(dragging, ctx).find((m) => m.to === columnKey) : null)
+  const drag = dragging && byStatus
+    ? {
+        canDrop: (key) => Boolean(dropMove(key)),
+        over: overColumn,
+        setOver: setOverColumn,
+        drop: (key) => {
+          const move = dropMove(key)
+          const task = dragging
+          setDragging(null)
+          setOverColumn(null)
+          if (move && task) perform(task, move)
+        },
+      }
+    : null
+
+  const renderRow = (task) => {
+    const moves = byStatus ? movesFor(task, ctx) : []
+    return (
+      <TaskRow
+        key={task.id}
+        task={task}
+        names={names}
+        onOpen={() => navigate(`/tasks/${task.id}`)}
+        dragProps={
+          moves.length
+            ? {
+                draggable: true,
+                onDragStart: (e) => {
+                  e.dataTransfer.effectAllowed = 'move'
+                  e.dataTransfer.setData('text/plain', task.id)
+                  setDragging(task)
+                },
+                onDragEnd: () => {
+                  setDragging(null)
+                  setOverColumn(null)
+                },
+                onMouseEnter: () => prefetch(['task', orgId, task.id], ({ signal }) => tasksApi.get(orgId, task.id, { signal })),
+              }
+            : undefined
+        }
+        footer={
+          moves.length > 0 ? (
+            <select
+              className="move-menu"
+              aria-label={`Move ${task.code}`}
+              value=""
+              onClick={(e) => e.stopPropagation()}
+              onKeyDown={(e) => e.stopPropagation()}
+              onChange={(e) => {
+                const move = moves[Number(e.target.value)]
+                if (move) perform(task, move)
+              }}
+            >
+              <option value="">Move…</option>
+              {moves.map((m, i) => <option key={m.kind} value={i}>{m.label}</option>)}
+            </select>
+          ) : task.governing_workflow ? (
+            <span
+              className="chip subtle"
+              title="Follows a workflow: switch to Group by → Workflow stage or open the task to advance"
+            >
+              {task.governing_workflow.stage.name}
+            </span>
+          ) : null
+        }
+      />
+    )
+  }
 
   return (
     <>
@@ -167,107 +252,24 @@ export default function TaskBoard({ orgId, names, taskTypes, unitId = '', myTeam
       </TaskFilterBar>
       {byStage && <StageBoard orgId={orgId} names={names} filters={filters} unitId={unitId} workflow={workflow} myTeam={myTeam} />}
       {!byStage && !dialog && <ErrorBanner error={moveError || error} onRetry={moveError ? undefined : reload} />}
-      {byStatus && <p className="muted small" style={{ margin: '-4px 0 10px' }}>Drag a row to its next step, or use its Move menu. Done shows the last 14 days.</p>}
+      {byStatus && (
+        <p className="flow-hint">
+          Pick a stage to see its tasks. To move one, drag it onto the stage it goes to next, or use its Move menu. Done shows the last 14 days.
+        </p>
+      )}
 
       {byStage ? null : loading ? (
         <PanelSkeleton />
       ) : columns.length === 0 ? (
         <div className="panel center-note">No open tasks match.</div>
       ) : (
-        <div className={`gl${refreshing ? ' is-refreshing' : ''}`}>
-          {columns.map((column) => {
-            const droppable = byStatus && Boolean(dropMove(column.key))
-            const label = columnLabel(column, groupBy, names)
-            // Stages with work are open; empty ones and Done are folded until asked for.
-            const isOpen = opened[column.key] ?? (column.count > 0 && column.key !== 'done')
-            return (
-              <section
-                key={column.key}
-                data-stage={byStatus ? column.key : undefined}
-                className={`gl-section${droppable ? ' can-drop' : ''}${overColumn === column.key && droppable ? ' drop-over' : ''}`}
-                aria-label={label}
-                onDragOver={(e) => {
-                  if (!droppable) return
-                  e.preventDefault()
-                  setOverColumn(column.key)
-                }}
-                onDragLeave={() => setOverColumn((c) => (c === column.key ? null : c))}
-                onDrop={(e) => {
-                  e.preventDefault()
-                  const move = dropMove(column.key)
-                  const task = dragging
-                  setDragging(null)
-                  setOverColumn(null)
-                  if (move && task) perform(task, move)
-                }}
-              >
-                <button type="button" className="gl-head" aria-expanded={isOpen} onClick={() => setOpened((o) => ({ ...o, [column.key]: !isOpen }))}>
-                  <span className="gl-caret" aria-hidden="true">{isOpen ? '▾' : '▸'}</span>
-                  <span>{label}</span>
-                  <span className="count">{column.count}</span>
-                </button>
-                {isOpen && (
-                  <div className="gl-rows">
-                    {column.tasks.length === 0 && <div className="muted small gl-empty">Nothing here</div>}
-                    {column.tasks.map((task) => {
-                      const moves = byStatus ? movesFor(task, ctx) : []
-                      return (
-                        <TaskRow
-                          key={task.id}
-                          task={task}
-                          names={names}
-                          onOpen={() => navigate(`/tasks/${task.id}`)}
-                          dragProps={
-                            moves.length
-                              ? {
-                                  draggable: true,
-                                  onDragStart: (e) => {
-                                    e.dataTransfer.effectAllowed = 'move'
-                                    e.dataTransfer.setData('text/plain', task.id)
-                                    setDragging(task)
-                                  },
-                                  onDragEnd: () => {
-                                    setDragging(null)
-                                    setOverColumn(null)
-                                  },
-                                  onMouseEnter: () => prefetch(['task', orgId, task.id], ({ signal }) => tasksApi.get(orgId, task.id, { signal })),
-                                }
-                              : undefined
-                          }
-                          footer={
-                            moves.length > 0 ? (
-                              <select
-                                className="move-menu"
-                                aria-label={`Move ${task.code}`}
-                                value=""
-                                onClick={(e) => e.stopPropagation()}
-                                onKeyDown={(e) => e.stopPropagation()}
-                                onChange={(e) => {
-                                  const move = moves[Number(e.target.value)]
-                                  if (move) perform(task, move)
-                                }}
-                              >
-                                <option value="">Move…</option>
-                                {moves.map((m, i) => <option key={m.kind} value={i}>{m.label}</option>)}
-                              </select>
-                            ) : task.governing_workflow ? (
-                              <span
-                                className="chip subtle"
-                                title="Follows a workflow: switch to Group by → Workflow stage or open the task to advance"
-                              >
-                                {task.governing_workflow.stage.name}
-                              </span>
-                            ) : null
-                          }
-                        />
-                      )
-                    })}
-                    {column.has_more && <div className="muted small gl-empty">+ {column.count - column.tasks.length} more: narrow the filters</div>}
-                  </div>
-                )}
-              </section>
-            )
-          })}
+        <div className={`flow-board${refreshing ? ' is-refreshing' : ''}`}>
+          <FlowLine label={GROUPINGS.find(([value]) => value === groupBy)?.[1] ?? 'Sections'} parts={parts} selected={openKey} onSelect={setPicked} path={byStatus} drag={drag} />
+          {lane && (
+            <FlowLane part={parts.find((p) => p.key === lane.key)} tasks={lane.tasks} renderRow={renderRow}>
+              {lane.has_more && <p className="flow-more">{lane.count - lane.tasks.length} more not shown. Narrow the filters to see them.</p>}
+            </FlowLane>
+          )}
         </div>
       )}
 
