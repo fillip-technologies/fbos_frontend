@@ -47,6 +47,8 @@ export const ENTITY_LABELS = {
   quotation: 'Quotations',
   contract: 'Contracts',
   offering: 'Offerings',
+  amc: 'AMCs (Maintenance contracts)',
+  amc_plan: 'AMC plans & options',
   activity: 'Calls, meetings & notes',
   invoice: 'Invoices',
   payment: 'Payments',

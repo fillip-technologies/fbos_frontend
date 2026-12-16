@@ -2,7 +2,7 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert'
 
-import { correctionBody, correctionForm, movesBilling, termsEditable } from '../src/features/sales/contractCorrection.js'
+import { canCorrectContract, correctionBody, correctionForm, movesBilling, termsEditable } from '../src/features/sales/contractCorrection.js'
 
 const contract = {
   start_date: '2026-12-01',
@@ -54,5 +54,11 @@ describe('correctionBody', () => {
     const body = correctionBody(contract, { ...correctionForm(contract), sla_tier: ' Gold ' })
     assert.deepStrictEqual(body, { sla_tier: 'Gold' })
     assert.strictEqual(movesBilling(body), true)
+  })
+  it('hides contract correction for AMC contracts', () => {
+    assert.strictEqual(canCorrectContract({ status: 'active', contract_type: 'project', amc_of: null }), true)
+    assert.strictEqual(canCorrectContract({ status: 'active', contract_type: 'amc', amc_of: { amc_id: 'a1', amc_no: 'AMC-1' } }), false)
+    assert.strictEqual(canCorrectContract({ status: 'pending_signature', contract_type: 'amc', amc_of: null }), false)
+    assert.strictEqual(canCorrectContract({ status: 'completed', contract_type: 'project', amc_of: null }), false)
   })
 })

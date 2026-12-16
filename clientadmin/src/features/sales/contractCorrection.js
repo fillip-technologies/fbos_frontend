@@ -5,6 +5,13 @@
 // Statuses a contract may be corrected or cancelled in.
 export const CORRECTABLE_CONTRACT = ['pending_signature', 'active']
 
+// AMC contracts are changed on their AMC screen so dates/fee stay in sync with the AMC record.
+export const canCorrectContract = (contract) =>
+  Boolean(contract) &&
+  CORRECTABLE_CONTRACT.includes(contract.status) &&
+  !contract.amc_of &&
+  contract.contract_type !== 'amc'
+
 // A contract with an ongoing fee keeps its payments here (fees change with "Change fee"), since
 // they can't be sent back as they are (a changed fee carries its own dates).
 export const termsEditable = (contract) => !(contract.payment_terms || []).some((t) => t.trigger_type === 'recurring')

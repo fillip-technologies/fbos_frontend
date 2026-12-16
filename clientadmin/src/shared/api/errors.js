@@ -464,6 +464,30 @@ const FRIENDLY = {
   },
   LEAD_DETAILS_FROZEN: 'This lead has been qualified, so its details are kept as they were. Change them on the customer or the opportunity instead.',
 
+  // ---- AMC (Annual Maintenance Contracts) ----
+  AMC_SETTINGS_INVALID: 'Check the AMC options list: each key must be lowercase letters, numbers or underscores, with a unique name.',
+  AMC_SETTING_IN_USE: (err) => {
+    const keys = err.details?.detail?.meta?.keys
+    const list = Array.isArray(keys) && keys.length ? ` (${keys.join(', ')})` : ''
+    return `These options are used by an existing AMC plan and can’t be removed${list}. Switch them off instead.`
+  },
+  AMC_PLAN_NOT_FOUND: 'That AMC plan could not be found.',
+  AMC_PLAN_OFFERING_INVALID: 'Choose an active offering with product line AMC to bill this plan under.',
+  AMC_PLAN_TERMS_INVALID: 'Some AMC plan terms are invalid. Check the highlighted fields.',
+  AMC_OPTIONS_INVALID: 'These AMC options cannot be saved on this offering.',
+  AMC_CHOICE_MISSING: 'Choose an AMC plan or mark "No AMC" for every covered line before continuing.',
+  AMC_CHOICE_INVALID: 'That AMC choice is not valid for this quotation line.',
+  AMC_REQUIRED: 'An AMC plan is required for this offering.',
+  AMC_PLAN_NOT_OFFERED: 'That AMC plan is not offered on this line.',
+  AMC_ALREADY_EXISTS: 'This quotation line already has an AMC on the contract.',
+  AMC_NOT_FOUND: 'That AMC could not be found.',
+  AMC_ALREADY_BILLED: 'This AMC has already been billed, so its start date and price can’t change now.',
+  AMC_DEVICE_ALREADY_COVERED: 'That device is already covered by another active AMC.',
+  AMC_CLIENT_MISMATCH: 'That AMC belongs to a different customer.',
+  AMC_USAGE_NOT_FOUND: 'That usage entry could not be found.',
+  AMC_NOT_ACTIVE: 'Usage can only be recorded while the AMC is active or expiring.',
+  AMC_CONTRACT_MANAGED_ON_AMC: 'Change it on the AMC page.',
+
   // ---- Gateway / transport ----
   SERVICE_UNAVAILABLE: BUSY,
   GATEWAY_TIMEOUT: 'The server took too long to respond. Please try again.',

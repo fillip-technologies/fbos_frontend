@@ -23,6 +23,8 @@ export const FORMS = [
   { code: 'revenue.opportunity', name: 'Opportunity', group: 'Sales', screens: 'Opportunity pages' },
   { code: 'revenue.quotation', name: 'Quotation', group: 'Sales', screens: 'Quotation pages' },
   { code: 'revenue.contract', name: 'Contract', group: 'Sales', screens: 'Contract form and pages' },
+  { code: 'revenue.amc_plan', name: 'AMC plan', group: 'Sales', screens: 'AMC plan form', ready: true },
+  { code: 'revenue.amc', name: 'AMC', group: 'Customers', screens: 'AMC details and edit', ready: true },
   { code: 'revenue.client', name: 'Customer', group: 'Customers', screens: 'New customer, customer pages' },
   {
     code: 'revenue.client_service',
