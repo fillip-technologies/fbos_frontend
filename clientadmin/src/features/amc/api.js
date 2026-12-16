@@ -56,6 +56,7 @@ export const amcsApi = {
   coverage: (orgId, id, params = {}, { signal } = {}) => {
     const qs = new URLSearchParams()
     if (params.kind) qs.set('kind', params.kind)
+    if (params.counted_by) qs.set('counted_by', params.counted_by)
     if (params.on) qs.set('on', params.on)
     if (params.priority) qs.set('priority', params.priority)
     const suffix = qs.toString() ? `?${qs.toString()}` : ''

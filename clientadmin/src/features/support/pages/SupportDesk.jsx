@@ -394,7 +394,7 @@ function CreateTicketDialog({ orgId, initialCustomerId = '', initialAmcId = '', 
   )
   const { data: coveragePreview } = useQuery(
     ['amc-coverage-preview', orgId, amcId, priority],
-    ({ signal }) => amcsApi.coverage(orgId, amcId, { priority }, { signal }).catch(() => null),
+    ({ signal }) => amcsApi.coverage(orgId, amcId, { priority, counted_by: 'tickets' }, { signal }).catch(() => null),
     { enabled: Boolean(orgId && canReadAmcs && amcId) },
   )
 
