@@ -1,3 +1,4 @@
+import { formatMoney } from '../customers/utils.js'
 // Pure AMC formatting and settings-list helpers (unit-tested in tests/amc_settings.test.mjs).
 
 export const SETTING_KEY_RE = /^[a-z0-9][a-z0-9_]{0,49}$/
@@ -119,6 +120,32 @@ export function offeringAmcSummary(offering) {
   if (!req || req === 'none' || !opts.length) return ''
   const names = opts.map((o) => `${o.name}${o.is_default ? ' (default)' : ''}`).join(', ')
   return `AMC: ${names} · ${req}`
+}
+
+function amcOptionPriceLabel(pricing) {
+  if (!pricing) return ''
+  if (pricing.type === 'percent_of_line') return pricing.percent != null ? `${Number(pricing.percent)}% of the line` : ''
+  if (!pricing.amount) return ''
+  const money = formatMoney(pricing.amount)
+  return pricing.type === 'per_item' ? `${money} per item` : money
+}
+
+// The hint on a quotation line whose offering has AMC options: the choice itself is made at onboarding.
+export function quotationAmcHint(offering) {
+  const req = offering?.amc_requirement
+  const opts = offering?.amc_options || []
+  if (!req || req === 'none' || !opts.length) return ''
+  const plans = [...opts]
+    .sort((a, b) => Number(Boolean(b.is_default)) - Number(Boolean(a.is_default)))
+    .map((o) => {
+      const price = amcOptionPriceLabel(o.pricing)
+      const term = o.term_months ? `${o.term_months} months` : ''
+      const detail = [price, term].filter(Boolean).join(' / ')
+      return `${o.name}${detail ? ` (${detail})` : ''}`
+    })
+    .join(', ')
+  const label = req === 'required' ? 'AMC required' : 'AMC optional'
+  return `${label}: ${plans}. Chosen at onboarding, billed on its own AMC contract.`
 }
 
 const PERIOD_MONTHS = { month: 1, quarter: 3, year: 12 }
