@@ -9,6 +9,7 @@ import {
   normalizeSettingsPayload,
   offeringAmcSummary,
   pickVisitEntitlementKind,
+  quotationAmcHint,
   preventiveVisitsPerTerm,
   suggestSettingKey,
   uncountedCompletedVisits,
@@ -142,5 +143,21 @@ describe('AMC settings helpers', () => {
       { id: 'v-new', status: 'completed', visit_type: 'preventive', maintenance_plan: { id: 'mp-1' } },
     ]
     assert.deepEqual(uncountedCompletedVisits(visits, planIds, []).map((v) => v.id), ['v-new'])
+  })
+
+  it('describes an offering\'s AMC options on a quotation line', () => {
+    assert.equal(quotationAmcHint(null), '')
+    assert.equal(quotationAmcHint({ amc_requirement: 'none', amc_options: [] }), '')
+    assert.equal(quotationAmcHint({ amc_requirement: 'optional', amc_options: [] }), '')
+
+    const hint = quotationAmcHint({
+      amc_requirement: 'optional',
+      amc_options: [
+        { name: 'Silver', is_default: false, term_months: 12, pricing: { type: 'percent_of_line', percent: 8 } },
+        { name: 'Gold', is_default: true, term_months: 12, pricing: { type: 'per_item', amount: { amount: '500.00', currency: 'INR' } } },
+      ],
+    })
+    assert.match(hint, /^AMC optional: Gold \(.*500.* per item \/ 12 months\), Silver \(8% of the line \/ 12 months\)\. Chosen at onboarding/)
+    assert.match(quotationAmcHint({ amc_requirement: 'required', amc_options: [{ name: 'Basic', term_months: 3, pricing: { type: 'flat', amount: { amount: 100, currency: 'INR' } } }] }), /^AMC required: Basic \(.*100.* \/ 3 months\)/)
   })
 })
