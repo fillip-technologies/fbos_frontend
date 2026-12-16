@@ -12,7 +12,13 @@
 .td-head p { margin: 2px 0 0; font-size: 14px; color: var(--td-muted); }
 .td-head p span { margin: 0 4px; color: var(--faint); }
 .td-head-tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-.td-head-tools > select { min-height: 36px; padding: 6px 30px 6px 12px; font: inherit; font-size: 13px; border: 1px solid var(--line-strong); border-radius: 8px; background-color: var(--surface); }
+.td-head-tools > select,
+.td-head-tools > input[type="date"] { min-height: 36px; padding: 6px 12px; font: inherit; font-size: 13px; border: 1px solid var(--line-strong); border-radius: 8px; background-color: var(--surface); }
+.td-head-tools > select { padding-right: 30px; }
+.td-page-tabs { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.td-notice { margin-bottom: 10px; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--td-line); background: var(--surface); font-size: 13px; color: var(--td-muted); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.td-unit-link { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--td-blue-fg); cursor: pointer; text-align: left; }
+.td-unit-link:hover { text-decoration: underline; }
 
 .td-cards { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; margin-bottom: 10px; }
 .td-card { display: flex; gap: 10px; align-items: center; text-align: left; padding: 12px 10px; font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--td-line); border-radius: 10px; min-width: 0; }

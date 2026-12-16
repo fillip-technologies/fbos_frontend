@@ -419,7 +419,7 @@ const ALL_NAV_ITEMS = [
   },
   {
     to: '/team-dashboard',
-    label: 'Team dashboard',
+    label: 'Department dashboard',
     access: ACCESS.teamDashboard,
     icon: icon(<><circle cx="9" cy="8" r="3" /><path d="M3 20a6 6 0 0 1 12 0" /><path d="M16 4h5v5M21 4l-6 6" /></>),
   },
@@ -697,7 +697,7 @@ const DESCRIPTIONS = {
   '/people/my-salary': 'Your active salary structure and monthly breakdown.',
   '/approvals/delegations': 'Delegate your approvals to a trusted colleague while you are away.',
   '/approvals/policies': 'Approval thresholds, steps and approver pools across FBOS services.',
-  '/team-dashboard': 'Your team at a glance: who has how much, what they are on now, projects, what is due and what is stuck.',
+  '/team-dashboard': 'A department or team at a glance: workload, time limits, projects and performance.',
   '/projects': 'Work you deliver for a customer or for the company: milestones, team, risks.',
   '/tasks': 'Your work and your team\'s: to do, in progress, in review, done.',
   '/requests': 'Work you asked other teams to do, and where it stands.',

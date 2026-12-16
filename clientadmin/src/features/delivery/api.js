@@ -13,6 +13,8 @@ const searchOf = (params = {}) =>
 
 // ---------- Projects (the backend's "work units") ----------
 export const projectsApi = {
+  // Counts over the projects the caller may see: { total, running, by_status, by_health, units, running_projects }.
+  stats: (orgId, { signal } = {}) => api.get(`${DELIVERY}/work-units/stats`, { headers: inOrg(orgId), signal }),
   allFor: (orgId, params, { signal } = {}) => listAll(`${DELIVERY}/work-units`, orgId, params, { signal }),
   // Filters: status, health, manager_user_id, client_id, owning_unit_id, vertical_id, q.
   list: (orgId, opts, { signal } = {}) => api.get(`${DELIVERY}/work-units?${pageQuery(opts)}`, { headers: inOrg(orgId), signal }),
@@ -131,6 +133,9 @@ export const tasksApi = {
       `${DELIVERY}/tasks/stats?weeks=${weeks}&done_within_days=${doneDays}${unitId ? `&owning_unit_id=${unitId}` : ''}${unitId && includeSubUnits ? '&include_sub_units=true' : ''}${compare ? '&compare=previous_period' : ''}`,
       { headers: inOrg(orgId), signal },
     ),
+  // Time-limit (SLA) summary over open tasks now and tasks finished in from..to (YYYY-MM-DD).
+  timeLimits: (orgId, params = {}, { signal } = {}) =>
+    api.get(`${DELIVERY}/tasks/time-limits/summary?${searchOf(params)}`, { headers: inOrg(orgId), signal }),
   // How finished work went for a person (assignee: 'me' | user id) or a team (owning_unit_id), from..to
   // (YYYY-MM-DD): { scope, completed, on_time_pct, on_time_original_pct, avg_completion_hours,
   // rework_rate_pct, average_rating, rating_count, ..., previous }. Null figures mean "nothing to measure".

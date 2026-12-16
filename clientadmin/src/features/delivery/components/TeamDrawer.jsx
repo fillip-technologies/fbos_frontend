@@ -18,11 +18,18 @@ import StatusBadge from '@/shared/components/StatusBadge.jsx'
 // `groups` ([{ key, label, rows }]) replaces the grouping by stage, for finished work; `detail(task)` then
 // says what each row is counted for, and `note` explains the list.
 export default function TeamDrawer({
-  orgId, title, tasks = [], names, onClose, truncated, initialTaskId = null, reportUserId = null, groups = null, detail = null, note = null,
+  orgId, title, tasks = [], query = null, names, onClose, truncated = false, initialTaskId = null, reportUserId = null, groups = null, detail = null, note = null,
 }) {
   const [taskId, setTaskId] = useState(initialTaskId) // a single task opens straight away
-  const sections = groups ?? OPEN_COLUMNS.map(([key, label]) => ({ key, label, rows: tasks.filter((t) => columnOf(t) === key) }))
-  const total = groups ? groups.reduce((n, g) => n + g.rows.length, 0) : tasks.length
+  const loaded = useQuery(
+    ['tasks', orgId, 'drawer', query],
+    ({ signal }) => tasksApi.list(orgId, { limit: 100, ...query }, { signal }),
+    { enabled: Boolean(orgId && query && !taskId) },
+  )
+  const effectiveTasks = query ? (loaded.data?.data ?? []) : tasks
+  const isTruncated = query ? Boolean(loaded.data?.page?.has_more) : truncated
+  const sections = groups ?? OPEN_COLUMNS.map(([key, label]) => ({ key, label, rows: effectiveTasks.filter((t) => columnOf(t) === key) }))
+  const total = groups ? groups.reduce((n, g) => n + g.rows.length, 0) : effectiveTasks.length
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', onKey)
@@ -46,6 +53,10 @@ export default function TeamDrawer({
           {!taskId && note && <p className="muted small">{note}</p>}
           {taskId ? (
             <DrawerTask orgId={orgId} id={taskId} names={names} />
+          ) : query && loaded.loading ? (
+            <PanelSkeleton />
+          ) : query && loaded.error ? (
+            <ErrorBanner error={loaded.error} onRetry={loaded.reload} />
           ) : total === 0 ? (
             <p className="center-note">Nothing here.</p>
           ) : (
@@ -78,7 +89,7 @@ export default function TeamDrawer({
               )
             })
           )}
-          {!taskId && truncated && <p className="muted small">The team has more open tasks than shown here. See them all on the Tasks page.</p>}
+          {!taskId && isTruncated && <p className="muted small">The team has more open tasks than shown here. See them all on the Tasks page.</p>}
         </div>
       </aside>
     </div>

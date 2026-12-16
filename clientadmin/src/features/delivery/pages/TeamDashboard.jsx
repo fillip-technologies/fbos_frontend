@@ -1,159 +1,187 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import '@/features/delivery/team-dashboard.css'
 import { projectsApi, tasksApi, teamApi } from '@/features/delivery/api.js'
+import DepartmentTimeLimits from '@/features/delivery/components/DepartmentTimeLimits.jsx'
 import TeamDrawer from '@/features/delivery/components/TeamDrawer.jsx'
-import { Card, Donut, Icon, PRIORITY_COLOR, Perf, PriorityBars, STATUS_COLOR, initials } from '@/features/delivery/components/DashboardParts.jsx'
-import useDeliveryNames from '@/features/delivery/useDeliveryNames.js'
+import { Card, PRIORITY_COLOR, Perf, STATUS_COLOR, initials } from '@/features/delivery/components/DashboardParts.jsx'
 import {
-  OPEN_COLUMNS, assignedWork, columnOf, isLate, loadLevel, pickTasks, recentChanges, stageCounts, subtreeIds, teamAlerts, teamStats, timeAgo, workloadRows,
-} from '@/features/delivery/teamDashboard.js'
-import { activityText, finishedSince, fromPerformance, hoursText, measures, periodDates } from '@/features/delivery/personReport.js'
+  DEPARTMENT_PERIODS,
+  DEPARTMENT_TABS,
+  loadLevel,
+  periodRange,
+  rollupWorkloadByChild,
+  subtreeIds,
+  workloadRowsFromStats,
+} from '@/features/delivery/departmentDashboard.js'
+import { activityText, fromPerformance, hoursText } from '@/features/delivery/personReport.js'
+import { timeAgo } from '@/features/delivery/teamDashboard.js'
+import useDeliveryNames from '@/features/delivery/useDeliveryNames.js'
 import { HEALTH_LABELS, OPEN_TASK_STATUSES, TASK_PRIORITY_LABELS, TASK_STATUS_LABELS, formatDay } from '@/features/delivery/utils.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
 import { useQuery } from '@/shared/api/useQuery.js'
+import { BarList, ChartCard, ColumnChart, SERIES, StackedRows } from '@/shared/components/Charts.jsx'
+import { Row, Section } from '@/shared/components/DashboardGrid.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { PanelSkeleton } from '@/shared/components/Skeleton.jsx'
 
-// A team's dashboard, laid out as the company's reference: seven headline cards, then rows of three
-// boxes (workload, status, priority; projects, stages, performance; assigned work, activity, alerts and
-// quick actions). Every card, person and task opens in a side panel where the work can be done. Delivery
-// limits what each person sees; the actions are the task page's own. On-time, duration and rework are
-// worked out from finished tasks (personReport.js); for one team and a viewer holding
-// delivery.performance.read they, the quality rating and the activity feed come from delivery itself
-// (/tasks/performance, /tasks/activity), which credits work to whoever finished it. What can't be
-// measured is shown empty, never invented.
-const pad = (n) => String(n).padStart(2, '0')
-const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-const RUNNING = ['planned', 'active', 'on_hold']
-const STAGE_COLORS = ['#2f80ed', '#14b8a6', '#f59e0b', '#8b5cf6', '#ec4899', '#94a3b8']
-const PERIODS = [[7, 'This week'], [30, 'Last 30 days'], [90, 'Last 90 days']]
-const ALERT_PREVIEW = 5
+const COLUMN_COLORS = {
+  todo: SERIES[0],
+  in_progress: SERIES[1],
+  in_review: SERIES[3],
+  blocked: '#d03b3b',
+  on_hold: '#94a3b8',
+}
+const WORK_KEYS = [
+  { key: 'in_progress', label: 'In progress', color: COLUMN_COLORS.in_progress },
+  { key: 'todo', label: 'To do', color: COLUMN_COLORS.todo },
+  { key: 'in_review', label: 'In review', color: COLUMN_COLORS.in_review },
+  { key: 'blocked', label: 'Blocked', color: COLUMN_COLORS.blocked },
+  { key: 'on_hold', label: 'On hold', color: COLUMN_COLORS.on_hold },
+]
+const dayShort = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' })
 
 export default function TeamDashboard() {
   const { user: me } = useAuth()
   const { orgId } = useActiveOrg()
   const names = useDeliveryNames(orgId)
   const [params, setParams] = useSearchParams()
-  const [days, setDays] = useState(30)
-  const [view, setView] = useState('all') // assigned work: all | today | late
+  const [periodKey, setPeriodKey] = useState('this_month')
+  const [customRange, setCustomRange] = useState(() => {
+    const base = periodRange('this_month')
+    return { from: base.from, to: base.to }
+  })
 
   const own = [me?.home_unit, ...(me?.teams ?? [])].filter(Boolean)
-  const units = (names.units ?? []).filter((u) => u.status !== 'inactive')
+  const units = useMemo(() => (names.units ?? []).filter((u) => u.status !== 'inactive'), [names.units])
   const options = units.length ? units : own
-  const wanted = params.get('team')
-  const unitId = options.some((u) => u.id === wanted) ? wanted : options.find((u) => u.id === me?.home_unit?.id)?.id ?? options[0]?.id
+  const wanted = params.get('unit') || params.get('team')
+  const unitId = options.some((u) => u.id === wanted)
+    ? wanted
+    : options.find((u) => u.id === me?.home_unit?.id)?.id ?? options[0]?.id
   const unit = options.find((u) => u.id === unitId)
-  const unitName = unit?.name ?? 'Team'
+  const unitName = unit?.name ?? 'Department'
   const parentName = unit?.parent_id ? units.find((u) => u.id === unit.parent_id)?.name : null
 
-  const [drawer, setDrawer] = useState(null) // { kind, id?, title }
+  const requestedTab = params.get('tab')
+  const tab = DEPARTMENT_TABS.some((t) => t.key === requestedTab) ? requestedTab : 'workload'
+  const range = useMemo(() => periodRange(periodKey, customRange), [periodKey, customRange])
+  const periodLabel = DEPARTMENT_PERIODS.find((p) => p.key === periodKey)?.label ?? 'This month'
+
+  const updateParams = useCallback(
+    (patch) => {
+      const next = new URLSearchParams(params)
+      next.delete('team')
+      for (const [k, v] of Object.entries(patch)) {
+        if (v) next.set(k, v)
+        else next.delete(k)
+      }
+      setParams(next, { replace: true })
+    },
+    [params, setParams],
+  )
+
+  const [drawer, setDrawer] = useState(null) // { title, query?, initialTaskId?, reportUserId? }
   const closeDrawer = useCallback(() => setDrawer(null), [])
   const enabled = Boolean(orgId && unitId)
 
-  // A branch or department takes in the work of every team under it, as its people list does.
-  const unitIds = unitId ? subtreeIds(units, unitId) : []
-  const scope = unitIds.join()
-  // Few units: ask for each; many: ask once and keep theirs.
-  const ofUnits = async (load) => {
-    if (unitIds.length > 8) return (await load()).filter((x) => unitIds.includes(x.owning_unit?.id))
-    return (await Promise.all(unitIds.map((id) => load(id)))).flat()
-  }
-  const open = useQuery(
-    ['tasks', orgId, { units: scope, open: true }],
-    ({ signal }) => ofUnits((id) => tasksApi.allFor(orgId, { owning_unit_id: id, status: OPEN_TASK_STATUSES }, { signal })),
-    { enabled, keepPrevious: true },
-  )
-  const finished = useQuery(
-    ['tasks', orgId, { units: scope, done: true }],
-    ({ signal }) => ofUnits((id) => tasksApi.allFor(orgId, { owning_unit_id: id, status: ['done'] }, { signal })),
-    { enabled, keepPrevious: true },
-  )
-  const projects = useQuery(
-    ['projects', orgId, { units: scope }],
-    ({ signal }) => ofUnits((id) => projectsApi.allFor(orgId, { owning_unit_id: id }, { signal })),
-    { enabled: enabled && hasAccess(me, ACCESS.projects) },
-  )
-  const members = useQuery(['team-members', orgId, unitId], ({ signal }) => teamApi.members(orgId, unitId, { signal }), {
-    enabled: enabled && hasAccess(me, ACCESS.users),
-  })
-  const month = new Date()
-  const period = { from: iso(new Date(month.getFullYear(), month.getMonth(), 1)), to: iso(new Date(month.getFullYear(), month.getMonth() + 1, 0)) }
-  const utilization = useQuery(['team-utilization', orgId, unitId, period.from], ({ signal }) => teamApi.utilization(orgId, { unitId, ...period }, { signal }), {
-    enabled: enabled && hasAccess(me, ACCESS.capacity),
-  })
+  const unitIds = useMemo(() => (unitId ? subtreeIds(units, unitId) : []), [units, unitId])
+  const unitIdSet = useMemo(() => new Set(unitIds), [unitIds])
 
-  // Delivery's own figures and feed cover one team exactly (not the teams under it).
-  const fromDelivery = unitIds.length === 1 && hasAccess(me, ACCESS.performance)
-  const range = periodDates(days)
+  const taskStats = useQuery(
+    ['tasks', orgId, 'stats', { unitId, doneDays: range.doneDays, weeks: range.weeks }],
+    ({ signal }) =>
+      tasksApi.stats(orgId, range.weeks, {
+        unitId,
+        includeSubUnits: true,
+        doneDays: range.doneDays,
+        signal,
+      }),
+    { enabled: enabled && tab === 'workload', keepPrevious: true },
+  )
+  const canPerf = hasAccess(me, ACCESS.performance)
   const teamPerf = useQuery(
-    ['task-performance', orgId, { unit: unitId, ...range }],
-    ({ signal }) => tasksApi.performance(orgId, { owning_unit_id: unitId, from: range.from, to: range.to }, { signal }),
-    { enabled: enabled && fromDelivery, keepPrevious: true },
+    ['task-performance', orgId, { unit: unitId, subUnits: true, from: range.from, to: range.to }],
+    ({ signal }) =>
+      tasksApi.performance(
+        orgId,
+        { owning_unit_id: unitId, include_sub_units: true, from: range.from, to: range.to },
+        { signal },
+      ),
+    { enabled: enabled && tab === 'workload' && canPerf, keepPrevious: true },
+  )
+  const members = useQuery(
+    ['team-members', orgId, unitId],
+    ({ signal }) => teamApi.members(orgId, unitId, { signal }),
+    { enabled: enabled && tab === 'workload' && hasAccess(me, ACCESS.users) },
+  )
+  const utilization = useQuery(
+    ['team-utilization', orgId, unitId, range.from, range.to],
+    ({ signal }) => teamApi.utilization(orgId, { unitId, from: range.from, to: range.to }, { signal }),
+    { enabled: enabled && tab === 'workload' && hasAccess(me, ACCESS.capacity), keepPrevious: true },
+  )
+  const projectStats = useQuery(
+    ['work-units-stats', orgId],
+    ({ signal }) => projectsApi.stats(orgId, { signal }),
+    { enabled: enabled && tab === 'workload' && hasAccess(me, ACCESS.projects) },
   )
   const teamActivity = useQuery(
     ['task-activity', orgId, { unit: unitId }],
     ({ signal }) => tasksApi.activity(orgId, { owning_unit_id: unitId, limit: 8 }, { signal }),
-    { enabled: enabled && fromDelivery },
+    { enabled: enabled && tab === 'workload' && canPerf },
+  )
+  const timeLimits = useQuery(
+    ['tasks', orgId, 'time-limits', { unitId, from: range.from, to: range.to }],
+    ({ signal }) =>
+      tasksApi.timeLimits(
+        orgId,
+        { owning_unit_id: unitId, include_sub_units: true, from: range.from, to: range.to },
+        { signal },
+      ),
+    { enabled: enabled && tab === 'time-limits', keepPrevious: true },
   )
 
-  // Fresh every minute while the page is looked at.
-  const reloadOpen = open.reload
-  const reloadFinished = finished.reload
+  const reloadStats = taskStats.reload
   useEffect(() => {
+    if (tab !== 'workload') return undefined
     const timer = setInterval(() => {
-      if (document.visibilityState !== 'visible') return
-      reloadOpen()
-      reloadFinished()
+      if (document.visibilityState === 'visible') reloadStats()
     }, 60000)
     return () => clearInterval(timer)
-  }, [reloadOpen, reloadFinished])
+  }, [tab, reloadStats])
 
   if (!unitId) {
     return (
       <div className="panel center-note">
-        {names.units === null && hasAccess(me, ACCESS.orgUnits) ? <PanelSkeleton /> : 'You are not in any team yet. Ask an administrator to add you to one.'}
+        {names.units === null && hasAccess(me, ACCESS.orgUnits)
+          ? <PanelSkeleton />
+          : 'You are not in any team yet. Ask an administrator to add you to one.'}
       </div>
     )
   }
 
-  const tasks = open.data ?? []
-  const done = finishedSince(finished.data ?? [], days)
-  // How the work finished in the period went (nothing to measure shows as "—").
-  const local = measures(done)
-  const server = teamPerf.data ? fromPerformance(teamPerf.data) : null
-  const went = server
-    ? { onTimePct: server.onTimePct, reworkPct: server.reworkPct, dated: teamPerf.data.completed_with_due_date ?? 0, duration: hoursText(server.avgHours), rating: server.rating }
-    : { onTimePct: local.onTimePct, reworkPct: local.reworkPct, dated: local.dated, duration: local.avgDays === null ? '—' : `${local.avgDays} d`, rating: null }
-  const percent = (v) => (v === null || v === undefined ? '—' : `${v}%`)
-  const s = open.data && finished.data ? teamStats(tasks, done) : null
-  const byColumn = Object.fromEntries((s?.by_column ?? []).map((b) => [b.key, b.count]))
+  const s = taskStats.data
   const people = members.data ?? []
-  const rows = s ? workloadRows(people, s.people, tasks, utilization.data?.data ?? []) : []
+  const personRows = s ? workloadRowsFromStats(people, s.people ?? [], utilization.data?.data ?? []) : []
   const named = (row) => row.name || names.personName({ id: row.id })
-  const maxOpen = Math.max(1, ...rows.map((r) => r.open + r.done + r.reviews))
+  const childRows = s ? rollupWorkloadByChild(units, unitId, unitName, s.units ?? []) : []
+  const server = teamPerf.data ? fromPerformance(teamPerf.data) : null
   const bookedTotal = utilization.data?.totals?.planned_pct
   const booked = bookedTotal === null || bookedTotal === undefined ? null : Math.round(bookedTotal)
-  const running = (projects.data ?? []).filter((p) => RUNNING.includes(p.status))
-  const projectName = new Map((projects.data ?? []).map((p) => [p.id, p.name]))
-  const aboutOf = (t) => (t.subject ? projectName.get(t.subject.id) ?? t.subject.label ?? '—' : '—')
-  const work = assignedWork(tasks, view)
-  const stages = stageCounts(tasks).slice(0, 6)
-  const maxStage = Math.max(1, ...stages.map((x) => x.value))
-  const changes = recentChanges(tasks)
-  const blocked = tasks.filter((t) => columnOf(t) === 'blocked')
-  const alerts = teamAlerts(tasks)
-  const visibleAlerts = alerts.slice(0, ALERT_PREVIEW)
-  const openDrawer = (kind, title, id) => setDrawer({ kind, title, id })
-  const donut = [
-    { key: 'in_progress', label: 'In Progress', value: byColumn.in_progress ?? 0 },
-    { key: 'todo', label: 'Not Started', value: byColumn.todo ?? 0 },
-    { key: 'in_review', label: 'In Review', value: byColumn.in_review ?? 0 },
-    { key: 'blocked', label: 'Blocked', value: byColumn.blocked ?? 0 },
-    { key: 'done', label: 'Completed', value: byColumn.done ?? 0 },
+  const runningProjects = (projectStats.data?.running_projects ?? []).filter((p) => unitIdSet.has(p.owning_unit_id))
+  const byColumn = Object.fromEntries((s?.by_column ?? []).map((b) => [b.key, b.count]))
+  const percent = (v) => (v === null || v === undefined ? '—' : `${v}%`)
+
+  const weeklyCategories = (s?.weekly ?? []).map((w) => {
+    const d = new Date(`${w.week_start}T00:00:00`)
+    return { key: w.week_start, label: dayShort.format(d), title: `Week of ${dayShort.format(d)}` }
+  })
+  const weeklySeries = [
+    { label: 'Created', color: SERIES[0], values: (s?.weekly ?? []).map((w) => w.created) },
+    { label: 'Completed', color: SERIES[2], values: (s?.weekly ?? []).map((w) => w.completed) },
   ]
 
   return (
@@ -165,307 +193,458 @@ export default function TeamDashboard() {
             {parentName && <><span>›</span><span>{parentName}</span></>}
             <span>›</span><strong>{unitName}</strong>
           </nav>
-          <h1>Team Dashboard</h1>
-          <p>{unitName}{unitIds.length > 1 ? ` and ${unitIds.length - 1} ${unitIds.length === 2 ? 'team' : 'teams'} under it` : ''} <span>|</span> Workload, Tasks, Projects and Performance</p>
+          <h1>Department Dashboard</h1>
+          <p>
+            {unitName}
+            {unitIds.length > 1 ? ` and ${unitIds.length - 1} ${unitIds.length === 2 ? 'unit' : 'units'} under it` : ''}
+            <span>|</span> {periodLabel} ({range.from} to {range.to})
+          </p>
         </div>
         <div className="td-head-tools">
           <OrgSwitcher />
           {options.length > 1 && (
-            <select aria-label="Team" id="team-pick" value={unitId} onChange={(e) => setParams({ team: e.target.value }, { replace: true })}>
+            <select aria-label="Department or team" id="team-pick" value={unitId} onChange={(e) => updateParams({ unit: e.target.value })}>
               {options.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
             </select>
           )}
-          <select aria-label="Period" value={days} onChange={(e) => setDays(Number(e.target.value))}>
-            {PERIODS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          <select aria-label="Period" value={periodKey} onChange={(e) => setPeriodKey(e.target.value)}>
+            {DEPARTMENT_PERIODS.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
           </select>
+          {periodKey === 'custom' && (
+            <>
+              <input
+                type="date"
+                aria-label="From date"
+                value={customRange.from}
+                max={customRange.to}
+                onChange={(e) => setCustomRange((prev) => ({ ...prev, from: e.target.value }))}
+              />
+              <input
+                type="date"
+                aria-label="To date"
+                value={customRange.to}
+                min={customRange.from}
+                onChange={(e) => setCustomRange((prev) => ({ ...prev, to: e.target.value }))}
+              />
+            </>
+          )}
         </div>
       </div>
 
-      <ErrorBanner error={open.error || finished.error} onRetry={() => { open.reload(); finished.reload() }} />
-      {!s ? (
-        <PanelSkeleton panels={2} />
+      <div className="td-page-tabs">
+        <div className="segmented" role="tablist" aria-label="Dashboard sections">
+          {DEPARTMENT_TABS.map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.key}
+              className={tab === t.key ? 'active' : ''}
+              onClick={() => updateParams({ tab: t.key === 'workload' ? null : t.key })}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+        {tab === 'workload' && s && s.unassigned > 0 && (
+          <button
+            type="button"
+            className="btn secondary small-btn"
+            onClick={() =>
+              setDrawer({
+                title: 'Unassigned tasks',
+                query: { owning_unit_id: unitId, include_sub_units: true, unassigned: true, status: OPEN_TASK_STATUSES },
+              })
+            }
+          >
+            {s.unassigned} unassigned
+          </button>
+        )}
+      </div>
+
+      {tab === 'time-limits' ? (
+        <DepartmentTimeLimits
+          query={timeLimits}
+          units={units}
+          unitId={unitId}
+          unitName={unitName}
+          names={names}
+          onSelectUnit={(id) => updateParams({ unit: id, tab: 'time-limits' })}
+        />
       ) : (
         <>
-          <div className="td-cards">
-            <Card icon="members" tone="blue" label="Team Members" value={people.length || rows.length} note={hasAccess(me, ACCESS.users) ? 'active people' : 'people with work'} />
-            <Card icon="active" tone="azure" label="Active Tasks" value={s.open} note={`${s.due_next_7_days ?? 0} due in 7 days`} onClick={() => openDrawer('all', 'Active tasks')} />
-            <Card icon="done" tone="teal" label="Completed Tasks" value={byColumn.done ?? 0} note={`${PERIODS.find(([v]) => v === days)[1].toLowerCase()}${s.reviews_done ? ` · +${s.reviews_done} ${s.reviews_done === 1 ? 'review' : 'reviews'}` : ''}`} />
-            <Card icon="overdue" tone="red" label="Overdue Tasks" value={s.overdue} note="past their due day" alert={s.overdue > 0} onClick={() => openDrawer('overdue', 'Overdue tasks')} />
-            <Card icon="done" tone="green" label="On-Time Completion" value={percent(went.onTimePct)} note={went.onTimePct === null ? 'nothing with a due day finished' : `of ${went.dated} with a due day`} />
-            <Card icon="review" tone="orange" label="Avg. Task Duration" value={went.duration} note={server ? 'started to finished' : 'added to finished'} />
-            <Card icon="booked" tone="pink" label="Team Utilization" value={booked === null ? '—' : `${booked}%`} note={booked === null ? (hasAccess(me, ACCESS.capacity) ? 'set up Capacity' : 'no capacity access') : 'booked this month'} />
-          </div>
-
-          <div className="td-row r1">
-            <section className="td-box">
-              <header>
-                <h2>Team Workload</h2>
-                <div className="td-legend">
-                  <span><i className="green" /> {booked === null ? 'On time' : 'Allocated'}</span>
-                  {booked === null && <span><i className="blue" /> Completed</span>}
-                  {booked !== null && <span><i className="blue" /> Available</span>}
-                  <span><i className="red" /> {booked === null ? 'Late' : 'Overloaded'}</span>
-                </div>
-              </header>
-              {rows.length === 0 ? <p className="center-note">Nobody has work yet.</p> : (
-                <ul className="td-load">
-                  {rows.map((r, i) => {
-                    const level = loadLevel(r.booked)
-                    return (
-                      <li key={r.id}>
-                        <button type="button" onClick={() => openDrawer('person', named(r), r.id)} title="See their assigned work">
-                          <span className={`td-avatar a${i % 5}`} aria-hidden="true">{initials(named(r))}</span>
-                          <span className="td-load-name">
-                            <strong>{named(r)}</strong>
-                            <small>{r.open} {r.open === 1 ? 'task' : 'tasks'}{r.done + r.reviews ? ` · ${r.done + r.reviews} completed${r.reviews ? ` (${r.reviews} ${r.reviews === 1 ? 'review' : 'reviews'})` : ''}` : ''}{r.now ? ` · Now: ${r.now.title}` : ''}</small>
-                          </span>
-                          <span className="td-meter" aria-hidden="true">
-                            {r.booked !== null ? (
-                              <>
-                                <span style={{ width: `${Math.min(r.booked, 100)}%`, background: level.key === 'over' ? STATUS_COLOR.blocked : STATUS_COLOR.done }} />
-                                <span style={{ width: `${Math.max(0, 100 - r.booked)}%`, background: STATUS_COLOR.in_progress }} />
-                              </>
-                            ) : (
-                              <>
-                                <span style={{ width: `${((r.open - r.overdue) / maxOpen) * 100}%`, background: STATUS_COLOR.done }} />
-                                <span style={{ width: `${(r.overdue / maxOpen) * 100}%`, background: STATUS_COLOR.blocked }} />
-                                <span style={{ width: `${((r.done + r.reviews) / maxOpen) * 100}%`, background: STATUS_COLOR.in_progress }} />
-                              </>
-                            )}
-                          </span>
-                          <span className="td-load-pct">{r.booked !== null ? `${Math.round(r.booked)}%` : r.open}</span>
-                          {level
-                            ? <span className={`td-pill ${level.key}`}>{level.label}</span>
-                            : <span className={`td-pill ${r.overdue ? 'over' : r.open || r.done || r.reviews ? 'normal' : 'idle'}`}>{r.overdue ? `${r.overdue} late` : r.open ? 'On time' : r.done || r.reviews ? 'All done' : 'No tasks'}</span>}
-                        </button>
-                      </li>
-                    )
-                  })}
-                </ul>
-              )}
-            </section>
-
-            <section className="td-box">
-              <header><h2>Task Status Overview</h2></header>
-              <Donut total={s.open} parts={donut} />
-            </section>
-
-            <section className="td-box">
-              <header><h2>Tasks by Priority</h2><span className="td-sub">open now</span></header>
-              <PriorityBars counts={s.by_priority} />
-            </section>
-          </div>
-
-          <div className="td-row r2">
-            <section className="td-box">
-              <header>
-                <h2>Current Work Units / Projects</h2>
-                {hasAccess(me, ACCESS.projects) && <Link to="/projects">View All</Link>}
-              </header>
-              <ErrorBanner error={projects.error} onRetry={projects.reload} />
-              {!hasAccess(me, ACCESS.projects) ? <p className="center-note">You can’t see projects.</p> : running.length === 0 ? <p className="center-note">No running projects for this team.</p> : (
-                <div className="td-scroll">
-                  <table className="td-table">
-                    <thead><tr><th>Project / Work Unit</th><th>Client</th><th>Progress</th><th>Due Date</th><th>Health</th></tr></thead>
-                    <tbody>
-                      {running.map((p) => (
-                        <tr key={p.id}>
-                          <td><Link to={`/projects/${p.id}`}>{p.name}</Link></td>
-                          <td>{p.client ? names.customerName(p.client) : 'Internal'}</td>
-                          <td>
-                            <span className="td-progress">
-                              <span className="td-meter"><span style={{ width: `${Math.round(p.progress_pct)}%`, background: p.health === 'green' ? STATUS_COLOR.done : p.health === 'amber' ? STATUS_COLOR.in_review : STATUS_COLOR.in_progress }} /></span>
-                              {Math.round(p.progress_pct)}%{p.ongoing ? ' · This month' : ''}
-                            </span>
-                          </td>
-                          <td>{p.ongoing && !p.planned_end ? 'Ongoing' : p.planned_end ? formatDay(p.planned_end) : '—'}</td>
-                          <td><span className={`td-pill health-${p.health}`}>{HEALTH_LABELS[p.health] ?? p.health}</span></td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </section>
-
-            <section className="td-box">
-              <header><h2>Workflow Stage Distribution</h2></header>
-              {stages.length === 0 ? <p className="center-note">No tasks running on a workflow.</p> : (
-                <ul className="td-stages">
-                  {stages.map((x, i) => (
-                    <li key={x.key}>
-                      <span>{x.label}</span>
-                      <span className="td-meter"><span style={{ width: `${(x.value / maxStage) * 75}%`, background: STAGE_COLORS[i % STAGE_COLORS.length] }} /></span>
-                      <strong>{x.value}</strong>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-
-            <section className="td-box">
-              <header><h2>Team Performance</h2></header>
-              <div className="td-perf">
-                <Perf tone="green" icon="done" label="On-Time Completion" value={went.onTimePct === null ? null : `${went.onTimePct}%`} />
-                <Perf tone="gold" icon="star" label="Quality Rating" value={went.rating === null ? null : `${went.rating} / 5`} />
-                <Perf tone="red" icon="loop" label="Rework Rate" value={went.reworkPct === null ? null : `${went.reworkPct}%`} />
-                <Perf tone="purple" icon="booked" label="Utilization" value={booked === null ? null : `${booked}%`} />
+          <ErrorBanner error={taskStats.error} onRetry={taskStats.reload} />
+          {!s ? (
+            <PanelSkeleton panels={2} />
+          ) : (
+            <>
+              <div className="td-cards">
+                <Card
+                  icon="members"
+                  tone="blue"
+                  label="Members"
+                  value={people.length || personRows.length}
+                  note={hasAccess(me, ACCESS.users) ? 'active people' : 'people with work'}
+                />
+                <Card
+                  icon="active"
+                  tone="azure"
+                  label="Active Tasks"
+                  value={s.open}
+                  note={`${s.due_next_7_days ?? 0} due in 7 days`}
+                  onClick={() =>
+                    setDrawer({
+                      title: `Active tasks · ${unitName}`,
+                      query: { owning_unit_id: unitId, include_sub_units: true, status: OPEN_TASK_STATUSES },
+                    })
+                  }
+                />
+                <Card
+                  icon="done"
+                  tone="teal"
+                  label="Completed"
+                  value={s.completed ?? byColumn.done ?? 0}
+                  note={range.endsToday ? periodLabel.toLowerCase() : `${formatDay(range.from)} to today`}
+                />
+                <Card
+                  icon="overdue"
+                  tone="red"
+                  label="Overdue"
+                  value={s.overdue}
+                  note="past their due day"
+                  alert={s.overdue > 0}
+                  onClick={() =>
+                    setDrawer({
+                      title: `Overdue tasks · ${unitName}`,
+                      query: { owning_unit_id: unitId, include_sub_units: true, overdue: true, status: OPEN_TASK_STATUSES },
+                    })
+                  }
+                />
+                <Card
+                  icon="done"
+                  tone="green"
+                  label="On-Time Completion"
+                  value={percent(server?.onTimePct)}
+                  note={
+                    !canPerf
+                      ? 'needs performance access'
+                      : server?.onTimePct === null || server?.onTimePct === undefined
+                        ? 'nothing with a due day finished'
+                        : `of ${teamPerf.data?.completed_with_due_date ?? 0} with a due day`
+                  }
+                />
+                <Card
+                  icon="review"
+                  tone="orange"
+                  label="Avg. Task Duration"
+                  value={server ? hoursText(server.avgHours) : '—'}
+                  note={canPerf ? 'started to finished' : 'needs performance access'}
+                />
+                <Card
+                  icon="booked"
+                  tone="pink"
+                  label="Utilization"
+                  value={booked === null ? '—' : `${booked}%`}
+                  note={booked === null ? (hasAccess(me, ACCESS.capacity) ? 'set up Capacity' : 'no capacity access') : 'booked in period'}
+                />
               </div>
-              <p className="td-note">
-                “—”: nothing to measure yet.
-                {server ? ' Quality rating is the average review rating given in the period.' : ' Quality rating needs access to performance figures, for one team at a time.'}
-              </p>
-            </section>
-          </div>
 
-          <div className="td-row r3">
-            <section className="td-box">
-              <header>
-                <h2>Assigned Work <span className="td-count">{work.length}</span></h2>
-                <div className="td-tabs" role="tablist">
-                  {[['all', 'All'], ['today', 'Today'], ['late', 'Overdue']].map(([key, label]) => (
-                    <button key={key} type="button" role="tab" aria-selected={view === key} className={view === key ? 'on' : ''} onClick={() => setView(key)}>{label}</button>
-                  ))}
-                </div>
-              </header>
-              {work.length === 0 ? <p className="center-note">{view === 'all' ? 'No work is assigned.' : 'Nothing here.'}</p> : (
-                <div className="td-scroll tall">
-                  <table className="td-table">
-                    <thead><tr><th>#</th><th>Task Name</th><th>Project</th><th>Assignee</th><th>Priority</th><th>Due</th><th>Status</th></tr></thead>
-                    <tbody>
-                      {work.map((t, i) => (
-                        <tr key={t.id} className="clickable" onClick={() => openDrawer('one', t.title, t.id)}>
-                          <td>{i + 1}</td>
-                          <td>
-                            <button type="button" className="td-task" onClick={(e) => { e.stopPropagation(); openDrawer('one', t.title, t.id) }}>{t.title}</button>
-                            <small>
-                              {t.code}
-                              {t.checklist?.length ? ` · ${t.checklist.filter((c) => c.done).length}/${t.checklist.length} steps` : ''}
-                            </small>
-                          </td>
-                          <td>{aboutOf(t)}</td>
-                          <td>{names.personName(t.assignee)}</td>
-                          <td><span className="td-prio" style={{ color: PRIORITY_COLOR[t.priority], background: `${PRIORITY_COLOR[t.priority]}1f` }} title={TASK_PRIORITY_LABELS[t.priority]}>{t.priority.toUpperCase()}</span></td>
-                          <td className={isLate(t) ? 'td-late' : ''}>{t.due_at ? formatDay(t.due_at) : '—'}</td>
-                          <td><span className={`td-status s-${columnOf(t)}`}>{TASK_STATUS_LABELS[t.status] ?? OPEN_COLUMNS.find(([k]) => k === columnOf(t))?.[1]}</span></td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </section>
-
-            <section className="td-box">
-              <header><h2>Recent Team Activities</h2><Link to="/tasks">View All</Link></header>
-              {teamActivity.data ? (
-                teamActivity.data.data.length === 0 ? <p className="center-note">Nothing yet.</p> : (
-                  <ul className="td-feed">
-                    {teamActivity.data.data.map((item, i) => {
-                      const who = item.actor ? item.actor.name || names.personName(item.actor) : 'FBOS'
-                      return (
-                        <li key={item.id}>
-                          <Link to={`/tasks/${item.task?.id}`}>
-                            <span className={`td-avatar small a${i % 5}`} aria-hidden="true">{initials(who)}</span>
-                            <span className="td-feed-text">{activityText(item, (ref) => ref?.name || names.personName(ref), (st) => TASK_STATUS_LABELS[st] ?? st)}</span>
-                            <small>{timeAgo(item.at)}</small>
-                          </Link>
-                        </li>
-                      )
-                    })}
-                  </ul>
-                )
-              ) : changes.length === 0 ? <p className="center-note">Nothing yet.</p> : (
-                <ul className="td-feed">
-                  {changes.map((t, i) => {
-                    const who = t.assignee ? names.personName(t.assignee) : 'Unassigned'
-                    return (
-                      <li key={t.id}>
-                        <button type="button" onClick={() => openDrawer('one', t.title, t.id)}>
-                          <span className={`td-avatar small a${i % 5}`} aria-hidden="true">{initials(who)}</span>
-                          <span className="td-feed-text"><strong>{who}</strong> · “{t.title}” is {(TASK_STATUS_LABELS[t.status] ?? t.status).toLowerCase()}</span>
-                          <small>{timeAgo(t.updated_at)}</small>
-                        </button>
-                      </li>
-                    )
-                  })}
-                </ul>
-              )}
-            </section>
-
-            <div className="td-column">
-              <section className="td-box td-alerts-box">
-                <header>
-                  <h2>
-                    Alerts &amp; Blockers
-                    {alerts.length > 0 && <span className="td-count">{alerts.length}</span>}
-                  </h2>
-                  {alerts.length > 0 && (
-                    <button type="button" className="td-head-link" onClick={() => openDrawer('alerts', 'Alerts & Blockers')}>
-                      View all
-                    </button>
-                  )}
-                </header>
-                {(s.overdue > 0 || blocked.length > 0 || s.unassigned > 0) && (
-                  <div className="td-alert-summary">
-                    {blocked.length > 0 && (
-                      <button type="button" className="td-alert-pill critical" onClick={() => openDrawer('blocked', 'Blocked tasks')}>
-                        {blocked.length} blocked
-                      </button>
-                    )}
-                    {s.overdue > 0 && (
-                      <button type="button" className="td-alert-pill critical" onClick={() => openDrawer('overdue', 'Overdue tasks')}>
-                        {s.overdue} overdue
-                      </button>
-                    )}
-                    {s.unassigned > 0 && (
-                      <button type="button" className="td-alert-pill warn" onClick={() => openDrawer('unassigned', 'Not given to anyone')}>
-                        {s.unassigned} unassigned
-                      </button>
-                    )}
-                  </div>
-                )}
-                <ul className="td-alerts">
-                  {alerts.length === 0 ? (
-                    <li className="ok"><span>Nothing is stuck in {unitName}.</span></li>
-                  ) : (
-                    visibleAlerts.map(({ task: t, tone, tag }) => (
-                      <li key={t.id} className={tone}>
-                        <button type="button" onClick={() => openDrawer('one', t.title, t.id)}>
-                          <span className="td-alert-main">
-                            <span className="td-alert-title">{t.title}</span>
-                            <span className="td-alert-meta">
-                              {t.assignee ? names.personName(t.assignee) : 'Unassigned'}
-                              {t.due_at ? ` · due ${formatDay(t.due_at)}` : ''}
-                            </span>
-                          </span>
-                          <span className={`td-alert-tag ${tone}`}>{tag}</span>
-                        </button>
-                      </li>
-                    ))
-                  )}
-                </ul>
-                {alerts.length > ALERT_PREVIEW && (
-                  <button
-                    type="button"
-                    className="td-alerts-more"
-                    onClick={() => openDrawer('alerts', 'Alerts & Blockers')}
+              <Section>
+                <Row spans={[7, 5]}>
+                  <ChartCard
+                    title="Workload by person"
+                    subtitle="Click a person to open their tasks"
+                    legend={WORK_KEYS}
+                    table={{
+                      columns: ['Person', 'Open', 'Overdue', 'Done', 'Working on now', 'Booked'],
+                      rows: personRows.map((r) => [
+                        named(r),
+                        r.open,
+                        r.overdue,
+                        r.done,
+                        r.now ? `${r.now.code}: ${r.now.title}` : '—',
+                        r.booked === null ? '—' : `${Math.round(r.booked)}%`,
+                      ]),
+                    }}
                   >
-                    Show all
-                  </button>
-                )}
-              </section>
-              <section className="td-box">
-                <header><h2>Quick Actions</h2></header>
-                <div className="td-actions">
-                  {hasAccess(me, ACCESS.manageTasks) && <Link className="td-action blue" to="/tasks/new"><Icon name="plus" size={24} />Create Task</Link>}
-                  {hasAccess(me, ACCESS.manageTasks) && <button type="button" className="td-action green" onClick={() => openDrawer('unassigned', 'Not given to anyone')}><Icon name="assign" size={24} />Assign Task</button>}
-                  {hasAccess(me, ACCESS.projects) && <Link className="td-action purple" to="/projects"><Icon name="layers" size={24} />Work Units</Link>}
-                  {hasAccess(me, ACCESS.insights) && <Link className="td-action orange" to="/insights"><Icon name="chart" size={24} />Team Reports</Link>}
-                </div>
-              </section>
-            </div>
-          </div>
+                    <StackedRows
+                      keys={WORK_KEYS}
+                      rows={personRows.map((r, i) => ({
+                        key: r.id,
+                        id: r.id,
+                        label: named(r),
+                        avatar: <span className={`td-avatar a${i % 5}`} aria-hidden="true">{initials(named(r))}</span>,
+                        parts: {
+                          in_progress: r.inProgress,
+                          todo: r.todo,
+                          in_review: r.inReview,
+                          blocked: r.blocked,
+                          on_hold: r.onHold,
+                        },
+                        overdue: r.overdue,
+                        done: r.done,
+                        booked: r.booked,
+                      }))}
+                      aside={[
+                        { label: 'Late', render: (r) => (r.overdue ? <span className="td-late">{r.overdue}</span> : <span className="muted">—</span>) },
+                        { label: 'Done', render: (r) => (r.done ? r.done : <span className="muted">—</span>) },
+                        {
+                          label: 'Load',
+                          render: (r) => {
+                            const lvl = loadLevel(r.booked)
+                            return lvl ? <span className={`td-pill ${lvl.key}`}>{Math.round(r.booked)}%</span> : <span className="muted">—</span>
+                          },
+                        },
+                      ]}
+                      onRowClick={(r) =>
+                        setDrawer({
+                          title: r.label,
+                          reportUserId: r.id,
+                          query: { owning_unit_id: unitId, include_sub_units: true, assignee: r.id, status: OPEN_TASK_STATUSES },
+                        })
+                      }
+                    />
+                  </ChartCard>
+
+                  <ChartCard
+                    title="Open work by status"
+                    subtitle={`${s.open} open · ${s.unassigned} unassigned`}
+                    table={{
+                      columns: ['Status', 'Tasks'],
+                      rows: (s.by_column ?? []).map((b) => [b.label || b.key, b.count]),
+                    }}
+                  >
+                    <BarList
+                      fill
+                      rows={WORK_KEYS.map((k) => ({
+                        key: k.key,
+                        label: k.label,
+                        value: byColumn[k.key] ?? 0,
+                        color: k.color,
+                      }))}
+                    />
+                  </ChartCard>
+                </Row>
+
+                <Row spans={[7, 5]}>
+                  <ChartCard
+                    title="Created vs completed"
+                    subtitle="Weekly task flow"
+                    legend={[
+                      { label: 'Created', color: SERIES[0] },
+                      { label: 'Completed', color: SERIES[2] },
+                    ]}
+                    table={{
+                      columns: ['Week', 'Created', 'Completed'],
+                      rows: (s.weekly ?? []).map((w) => [w.week_start, w.created, w.completed]),
+                    }}
+                  >
+                    <ColumnChart categories={weeklyCategories} series={weeklySeries} height="fill" />
+                  </ChartCard>
+
+                  <ChartCard
+                    title="Tasks by priority"
+                    subtitle="Open tasks now"
+                    table={{
+                      columns: ['Priority', 'Open'],
+                      rows: ['p1', 'p2', 'p3', 'p4'].map((p) => [
+                        TASK_PRIORITY_LABELS[p],
+                        (s.by_priority ?? []).find((b) => b.key === p)?.count ?? 0,
+                      ]),
+                    }}
+                  >
+                    <BarList
+                      fill
+                      rows={['p1', 'p2', 'p3', 'p4'].map((p) => ({
+                        key: p,
+                        label: `${p.toUpperCase()} · ${TASK_PRIORITY_LABELS[p]}`,
+                        value: (s.by_priority ?? []).find((b) => b.key === p)?.count ?? 0,
+                        color: PRIORITY_COLOR[p],
+                      }))}
+                    />
+                  </ChartCard>
+                </Row>
+
+                <Row spans={[7, 5]}>
+                  <ChartCard
+                    title="Workload by unit"
+                    subtitle="Grouped to direct units under this department"
+                    legend={WORK_KEYS}
+                    table={{
+                      columns: ['Unit', 'Open', 'Overdue', 'Done'],
+                      rows: childRows.map((u) => [u.name, u.open, u.overdue, u.done_recent]),
+                    }}
+                  >
+                    <StackedRows
+                      keys={WORK_KEYS}
+                      rows={childRows.map((u) => ({
+                        key: u.id,
+                        id: u.id,
+                        isDirect: u.isDirect,
+                        label: u.name,
+                        parts: {
+                          in_progress: u.in_progress,
+                          todo: u.todo,
+                          in_review: u.in_review,
+                          blocked: u.blocked,
+                          on_hold: u.on_hold,
+                        },
+                        overdue: u.overdue,
+                        done: u.done_recent,
+                      }))}
+                      aside={[
+                        { label: 'Late', render: (r) => (r.overdue ? <span className="td-late">{r.overdue}</span> : <span className="muted">—</span>) },
+                        { label: 'Done', render: (r) => (r.done ? r.done : <span className="muted">—</span>) },
+                        {
+                          label: 'Open',
+                          render: (r) =>
+                            r.isDirect ? (
+                              <span className="muted">—</span>
+                            ) : (
+                              <button
+                                type="button"
+                                className="td-unit-link"
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  updateParams({ unit: r.id })
+                                }}
+                              >
+                                Drill down
+                              </button>
+                            ),
+                        },
+                      ]}
+                      onRowClick={(r) =>
+                        setDrawer({
+                          title: r.label,
+                          query: {
+                            owning_unit_id: r.id,
+                            include_sub_units: !r.isDirect,
+                            status: OPEN_TASK_STATUSES,
+                          },
+                        })
+                      }
+                    />
+                  </ChartCard>
+
+                  <ChartCard
+                    title="Workflow stages"
+                    subtitle="Open tasks in a workflow"
+                    table={{
+                      columns: ['Stage', 'Open'],
+                      rows: (s.by_stage ?? []).map((st) => [st.stage_name, st.count]),
+                    }}
+                  >
+                    <BarList
+                      fill
+                      emptyText="No tasks running on a workflow."
+                      rows={(s.by_stage ?? []).map((st, i) => ({
+                        key: st.stage_name,
+                        label: st.stage_name,
+                        value: st.count,
+                        color: SERIES[i % SERIES.length],
+                      }))}
+                    />
+                  </ChartCard>
+                </Row>
+
+                <Row spans={[7, 5]}>
+                  <section className="panel chart-card">
+                    <header className="chart-head">
+                      <div>
+                        <h3>Running projects</h3>
+                        <p className="chart-sub">Projects owned by {unitName} and its sub-units</p>
+                      </div>
+                      {hasAccess(me, ACCESS.projects) && <Link to="/projects">View all</Link>}
+                    </header>
+                    <div className="chart-body">
+                      <ErrorBanner error={projectStats.error} onRetry={projectStats.reload} />
+                      {!hasAccess(me, ACCESS.projects) ? (
+                        <p className="chart-empty">You can’t see projects.</p>
+                      ) : projectStats.loading && !projectStats.data ? (
+                        <PanelSkeleton />
+                      ) : runningProjects.length === 0 ? (
+                        <p className="chart-empty">No running projects for this unit.</p>
+                      ) : (
+                        <div className="td-scroll">
+                          <table className="td-table">
+                            <thead>
+                              <tr>
+                                <th>Project</th>
+                                <th>Progress</th>
+                                <th>Due</th>
+                                <th>Health</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {runningProjects.map((p) => (
+                                <tr key={p.id}>
+                                  <td><Link to={`/projects/${p.id}`}>{p.name}</Link></td>
+                                  <td>
+                                    <span className="td-progress">
+                                      <span className="td-meter">
+                                        <span
+                                          style={{
+                                            width: `${Math.round(p.progress_pct)}%`,
+                                            background: p.health === 'green' ? STATUS_COLOR.done : p.health === 'amber' ? STATUS_COLOR.in_review : STATUS_COLOR.in_progress,
+                                          }}
+                                        />
+                                      </span>
+                                      {Math.round(p.progress_pct)}%
+                                    </span>
+                                  </td>
+                                  <td>{p.ongoing && !p.planned_end ? 'Ongoing' : p.planned_end ? formatDay(p.planned_end) : '—'}</td>
+                                  <td><span className={`td-pill health-${p.health}`}>{HEALTH_LABELS[p.health] ?? p.health}</span></td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+                    </div>
+                  </section>
+
+                  <section className="panel chart-card">
+                    <header className="chart-head">
+                      <div>
+                        <h3>Performance &amp; recent activity</h3>
+                        <p className="chart-sub">{canPerf ? `Finished in ${periodLabel.toLowerCase()}` : 'Needs performance access'}</p>
+                      </div>
+                      <Link to="/tasks">All tasks</Link>
+                    </header>
+                    <div className="chart-body">
+                      <div className="td-perf" style={{ marginBottom: 12 }}>
+                        <Perf tone="green" icon="done" label="On-Time" value={server?.onTimePct === null || server?.onTimePct === undefined ? null : `${server.onTimePct}%`} />
+                        <Perf tone="gold" icon="star" label="Quality Rating" value={server?.rating === null || server?.rating === undefined ? null : `${server.rating} / 5`} />
+                        <Perf tone="red" icon="loop" label="Rework Rate" value={server?.reworkPct === null || server?.reworkPct === undefined ? null : `${server.reworkPct}%`} />
+                        <Perf tone="purple" icon="booked" label="Utilization" value={booked === null ? null : `${booked}%`} />
+                      </div>
+                      {!canPerf ? (
+                        <p className="muted small">Recent activity and performance figures need performance read access.</p>
+                      ) : teamActivity.data?.data?.length ? (
+                        <ul className="td-feed">
+                          {teamActivity.data.data.map((item, i) => {
+                            const who = item.actor ? item.actor.name || names.personName(item.actor) : 'FBOS'
+                            return (
+                              <li key={item.id}>
+                                <Link to={`/tasks/${item.task?.id}`}>
+                                  <span className={`td-avatar small a${i % 5}`} aria-hidden="true">{initials(who)}</span>
+                                  <span className="td-feed-text">{activityText(item, (ref) => ref?.name || names.personName(ref), (st) => TASK_STATUS_LABELS[st] ?? st)}</span>
+                                  <small>{timeAgo(item.at)}</small>
+                                </Link>
+                              </li>
+                            )
+                          })}
+                        </ul>
+                      ) : (
+                        <p className="muted small">No recent activity for this unit yet.</p>
+                      )}
+                    </div>
+                  </section>
+                </Row>
+              </Section>
+            </>
+          )}
         </>
       )}
 
@@ -474,9 +653,9 @@ export default function TeamDashboard() {
           orgId={orgId}
           names={names}
           title={drawer.title}
-          reportUserId={drawer.kind === 'person' ? drawer.id : null}
-          initialTaskId={drawer.kind === 'one' ? drawer.id : null}
-          tasks={drawer.kind === 'one' ? tasks.filter((t) => t.id === drawer.id) : pickTasks(tasks, drawer.kind === 'person' ? { kind: 'person', id: drawer.id } : { kind: drawer.kind })}
+          reportUserId={drawer.reportUserId ?? null}
+          initialTaskId={drawer.initialTaskId ?? null}
+          query={drawer.query ?? null}
           onClose={closeDrawer}
         />
       )}
