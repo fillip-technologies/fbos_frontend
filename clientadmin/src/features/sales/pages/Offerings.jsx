@@ -23,6 +23,8 @@ import { searchRows } from '@/shared/utils/search.js'
 import OfferingTermsFields from '@/features/sales/components/OfferingTermsFields.jsx'
 import { termsBody, termsForm, termsLine, termsProblems } from '@/features/sales/sellingTerms.js'
 import { errorMeta } from '@/features/tax/utils.js'
+import OfferingAmcDialog from '@/features/amc/components/OfferingAmcDialog.jsx'
+import { offeringAmcSummary } from '@/features/amc/utils.js'
 
 const EMPTY = (currency) => ({
   code: '',
@@ -264,6 +266,7 @@ export default function Offerings() {
   const { orgId, activeOrg } = useActiveOrg()
   const { verticals, verticalName } = useVerticals(orgId)
   const canManage = hasAccess(me, ACCESS.manageOfferings)
+  const canManageAmcPlans = hasAccess(me, ACCESS.amcPlans)
   const { categories } = useTaxCategories(orgId)
   const { data, error, loading, reload } = useLookup(['offerings', orgId, 'all'], ({ signal }) => offeringsApi.listAll(orgId, { signal }), {
     enabled: Boolean(orgId),
@@ -274,6 +277,7 @@ export default function Offerings() {
   const pagedOfferings = usePageSlice(shown)
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState(null) // the offering being changed
+  const [amcTarget, setAmcTarget] = useState(null)
   const [savingId, setSavingId] = useState(null)
   const [saveError, setSaveError] = useState(null)
 
@@ -338,6 +342,18 @@ export default function Offerings() {
           onCancel={() => setEditing(null)}
         />
       )}
+      {amcTarget && (
+        <OfferingAmcDialog
+          orgId={orgId}
+          offering={amcTarget}
+          onSaved={() => {
+            setAmcTarget(null)
+            invalidate(['offerings', orgId])
+            invalidate(['amc-plans', orgId])
+          }}
+          onClose={() => setAmcTarget(null)}
+        />
+      )}
       {offerings.length > 0 && (
         <div className="toolbar">
           <SearchBox value={q} placeholder="Search offering, code or vertical" immediate onChange={setQ} />
@@ -354,14 +370,15 @@ export default function Offerings() {
               <th>Billing</th>
               <th>Product line</th>
               <th>Once won</th>
+              <th>AMC options</th>
               <th>Status</th>
             </tr>
           </thead>
           <tbody>
             {loading ? (
-              <TableSkeleton cols={8} />
+              <TableSkeleton cols={9} />
             ) : shown.length === 0 ? (
-              <tr><td colSpan={8} className="center-note">{q ? `No offerings match “${q}”.` : 'No offerings yet.'}</td></tr>
+              <tr><td colSpan={9} className="center-note">{q ? `No offerings match “${q}”.` : 'No offerings yet.'}</td></tr>
             ) : (
               pagedOfferings.rows.map((o) => (
                 <tr key={o.id} style={{ cursor: 'default' }}>
@@ -431,6 +448,26 @@ export default function Offerings() {
                       </select>
                     ) : (
                       FULFILMENTS[o.fulfilment] || '—'
+                    )}
+                  </td>
+                  <td>
+                    {o.product_line === 'amc' ? (
+                      <span className="muted small">—</span>
+                    ) : (
+                      <div>
+                        <div className="small">
+                          {offeringAmcSummary(o) || <span className="muted">None</span>}
+                        </div>
+                        {canManageAmcPlans && (
+                          <button
+                            type="button"
+                            className="link-btn small"
+                            onClick={() => setAmcTarget(o)}
+                          >
+                            AMC options
+                          </button>
+                        )}
+                      </div>
                     )}
                   </td>
                   <td><StatusBadge status={o.status} /></td>

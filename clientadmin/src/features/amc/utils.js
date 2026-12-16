@@ -112,3 +112,11 @@ export function pricingRuleSummary(terms, currency = 'INR') {
   if (type === 'percent_of_line') return `${Number(percent ?? 0)}% of line value`
   return '—'
 }
+
+export function offeringAmcSummary(offering) {
+  const req = offering?.amc_requirement
+  const opts = offering?.amc_options || []
+  if (!req || req === 'none' || !opts.length) return ''
+  const names = opts.map((o) => `${o.name}${o.is_default ? ' (default)' : ''}`).join(', ')
+  return `AMC: ${names} · ${req}`
+}

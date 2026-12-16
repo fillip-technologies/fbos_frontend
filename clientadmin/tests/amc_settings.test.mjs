@@ -4,6 +4,7 @@ import assert from 'node:assert'
 import {
   moveListItem,
   normalizeSettingsPayload,
+  offeringAmcSummary,
   suggestSettingKey,
   validateSettingsList,
 } from '../src/features/amc/utils.js'
@@ -48,6 +49,20 @@ describe('AMC settings helpers', () => {
     assert.deepEqual(
       normalizeSettingsPayload('exclusions', [{ key: 'parts', label: ' Parts ', unit: 'visit', counted_by: 'manual', active: 1 }]),
       [{ key: 'parts', label: 'Parts', unit: null, counted_by: null, active: true, sort: 0 }],
+    )
+  })
+
+  it('formats offering AMC option summary text', () => {
+    assert.equal(offeringAmcSummary({ amc_requirement: 'none', amc_options: [] }), '')
+    assert.equal(
+      offeringAmcSummary({
+        amc_requirement: 'optional',
+        amc_options: [
+          { name: 'Gold', is_default: true },
+          { name: 'Silver', is_default: false },
+        ],
+      }),
+      'AMC: Gold (default), Silver · optional',
     )
   })
 })
