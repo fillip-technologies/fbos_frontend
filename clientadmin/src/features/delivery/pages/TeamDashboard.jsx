@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import '@/features/delivery/team-dashboard.css'
 import { projectsApi, tasksApi, teamApi } from '@/features/delivery/api.js'
-import TeamDrawer from '@/features/delivery/components/TeamDrawer.jsx'
+import AttendanceDrawer from '@/features/delivery/components/AttendanceDrawer.jsx'
 import { Card, Donut, Icon, PRIORITY_COLOR, Perf, PriorityBars, STATUS_COLOR, initials } from '@/features/delivery/components/DashboardParts.jsx'
 import useDeliveryNames from '@/features/delivery/useDeliveryNames.js'
+import { STILL_TO_DO, teamTasksLink } from '@/features/delivery/taskLinks.js'
 import {
-  OPEN_COLUMNS, assignedWork, columnOf, isLate, loadLevel, pickTasks, recentChanges, stageCounts, subtreeIds, teamAlerts, teamStats, timeAgo, workloadRows,
+  OPEN_COLUMNS, assignedWork, columnOf, isLate, loadLevel, recentChanges, stageCounts, subtreeIds, teamAlerts, teamStats, timeAgo, workloadRows,
 } from '@/features/delivery/teamDashboard.js'
 import { activityText, finishedSince, fromPerformance, hoursText, measures, periodDates } from '@/features/delivery/personReport.js'
 import { HEALTH_LABELS, OPEN_TASK_STATUSES, TASK_PRIORITY_LABELS, TASK_STATUS_LABELS, formatDay } from '@/features/delivery/utils.js'
@@ -14,14 +15,19 @@ import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
+import { getTeamAttendance } from '@/features/people/api.js'
+import { dayRegister, teamToday } from '@/features/people/attendanceViews.js'
+import { attendanceDay } from '@/features/people/selfService.js'
 import { useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { PanelSkeleton } from '@/shared/components/Skeleton.jsx'
 
-// A team's dashboard, laid out as the company's reference: seven headline cards, then rows of three
+// A team's dashboard, laid out as the company's reference: eight headline cards, then rows of three
 // boxes (workload, status, priority; projects, stages, performance; assigned work, activity, alerts and
-// quick actions). Every card, person and task opens in a side panel where the work can be done. Delivery
-// limits what each person sees; the actions are the task page's own. On-time, duration and rework are
+// quick actions). Every card, chart part, person, project and task opens its own page: tasks open on the
+// Tasks page already filtered to this team and the teams under it (taskLinks.js), a person their
+// performance report, the team its unit page, attendance the day register. Delivery limits what each
+// person sees. On-time, duration and rework are
 // worked out from finished tasks (personReport.js); for one team and a viewer holding
 // delivery.performance.read they, the quality rating and the activity feed come from delivery itself
 // (/tasks/performance, /tasks/activity), which credits work to whoever finished it. What can't be
@@ -50,8 +56,11 @@ export default function TeamDashboard() {
   const unitName = unit?.name ?? 'Team'
   const parentName = unit?.parent_id ? units.find((u) => u.id === unit.parent_id)?.name : null
 
-  const [drawer, setDrawer] = useState(null) // { kind, id?, title }
-  const closeDrawer = useCallback(() => setDrawer(null), [])
+  const navigate = useNavigate()
+  // Today's attendance opens in a side panel for someone who can't open the day register.
+  const [attendanceOpen, setAttendanceOpen] = useState(false)
+  const closeAttendance = useCallback(() => setAttendanceOpen(false), [])
+  const [allAlerts, setAllAlerts] = useState(false)
   const enabled = Boolean(orgId && unitId)
 
   // A branch or department takes in the work of every team under it, as its people list does.
@@ -100,6 +109,22 @@ export default function TeamDashboard() {
     { enabled: enabled && fromDelivery },
   )
 
+  // Who of the team is in today (People's attendance): the people the Team Members card counts, or
+  // without the user list, the people with open work. Kept under ['attendance', orgId] so that marking
+  // attendance anywhere refreshes it.
+  const canSeeAttendance = hasAccess(me, ACCESS.attendance)
+  const peopleKnown = !hasAccess(me, ACCESS.users) || Boolean(members.data || members.error)
+  const teamUserIds = (members.data
+    ? members.data.map((m) => m.id)
+    : [...new Set((open.data ?? []).map((t) => t.assignee?.id).filter(Boolean))]
+  ).sort()
+  const today = attendanceDay()
+  const attendance = useQuery(
+    ['attendance', orgId, 'team', today, teamUserIds.join()],
+    ({ signal }) => getTeamAttendance(teamUserIds, today, { signal }),
+    { enabled: enabled && canSeeAttendance && peopleKnown && teamUserIds.length > 0 },
+  )
+
   // Fresh every minute while the page is looked at.
   const reloadOpen = open.reload
   const reloadFinished = finished.reload
@@ -132,6 +157,23 @@ export default function TeamDashboard() {
   const s = open.data && finished.data ? teamStats(tasks, done) : null
   const byColumn = Object.fromEntries((s?.by_column ?? []).map((b) => [b.key, b.count]))
   const people = members.data ?? []
+  const userName = new Map(people.map((m) => [m.id, m.name]))
+  const workerName = (w) => userName.get(w.user_id) || [w.first_name, w.last_name].filter(Boolean).join(' ') || names.personName({ id: w.user_id })
+  const present = attendance.data ? teamToday(dayRegister(attendance.data.workers, attendance.data.records, workerName)) : null
+  const noRecord = attendance.data ? Math.max(0, teamUserIds.length - attendance.data.workers.length) : 0
+  const inToday = (() => {
+    if (!canSeeAttendance) return { value: '—', note: 'no attendance access' }
+    if (peopleKnown && !teamUserIds.length) return { value: '—', note: 'nobody in the team yet' }
+    if (attendance.error) return { value: '—', note: 'could not be loaded' }
+    if (!present) return { value: '…', note: 'checking' }
+    if (!present.total) return { value: '—', note: 'no employee records' }
+    const away = [
+      present.onLeave && `${present.onLeave} on leave`,
+      present.absent && `${present.absent} absent`,
+      present.notMarked && `${present.notMarked} not marked`,
+    ].filter(Boolean)
+    return { value: `${present.in} / ${present.total}`, note: away.join(' · ') || 'everyone is in' }
+  })()
   const rows = s ? workloadRows(people, s.people, tasks, utilization.data?.data ?? []) : []
   const named = (row) => row.name || names.personName({ id: row.id })
   const maxOpen = Math.max(1, ...rows.map((r) => r.open + r.done + r.reviews))
@@ -146,8 +188,17 @@ export default function TeamDashboard() {
   const changes = recentChanges(tasks)
   const blocked = tasks.filter((t) => columnOf(t) === 'blocked')
   const alerts = teamAlerts(tasks)
-  const visibleAlerts = alerts.slice(0, ALERT_PREVIEW)
-  const openDrawer = (kind, title, id) => setDrawer({ kind, title, id })
+  const visibleAlerts = allAlerts ? alerts : alerts.slice(0, ALERT_PREVIEW)
+  // Where each part leads: this team's tasks (and its teams'), filtered as the part counts them.
+  const tasksOf = (filters) => teamTasksLink(unitId, filters)
+  const stillToDo = tasksOf({ status: STILL_TO_DO })
+  const finishedLink = tasksOf({ status: 'done' })
+  const capacityLink = hasAccess(me, ACCESS.capacity) ? '/capacity' : undefined
+  const queueLink = '/tasks?view=team&show=queue'
+  const manageAttendance = hasAccess(me, ACCESS.manageAttendance)
+  const projectOf = (t) => (t.subject && projectName.has(t.subject.id) ? t.subject.id : null)
+  const stop = (e) => e.stopPropagation()
+  const workLink = view === 'today' ? tasksOf({ due: 'today' }) : view === 'late' ? tasksOf({ overdue: true }) : stillToDo
   const donut = [
     { key: 'in_progress', label: 'In Progress', value: byColumn.in_progress ?? 0 },
     { key: 'todo', label: 'Not Started', value: byColumn.todo ?? 0 },
@@ -187,13 +238,32 @@ export default function TeamDashboard() {
       ) : (
         <>
           <div className="td-cards">
-            <Card icon="members" tone="blue" label="Team Members" value={people.length || rows.length} note={hasAccess(me, ACCESS.users) ? 'active people' : 'people with work'} />
-            <Card icon="active" tone="azure" label="Active Tasks" value={s.open} note={`${s.due_next_7_days ?? 0} due in 7 days`} onClick={() => openDrawer('all', 'Active tasks')} />
-            <Card icon="done" tone="teal" label="Completed Tasks" value={byColumn.done ?? 0} note={`${PERIODS.find(([v]) => v === days)[1].toLowerCase()}${s.reviews_done ? ` · +${s.reviews_done} ${s.reviews_done === 1 ? 'review' : 'reviews'}` : ''}`} />
-            <Card icon="overdue" tone="red" label="Overdue Tasks" value={s.overdue} note="past their due day" alert={s.overdue > 0} onClick={() => openDrawer('overdue', 'Overdue tasks')} />
-            <Card icon="done" tone="green" label="On-Time Completion" value={percent(went.onTimePct)} note={went.onTimePct === null ? 'nothing with a due day finished' : `of ${went.dated} with a due day`} />
-            <Card icon="review" tone="orange" label="Avg. Task Duration" value={went.duration} note={server ? 'started to finished' : 'added to finished'} />
-            <Card icon="booked" tone="pink" label="Team Utilization" value={booked === null ? '—' : `${booked}%`} note={booked === null ? (hasAccess(me, ACCESS.capacity) ? 'set up Capacity' : 'no capacity access') : 'booked this month'} />
+            <Card
+              icon="members"
+              tone="blue"
+              label="Team Members"
+              value={people.length || rows.length}
+              note={hasAccess(me, ACCESS.users) ? 'active people' : 'people with work'}
+              to={hasAccess(me, ACCESS.orgUnits) ? `/org-units/${unitId}` : undefined}
+              title="Open the team's page"
+            />
+            <Card icon="active" tone="azure" label="Active Tasks" value={s.open} note={`${s.due_next_7_days ?? 0} due in 7 days`} to={stillToDo} title="See these tasks" />
+            <Card icon="done" tone="teal" label="Completed Tasks" value={byColumn.done ?? 0} note={`${PERIODS.find(([v]) => v === days)[1].toLowerCase()}${s.reviews_done ? ` · +${s.reviews_done} ${s.reviews_done === 1 ? 'review' : 'reviews'}` : ''}`} to={finishedLink} title="See the finished tasks" />
+            <Card icon="overdue" tone="red" label="Overdue Tasks" value={s.overdue} note="past their due day" alert={s.overdue > 0} to={tasksOf({ overdue: true })} title="See these tasks" />
+            <Card icon="done" tone="green" label="On-Time Completion" value={percent(went.onTimePct)} note={went.onTimePct === null ? 'nothing with a due day finished' : `of ${went.dated} with a due day`} to={finishedLink} title="See the finished tasks" />
+            <Card icon="review" tone="orange" label="Avg. Task Duration" value={went.duration} note={server ? 'started to finished' : 'added to finished'} to={finishedLink} title="See the finished tasks" />
+            <Card
+              icon="attendance"
+              tone="purple"
+              label="Attendance Today"
+              value={inToday.value}
+              note={inToday.note}
+              alert={Boolean(present?.absent)}
+              to={manageAttendance && canSeeAttendance ? '/people/attendance?view=day' : undefined}
+              onClick={present?.total ? () => setAttendanceOpen(true) : undefined}
+              title={manageAttendance ? 'Open the day register' : present?.total ? 'See who is in' : undefined}
+            />
+            <Card icon="booked" tone="pink" label="Team Utilization" value={booked === null ? '—' : `${booked}%`} note={booked === null ? (hasAccess(me, ACCESS.capacity) ? 'set up Capacity' : 'no capacity access') : 'booked this month'} to={capacityLink} title="Open Capacity" />
           </div>
 
           <div className="td-row r1">
@@ -213,7 +283,7 @@ export default function TeamDashboard() {
                     const level = loadLevel(r.booked)
                     return (
                       <li key={r.id}>
-                        <button type="button" onClick={() => openDrawer('person', named(r), r.id)} title="See their assigned work">
+                        <Link to={`/performance/${r.id}`} title="Open their performance report">
                           <span className={`td-avatar a${i % 5}`} aria-hidden="true">{initials(named(r))}</span>
                           <span className="td-load-name">
                             <strong>{named(r)}</strong>
@@ -237,7 +307,7 @@ export default function TeamDashboard() {
                           {level
                             ? <span className={`td-pill ${level.key}`}>{level.label}</span>
                             : <span className={`td-pill ${r.overdue ? 'over' : r.open || r.done || r.reviews ? 'normal' : 'idle'}`}>{r.overdue ? `${r.overdue} late` : r.open ? 'On time' : r.done || r.reviews ? 'All done' : 'No tasks'}</span>}
-                        </button>
+                        </Link>
                       </li>
                     )
                   })}
@@ -246,13 +316,18 @@ export default function TeamDashboard() {
             </section>
 
             <section className="td-box">
-              <header><h2>Task Status Overview</h2></header>
-              <Donut total={s.open} parts={donut} />
+              <header><h2>Task Status Overview</h2><Link to={stillToDo}>View all</Link></header>
+              <Donut
+                total={s.open}
+                parts={donut}
+                centerTo={stillToDo}
+                linkOf={(part) => (part.key === 'done' ? finishedLink : tasksOf({ stage: part.key }))}
+              />
             </section>
 
             <section className="td-box">
               <header><h2>Tasks by Priority</h2><span className="td-sub">open now</span></header>
-              <PriorityBars counts={s.by_priority} />
+              <PriorityBars counts={s.by_priority} linkOf={(priority) => tasksOf({ status: STILL_TO_DO, priority })} />
             </section>
           </div>
 
@@ -271,7 +346,11 @@ export default function TeamDashboard() {
                       {running.map((p) => (
                         <tr key={p.id}>
                           <td><Link to={`/projects/${p.id}`}>{p.name}</Link></td>
-                          <td>{p.client ? names.customerName(p.client) : 'Internal'}</td>
+                          <td>
+                            {p.client && hasAccess(me, ACCESS.customers)
+                              ? <Link to={`/customers/${p.client.id}`}>{names.customerName(p.client)}</Link>
+                              : p.client ? names.customerName(p.client) : 'Internal'}
+                          </td>
                           <td>
                             <span className="td-progress">
                               <span className="td-meter"><span style={{ width: `${Math.round(p.progress_pct)}%`, background: p.health === 'green' ? STATUS_COLOR.done : p.health === 'amber' ? STATUS_COLOR.in_review : STATUS_COLOR.in_progress }} /></span>
@@ -289,14 +368,19 @@ export default function TeamDashboard() {
             </section>
 
             <section className="td-box">
-              <header><h2>Workflow Stage Distribution</h2></header>
+              <header>
+                <h2>Workflow Stage Distribution</h2>
+                {stages.length > 0 && <Link to={tasksOf({ show: 'board', group: 'stage' })}>View board</Link>}
+              </header>
               {stages.length === 0 ? <p className="center-note">No tasks running on a workflow.</p> : (
                 <ul className="td-stages">
                   {stages.map((x, i) => (
                     <li key={x.key}>
-                      <span>{x.label}</span>
-                      <span className="td-meter"><span style={{ width: `${(x.value / maxStage) * 75}%`, background: STAGE_COLORS[i % STAGE_COLORS.length] }} /></span>
-                      <strong>{x.value}</strong>
+                      <Link to={tasksOf({ show: 'board', group: 'stage' })} title="See them on the board, by workflow stage">
+                        <span>{x.label}</span>
+                        <span className="td-meter"><span style={{ width: `${(x.value / maxStage) * 75}%`, background: STAGE_COLORS[i % STAGE_COLORS.length] }} /></span>
+                        <strong>{x.value}</strong>
+                      </Link>
                     </li>
                   ))}
                 </ul>
@@ -306,10 +390,10 @@ export default function TeamDashboard() {
             <section className="td-box">
               <header><h2>Team Performance</h2></header>
               <div className="td-perf">
-                <Perf tone="green" icon="done" label="On-Time Completion" value={went.onTimePct === null ? null : `${went.onTimePct}%`} />
-                <Perf tone="gold" icon="star" label="Quality Rating" value={went.rating === null ? null : `${went.rating} / 5`} />
-                <Perf tone="red" icon="loop" label="Rework Rate" value={went.reworkPct === null ? null : `${went.reworkPct}%`} />
-                <Perf tone="purple" icon="booked" label="Utilization" value={booked === null ? null : `${booked}%`} />
+                <Perf tone="green" icon="done" label="On-Time Completion" value={went.onTimePct === null ? null : `${went.onTimePct}%`} to={finishedLink} title="See the finished tasks" />
+                <Perf tone="gold" icon="star" label="Quality Rating" value={went.rating === null ? null : `${went.rating} / 5`} to={finishedLink} title="See the finished tasks" />
+                <Perf tone="red" icon="loop" label="Rework Rate" value={went.reworkPct === null ? null : `${went.reworkPct}%`} to={finishedLink} title="See the finished tasks" />
+                <Perf tone="purple" icon="booked" label="Utilization" value={booked === null ? null : `${booked}%`} to={capacityLink} title="Open Capacity" />
               </div>
               <p className="td-note">
                 “—”: nothing to measure yet.
@@ -327,6 +411,7 @@ export default function TeamDashboard() {
                     <button key={key} type="button" role="tab" aria-selected={view === key} className={view === key ? 'on' : ''} onClick={() => setView(key)}>{label}</button>
                   ))}
                 </div>
+                <Link className="td-head-end" to={workLink}>View all</Link>
               </header>
               {work.length === 0 ? <p className="center-note">{view === 'all' ? 'No work is assigned.' : 'Nothing here.'}</p> : (
                 <div className="td-scroll tall">
@@ -334,17 +419,17 @@ export default function TeamDashboard() {
                     <thead><tr><th>#</th><th>Task Name</th><th>Project</th><th>Assignee</th><th>Priority</th><th>Due</th><th>Status</th></tr></thead>
                     <tbody>
                       {work.map((t, i) => (
-                        <tr key={t.id} className="clickable" onClick={() => openDrawer('one', t.title, t.id)}>
+                        <tr key={t.id} className="clickable" onClick={() => navigate(`/tasks/${t.id}`)}>
                           <td>{i + 1}</td>
                           <td>
-                            <button type="button" className="td-task" onClick={(e) => { e.stopPropagation(); openDrawer('one', t.title, t.id) }}>{t.title}</button>
+                            <Link className="td-task" to={`/tasks/${t.id}`} onClick={stop}>{t.title}</Link>
                             <small>
                               {t.code}
                               {t.checklist?.length ? ` · ${t.checklist.filter((c) => c.done).length}/${t.checklist.length} steps` : ''}
                             </small>
                           </td>
-                          <td>{aboutOf(t)}</td>
-                          <td>{names.personName(t.assignee)}</td>
+                          <td>{projectOf(t) ? <Link to={`/projects/${projectOf(t)}`} onClick={stop}>{aboutOf(t)}</Link> : aboutOf(t)}</td>
+                          <td>{t.assignee ? <Link to={`/performance/${t.assignee.id}`} onClick={stop} title="Open their performance report">{names.personName(t.assignee)}</Link> : names.personName(t.assignee)}</td>
                           <td><span className="td-prio" style={{ color: PRIORITY_COLOR[t.priority], background: `${PRIORITY_COLOR[t.priority]}1f` }} title={TASK_PRIORITY_LABELS[t.priority]}>{t.priority.toUpperCase()}</span></td>
                           <td className={isLate(t) ? 'td-late' : ''}>{t.due_at ? formatDay(t.due_at) : '—'}</td>
                           <td><span className={`td-status s-${columnOf(t)}`}>{TASK_STATUS_LABELS[t.status] ?? OPEN_COLUMNS.find(([k]) => k === columnOf(t))?.[1]}</span></td>
@@ -357,7 +442,7 @@ export default function TeamDashboard() {
             </section>
 
             <section className="td-box">
-              <header><h2>Recent Team Activities</h2><Link to="/tasks">View All</Link></header>
+              <header><h2>Recent Team Activities</h2><Link to={tasksOf({})}>View All</Link></header>
               {teamActivity.data ? (
                 teamActivity.data.data.length === 0 ? <p className="center-note">Nothing yet.</p> : (
                   <ul className="td-feed">
@@ -365,7 +450,7 @@ export default function TeamDashboard() {
                       const who = item.actor ? item.actor.name || names.personName(item.actor) : 'FBOS'
                       return (
                         <li key={item.id}>
-                          <Link to={`/tasks/${item.task?.id}`}>
+                          <Link className="td-feed-row" to={item.task?.id ? `/tasks/${item.task.id}` : tasksOf({})}>
                             <span className={`td-avatar small a${i % 5}`} aria-hidden="true">{initials(who)}</span>
                             <span className="td-feed-text">{activityText(item, (ref) => ref?.name || names.personName(ref), (st) => TASK_STATUS_LABELS[st] ?? st)}</span>
                             <small>{timeAgo(item.at)}</small>
@@ -381,11 +466,11 @@ export default function TeamDashboard() {
                     const who = t.assignee ? names.personName(t.assignee) : 'Unassigned'
                     return (
                       <li key={t.id}>
-                        <button type="button" onClick={() => openDrawer('one', t.title, t.id)}>
+                        <Link className="td-feed-row" to={`/tasks/${t.id}`}>
                           <span className={`td-avatar small a${i % 5}`} aria-hidden="true">{initials(who)}</span>
                           <span className="td-feed-text"><strong>{who}</strong> · “{t.title}” is {(TASK_STATUS_LABELS[t.status] ?? t.status).toLowerCase()}</span>
                           <small>{timeAgo(t.updated_at)}</small>
-                        </button>
+                        </Link>
                       </li>
                     )
                   })}
@@ -400,28 +485,24 @@ export default function TeamDashboard() {
                     Alerts &amp; Blockers
                     {alerts.length > 0 && <span className="td-count">{alerts.length}</span>}
                   </h2>
-                  {alerts.length > 0 && (
-                    <button type="button" className="td-head-link" onClick={() => openDrawer('alerts', 'Alerts & Blockers')}>
-                      View all
-                    </button>
-                  )}
+                  {alerts.length > 0 && <Link to={tasksOf({ overdue: true })}>View all</Link>}
                 </header>
                 {(s.overdue > 0 || blocked.length > 0 || s.unassigned > 0) && (
                   <div className="td-alert-summary">
                     {blocked.length > 0 && (
-                      <button type="button" className="td-alert-pill critical" onClick={() => openDrawer('blocked', 'Blocked tasks')}>
+                      <Link className="td-alert-pill critical" to={tasksOf({ stage: 'blocked' })}>
                         {blocked.length} blocked
-                      </button>
+                      </Link>
                     )}
                     {s.overdue > 0 && (
-                      <button type="button" className="td-alert-pill critical" onClick={() => openDrawer('overdue', 'Overdue tasks')}>
+                      <Link className="td-alert-pill critical" to={tasksOf({ overdue: true })}>
                         {s.overdue} overdue
-                      </button>
+                      </Link>
                     )}
                     {s.unassigned > 0 && (
-                      <button type="button" className="td-alert-pill warn" onClick={() => openDrawer('unassigned', 'Not given to anyone')}>
+                      <Link className="td-alert-pill warn" to={queueLink} title="Pick up unassigned">
                         {s.unassigned} unassigned
-                      </button>
+                      </Link>
                     )}
                   </div>
                 )}
@@ -431,7 +512,7 @@ export default function TeamDashboard() {
                   ) : (
                     visibleAlerts.map(({ task: t, tone, tag }) => (
                       <li key={t.id} className={tone}>
-                        <button type="button" onClick={() => openDrawer('one', t.title, t.id)}>
+                        <Link to={`/tasks/${t.id}`}>
                           <span className="td-alert-main">
                             <span className="td-alert-title">{t.title}</span>
                             <span className="td-alert-meta">
@@ -440,18 +521,14 @@ export default function TeamDashboard() {
                             </span>
                           </span>
                           <span className={`td-alert-tag ${tone}`}>{tag}</span>
-                        </button>
+                        </Link>
                       </li>
                     ))
                   )}
                 </ul>
                 {alerts.length > ALERT_PREVIEW && (
-                  <button
-                    type="button"
-                    className="td-alerts-more"
-                    onClick={() => openDrawer('alerts', 'Alerts & Blockers')}
-                  >
-                    Show all
+                  <button type="button" className="td-alerts-more" aria-expanded={allAlerts} onClick={() => setAllAlerts((on) => !on)}>
+                    {allAlerts ? 'Show fewer' : `Show all ${alerts.length}`}
                   </button>
                 )}
               </section>
@@ -459,7 +536,7 @@ export default function TeamDashboard() {
                 <header><h2>Quick Actions</h2></header>
                 <div className="td-actions">
                   {hasAccess(me, ACCESS.manageTasks) && <Link className="td-action blue" to="/tasks/new"><Icon name="plus" size={24} />Create Task</Link>}
-                  {hasAccess(me, ACCESS.manageTasks) && <button type="button" className="td-action green" onClick={() => openDrawer('unassigned', 'Not given to anyone')}><Icon name="assign" size={24} />Assign Task</button>}
+                  {hasAccess(me, ACCESS.manageTasks) && <Link className="td-action green" to={queueLink}><Icon name="assign" size={24} />Assign Task</Link>}
                   {hasAccess(me, ACCESS.projects) && <Link className="td-action purple" to="/projects"><Icon name="layers" size={24} />Work Units</Link>}
                   {hasAccess(me, ACCESS.insights) && <Link className="td-action orange" to="/insights"><Icon name="chart" size={24} />Team Reports</Link>}
                 </div>
@@ -469,15 +546,14 @@ export default function TeamDashboard() {
         </>
       )}
 
-      {drawer && (
-        <TeamDrawer
-          orgId={orgId}
-          names={names}
-          title={drawer.title}
-          reportUserId={drawer.kind === 'person' ? drawer.id : null}
-          initialTaskId={drawer.kind === 'one' ? drawer.id : null}
-          tasks={drawer.kind === 'one' ? tasks.filter((t) => t.id === drawer.id) : pickTasks(tasks, drawer.kind === 'person' ? { kind: 'person', id: drawer.id } : { kind: drawer.kind })}
-          onClose={closeDrawer}
+      {attendanceOpen && present && (
+        <AttendanceDrawer
+          title={`${unitName} · attendance today`}
+          today={present}
+          nameOf={workerName}
+          canManage={manageAttendance}
+          note={noRecord ? `${noRecord} ${noRecord === 1 ? 'person has' : 'people have'} no employee record, so ${noRecord === 1 ? 'is' : 'are'} not counted.` : null}
+          onClose={closeAttendance}
         />
       )}
     </div>

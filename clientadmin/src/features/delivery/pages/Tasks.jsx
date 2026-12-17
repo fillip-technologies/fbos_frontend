@@ -17,7 +17,9 @@ import useDepartment from '@/features/dashboard/useDepartment.js'
 import useDeliveryNames from '@/features/delivery/useDeliveryNames.js'
 import useTaskTypes from '@/features/delivery/useTaskTypes.js'
 import { departmentUnitParams, OPEN_TASK_STATUSES, TASK_STATUS_LABELS } from '@/features/delivery/utils.js'
-import { MY_TASK_LINKS, STILL_TO_DO, filtersFromLink, hasTaskLinkFilter } from '@/features/delivery/taskLinks.js'
+import {
+  MY_TASK_LINKS, STAGE_CHOICES, STILL_TO_DO, filtersFromLink, hasTaskLinkFilter, stageStatuses, subUnitParams,
+} from '@/features/delivery/taskLinks.js'
 import { todayIso } from '@/shared/utils/dates.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
@@ -205,7 +207,17 @@ export default function Tasks() {
           {show === 'list' && (
             <TaskList key={`all-${orgId}-${unitId}-${linkKey}`} orgId={orgId} names={names} taskTypes={taskTypes} unitId={unitId} initial={linkFilters} />
           )}
-          {show === 'board' && <TaskBoard key={`board-${orgId}`} orgId={orgId} names={names} taskTypes={taskTypes} unitId={unitId} />}
+          {show === 'board' && (
+            <TaskBoard
+              key={`board-${orgId}-${linkKey}`}
+              orgId={orgId}
+              names={names}
+              taskTypes={taskTypes}
+              unitId={unitId}
+              initial={linkFilters}
+              initialGroup={params.get('group')}
+            />
+          )}
           {show === 'queue' && <WorkQueue key={`queue-${orgId}`} orgId={orgId} names={names} taskTypes={taskTypes} />}
           {show === 'handovers' && <Handovers key={orgId} orgId={orgId} names={names} />}
         </>
@@ -308,22 +320,25 @@ function TeamQueue({ orgId, names }) {
 
 // `initial`: the filters a tile's link asked for (taskLinks.js); the list starts from them.
 function TaskList({ orgId, names, taskTypes, mine = false, myTeam = false, unitId = '', initial = null }) {
-  const [filters, setFilters] = useState(() => ({ ...NO_TASK_FILTERS, status: '', overdue: false, personal: false, due_from: '', due_to: '', ...initial }))
+  const [filters, setFilters] = useState(() => ({
+    ...NO_TASK_FILTERS, status: '', overdue: false, personal: false, due_from: '', due_to: '', sub_units: false, ...initial,
+  }))
   const [showFinished, setShowFinished] = useState(false)
   const paging = useNumberedPaging()
   const { page: pageNo, limit: pageLimit } = paging
 
   // My tasks: what's still to do unless asked otherwise. My team / All tasks: as filtered, where
-  // "Still to do" means every status that isn't finished.
+  // "Still to do" means every status that isn't finished; a stage (`stage:in_review`), every status in it.
   const status = filters.status === STILL_TO_DO
     ? OPEN_TASK_STATUSES
-    : filters.status || (mine && !showFinished ? OPEN_TASK_STATUSES : '')
+    : stageStatuses(filters.status) ?? (filters.status || (mine && !showFinished ? OPEN_TASK_STATUSES : ''))
+  const { sub_units: _subUnits, ...asked } = filters
   const query = {
-    ...filters,
+    ...asked,
     status,
     overdue: filters.overdue || '',
     personal: filters.personal || '',
-    ...(mine ? { assignee: 'me' } : myTeam ? { my_team: true } : departmentUnitParams(filters, unitId)),
+    ...(mine ? { assignee: 'me' } : myTeam ? { my_team: true } : { ...departmentUnitParams(filters, unitId), ...subUnitParams(filters) }),
   }
   const { data, error, loading, refreshing, reload } = useQuery(
     ['tasks', orgId, { pageNo, pageLimit, query }],
@@ -332,9 +347,10 @@ function TaskList({ orgId, names, taskTypes, mine = false, myTeam = false, unitI
   )
   const tasks = data?.data ?? []
 
+  // A team picked by hand is that team only (a dashboard's link also took in the teams under it).
   const setFilter = (key, value) => {
     paging.reset()
-    setFilters((f) => ({ ...f, [key]: value }))
+    setFilters((f) => ({ ...f, [key]: value, ...(key === 'owning_unit_id' ? { sub_units: false } : {}) }))
   }
 
   return (
@@ -346,7 +362,11 @@ function TaskList({ orgId, names, taskTypes, mine = false, myTeam = false, unitI
           {Object.entries(TASK_STATUS_LABELS).map(([value, label]) => (
             <option key={value} value={value}>{label}</option>
           ))}
+          <optgroup label="Stage">
+            {STAGE_CHOICES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </optgroup>
         </select>
+        {filters.sub_units && <span className="muted small">and the teams under it</span>}
         {mine && (
           <label className="inline-check">
             <input type="checkbox" checked={showFinished} onChange={(e) => { paging.reset(); setShowFinished(e.target.checked) }} />

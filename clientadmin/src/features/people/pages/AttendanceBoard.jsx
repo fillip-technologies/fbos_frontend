@@ -1,18 +1,25 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
-import { getAttendance, recordAttendance, getWorkers, getWorkerImports } from '../api.js'
+import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
+import { allPages, getAttendance, recordAttendance, getWorkers, getWorkerImports } from '../api.js'
 import { formatDate, formatDateTime, statusLabel, toList, todayISO } from '../utils.js'
 import { getFieldErrors } from '@/shared/api/errors.js'
+import { invalidate, useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
-import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
+import { PanelSkeleton, TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import '@/features/people/people.css'
 import FormDialog from '../components/FormDialog.jsx'
 import Field from '../components/Field.jsx'
 import SelfService from '../components/SelfService.jsx'
 import AttendanceImportModal from '../components/AttendanceImportModal.jsx'
-import { asUtc, WORK_LOCATIONS } from '../selfService.js'
+import useMyWorker from '../useMyWorker.js'
+import { asUtc, attendanceDay, WORK_LOCATIONS } from '../selfService.js'
+import {
+  NOT_MARKED, dayRegister, monthDays, monthOf, monthRange, monthSummary, shiftDay, shiftMonth, statusCounts, workedText,
+} from '../attendanceViews.js'
 import { usePageSlice } from '@/shared/api/usePaging.js'
 import Pager from '@/shared/components/Pager.jsx'
 import SearchBox from '@/shared/components/SearchBox.jsx'
@@ -28,48 +35,62 @@ const newForm = () => ({
   notes: '',
 })
 
-const workerLabel = (w) => `${w.worker_code ? `${w.worker_code} - ` : ''}${w.first_name} ${w.last_name}`.trim()
+const workerLabel = (w) => `${w.worker_code ? `${w.worker_code} - ` : ''}${w.first_name ?? ''} ${w.last_name ?? ''}`.trim()
+
+// Your own month for everyone; HR also sees everyone on one day, or one employee's month.
+const VIEWS = [
+  ['mine', 'My attendance'],
+  ['day', 'Day register'],
+  ['employee', 'By employee'],
+]
+
+// People keeps times in UTC without a zone; shown in the viewer's own time.
+const timeText = (value) =>
+  value ? new Date(asUtc(value)).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : '—'
+const monthName = (month) => new Date(`${month}-01T00:00:00`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
+const weekday = (day) => new Date(`${day}T00:00:00`).toLocaleDateString('en-GB', { weekday: 'short' })
+
+// A step back or forward (a month, a day).
+function Arrow({ back = false, label, onClick, disabled = false }) {
+  return (
+    <button type="button" className="btn secondary att-arrow" aria-label={label} title={label} disabled={disabled} onClick={onClick}>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d={back ? 'M15 6l-6 6 6 6' : 'M9 6l6 6-6 6'} />
+      </svg>
+    </button>
+  )
+}
 
 export default function AttendanceBoard() {
   const { user } = useAuth()
+  const { orgId } = useActiveOrg()
   const canManage = hasAccess(user, ACCESS.manageAttendance)
-  const [records, setRecords] = useState([])
-  const [workers, setWorkers] = useState([])
-  const [pastImports, setPastImports] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [loadError, setLoadError] = useState(null)
+  const [params, setParams] = useSearchParams()
+  const asked = params.get('view')
+  const view = canManage && VIEWS.some(([key]) => key === asked) ? asked : 'mine'
+  const pickedWorker = params.get('worker') ?? ''
+  const go = (next, worker = '') => setParams(next === 'mine' ? {} : { view: next, ...(worker ? { worker } : {}) }, { replace: true })
+
   const [modalOpen, setModalOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
   const [form, setForm] = useState(newForm)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
-  const [q, setQ] = useState('')
   const fieldErrors = getFieldErrors(error)
 
-  const workerNames = useMemo(() => Object.fromEntries(workers.map((w) => [w.id, workerLabel(w)])), [workers])
-
-  const loadData = async () => {
-    try {
-      setLoading(true)
-      setLoadError(null)
-      const [attRes, workerRes, importsRes] = await Promise.all([
-        getAttendance(),
-        getWorkers({ limit: 100 }).catch(() => []),
-        canManage ? getWorkerImports({ kind: 'attendance', limit: 10 }).catch(() => []) : Promise.resolve([]),
-      ])
-      setRecords(toList(attRes))
-      setWorkers(toList(workerRes))
-      setPastImports(toList(importsRes))
-    } catch (err) {
-      setLoadError(err)
-    } finally {
-      setLoading(false)
-    }
+  const workersQuery = useQuery(['workers', orgId, 'active-all'], () => allPages(getWorkers, { status: 'active', limit: 100 }), {
+    enabled: Boolean(orgId) && canManage,
+  })
+  const workers = workersQuery.data ?? []
+  const imports = useQuery(['attendance-imports', orgId], () => getWorkerImports({ kind: 'attendance', limit: 10 }).then(toList), {
+    enabled: Boolean(orgId) && canManage,
+  })
+  const pastImports = imports.data ?? []
+  const refresh = () => {
+    invalidate(['attendance', orgId])
+    invalidate(['attendance-imports', orgId])
+    invalidate(['my-attendance'])
   }
-
-  useEffect(() => {
-    loadData()
-  }, [])
 
   const openForm = () => {
     setForm(newForm())
@@ -95,18 +116,13 @@ export default function AttendanceBoard() {
         notes: form.notes.trim() || null,
       })
       setModalOpen(false)
-      loadData()
+      refresh()
     } catch (err) {
       setError(err)
     } finally {
       setSaving(false)
     }
   }
-
-  // How the records on this page break down by status.
-  const byStatus = records.reduce((acc, r) => ({ ...acc, [r.status]: (acc[r.status] || 0) + 1 }), {})
-  const shownRecords = searchRows(records, q, (r) => [workerNames[r.worker_id], r.work_date, formatDate(r.work_date), statusLabel(r.status), WORK_LOCATIONS[r.work_location], r.notes])
-  const pagedRecords = usePageSlice(shownRecords)
 
   return (
     <div>
@@ -129,66 +145,38 @@ export default function AttendanceBoard() {
         )}
       </div>
 
-      <SelfService links={false} onChecked={loadData} />
+      <SelfService links={false} onChecked={refresh} />
 
-      <ErrorBanner error={loadError} onRetry={loadData} />
-
-      {!loading && records.length > 0 && (
-        <div className="hr-summary" aria-label="Records on this page by status">
-          <span className="hr-summary-total"><strong>{records.length}</strong> records</span>
-          {Object.entries(byStatus).map(([status, n]) => (
-            <span key={status} className="hr-summary-item"><StatusBadge status={status} label={statusLabel(status)} /> {n}</span>
+      {canManage && (
+        <div className="version-tabs att-tabs" role="tablist" aria-label="Attendance views">
+          {VIEWS.map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={view === key}
+              className={`version-tab${view === key ? ' active' : ''}`}
+              onClick={() => go(key, key === 'employee' ? pickedWorker : '')}
+            >
+              {label}
+            </button>
           ))}
         </div>
       )}
 
-      {records.length > 0 && (
-        <div className="toolbar">
-          <SearchBox value={q} placeholder="Search employee, date, status or notes" immediate onChange={setQ} />
-        </div>
+      {view === 'mine' && <MyAttendance orgId={orgId} />}
+      {view === 'day' && (
+        <DayRegister
+          orgId={orgId}
+          workers={workers}
+          workersError={workersQuery.error}
+          workersLoading={workersQuery.loading}
+          onOpenEmployee={(id) => go('employee', id)}
+        />
       )}
-
-      <div className="panel" style={{ padding: 0, overflowX: 'auto' }}>
-        <table className="table-plain">
-          <thead>
-            <tr>
-              <th>Date</th>
-              <th>Employee</th>
-              <th>Check-in</th>
-              <th>Check-out</th>
-              <th>Worked</th>
-              <th>Status</th>
-              <th>Where</th>
-              <th>Notes</th>
-            </tr>
-          </thead>
-          <tbody>
-            {loading ? (
-              <TableSkeleton cols={8} />
-            ) : q && shownRecords.length === 0 ? (
-              <tr><td colSpan={8} className="center-note">No records match “{q}”.</td></tr>
-            ) : records.length === 0 ? (
-              <tr><td colSpan={8} className="center-note">No attendance records yet. Employees check in from the home page{canManage ? ', or use “+ Add attendance”' : ''}.</td></tr>
-            ) : (
-              pagedRecords.rows.map((r) => (
-                <tr key={r.id}>
-                  <td className="mono">{formatDate(r.work_date)}</td>
-                  <td>{workerNames[r.worker_id] || <span className="mono muted">{r.worker_id}</span>}</td>
-                  <td>{formatDateTime(asUtc(r.clock_in_time))}</td>
-                  <td>{formatDateTime(asUtc(r.clock_out_time))}</td>
-                  <td>
-                    {r.working_minutes > 0 ? `${Math.floor(r.working_minutes / 60)}h ${r.working_minutes % 60}m` : '—'}
-                  </td>
-                  <td><StatusBadge status={r.status} label={statusLabel(r.status)} /></td>
-                  <td>{WORK_LOCATIONS[r.work_location] || <span className="muted">—</span>}</td>
-                  <td className="muted small">{r.notes || '—'}</td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-      <Pager {...pagedRecords.pagerProps} />
+      {view === 'employee' && (
+        <ByEmployee orgId={orgId} workers={workers} workerId={pickedWorker} onPick={(id) => go('employee', id)} />
+      )}
 
       {modalOpen && (
         <FormDialog
@@ -306,9 +294,217 @@ export default function AttendanceBoard() {
         <AttendanceImportModal
           workers={workers}
           onClose={() => setImportOpen(false)}
-          onImported={() => loadData()}
+          onImported={refresh}
         />
       )}
     </div>
+  )
+}
+
+// The signed-in person's own attendance, a month at a time.
+function MyAttendance({ orgId }) {
+  const { worker, missing, error } = useMyWorker()
+  if (missing) {
+    return <div className="panel center-note">Your login has no employee record, so there is no attendance of yours to show.</div>
+  }
+  if (error) return <ErrorBanner error={error} />
+  if (!worker) return <PanelSkeleton />
+  return <MonthView orgId={orgId} workerId={worker.id} nobody="You have no attendance recorded" />
+}
+
+// One employee's month: their days in order and what they add up to.
+function MonthView({ orgId, workerId, nobody }) {
+  const thisMonth = monthOf(attendanceDay())
+  const [month, setMonth] = useState(thisMonth)
+  const { start, end } = monthRange(month)
+  const query = useQuery(
+    ['attendance', orgId, { worker: workerId, month }],
+    () => allPages(getAttendance, { worker_id: workerId, start_date: start, end_date: end }),
+    { enabled: Boolean(orgId && workerId), keepPrevious: true },
+  )
+  const days = monthDays(query.data ?? [])
+  const sum = monthSummary(days)
+
+  return (
+    <>
+      <div className="att-bar">
+        <div className="att-step" aria-label="Month">
+          <Arrow back label="Previous month" onClick={() => setMonth(shiftMonth(month, -1))} />
+          <strong>{monthName(month)}</strong>
+          <Arrow label="Next month" disabled={month >= thisMonth} onClick={() => setMonth(shiftMonth(month, 1))} />
+        </div>
+        {query.data && days.length > 0 && (
+          <div className="hr-summary att-summary">
+            <span className="hr-summary-total"><strong>{sum.present}</strong> {sum.present === 1 ? 'day' : 'days'} present</span>
+            {sum.halfDay > 0 && <span className="hr-summary-item"><StatusBadge status="half_day" label="half day" /> {sum.halfDay}</span>}
+            {sum.absent > 0 && <span className="hr-summary-item"><StatusBadge status="absent" label="absent" /> {sum.absent}</span>}
+            {sum.onLeave > 0 && <span className="hr-summary-item"><StatusBadge status="on_leave" label="on leave" /> {sum.onLeave}</span>}
+            <span className="hr-summary-item">Worked <strong>{workedText(sum.minutes)}</strong></span>
+          </div>
+        )}
+      </div>
+      <ErrorBanner error={query.error} onRetry={query.reload} />
+      <div className={`panel${query.refreshing ? ' is-refreshing' : ''}`} style={{ padding: 0, overflowX: 'auto' }}>
+        <table className="table-plain">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Check-in</th>
+              <th>Check-out</th>
+              <th>Worked</th>
+              <th>Status</th>
+              <th>Where</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            {query.loading ? (
+              <TableSkeleton cols={7} />
+            ) : days.length === 0 ? (
+              <tr><td colSpan={7} className="center-note">{nobody} in {monthName(month)}.</td></tr>
+            ) : (
+              days.map((r) => (
+                <tr key={r.id}>
+                  <td className="mono"><span className="att-weekday">{weekday(r.work_date)}</span> {formatDate(r.work_date)}</td>
+                  <td>{timeText(r.clock_in_time)}</td>
+                  <td>{timeText(r.clock_out_time)}</td>
+                  <td>{workedText(r.working_minutes)}</td>
+                  <td><StatusBadge status={r.status} label={statusLabel(r.status)} /></td>
+                  <td>{WORK_LOCATIONS[r.work_location] || <span className="muted">—</span>}</td>
+                  <td className="muted small">{r.notes || '—'}</td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+    </>
+  )
+}
+
+// Everyone on one day, each person once: who is in, who is away, and who has no record yet.
+function DayRegister({ orgId, workers, workersError, workersLoading, onOpenEmployee }) {
+  const today = attendanceDay()
+  const [day, setDay] = useState(today)
+  const [status, setStatus] = useState('')
+  const [q, setQ] = useState('')
+  const records = useQuery(
+    ['attendance', orgId, { day }],
+    () => allPages(getAttendance, { start_date: day, end_date: day }),
+    { enabled: Boolean(orgId), keepPrevious: true },
+  )
+  const nameOf = (w) => (w.first_name || w.last_name || w.worker_code ? workerLabel(w) : '')
+  const rows = dayRegister(workers, records.data ?? [], nameOf)
+  const counts = statusCounts(rows)
+  const filtered = status ? rows.filter((r) => r.status === status) : rows
+  const shown = searchRows(filtered, q, (r) => [nameOf(r.worker), statusLabel(r.status), WORK_LOCATIONS[r.record?.work_location], r.record?.notes])
+  const paged = usePageSlice(shown, 50)
+  const loading = records.loading || workersLoading
+
+  return (
+    <>
+      <div className="att-bar">
+        <div className="att-step" aria-label="Day">
+          <Arrow back label="Previous day" onClick={() => setDay(shiftDay(day, -1))} />
+          <input type="date" aria-label="Day" max={today} value={day} onChange={(e) => e.target.value && setDay(e.target.value)} />
+          <Arrow label="Next day" disabled={day >= today} onClick={() => setDay(shiftDay(day, 1))} />
+          {day !== today && <button type="button" className="btn secondary small-btn" onClick={() => setDay(today)}>Today</button>}
+        </div>
+        <SearchBox value={q} placeholder="Search employee, status or notes" immediate onChange={setQ} />
+      </div>
+
+      {!loading && rows.length > 0 && (
+        <div className="att-chips" role="group" aria-label="Show">
+          <button type="button" className={`att-chip${status ? '' : ' is-on'}`} aria-pressed={!status} onClick={() => setStatus('')}>
+            Everyone <strong>{rows.length}</strong>
+          </button>
+          {counts.map(({ status: s, count }) => (
+            <button
+              key={s}
+              type="button"
+              className={`att-chip${status === s ? ' is-on' : ''}${s === NOT_MARKED ? ' is-missing' : ''}`}
+              aria-pressed={status === s}
+              onClick={() => setStatus(status === s ? '' : s)}
+            >
+              {s === NOT_MARKED ? 'Not marked' : statusLabel(s)} <strong>{count}</strong>
+            </button>
+          ))}
+        </div>
+      )}
+
+      <ErrorBanner error={records.error || workersError} onRetry={records.reload} />
+      <div className={`panel${records.refreshing ? ' is-refreshing' : ''}`} style={{ padding: 0, overflowX: 'auto' }}>
+        <table className="table-plain">
+          <thead>
+            <tr>
+              <th>Employee</th>
+              <th>Status</th>
+              <th>Check-in</th>
+              <th>Check-out</th>
+              <th>Worked</th>
+              <th>Where</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            {loading ? (
+              <TableSkeleton cols={7} />
+            ) : rows.length === 0 ? (
+              <tr><td colSpan={7} className="center-note">No active employees to show.</td></tr>
+            ) : shown.length === 0 ? (
+              <tr><td colSpan={7} className="center-note">Nobody matches. Clear the search or pick “Everyone”.</td></tr>
+            ) : (
+              paged.rows.map(({ worker, record, status: s }) => (
+                <tr key={worker.id}>
+                  <td>
+                    {nameOf(worker) ? (
+                      <button type="button" className="link-btn" onClick={() => onOpenEmployee(worker.id)} title="See their month">
+                        {nameOf(worker)}
+                      </button>
+                    ) : (
+                      <span className="muted">Not an active employee</span>
+                    )}
+                  </td>
+                  <td>
+                    {s === NOT_MARKED ? <span className="att-missing">Not marked</span> : <StatusBadge status={s} label={statusLabel(s)} />}
+                  </td>
+                  <td>{timeText(record?.clock_in_time)}</td>
+                  <td>{timeText(record?.clock_out_time)}</td>
+                  <td>{workedText(record?.working_minutes)}</td>
+                  <td>{WORK_LOCATIONS[record?.work_location] || <span className="muted">—</span>}</td>
+                  <td className="muted small">{record?.notes || '—'}</td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+      <Pager {...paged.pagerProps} />
+    </>
+  )
+}
+
+// HR: pick an employee, see their month.
+function ByEmployee({ orgId, workers, workerId, onPick }) {
+  const chosen = workers.find((w) => w.id === workerId)
+  return (
+    <>
+      <div className="att-bar">
+        <label className="inline-check">
+          Employee
+          <select value={workerId} onChange={(e) => onPick(e.target.value)}>
+            <option value="">Choose an employee</option>
+            {workers.map((w) => (
+              <option key={w.id} value={w.id}>{workerLabel(w)}</option>
+            ))}
+          </select>
+        </label>
+      </div>
+      {workerId ? (
+        <MonthView key={workerId} orgId={orgId} workerId={workerId} nobody={`${chosen ? workerLabel(chosen) : 'This employee'} has no attendance recorded`} />
+      ) : (
+        <div className="panel center-note">Choose an employee to see their attendance, a month at a time.</div>
+      )}
+    </>
   )
 }

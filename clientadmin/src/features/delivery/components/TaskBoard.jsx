@@ -10,6 +10,7 @@ import { useEffectiveTaskFields } from '@/features/delivery/useTaskTypes.js'
 import { DETOURS, lateCount, openSection } from '@/features/delivery/boardSections.js'
 import { FlowLane, FlowLine } from '@/features/delivery/components/FlowBoard.jsx'
 import { departmentUnitParams, TASK_PRIORITY_LABELS } from '@/features/delivery/utils.js'
+import { subUnitParams } from '@/features/delivery/taskLinks.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { invalidate, prefetch, useQuery } from '@/shared/api/useQuery.js'
@@ -65,12 +66,18 @@ export function movesFor(task, { me, canManage, canReview }) {
 // The tasks as a flow line of sections and the open one's lane (FlowBoard). Grouped by status, a task
 // moves by dragging it onto a section or with its "Move" menu; each move is the task's real next step (start, submit, review, block),
 // shown at once and undone if the backend refuses it.
-export default function TaskBoard({ orgId, names, taskTypes, unitId = '', myTeam = false }) {
+// `initial` / `initialGroup`: what a dashboard's link asked for (taskLinks.js): team (with the teams under
+// it), assignee, priority, and the grouping.
+export default function TaskBoard({ orgId, names, taskTypes, unitId = '', myTeam = false, initial = null, initialGroup = null }) {
   const { user: me } = useAuth()
   const navigate = useNavigate()
   const ctx = { me, canManage: hasAccess(me, ACCESS.manageTasks), canReview: hasAccess(me, ACCESS.reviewTasks) }
-  const [filters, setFilters] = useState(NO_TASK_FILTERS)
-  const [groupBy, setGroupBy] = useState('status')
+  const [filters, setFilters] = useState(() => ({
+    ...NO_TASK_FILTERS,
+    ...(initial ? { owning_unit_id: initial.owning_unit_id, assignee: initial.assignee, priority: initial.priority } : {}),
+  }))
+  const [subUnits, setSubUnits] = useState(Boolean(initial?.sub_units))
+  const [groupBy, setGroupBy] = useState(GROUPINGS.some(([value]) => value === initialGroup) ? initialGroup : 'status')
   const [workflow, setWorkflow] = useState('') // group_by=stage: whose stages are the columns
   const byStage = groupBy === 'stage'
   // The company's published task workflows, to pick one for the stage board.
@@ -89,13 +96,17 @@ export default function TaskBoard({ orgId, names, taskTypes, unitId = '', myTeam
   const [moveError, setMoveError] = useState(null)
 
   // `unitId`: the department the page is showing (the switch above, with sub-units). `myTeam`: reporting line.
-  const params = { ...filters, ...(myTeam ? { my_team: true } : departmentUnitParams(filters, unitId)), group_by: groupBy, per_column: 50 }
+  const teamParams = myTeam ? { my_team: true } : { ...departmentUnitParams(filters, unitId), ...subUnitParams({ ...filters, sub_units: subUnits }) }
+  const params = { ...filters, ...teamParams, group_by: groupBy, per_column: 50 }
   const { data, error, loading, refreshing, reload } = useQuery(
     ['tasks', orgId, 'board', params],
     ({ signal }) => tasksApi.board(orgId, params, { signal }),
     { enabled: Boolean(orgId) && !byStage, keepPrevious: true }
   )
-  const setFilter = (key, value) => setFilters((f) => ({ ...f, [key]: value }))
+  const setFilter = (key, value) => {
+    if (key === 'owning_unit_id') setSubUnits(false)
+    setFilters((f) => ({ ...f, [key]: value }))
+  }
   // Fresh columns replace the moves shown ahead of them.
   useEffect(() => setMoved({}), [data])
   const byStatus = groupBy === 'status'
@@ -250,7 +261,7 @@ export default function TaskBoard({ orgId, names, taskTypes, unitId = '', myTeam
           </label>
         )}
       </TaskFilterBar>
-      {byStage && <StageBoard orgId={orgId} names={names} filters={filters} unitId={unitId} workflow={workflow} myTeam={myTeam} />}
+      {byStage && <StageBoard orgId={orgId} names={names} filters={filters} unitId={unitId} workflow={workflow} myTeam={myTeam} teamParams={teamParams} />}
       {!byStage && !dialog && <ErrorBanner error={moveError || error} onRetry={moveError ? undefined : reload} />}
       {byStatus && (
         <p className="flow-hint">

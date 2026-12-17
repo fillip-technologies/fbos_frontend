@@ -16,6 +16,8 @@ const COLUMN_OF_STATUS = {
   submitted: 'in_review', in_review: 'in_review', blocked: 'blocked', on_hold: 'on_hold',
 }
 export const columnOf = (task) => COLUMN_OF_STATUS[task.status] ?? null
+// The task statuses a column takes in (for a link to the same tasks on the Tasks page).
+export const statusesOfColumn = (column) => Object.keys(COLUMN_OF_STATUS).filter((status) => COLUMN_OF_STATUS[status] === column)
 
 export const isLate = (task, now = new Date()) =>
   Boolean(task.due_at) && columnOf(task) !== null && new Date(task.due_at) < now

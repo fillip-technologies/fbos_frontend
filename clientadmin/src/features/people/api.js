@@ -1,5 +1,6 @@
 import { api } from '@/shared/api/http.js'
 import { PEOPLE } from '@/shared/api/paths.js'
+import { toList } from './utils.js'
 
 function toQuery(params = {}) {
   const q = new URLSearchParams()
@@ -11,6 +12,19 @@ function toQuery(params = {}) {
   }
   const str = q.toString()
   return str ? `?${str}` : ''
+}
+
+// Every page of a cursor-paged list (at most 20 pages).
+export async function allPages(fetchPage, params) {
+  const rows = []
+  let cursor = null
+  for (let i = 0; i < 20; i += 1) {
+    const res = await fetchPage(cursor ? { ...params, cursor } : params)
+    rows.push(...toList(res))
+    if (!res?.page?.has_more || !res.page.next_cursor) break
+    cursor = res.page.next_cursor
+  }
+  return rows
 }
 
 // -------------------------------------------------------------
@@ -101,7 +115,7 @@ export const acceptAndOnboardCandidate = (id, data) => api.post(`${PEOPLE}/offer
 export const getShifts = () => api.get(`${PEOPLE}/shifts`)
 export const createShift = (data) => api.post(`${PEOPLE}/shifts`, data)
 
-export const getAttendance = (params = {}) => api.get(`${PEOPLE}/attendance${toQuery(params)}`)
+export const getAttendance = (params = {}, opts) => api.get(`${PEOPLE}/attendance${toQuery(params)}`, opts)
 export const clockIn = (data) => api.post(`${PEOPLE}/attendance/clock-in`, data)
 export const clockOut = (data) => api.post(`${PEOPLE}/attendance/clock-out`, data)
 export const recordAttendance = (data) => api.post(`${PEOPLE}/attendance/record`, data)
@@ -187,6 +201,18 @@ export const getWorkerByUser = (userId, opts) => api.get(`${PEOPLE}/workers${toQ
 // The employee records of several Identity users at once (one page of the user list).
 export const getWorkersByUsers = (userIds, opts) =>
   api.get(`${PEOPLE}/workers${toQuery({ user_id: userIds, limit: Math.min(Math.max(userIds.length, 1), 100) })}`, opts)
+// A team's attendance on one day (People's UTC date): the employee records of these Identity users,
+// 100 at a time, and their records of that day. Users with no employee record are not in `workers`.
+export async function getTeamAttendance(userIds, day, opts) {
+  const workers = []
+  for (let i = 0; i < userIds.length; i += 100) {
+    workers.push(...toList(await getWorkersByUsers(userIds.slice(i, i + 100), opts)))
+  }
+  if (!workers.length) return { workers, records: [] }
+  const ids = new Set(workers.map((w) => w.id))
+  const records = await allPages((params) => getAttendance(params, opts), { start_date: day, end_date: day })
+  return { workers, records: records.filter((r) => ids.has(r.worker_id)) }
+}
 
 // Standing approvers (HR head, finance), delegation of one's own approvals, and which jobs bring which access roles.
 export const getStandingApprovers = (opts) => api.get(`${PEOPLE}/role-change-approvers`, opts)
