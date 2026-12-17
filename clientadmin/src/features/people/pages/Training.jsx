@@ -147,10 +147,10 @@ export default function Training() {
     return searchRows(byState, q, [(c) => workerDisplayName(c.worker), (c) => c.course_title, (c) => c.certificate_number])
   }, [summaryCertQ.data, certFilter, q])
 
-  const coursesPaging = usePageSlice(filteredCourses, `${tab}-${courseCat}-${courseStatus}-${q}`)
-  const sessionsPaging = usePageSlice(filteredSessions, `${tab}-${sessStatus}-${sessCourseId}-${q}`)
-  const needsPaging = usePageSlice(filteredNeeds, `${tab}-${needStatus}-${needUnitId}-${needPriority}-${q}`)
-  const certsPaging = usePageSlice(filteredCerts, `${tab}-${certFilter}-${q}`)
+  const coursesPaging = usePageSlice(filteredCourses)
+  const sessionsPaging = usePageSlice(filteredSessions)
+  const needsPaging = usePageSlice(filteredNeeds)
+  const certsPaging = usePageSlice(filteredCerts)
 
   const toggleCourseStatus = async (course) => {
     setBusyId(course.id)

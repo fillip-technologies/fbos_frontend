@@ -192,7 +192,7 @@ export default function Skills() {
     const byCat = allSkills.filter((s) => !cat || s.category === cat)
     return searchRows(byCat, q, [(s) => s.code, (s) => s.name, (s) => s.category])
   }, [allSkills, cat, q])
-  const cataloguePaging = usePageSlice(filteredCatalogue, `${tab}-${cat}-${q}`)
+  const cataloguePaging = usePageSlice(filteredCatalogue)
 
   const matrix = useMemo(
     () =>
