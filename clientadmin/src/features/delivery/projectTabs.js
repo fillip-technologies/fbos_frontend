@@ -2,10 +2,10 @@
 // tested in tests/project_tabs.test.mjs. Every tab keeps its own ?tab= address.
 export const PROJECT_PHASES = [
   ['Overview', [['overview', 'Overview']]],
-  ['Initiation', [['details', 'Details'], ['documents', 'Documents'], ['services', 'Subscriptions']]],
+  ['Initiation', [['details', 'Details'], ['stakeholders', 'Stakeholders'], ['documents', 'Documents'], ['services', 'Subscriptions']]],
   ['Planning', [['plan', 'Plan'], ['milestones', 'Milestones'], ['workstreams', 'Workstreams'], ['team', 'Team']]],
   ['Execution', [['tasks', 'Tasks'], ['board', 'Board'], ['credentials', 'Credentials']]],
-  ['Monitoring', [['months', 'Months'], ['insights', 'Insights'], ['risks', 'Risks'], ['changes', 'Change requests']]],
+  ['Monitoring', [['months', 'Months'], ['insights', 'Insights'], ['risks', 'Risks'], ['changes', 'Change requests'], ['lessons', 'Lessons']]],
 ]
 
 // The phases with only the tabs this project and person have, and the tab to show.

@@ -160,6 +160,12 @@ const ALL_NAV_ITEMS = [
     icon: icon(<><rect x="3" y="4" width="18" height="17" rx="2" /><path d="M8 2v4M16 2v4M3 9h18" /><path d="M8 14h4M8 17h8" /></>),
   },
   {
+    to: '/committees',
+    label: 'Committees',
+    access: ACCESS.committees,
+    icon: icon(<><circle cx="9" cy="7" r="3" /><circle cx="17" cy="9" r="2.5" /><path d="M3 20c0-3.5 3-5.5 6-5.5s6 2 6 5.5M14.5 15c2.5 0 5.5 1.3 5.5 4.5" /></>),
+  },
+  {
     to: '/roadmap',
     label: 'Roadmap',
     access: ACCESS.initiatives,
@@ -358,6 +364,12 @@ const ALL_NAV_ITEMS = [
     icon: icon(<><path d="M3 21h18" /><path d="M5 21V8l7-5 7 5v13" /><path d="M9 21v-6h6v6" /></>),
   },
   {
+    to: '/market-segments',
+    label: 'Market segments',
+    access: ACCESS.marketSegments,
+    icon: icon(<><circle cx="12" cy="12" r="9" /><path d="M12 3v9l6.5 6.5" /></>),
+  },
+  {
     to: '/contracts',
     label: 'Onboarding',
     access: ACCESS.contracts,
@@ -374,6 +386,12 @@ const ALL_NAV_ITEMS = [
     label: 'Projects',
     access: ACCESS.projects,
     icon: icon(<><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 9h18" /><path d="M8 13h4M8 16h7" /></>),
+  },
+  {
+    to: '/lessons',
+    label: 'Lessons learned',
+    access: ACCESS.projects,
+    icon: icon(<><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" /><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" /><path d="M9 8h7M9 12h5" /></>),
   },
   {
     to: '/dev',
@@ -711,6 +729,7 @@ const DESCRIPTIONS = {
   '/leads': 'New enquiries. Claim one, log your calls, then qualify the good ones into opportunities.',
   '/opportunities': 'Sales you are working on: quotations, negotiation, won or lost.',
   '/customers': 'Everyone you sell to: contacts, contracts, invoices and subscriptions in one place.',
+  '/market-segments': 'Group customers and leads by market segment and compare pipeline and wins.',
   '/retainers': 'Customers on a monthly fee: their fee, how monthly recurring revenue moved, this month\'s work, billing and profit.',
   '/contracts': 'Won customers being set up: the signed agreement, activation (which starts billing) and the project.',
   '/performance/me': 'How your work is going: what you are on, what is late, and how finished tasks went.',
@@ -727,6 +746,7 @@ const DESCRIPTIONS = {
   '/approvals/policies': 'Approval thresholds, steps and approver pools across FBOS services.',
   '/team-dashboard': 'A department or team at a glance: workload, time limits, projects and performance.',
   '/projects': 'Work you deliver for a customer or for the company: milestones, team, risks.',
+  '/lessons': 'Lessons learned across projects you can view, searchable by topic, category and tag.',
   '/tasks': 'Your work and your team\'s: to do, in progress, in review, done.',
   '/requests': 'Work you asked other teams to do, and where it stands.',
   '/department-setup': 'Pick a department and an operation (SEO audit, Social media post, Bug…), see what is set up and what is missing, and set it up.',
@@ -757,6 +777,7 @@ const DESCRIPTIONS = {
   '/users': 'Everyone who can sign in, and the employees behind them.',
   '/roles': 'Bundles of permissions you give to people.',
   '/audit-log': 'Who signed in and changed access, for security checks.',
+  '/committees': 'Governance committees, members, and linked committee meetings.',
 }
 
 // Sidebar sections: the groups of the Fillip enterprise plan, after the person's own

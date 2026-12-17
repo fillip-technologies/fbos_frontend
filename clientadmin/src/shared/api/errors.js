@@ -533,6 +533,23 @@ const FRIENDLY = {
   SKILL_NOT_FOUND: 'That skill could not be found in the catalogue.',
   DUPLICATE_SKILL_CODE: 'Another skill already uses that code.',
 
+  // ---- Committees, key accounts, market segments, stakeholders & lessons ----
+  COMMITTEE_NOT_FOUND: 'That committee could not be found.',
+  COMMITTEE_MEMBER_NOT_FOUND: 'That committee member could not be found.',
+  COMMITTEE_CODE_TAKEN: 'Another committee already uses that code.',
+  COMMITTEE_DISSOLVED: 'This committee is dissolved and cannot be changed.',
+  COMMITTEE_MEMBER_CONFLICT: (err) => err.message || 'This membership conflicts with another role or date range.',
+  MEMBERSHIP_ALREADY_STARTED: 'This membership has already started; set an end date instead.',
+  KEY_ACCOUNT_MANAGE_REQUIRED: 'You need permission to manage key accounts before changing key account settings.',
+  NOT_KEY_ACCOUNT: 'Mark this customer as a key account before creating an account plan.',
+  ACCOUNT_PLAN_NOT_FOUND: 'That account plan could not be found.',
+  DUPLICATE_ACCOUNT_PLAN: 'An account plan for that period already exists on this customer.',
+  MARKET_SEGMENT_NOT_FOUND: 'That market segment could not be found.',
+  MARKET_SEGMENT_CODE_TAKEN: 'Another market segment already uses that code.',
+  INVALID_MARKET_SEGMENT: 'That market segment is archived or does not belong to this company.',
+  STAKEHOLDER_NOT_FOUND: 'That stakeholder could not be found.',
+  LESSON_NOT_FOUND: 'That lesson could not be found.',
+
   // ---- Gateway / transport ----
   SERVICE_UNAVAILABLE: BUSY,
   GATEWAY_TIMEOUT: 'The server took too long to respond. Please try again.',

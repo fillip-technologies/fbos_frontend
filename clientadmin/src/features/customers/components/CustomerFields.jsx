@@ -17,7 +17,18 @@ function Field({ id, label, error, hint, children }) {
 // `owners` is the company's users, or null when they can't be listed (then only `me`).
 // `addressOptional`: the billing address may be left out (qualifying a lead before it is known); once any
 // part of it is typed, the rest of it is asked for.
-export default function CustomerFields({ form, set, setAddress, fieldErrors, owners, me, isCreate, addressOptional = false }) {
+export default function CustomerFields({
+  form,
+  set,
+  setAddress,
+  fieldErrors,
+  owners,
+  me,
+  isCreate,
+  addressOptional = false,
+  segments = [],
+  canManageKeyAccounts = false,
+}) {
   const a = form.address
   const needAddress = !addressOptional || Boolean(a.line1 || a.line2 || a.city || a.state_code || a.postal_code)
   const star = needAddress ? ' *' : ''
@@ -168,6 +179,48 @@ export default function CustomerFields({ form, set, setAddress, fieldErrors, own
         <Field id="source" label="Source" hint="Where this customer came from, e.g. referral or website.">
           <input id="source" value={form.source} onChange={(e) => set('source', e.target.value)} />
         </Field>
+      )}
+
+      {(segments.length > 0 || form.market_segment_id) && (
+        <Field id="market_segment_id" label="Market segment" error={fieldErrors.market_segment_id}>
+          <select id="market_segment_id" value={form.market_segment_id || ''} onChange={(e) => set('market_segment_id', e.target.value)}>
+            <option value="">— None —</option>
+            {form.market_segment_id && !segments.some((s) => s.id === form.market_segment_id) && (
+              <option value={form.market_segment_id}>Current segment (archived)</option>
+            )}
+            {segments.map((s) => (
+              <option key={s.id} value={s.id}>{s.name} ({s.code})</option>
+            ))}
+          </select>
+        </Field>
+      )}
+
+      {!isCreate && canManageKeyAccounts && (
+        <div className="grid-2">
+          <Field id="is_key_account" label="Key account" hint="Enables period account plans and reviews.">
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+              <input
+                id="is_key_account"
+                type="checkbox"
+                checked={Boolean(form.is_key_account)}
+                onChange={(e) => set('is_key_account', e.target.checked)}
+              />
+              <span>Mark as key account</span>
+            </label>
+          </Field>
+          <Field id="account_manager_user_id" label="Account manager" hint="Defaults to customer owner when blank.">
+            <select
+              id="account_manager_user_id"
+              value={form.account_manager_user_id || ''}
+              onChange={(e) => set('account_manager_user_id', e.target.value)}
+            >
+              <option value="">Same as customer owner</option>
+              {ownerChoices.map((u) => (
+                <option key={u.id} value={u.id}>{u.id === me?.id ? `${u.name} (you)` : u.name}</option>
+              ))}
+            </select>
+          </Field>
+        </div>
       )}
     </>
   )

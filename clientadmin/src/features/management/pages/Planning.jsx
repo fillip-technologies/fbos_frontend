@@ -6,6 +6,7 @@ import { kpisApi, planningApi } from '@/features/management/api.js'
 import { CheckInDialog, RagBadge } from '@/features/management/components.jsx'
 import CorrectiveActionsPanel from '@/features/management/CorrectiveActionsPanel.jsx'
 import PlanTreePanel from '@/features/management/PlanTreePanel.jsx'
+import { PERSPECTIVES, PERSPECTIVE_LABELS } from '@/features/management/scorecardPerspective.js'
 import { byStart, goalDescendants, goalKpiProblem, GOAL_STATUS_LABELS, PRIORITY_LABELS, sameGoalKpis } from '@/features/management/utils.js'
 import { orgUnitsApi } from '@/features/org-units/api.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
@@ -150,6 +151,9 @@ export default function Planning() {
                       <div style={{ fontWeight: 600 }}>{g.name}</div>
                       <div className="muted small mono">{g.code}</div>
                       {g.parent_goal_id && <div className="muted small">Part of {goalNames.get(g.parent_goal_id) || 'another goal'}</div>}
+                      {g.perspective && PERSPECTIVE_LABELS[g.perspective] && (
+                        <div style={{ marginTop: 4 }}><span className="badge">{PERSPECTIVE_LABELS[g.perspective]}</span></div>
+                      )}
                       {g.kpis?.length > 0 && <div className="muted small">Measured by {g.kpis.map((k) => k.name).join(', ')}</div>}
                       {g.status && g.status !== 'active' && <StatusBadge status={g.status === 'achieved' ? 'done' : g.status === 'missed' ? 'lost' : 'cancelled'} label={GOAL_STATUS_LABELS[g.status] || g.status} />}
                     </td>
@@ -282,6 +286,7 @@ function GoalDialog({ orgId, me, years, units, goals, kpis = [], goal = null, de
   const [periodId, setPeriodId] = useState('')
   const [unitId, setUnitId] = useState(goal ? goal.scope?.unit_id || '' : defaultUnitId || '')
   const [parentId, setParentId] = useState(goal?.parent_goal_id || '')
+  const [perspective, setPerspective] = useState(goal?.perspective || '')
   const [links, setLinks] = useState(() => (goal?.kpis ?? []).map((k) => ({ kpi_code: k.kpi_code, weight: String(k.weight) })))
   const [linkPick, setLinkPick] = useState('')
   const people = useLookup(['users', orgId, 'all'], ({ signal }) => usersApi.list(orgId, { limit: 100 }, { signal }).then((r) => r.data || []), {
@@ -303,6 +308,7 @@ function GoalDialog({ orgId, me, years, units, goals, kpis = [], goal = null, de
         priority,
         period_id: yearId && yearId !== NO_PERIOD ? periodId || null : null,
         parent_goal_id: parentId || null,
+        perspective: perspective || null,
         scope: { unit_id: unitId || null },
       })
       if (items.length) await planningApi.setGoalKpis(orgId, created.id, items)
@@ -315,6 +321,7 @@ function GoalDialog({ orgId, me, years, units, goals, kpis = [], goal = null, de
     if (priority !== goal.priority) body.priority = priority
     if (status !== goal.status) body.status = status
     if ((parentId || null) !== (goal.parent_goal_id || null)) body.parent_goal_id = parentId || null
+    if ((perspective || null) !== (goal.perspective || null)) body.perspective = perspective || null
     if ((unitId || null) !== (goal.scope?.unit_id || null)) body.scope = { unit_id: unitId || null, vertical_id: goal.scope?.vertical_id || null }
     if (yearId === NO_PERIOD && goal.period) body.period_id = null
     else if (yearId && yearId !== NO_PERIOD && (periodId || null) !== (goal.period?.id || null)) body.period_id = periodId || null
@@ -368,6 +375,14 @@ function GoalDialog({ orgId, me, years, units, goals, kpis = [], goal = null, de
           <select id="g-priority" value={priority} onChange={(e) => setPriority(e.target.value)}>
             {Object.entries(PRIORITY_LABELS).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
           </select>
+        </div>
+        <div className="field">
+          <label htmlFor="g-perspective">Perspective</label>
+          <select id="g-perspective" value={perspective} onChange={(e) => setPerspective(e.target.value)}>
+            <option value="">Not themed</option>
+            {PERSPECTIVES.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
+          </select>
+          <div className="hint">Balanced scorecard area this goal supports.</div>
         </div>
         {editing && (
           <div className="field">

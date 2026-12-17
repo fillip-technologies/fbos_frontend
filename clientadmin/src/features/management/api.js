@@ -152,4 +152,17 @@ export const meetingsApi = {
     listAll(`${REVENUE}/clients`, orgId, {}, { signal }),
   projectOptions: (orgId, { signal } = {}) =>
     listAll(`${DELIVERY}/work-units`, orgId, {}, { signal }),
+  committeeOptions: (orgId, { signal } = {}) =>
+    listAll(`${MANAGEMENT}/committees`, orgId, {}, { signal }),
+}
+
+export const committeesApi = {
+  list: (orgId, opts = {}, { signal } = {}) => get(orgId, `/committees?${pageQuery(opts)}`, { signal }),
+  get: (orgId, id, { includePast = false, signal } = {}) =>
+    get(orgId, `/committees/${id}${includePast ? '?include_past=true' : ''}`, { signal }),
+  create: (orgId, body) => post(orgId, '/committees', body),
+  update: (orgId, id, body) => patch(orgId, `/committees/${id}`, body),
+  addMember: (orgId, id, body) => post(orgId, `/committees/${id}/members`, body),
+  updateMember: (orgId, memberId, body) => patch(orgId, `/committee-members/${memberId}`, body),
+  removeMember: (orgId, memberId) => del(orgId, `/committee-members/${memberId}`),
 }

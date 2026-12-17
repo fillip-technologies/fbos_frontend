@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { leadsApi, opportunitiesApi } from '@/features/sales/api.js'
+import { marketSegmentsApi } from '@/features/customers/api.js'
 import { campaignsApi } from '@/features/marketing/api.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
@@ -102,6 +103,11 @@ export default function LeadDetail() {
   const { owners } = useOwners(orgId)
   const { people, personName } = useLeadPeople(orgId)
   const { verticals, verticalName } = useVerticals(orgId)
+  const { data: segments = [] } = useLookup(
+    ['market-segments', orgId, false],
+    ({ signal }) => marketSegmentsApi.list(orgId, {}, { signal }).catch(() => []),
+    { enabled: Boolean(orgId) },
+  )
 
   const canWorkLeads = hasAccess(me, ACCESS.manageLeads)
   const canReadCampaigns = hasAccess(me, ACCESS.campaigns)
@@ -230,6 +236,7 @@ export default function LeadDetail() {
           <Detail label="Email">{lead.contact_email && <a href={`mailto:${lead.contact_email}`}>{lead.contact_email}</a>}</Detail>
           <Detail label="Phone">{lead.contact_phone}</Detail>
           <Detail label="Business line">{lead.vertical && (verticalName(lead.vertical.id) || 'Unknown business line')}</Detail>
+          <Detail label="Market segment">{lead.market_segment_name}</Detail>
           <Detail label="Source">
             {LEAD_SOURCES[lead.source] || lead.source}
             {lead.campaign_ref && ` · ${lead.campaign_ref}`}
@@ -351,6 +358,7 @@ export default function LeadDetail() {
             orgId={orgId}
             lead={lead}
             verticals={verticals}
+            segments={segments}
             onSaved={(next) => {
               if (next) setLead(next)
               setPanel(null)

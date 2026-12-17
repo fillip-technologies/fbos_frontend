@@ -104,6 +104,25 @@ export const RELATED_TYPE_LABELS = {
   'delivery.work_unit': 'Project',
   'management.goal': 'Goal',
   'management.initiative': 'Initiative',
+  'management.committee': 'Committee',
+}
+
+export const COMMITTEE_KIND_LABELS = {
+  board: 'Board',
+  management: 'Management',
+  audit: 'Audit',
+  other: 'Other',
+}
+
+export const COMMITTEE_STATUS_LABELS = {
+  active: 'Active',
+  dissolved: 'Dissolved',
+}
+
+export const COMMITTEE_ROLE_LABELS = {
+  chair: 'Chair',
+  secretary: 'Secretary',
+  member: 'Member',
 }
 
 export const STANDALONE_RELATED_TYPES = [
@@ -111,6 +130,7 @@ export const STANDALONE_RELATED_TYPES = [
   'delivery.work_unit',
   'management.goal',
   'management.initiative',
+  'management.committee',
 ]
 
 export const PREFILLED_ONLY_RELATED_TYPES = [
@@ -166,6 +186,7 @@ export function relatedRecordPath(relatedType, relatedId) {
   if (relatedType === 'delivery.work_unit') return `/projects/${relatedId}`
   if (relatedType === 'management.goal') return '/planning'
   if (relatedType === 'management.initiative') return '/initiatives'
+  if (relatedType === 'management.committee') return `/committees/${relatedId}`
   return null
 }
 

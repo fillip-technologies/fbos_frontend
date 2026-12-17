@@ -34,6 +34,7 @@ const Notifications = lazy(pages.Notifications)
 const Customers = lazy(pages.Customers)
 const CustomerCreate = lazy(pages.CustomerCreate)
 const CustomerDetail = lazy(pages.CustomerDetail)
+const MarketSegments = lazy(pages.MarketSegments)
 const ClientServices = lazy(pages.ClientServices)
 const ServiceProviders = lazy(pages.ServiceProviders)
 const Leads = lazy(pages.Leads)
@@ -87,6 +88,7 @@ const InventoryReports = lazy(pages.InventoryReports)
 const Projects = lazy(pages.Projects)
 const ProjectCreate = lazy(pages.ProjectCreate)
 const ProjectDetail = lazy(pages.ProjectDetail)
+const LessonsLibrary = lazy(pages.LessonsLibrary)
 const ProjectSetup = lazy(pages.ProjectSetup)
 const CustomerBoard = lazy(pages.CustomerBoard)
 const Playbooks = lazy(pages.Playbooks)
@@ -167,6 +169,8 @@ const ShiftManagement = lazy(pages.ShiftManagement)
 const Initiatives = lazy(pages.Initiatives)
 const Meetings = lazy(pages.Meetings)
 const MeetingDetail = lazy(pages.MeetingDetail)
+const Committees = lazy(pages.Committees)
+const CommitteeDetail = lazy(pages.CommitteeDetail)
 const Roadmap = lazy(pages.Roadmap)
 const Designations = lazy(pages.Designations)
 const DesignationDetail = lazy(pages.DesignationDetail)
@@ -328,6 +332,7 @@ export default function App() {
           <Route path="/projects/new" element={<RequireAccess rule={ACCESS.manageProjects}><ProjectCreate /></RequireAccess>} />
           <Route path="/projects/:id" element={<RequireAccess rule={ACCESS.projects}><ProjectDetail /></RequireAccess>} />
           <Route path="/projects/:id/setup" element={<RequireAccess rule={ACCESS.setUpProjects}><ProjectSetup /></RequireAccess>} />
+          <Route path="/lessons" element={<RequireAccess rule={ACCESS.projects}><LessonsLibrary /></RequireAccess>} />
           <Route path="/customer-boards/:clientId" element={<RequireAccess rule={ACCESS.projects}><CustomerBoard /></RequireAccess>} />
           <Route path="/playbooks" element={<RequireAccess rule={ACCESS.deliverySetup}><Playbooks /></RequireAccess>} />
           <Route path="/project-templates" element={<RequireAccess rule={ACCESS.projectTemplates}><ProjectTemplates /></RequireAccess>} />
@@ -349,6 +354,7 @@ export default function App() {
           <Route path="/customers" element={<RequireAccess rule={ACCESS.customers}><Customers /></RequireAccess>} />
           <Route path="/customers/new" element={<RequireAccess rule={ACCESS.manageCustomers}><CustomerCreate /></RequireAccess>} />
           <Route path="/customers/:id" element={<RequireAccess rule={ACCESS.customers}><CustomerDetail /></RequireAccess>} />
+          <Route path="/market-segments" element={<RequireAccess rule={ACCESS.marketSegments}><MarketSegments /></RequireAccess>} />
           <Route path="/client-services" element={<RequireAccess rule={ACCESS.clientServices}><ClientServices /></RequireAccess>} />
           <Route path="/service-providers" element={<RequireAccess rule={ACCESS.clientServices}><ServiceProviders /></RequireAccess>} />
           <Route path="/documents" element={<RequireAccess rule={ACCESS.documents}><DocumentLibrary /></RequireAccess>} />
@@ -377,6 +383,8 @@ export default function App() {
           <Route path="/initiatives" element={<RequireAccess rule={ACCESS.initiatives}><Initiatives /></RequireAccess>} />
           <Route path="/meetings" element={<RequireAccess rule={ACCESS.meetings}><Meetings /></RequireAccess>} />
           <Route path="/meetings/:id" element={<RequireAccess rule={ACCESS.meetings}><MeetingDetail /></RequireAccess>} />
+          <Route path="/committees" element={<RequireAccess rule={ACCESS.committees}><Committees /></RequireAccess>} />
+          <Route path="/committees/:id" element={<RequireAccess rule={ACCESS.committees}><CommitteeDetail /></RequireAccess>} />
           <Route path="/roadmap" element={<RequireAccess rule={ACCESS.initiatives}><Roadmap /></RequireAccess>} />
           <Route path="/people/shifts" element={<RequireAccess rule={ACCESS.manageAttendance}><ShiftManagement /></RequireAccess>} />
           <Route path="/people/designations" element={<RequireAccess rule={ACCESS.designations}><Designations /></RequireAccess>} />

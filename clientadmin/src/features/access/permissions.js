@@ -44,6 +44,8 @@ export const ENTITY_LABELS = {
   skill: 'Skills',
   // Revenue, named as in the sidebar.
   client: 'Customers',
+  key_account: 'Key accounts',
+  market_segment: 'Market segments',
   client_service: 'Client subscriptions',
   lead: 'Leads',
   opportunity: 'Opportunities',
@@ -110,6 +112,7 @@ export const ENTITY_LABELS = {
   vault: 'Secrets vault',
   corrective_action: 'KPI corrective actions',
   meeting: 'Meetings & minutes',
+  committee: 'Committees',
   // Finance: operating expenses, investments and income outside sales.
   expense: 'Operating expenses (rent, travel, marketing…)',
   investment: 'Investments & other income',

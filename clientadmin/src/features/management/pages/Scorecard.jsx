@@ -4,6 +4,7 @@ import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { CheckInDialog, RagBadge } from '@/features/management/components.jsx'
 import { kpisApi, planningApi, scorecardApi } from '@/features/management/api.js'
 import { kpiValue, RESULT_STATUS } from '@/features/management/kpis.js'
+import { PERSPECTIVE_LABELS, summarizeByPerspective } from '@/features/management/scorecardPerspective.js'
 import { orgUnitsApi } from '@/features/org-units/api.js'
 import { byStart, covering, percent, RAG_LABELS } from '@/features/management/utils.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
@@ -26,6 +27,7 @@ export default function Scorecard({ embedded = false } = {}) {
   const [checkingIn, setCheckingIn] = useState(null)
   // Whose scorecard: '' every goal, 'u:<id>' one unit's goals, 'p:<id>' one person's KPI results.
   const [forWhom, setForWhom] = useState('')
+  const [groupByPerspective, setGroupByPerspective] = useState(false)
   const unitId = forWhom.startsWith('u:') ? forWhom.slice(2) : null
   const personId = forWhom.startsWith('p:') ? forWhom.slice(2) : null
   const units = useLookup(['org-units', orgId, 'all'], ({ signal }) => orgUnitsApi.listAll(orgId, { signal }), {
@@ -107,6 +109,16 @@ export default function Scorecard({ embedded = false } = {}) {
             )}
           </select>
         )}
+        {!personId && (
+          <label className="chip" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+            <input
+              type="checkbox"
+              checked={groupByPerspective}
+              onChange={(e) => setGroupByPerspective(e.target.checked)}
+            />
+            <span>Group by perspective</span>
+          </label>
+        )}
       </div>
 
       <ErrorBanner error={card.error || personResults.error || years.error || periods.error} onRetry={personId ? personResults.reload : card.reload} />
@@ -126,6 +138,18 @@ export default function Scorecard({ embedded = false } = {}) {
                 <TableSkeleton cols={6} />
               ) : goals.length === 0 ? (
                 <tr><td colSpan={6} className="center-note">{unitId ? 'No goals of this unit in this period.' : 'No goals in this period.'}</td></tr>
+              ) : groupByPerspective ? (
+                summarizeByPerspective(goals, { includeUnassigned: true })
+                  .filter((group) => group.goals.length > 0)
+                  .map((group) => (
+                    <PerspectiveSection
+                      key={group.key}
+                      group={group}
+                      unitName={unitName}
+                      canCheckIn={canCheckIn}
+                      onCheckIn={setCheckingIn}
+                    />
+                  ))
               ) : (
                 goals.map((g) => (
                   <GoalRows key={g.goal_id} goal={g} forLabel={!g.scope ? null : g.scope.unit_id ? unitName(g.scope.unit_id) || 'A unit' : 'the whole company'}
@@ -179,13 +203,44 @@ function PersonResults({ results }) {
   )
 }
 
-function GoalRows({ goal, forLabel, canCheckIn, onCheckIn }) {
+function PerspectiveSection({ group, unitName, canCheckIn, onCheckIn }) {
+  return (
+    <>
+      <tr style={{ background: 'var(--surface-sunken, var(--sunken))' }}>
+        <td colSpan={2} style={{ fontWeight: 700 }}>
+          {group.label}{' '}
+          <span className="muted small" style={{ fontWeight: 400 }}>
+            ({group.count} {group.count === 1 ? 'goal' : 'goals'})
+          </span>
+        </td>
+        <td style={{ fontWeight: 600 }}>{percent(group.average_pct)}</td>
+        <td><RagBadge rag={group.rag} /></td>
+        <td colSpan={2} className="muted small">Perspective average across scored goals</td>
+      </tr>
+      {group.goals.map((g) => (
+        <GoalRows
+          key={g.goal_id}
+          goal={g}
+          forLabel={!g.scope ? null : g.scope.unit_id ? unitName(g.scope.unit_id) || 'A unit' : 'the whole company'}
+          canCheckIn={canCheckIn}
+          onCheckIn={() => onCheckIn(g)}
+          showPerspective={false}
+        />
+      ))}
+    </>
+  )
+}
+
+function GoalRows({ goal, forLabel, canCheckIn, onCheckIn, showPerspective = true }) {
   return (
     <>
       <tr>
         <td>
           <div style={{ fontWeight: 600 }}>{goal.name}</div>
           <div className="muted small mono">{goal.code}</div>
+          {showPerspective && goal.perspective && PERSPECTIVE_LABELS[goal.perspective] && (
+            <span className="badge" style={{ marginTop: 4 }}>{PERSPECTIVE_LABELS[goal.perspective]}</span>
+          )}
           {forLabel && <div className="muted small">For {forLabel}</div>}
         </td>
         <td>{goal.owner?.name || 'Unknown'}</td>

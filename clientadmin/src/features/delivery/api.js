@@ -415,3 +415,29 @@ export const teamApi = {
   utilization: (orgId, { unitId, from, to }, { signal } = {}) =>
     api.get(`${MANAGEMENT}/utilization?${new URLSearchParams({ from, to, unit_id: unitId })}`, { headers: inOrg(orgId), signal }),
 }
+
+// ---------- Project stakeholders (J2) ----------
+export const stakeholdersApi = {
+  list: (orgId, workUnitId, { signal } = {}) =>
+    api.get(`${DELIVERY}/work-units/${workUnitId}/stakeholders`, { headers: inOrg(orgId), signal }),
+  create: (orgId, workUnitId, body) =>
+    api.post(`${DELIVERY}/work-units/${workUnitId}/stakeholders`, body, { headers: inOrg(orgId) }),
+  update: (orgId, id, body) =>
+    api.patch(`${DELIVERY}/stakeholders/${id}`, body, { headers: inOrg(orgId) }),
+  remove: (orgId, id) =>
+    api.del(`${DELIVERY}/stakeholders/${id}`, { headers: inOrg(orgId) }),
+}
+
+// ---------- Project lessons learned (J3) ----------
+export const lessonsApi = {
+  forProject: (orgId, workUnitId, { signal } = {}) =>
+    api.get(`${DELIVERY}/work-units/${workUnitId}/lessons`, { headers: inOrg(orgId), signal }),
+  create: (orgId, workUnitId, body) =>
+    api.post(`${DELIVERY}/work-units/${workUnitId}/lessons`, body, { headers: inOrg(orgId) }),
+  update: (orgId, id, body) =>
+    api.patch(`${DELIVERY}/lessons/${id}`, body, { headers: inOrg(orgId) }),
+  remove: (orgId, id) =>
+    api.del(`${DELIVERY}/lessons/${id}`, { headers: inOrg(orgId) }),
+  library: (orgId, opts = {}, { signal } = {}) =>
+    api.get(`${DELIVERY}/lessons?${pageQuery(opts)}`, { headers: inOrg(orgId), signal }),
+}

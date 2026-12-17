@@ -9,6 +9,7 @@ import {
   Hardware, KeyAlerts, NextSteps, Procurement, SegmentDonut, TrendLine,
 } from '@/features/ceo/components/Cards.jsx'
 import DepartmentsTab from '@/features/ceo/components/DepartmentsTab.jsx'
+import BalancedScorecardCard from '@/features/ceo/components/BalancedScorecardCard.jsx'
 import KeyRatios from '@/features/ceo/components/KeyRatios.jsx'
 import BusinessVerticals from '@/features/ceo/components/BusinessVerticals.jsx'
 import { Delta } from '@/features/ceo/components/Parts.jsx'
@@ -153,6 +154,10 @@ function Screen({ screen, names, range, rangeLabel, approvals }) {
         <Freelancers n={13} screen={screen} rangeLabel={rangeLabel} />
         <KeyAlerts n={14} screen={screen} fmt={fmt} approvals={approvals} />
         <NextSteps n={15} screen={screen} fmt={fmt} approvals={approvals} />
+      </div>
+
+      <div style={{ marginTop: 16 }}>
+        <BalancedScorecardCard />
       </div>
 
       <Watchlist />

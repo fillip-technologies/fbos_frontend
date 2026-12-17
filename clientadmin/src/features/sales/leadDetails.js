@@ -10,6 +10,7 @@ export const LEAD_DETAIL_LABELS = {
   contact_phone: 'Phone',
   company_name: 'Company',
   vertical_id: 'Business line',
+  market_segment_id: 'Market segment',
   source: 'Source',
 }
 
@@ -22,6 +23,7 @@ export function leadDetailsForm(lead) {
     contact_phone: text(lead.contact_phone),
     company_name: text(lead.company_name),
     vertical_id: text(lead.vertical?.id ?? lead.vertical_id),
+    market_segment_id: text(lead.market_segment_id),
     source: text(lead.source),
   }
 }

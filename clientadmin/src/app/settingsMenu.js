@@ -12,7 +12,7 @@ export const WORK_TABS = [
 // module names. `as` folds a group's pages into one entry.
 export const GOVERNANCE_GROUPS = [
   { label: 'Corporate Governance', paths: ['/organizations', '/org-units', '/approvals/policies'] },
-  { label: 'Strategic Planning', paths: ['/planning', '/kpis', '/initiatives', '/meetings', '/roadmap', '/budgets'] },
+  { label: 'Strategic Planning', paths: ['/planning', '/kpis', '/initiatives', '/meetings', '/committees', '/roadmap', '/budgets'] },
   { label: 'Policy & SOP', paths: ['/policies'] },
   { label: 'Enterprise Risk & Compliance', paths: ['/compliance'] },
 ]
@@ -21,11 +21,11 @@ export const COMMERCIAL_GROUPS = [
   { label: 'Marketing', paths: ['/marketing/campaigns'] },
   { label: 'CRM & Leads', paths: ['/leads'] },
   { label: 'Sales & Revenue', paths: ['/opportunities', '/offerings', '/tenders'] },
-  { label: 'Customers & Accounts', paths: ['/customers', '/contracts', '/retainers'] },
+  { label: 'Customers & Accounts', paths: ['/customers', '/market-segments', '/contracts', '/retainers'] },
 ]
 
 export const PROJECT_GROUPS = [
-  { label: 'Project Portfolio & PMO', paths: ['/projects', '/project-templates', '/dev', '/qa'] },
+  { label: 'Project Portfolio & PMO', paths: ['/projects', '/lessons', '/project-templates', '/dev', '/qa'] },
   // Tasks and requests sit in Employee Self-Service for everyone else; a company leader, whose
   // self-service comes last, finds them here (the first section listing a page takes it).
   { label: 'Task & Work Management', paths: ['/tasks', '/requests'] },

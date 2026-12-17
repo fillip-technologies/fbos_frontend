@@ -7,6 +7,8 @@ import ProjectMonths from '@/features/delivery/components/ProjectMonths.jsx'
 import ProjectOverview from '@/features/delivery/components/ProjectOverview.jsx'
 import ProjectPlan from '@/features/delivery/components/ProjectPlan.jsx'
 import ProjectRisks from '@/features/delivery/components/ProjectRisks.jsx'
+import ProjectStakeholders from '@/features/delivery/components/ProjectStakeholders.jsx'
+import ProjectLessons from '@/features/delivery/components/ProjectLessons.jsx'
 import ProjectTasks from '@/features/delivery/components/ProjectTasks.jsx'
 import ProjectTeam from '@/features/delivery/components/ProjectTeam.jsx'
 import ProjectWorkPackages from '@/features/delivery/components/ProjectWorkPackages.jsx'
@@ -146,6 +148,7 @@ export default function ProjectDetail() {
 
       {tab === 'overview' && <ProjectHome key={`${orgId}-${project.id}`} {...tabProps} />}
       {tab === 'details' && <ProjectOverview {...tabProps} />}
+      {tab === 'stakeholders' && <ProjectStakeholders {...tabProps} />}
       {tab === 'services' && (
         <CustomerServices
           orgId={orgId}
@@ -183,6 +186,7 @@ export default function ProjectDetail() {
       {tab === 'team' && <ProjectTeam {...tabProps} />}
       {tab === 'risks' && <ProjectRisks {...tabProps} />}
       {tab === 'changes' && <ProjectChangeRequests {...tabProps} />}
+      {tab === 'lessons' && <ProjectLessons {...tabProps} />}
       {tab === 'documents' && params.get('attach') === 'failed' && (
         <div className="alert warn">The project was made, but the sale’s proposal and quotation couldn’t be attached. Attach them here.</div>
       )}

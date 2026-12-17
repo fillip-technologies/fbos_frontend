@@ -4,10 +4,10 @@ import assert from 'node:assert'
 import { PROJECT_PHASES, projectTabs } from '../src/features/delivery/projectTabs.js'
 
 describe('project tabs by phase', () => {
-  it('keeps all fifteen tabs, each in one phase', () => {
+  it('keeps all seventeen tabs, each in one phase', () => {
     const keys = PROJECT_PHASES.flatMap(([, tabs]) => tabs.map(([key]) => key))
-    assert.equal(keys.length, 15)
-    assert.equal(new Set(keys).size, 15)
+    assert.equal(keys.length, 17)
+    assert.equal(new Set(keys).size, 17)
   })
 
   it('shows the Months tab only for ongoing work', () => {
