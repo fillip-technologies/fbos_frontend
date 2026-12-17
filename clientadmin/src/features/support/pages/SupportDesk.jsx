@@ -4,6 +4,8 @@ import { amcsApi } from '@/features/amc/api.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { customersApi } from '@/features/customers/api.js'
+import TicketKnowledgePanel from '@/features/knowledge/components/TicketKnowledgePanel.jsx'
+import { appendArticleToReply } from '@/features/knowledge/knowledge.js'
 import { supportApi } from '@/features/support/api.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
@@ -216,9 +218,11 @@ function Stat({ label, value }) {
 }
 
 function TicketDetailPanel({ orgId, user, ticket, canWrite, onClose, onChanged, onError }) {
+  const canReadKb = hasAccess(user, ACCESS.knowledge)
   const [busy, setBusy] = useState(false)
   const [reply, setReply] = useState('')
   const [internal, setInternal] = useState(false)
+  const [internalKbTitle, setInternalKbTitle] = useState(null)
   const [resolutionNote, setResolutionNote] = useState('')
 
   async function act(fn) {
@@ -297,19 +301,51 @@ function TicketDetailPanel({ orgId, user, ticket, canWrite, onClose, onChanged, 
           onSubmit={(e) => {
             e.preventDefault()
             if (!reply.trim()) return
+            if (internalKbTitle && !internal) {
+              onError(new Error(`"${internalKbTitle}" is for internal staff only — tick Internal before posting.`))
+              return
+            }
             act(async () => {
               await supportApi.addComment(orgId, ticket.id, { body: reply.trim(), is_internal: internal })
               setReply('')
+              setInternalKbTitle(null)
             })
           }}
         >
-          <input placeholder="Add reply or internal note…" value={reply} onChange={(e) => setReply(e.target.value)} style={{ flex: 1, minWidth: 220 }} />
+          <textarea
+            rows={3}
+            placeholder="Add reply or internal note…"
+            value={reply}
+            onChange={(e) => {
+              const val = e.target.value
+              setReply(val)
+              if (!val.trim()) setInternalKbTitle(null)
+            }}
+            style={{ flex: 1, minWidth: 240 }}
+          />
           <label className="inline-check">
             <input type="checkbox" checked={internal} onChange={(e) => setInternal(e.target.checked)} />
             Internal
           </label>
           <button className="btn secondary small-btn" disabled={busy || !reply.trim()}>Post</button>
         </form>
+      )}
+
+      {canReadKb && (
+        <TicketKnowledgePanel
+          orgId={orgId}
+          user={user}
+          ticket={ticket}
+          canWriteSupport={canWrite}
+          isInternalReply={internal}
+          onInsertReply={(article, { asInternal }) => {
+            if (asInternal) setInternal(true)
+            if (article.audience !== 'customer') setInternalKbTitle(article.title)
+            setReply((prev) => appendArticleToReply(prev, article))
+          }}
+          onChanged={onChanged}
+          onError={onError}
+        />
       )}
     </div>
   )

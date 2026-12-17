@@ -58,7 +58,7 @@ export const TECHNOLOGY_GROUPS = [
 ]
 
 export const CUSTOMER_GROUPS = [
-  { label: 'Support & AMC', paths: ['/amc', '/amc/plans', '/amc/declined', '/support', '/inventory/issues', '/inventory/repairs', '/settings/amc'] },
+  { label: 'Support & AMC', paths: ['/amc', '/amc/plans', '/amc/declined', '/support', '/knowledge', '/inventory/issues', '/inventory/repairs', '/settings/amc'] },
   { label: 'Documents & Knowledge', paths: ['/documents', '/document-categories'] },
   { label: 'Business Intelligence', paths: ['/insights', '/reports', '/forecasting', '/inventory/reports'] },
 ]

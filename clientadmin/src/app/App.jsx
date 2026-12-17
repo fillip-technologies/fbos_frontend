@@ -115,6 +115,9 @@ const PolicyDetail = lazy(pages.PolicyDetail)
 const Compliance = lazy(pages.Compliance)
 const Tenders = lazy(pages.Tenders)
 const SupportDesk = lazy(pages.SupportDesk)
+const KnowledgeBase = lazy(pages.KnowledgeBase)
+const KnowledgeArticle = lazy(pages.KnowledgeArticle)
+const KnowledgeEditor = lazy(pages.KnowledgeEditor)
 const SoftwareDev = lazy(pages.SoftwareDev)
 const QaTesting = lazy(pages.QaTesting)
 const ItInfra = lazy(pages.ItInfra)
@@ -223,6 +226,10 @@ export default function App() {
           <Route path="/compliance" element={<RequireAccess rule={ACCESS.compliance}><Compliance /></RequireAccess>} />
           <Route path="/tenders" element={<RequireAccess rule={ACCESS.tenders}><Tenders /></RequireAccess>} />
           <Route path="/support" element={<RequireAccess rule={ACCESS.support}><SupportDesk /></RequireAccess>} />
+          <Route path="/knowledge" element={<RequireAccess rule={ACCESS.knowledge}><KnowledgeBase /></RequireAccess>} />
+          <Route path="/knowledge/new" element={<RequireAccess rule={ACCESS.writeKnowledge}><KnowledgeEditor /></RequireAccess>} />
+          <Route path="/knowledge/:id" element={<RequireAccess rule={ACCESS.knowledge}><KnowledgeArticle /></RequireAccess>} />
+          <Route path="/knowledge/:id/edit" element={<RequireAccess rule={ACCESS.editKnowledge}><KnowledgeEditor /></RequireAccess>} />
           <Route path="/settings/amc" element={<RequireAccess rule={ACCESS.amcs}><AmcSettings /></RequireAccess>} />
           <Route path="/amc/plans" element={<RequireAccess rule={ACCESS.amcPlansRead}><AmcPlans /></RequireAccess>} />
           <Route path="/amc/plans/new" element={<RequireAccess rule={ACCESS.amcPlans}><AmcPlanDetail /></RequireAccess>} />

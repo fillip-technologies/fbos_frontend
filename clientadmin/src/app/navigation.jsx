@@ -394,6 +394,12 @@ const ALL_NAV_ITEMS = [
     icon: icon(<><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></>),
   },
   {
+    to: '/knowledge',
+    label: 'Knowledge base',
+    access: ACCESS.knowledge,
+    icon: icon(<><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" /><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" /></>),
+  },
+  {
     to: '/amc',
     label: 'AMCs',
     access: ACCESS.amcs,
@@ -658,6 +664,7 @@ const DESCRIPTIONS = {
   '/marketing/campaigns': 'Marketing & ad campaigns: budgets, daily results, CSV imports, linked leads and ROAS.',
   '/tenders': 'Tender & bid management: go/no-bid checklists, EMD tracking and outcomes.',
   '/support': 'Support desk tickets, SLA response/resolution tracking, and customer surveys.',
+  '/knowledge': 'Help articles and troubleshooting guides, linked to support tickets.',
   '/settings/amc': 'The building blocks your AMC plans are made from.',
   '/amc': 'Every customer’s maintenance contract: what it covers, what has been used and when it renews.',
   '/amc/declined': 'Customers who declined an optional AMC at onboarding and can still add one.',
@@ -826,6 +833,7 @@ export const CREATE_ACTIONS = [
   { to: '/tasks/new?personal=1', label: 'Task for me', hint: 'A to-do of your own; someone reviews it if needed', access: ACCESS.personalTasks },
   { to: '/tasks/new', label: 'Task for a team', hint: 'Give work to a team, or to someone in it', access: ACCESS.manageTasks },
   { to: '/requests/new', label: 'Ask another team', hint: 'Their kind of work: it waits in their queue until someone takes it', access: ACCESS.requestWork },
+  { to: '/knowledge/new', label: 'Knowledge article', hint: 'A help guide for staff or customer support replies', access: ACCESS.writeKnowledge },
   { to: '/people/leaves?apply=1', label: 'Leave application', hint: 'Ask for time off', access: ACCESS.leaves },
   { to: '/people/payroll?claim=1', label: 'Reimbursement claim', hint: 'Money you spent for work', access: null },
   { to: '/invoices/new', label: 'Invoice', hint: 'Bill a customer for an extra charge', access: ACCESS.manageInvoices },

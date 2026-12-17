@@ -71,6 +71,7 @@ export const ENTITY_LABELS = {
   template: 'Project & task setup',
   workflow: 'Workflows',
   support: 'Support desk & SLA',
+  knowledge: 'Knowledge base',
   dev: 'Software development',
   qa: 'QA & testing',
   // Control.

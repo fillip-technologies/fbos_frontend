@@ -420,6 +420,9 @@ const FRIENDLY = {
   NOT_IN_AUDIENCE: 'This policy or SOP is for other teams, so you cannot acknowledge it.',
   PEOPLE_UNAVAILABLE: 'The team directory could not be checked right now. Try again shortly.',
   SUPPORT_TICKET_NOT_FOUND: 'This support ticket no longer exists.',
+  KB_CATEGORY_NOT_FOUND: 'This knowledge base category no longer exists.',
+  KB_CATEGORY_EXISTS: 'A category with this name already exists in the knowledge base.',
+  KB_ARTICLE_NOT_FOUND: 'This knowledge base article no longer exists, or you cannot view it.',
   RISK_NOT_FOUND: 'This risk register entry no longer exists.',
   IT_TICKET_NOT_FOUND: 'This IT helpdesk ticket no longer exists.',
 
