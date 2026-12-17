@@ -505,6 +505,26 @@ const FRIENDLY = {
   NOT_YOUR_APPRAISAL_STEP: 'This appraisal is waiting for someone else’s step. Reload to see where it is.',
   APPRAISAL_PAY_LINKED: (err) => err.message || 'This appraisal already has one waiting or in effect.',
 
+  // ---- Training ----
+  COURSE_NOT_FOUND: 'That course could not be found.',
+  COURSE_CODE_EXISTS: 'Another course already uses that code.',
+  COURSE_RETIRED: 'That course is retired. Unretire it or pick an active course.',
+  UNKNOWN_SKILL: (err) => err.message || 'One or more chosen skills are not in the skills catalogue.',
+  TRAINING_SESSION_NOT_FOUND: 'That training session could not be found.',
+  UNITS_UNAVAILABLE: 'The departments could not be read right now, so the units under this one cannot be counted. Try again shortly.',
+  SESSION_NOT_OPEN: 'This session is not open for new registrations.',
+  SESSION_FULL: 'This training session is already full.',
+  SESSION_ALREADY_STARTED: 'This session has already started, so registrations can no longer be changed.',
+  SESSION_NOT_STARTED: 'Attendance can only be marked once the session has started.',
+  CAPACITY_BELOW_ENROLLED: 'Capacity cannot be less than the number of people already enrolled.',
+  UNIT_NOT_ALLOWED: 'This session is open to other units.',
+  ENROLLMENT_NOT_FOUND: 'That training enrolment could not be found.',
+  ALREADY_ENROLLED: 'This person is already enrolled in this session.',
+  FEEDBACK_ALREADY_GIVEN: 'Feedback has already been submitted for this session.',
+  CERTIFICATE_FILE_NOT_FOUND: 'No certificate file has been uploaded for this record.',
+  TRAINING_NEED_NOT_FOUND: 'That training need could not be found.',
+  WORKER_EXITED: 'An exited employee cannot be enrolled in a training session.',
+
   // ---- Gateway / transport ----
   SERVICE_UNAVAILABLE: BUSY,
   GATEWAY_TIMEOUT: 'The server took too long to respond. Please try again.',

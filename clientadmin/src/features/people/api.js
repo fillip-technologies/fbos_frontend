@@ -1,5 +1,6 @@
 import { api } from '@/shared/api/http.js'
 import { PEOPLE } from '@/shared/api/paths.js'
+import { listAll } from '@/shared/api/query.js'
 
 function toQuery(params = {}) {
   const q = new URLSearchParams()
@@ -16,9 +17,9 @@ function toQuery(params = {}) {
 // -------------------------------------------------------------
 // Workers & Position Management
 // -------------------------------------------------------------
-export const getWorkers = (params = {}) => api.get(`${PEOPLE}/workers${toQuery(params)}`)
+export const getWorkers = (params = {}, opts) => api.get(`${PEOPLE}/workers${toQuery(params)}`, opts)
 // The signed-in user's own record (view only).
-export const getMyWorker = () => api.get(`${PEOPLE}/workers/me`)
+export const getMyWorker = (opts) => api.get(`${PEOPLE}/workers/me`, opts)
 export const getMyOnboarding = () => api.get(`${PEOPLE}/workers/me/onboarding`)
 // { url, expires_at, file_name }: the Photograph on the caller's own file, a link valid for 60 s; 404 PHOTO_NOT_FOUND when none.
 export const getMyPhoto = (opts) => api.get(`${PEOPLE}/workers/me/photo`, opts)
@@ -258,3 +259,51 @@ export const cancelAppraisal = (id, reason) => api.post(`${PEOPLE}/appraisals/${
 // A finished appraisal leads to a raise (a salary revision others approve) or a performance bonus.
 export const proposeAppraisalRaise = (id, data) => api.post(`${PEOPLE}/appraisals/${id}/salary-revision`, data)
 export const awardAppraisalBonus = (id, data) => api.post(`${PEOPLE}/appraisals/${id}/bonus`, data)
+
+// -------------------------------------------------------------
+// Training: courses, sessions, enrolments, attendance, completion, certificates, needs and summary.
+// -------------------------------------------------------------
+export const getTrainingCourses = (params = {}, opts) => api.get(`${PEOPLE}/training-courses${toQuery(params)}`, opts)
+export const getTrainingCourse = (id, opts) => api.get(`${PEOPLE}/training-courses/${id}`, opts)
+export const createTrainingCourse = (data) => api.post(`${PEOPLE}/training-courses`, data)
+export const updateTrainingCourse = (id, data) => api.patch(`${PEOPLE}/training-courses/${id}`, data)
+
+export const getTrainingSessions = (params = {}, opts) => api.get(`${PEOPLE}/training-sessions${toQuery(params)}`, opts)
+export const getTrainingSession = (id, opts) => api.get(`${PEOPLE}/training-sessions/${id}`, opts)
+export const createTrainingSession = (data) => api.post(`${PEOPLE}/training-sessions`, data)
+export const updateTrainingSession = (id, data) => api.patch(`${PEOPLE}/training-sessions/${id}`, data)
+export const cancelTrainingSession = (id, reason) =>
+  api.post(`${PEOPLE}/training-sessions/${id}/cancellation`, { reason })
+
+export const getTrainingEnrollments = (params = {}, opts) => api.get(`${PEOPLE}/training-enrollments${toQuery(params)}`, opts)
+export const enrollInTrainingSession = (sessionId, data = {}) =>
+  api.post(`${PEOPLE}/training-sessions/${sessionId}/enrollments`, data)
+export const acceptTrainingEnrollment = (id) => api.post(`${PEOPLE}/training-enrollments/${id}/acceptance`)
+export const cancelTrainingEnrollment = (id) => api.post(`${PEOPLE}/training-enrollments/${id}/cancellation`)
+export const markSessionAttendance = (sessionId, items) =>
+  api.patch(`${PEOPLE}/training-sessions/${sessionId}/attendance`, items)
+export const completeTrainingEnrollment = (id, data) =>
+  api.post(`${PEOPLE}/training-enrollments/${id}/completion`, data)
+export const submitTrainingFeedback = (id, data) =>
+  api.post(`${PEOPLE}/training-enrollments/${id}/feedback`, data)
+export const getTrainingCertificateFile = (id, opts) =>
+  api.get(`${PEOPLE}/training-enrollments/${id}/certificate-file`, opts)
+
+export const getTrainingNeeds = (params = {}, opts) => api.get(`${PEOPLE}/training-needs${toQuery(params)}`, opts)
+export const createTrainingNeed = (data) => api.post(`${PEOPLE}/training-needs`, data)
+export const updateTrainingNeed = (id, data) => api.patch(`${PEOPLE}/training-needs/${id}`, data)
+
+// Every row of a training list (walks the pages), as { data } so screens read it like one page.
+// The catalogue, sessions and needs grow past one page of 100, and a first page alone would drop the newest.
+const allPages = (path) => async (orgId, params = {}, { signal } = {}) => ({
+  data: await listAll(`${PEOPLE}/${path}`, orgId, params, { signal }),
+})
+export const getAllTrainingCourses = allPages('training-courses')
+export const getAllTrainingSessions = allPages('training-sessions')
+export const getAllTrainingNeeds = allPages('training-needs')
+export const getAllTrainingEnrollments = allPages('training-enrollments')
+// The signed-in person's active direct reports (whom they may nominate and raise needs for).
+export const getMyDirectReports = (opts) => api.get(`${PEOPLE}/workers/me/direct-reports`, opts)
+
+export const getWorkerTraining = (workerId, opts) => api.get(`${PEOPLE}/workers/${workerId}/training`, opts)
+export const getTrainingSummary = (params = {}, opts) => api.get(`${PEOPLE}/training/summary${toQuery(params)}`, opts)

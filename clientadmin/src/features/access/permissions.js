@@ -40,6 +40,7 @@ export const ENTITY_LABELS = {
   separation: 'Offboarding',
   job_description: 'Job descriptions',
   appraisal: 'Appraisals',
+  training: 'Training',
   // Revenue, named as in the sidebar.
   client: 'Customers',
   client_service: 'Client subscriptions',
@@ -342,6 +343,7 @@ export const ABILITIES = [
   { key: 'people', label: 'Hire and manage employees', codes: ['people.employee.manage', 'people.recruitment.manage', 'people.attendance.manage'] },
   { key: 'jobDescriptions', label: 'Write and publish job descriptions', codes: ['people.job_description.write', 'people.job_description.manage'] },
   { key: 'appraisals', label: 'Run appraisals: cycles, HR review, calibration (and see everyone’s)', codes: ['people.appraisal.manage'] },
+  { key: 'training', label: 'Manage training courses, sessions, attendance and certificates', codes: ['people.training.manage'] },
   { key: 'leave', label: 'Approve leave', codes: ['people.leave.approve'] },
   { key: 'expenses', label: 'Record expenses', codes: ['finance.expense.write'] },
   { key: 'expenseApproval', label: 'Approve expenses', codes: ['finance.expense.approve'] },

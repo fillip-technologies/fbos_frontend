@@ -266,6 +266,10 @@ export const ACCESS = {
   manageAppraisals: { permissions: ['people.appraisal.manage'] },
   // A finished appraisal's raise or bonus also needs the pay permission over the person.
   appraisalPay: { permissions: ['people.appraisal.manage', 'people.compensation.manage'] },
+  // Training: everyone holds people.training.read for open sessions, their own records and their direct reports';
+  // HR / L&D holds people.training.manage for the catalogue, all sessions, rosters, completion and company summaries.
+  training: { permissions: ['people.training.read'] },
+  manageTraining: { permissions: ['people.training.manage'] },
   // Finance: operating expenses (rent, travel, marketing…), investments and income outside sales.
   // The reads are company-wide money, so they are not in the member preset.
   expenses: { permissions: ['finance.expense.read'] },
@@ -302,6 +306,7 @@ export const ACCESS = {
   manageBudgets: { permissions: ['management.budget.manage'] },
   capacity: { anyPermissions: ['management.capacity.read', 'management.resource.read'] },
   allocations: { permissions: ['management.allocation.read'] },
+  skills: { permissions: ['management.skill.read'] },
   // Insights: KPI results of the period covering today (finding it reads fiscal years and periods).
   kpiResults: { permissions: ['management.result.read', 'management.period.read', 'management.fiscal_year.read'] },
   // Everyone's recorded time (with "own records only", just one's own).

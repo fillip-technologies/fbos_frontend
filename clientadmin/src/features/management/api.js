@@ -88,6 +88,9 @@ export const capacityApi = {
   allocations: (orgId, opts = {}, { signal } = {}) => get(orgId, `/allocations?${pageQuery(opts)}`, { signal }),
 }
 
+// Skills catalogue (read for training courses and employee skill profiles; managed in Skills setup).
+export const skills = (orgId, params = {}, { signal } = {}) => listAll(`${MANAGEMENT}/skills`, orgId, params, { signal })
+
 const patch = (orgId, path, body) => api.patch(`${MANAGEMENT}${path}`, body, { headers: inOrg(orgId) })
 const put = (orgId, path, body) => api.put(`${MANAGEMENT}${path}`, body, { headers: inOrg(orgId) })
 const del = (orgId, path) => api.del(`${MANAGEMENT}${path}`, { headers: inOrg(orgId) })

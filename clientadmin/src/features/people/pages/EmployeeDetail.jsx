@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useParams, Link, Navigate } from 'react-router-dom'
+import { useParams, useSearchParams, Link, Navigate } from 'react-router-dom'
 import {
   getWorker,
   updateWorker,
@@ -33,6 +33,7 @@ import RoleChangeDialog from '../components/RoleChangeDialog.jsx'
 import RoleChangeList from '../components/RoleChangeList.jsx'
 import PostsTab from '../components/PostsTab.jsx'
 import EmployeeJobDescriptionTab from '../components/jobDescription/EmployeeJobDescriptionTab.jsx'
+import EmployeeTrainingTab from '../components/training/EmployeeTrainingTab.jsx'
 import SeparationEditDialog from '../components/SeparationEditDialog.jsx'
 import IdentitySyncPanel from '../components/IdentitySyncPanel.jsx'
 import { invalidate } from '@/shared/api/useQuery.js'
@@ -42,11 +43,11 @@ import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import '@/features/people/people.css'
 
-const TABS = ['overview', 'posts', 'job description', 'documents', 'bank', 'role changes', 'timeline', 'attendance', 'leaves', 'compensation', 'separation']
+const TABS = ['overview', 'posts', 'job description', 'documents', 'bank', 'role changes', 'timeline', 'attendance', 'leaves', 'training', 'compensation', 'separation']
 // The tabs, grouped the way a person's time with the company runs.
 const TAB_GROUPS = [
   ['Profile', ['overview', 'posts', 'job description', 'documents', 'bank']],
-  ['Work', ['role changes', 'timeline', 'attendance', 'leaves']],
+  ['Work', ['role changes', 'timeline', 'attendance', 'leaves', 'training']],
   ['Pay', ['compensation']],
   ['Exit', ['separation']],
 ]
@@ -158,6 +159,9 @@ export default function EmployeeDetail({
   loginDeactivated = false,
 }) {
   const params = useParams()
+  // `?employee_tab=` opens one tab (links from Training lists); it survives the move to the user page.
+  const [search] = useSearchParams()
+  const wantedTab = search.get('employee_tab')
   const id = workerId ?? params.id
   const { user } = useAuth()
   const { orgId } = useActiveOrg()
@@ -179,7 +183,7 @@ export default function EmployeeDetail({
   const { units } = useAccessCatalog(orgId)
   const unitNames = Object.fromEntries((units || []).map((u) => [u.id, u.name]))
   const [worker, setWorker] = useState(null)
-  const [activeTab, setActiveTab] = useState('overview')
+  const [activeTab, setActiveTab] = useState(TABS.includes(wantedTab) ? wantedTab : 'overview')
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(null)
 
@@ -462,7 +466,8 @@ export default function EmployeeDetail({
   }
 
   if (!embedded && worker.user_id && hasAccess(user, ACCESS.users)) {
-    return <Navigate to={`/users/${worker.user_id}?tab=employee`} replace />
+    const keepTab = TABS.includes(wantedTab) ? `&employee_tab=${encodeURIComponent(wantedTab)}` : ''
+    return <Navigate to={`/users/${worker.user_id}?tab=employee${keepTab}`} replace />
   }
 
   const displayName = workerDisplayName(worker)
@@ -473,10 +478,15 @@ export default function EmployeeDetail({
   const canEdit = canManage && !closed
   const canLinkDesignation = !closed && hasAccess(user, ACCESS.linkDesignations)
   const canReadJD = hasAccess(user, ACCESS.readJobDescriptions)
+  const canReadTraining = hasAccess(user, ACCESS.training)
   const canEditPay = canManagePay && !closed
   const exitOpen = separations.some((sep) => !['exited', 'withdrawn'].includes(sep.status)) || worker.status === 'noticed'
   const syncBadge = identitySyncBadge(worker.identity_sync_status)
-  const tabAllowed = (tab) => (tab !== 'bank' || canSeeBank) && (tab !== 'compensation' || canSeePay) && (tab !== 'job description' || canReadJD)
+  const tabAllowed = (tab) =>
+    (tab !== 'bank' || canSeeBank) &&
+    (tab !== 'compensation' || canSeePay) &&
+    (tab !== 'job description' || canReadJD) &&
+    (tab !== 'training' || canReadTraining)
   const visibleGroups = TAB_GROUPS.map(([group, tabs]) => ({ group, tabs: tabs.filter(tabAllowed) })).filter((g) => g.tabs.length > 0)
   const activeGroup = visibleGroups.find((g) => g.tabs.includes(activeTab)) ?? visibleGroups[0]
 
@@ -639,6 +649,9 @@ export default function EmployeeDetail({
 
       {activeTab === 'job description' && canReadJD && (
         <EmployeeJobDescriptionTab workerId={id} />
+      )}
+      {activeTab === 'training' && canReadTraining && (
+        <EmployeeTrainingTab workerId={id} />
       )}
 
       {activeTab === 'documents' && (

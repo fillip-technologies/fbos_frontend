@@ -16,6 +16,7 @@ import {
 } from '../appraisals.js'
 import { KpiLineFact, PersonFacts } from '../components/appraisal/AppraisalFacts.jsx'
 import AppraisalPay from '../components/appraisal/AppraisalPay.jsx'
+import AppraisalTrainingNeeds from '../components/training/AppraisalTrainingNeeds.jsx'
 import RatingScale from '../components/appraisal/RatingScale.jsx'
 import useAppraisalNames from '../components/appraisal/useAppraisalNames.js'
 import '../appraisals.css'
@@ -239,6 +240,7 @@ export default function AppraisalDetail() {
       {appraisal.stage === 'done' && hasAccess(user, ACCESS.appraisalPay) && !isEmployee && (
         <AppraisalPay appraisal={appraisal} onSaved={saved} />
       )}
+      <AppraisalTrainingNeeds orgId={orgId} appraisal={appraisal} />
     </div>
   )
 }
