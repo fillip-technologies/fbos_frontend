@@ -19,6 +19,10 @@ function toQuery(params = {}) {
 // -------------------------------------------------------------
 export const getWorkers = (params = {}, opts) => api.get(`${PEOPLE}/workers${toQuery(params)}`, opts)
 // The signed-in user's own record (view only).
+// Every employee matching the filters (walks the pages), as { data }.
+export const getAllWorkers = async (orgId, params = {}, { signal } = {}) => ({
+  data: await listAll(`${PEOPLE}/workers`, orgId, params, { signal }),
+})
 export const getMyWorker = (opts) => api.get(`${PEOPLE}/workers/me`, opts)
 export const getMyOnboarding = () => api.get(`${PEOPLE}/workers/me/onboarding`)
 // { url, expires_at, file_name }: the Photograph on the caller's own file, a link valid for 60 s; 404 PHOTO_NOT_FOUND when none.
@@ -307,3 +311,5 @@ export const getMyDirectReports = (opts) => api.get(`${PEOPLE}/workers/me/direct
 
 export const getWorkerTraining = (workerId, opts) => api.get(`${PEOPLE}/workers/${workerId}/training`, opts)
 export const getTrainingSummary = (params = {}, opts) => api.get(`${PEOPLE}/training/summary${toQuery(params)}`, opts)
+export const getWorkerSkillRequirements = (params = {}, opts) =>
+  api.get(`${PEOPLE}/job-description-skill-requirements${toQuery(params)}`, opts)

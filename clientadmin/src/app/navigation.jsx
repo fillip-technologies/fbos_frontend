@@ -232,6 +232,12 @@ const ALL_NAV_ITEMS = [
     icon: icon(<><path d="M22 10v6M2 10l10-5 10 5-10 5z" /><path d="M6 12v5c3 3 9 3 12 0v-5" /></>),
   },
   {
+    to: '/people/skills',
+    label: 'Skills',
+    access: ACCESS.skills,
+    icon: icon(<><path d="M12 2l2.4 7.4h7.6l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z" /></>),
+  },
+  {
     to: '/people/my-payslips',
     label: 'My payslips',
     access: null,
@@ -707,6 +713,7 @@ const DESCRIPTIONS = {
   '/people/appraisals': 'Appraisal cycles, the appraisals waiting for you, your team’s, and ratings by department.',
   '/people/my-training': 'Open training sessions to join, your enrolments, certificates, training needs and your team.',
   '/people/training': 'Training catalogue, scheduled sessions, rosters, needs, summaries and expiring certificates.',
+  '/people/skills': 'Company skills catalogue and per-unit skills matrix with job description gap checks.',
   '/people/my-payslips': 'Your monthly payslips issued from finalized payroll runs.',
   '/people/my-salary': 'Your active salary structure and monthly breakdown.',
   '/approvals/delegations': 'Delegate your approvals to a trusted colleague while you are away.',

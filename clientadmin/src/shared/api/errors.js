@@ -524,6 +524,8 @@ const FRIENDLY = {
   CERTIFICATE_FILE_NOT_FOUND: 'No certificate file has been uploaded for this record.',
   TRAINING_NEED_NOT_FOUND: 'That training need could not be found.',
   WORKER_EXITED: 'An exited employee cannot be enrolled in a training session.',
+  SKILL_NOT_FOUND: 'That skill could not be found in the catalogue.',
+  DUPLICATE_SKILL_CODE: 'Another skill already uses that code.',
 
   // ---- Gateway / transport ----
   SERVICE_UNAVAILABLE: BUSY,

@@ -307,6 +307,9 @@ export const ACCESS = {
   capacity: { anyPermissions: ['management.capacity.read', 'management.resource.read'] },
   allocations: { permissions: ['management.allocation.read'] },
   skills: { permissions: ['management.skill.read'] },
+  manageSkills: { permissions: ['management.skill.manage'] },
+  resources: { permissions: ['management.resource.read'] },
+  manageResources: { permissions: ['management.resource.manage'] },
   // Insights: KPI results of the period covering today (finding it reads fiscal years and periods).
   kpiResults: { permissions: ['management.result.read', 'management.period.read', 'management.fiscal_year.read'] },
   // Everyone's recorded time (with "own records only", just one's own).

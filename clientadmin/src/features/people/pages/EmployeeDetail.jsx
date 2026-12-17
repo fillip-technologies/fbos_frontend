@@ -34,6 +34,7 @@ import RoleChangeList from '../components/RoleChangeList.jsx'
 import PostsTab from '../components/PostsTab.jsx'
 import EmployeeJobDescriptionTab from '../components/jobDescription/EmployeeJobDescriptionTab.jsx'
 import EmployeeTrainingTab from '../components/training/EmployeeTrainingTab.jsx'
+import EmployeeSkillsTab from '../components/training/EmployeeSkillsTab.jsx'
 import SeparationEditDialog from '../components/SeparationEditDialog.jsx'
 import IdentitySyncPanel from '../components/IdentitySyncPanel.jsx'
 import { invalidate } from '@/shared/api/useQuery.js'
@@ -43,10 +44,10 @@ import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import '@/features/people/people.css'
 
-const TABS = ['overview', 'posts', 'job description', 'documents', 'bank', 'role changes', 'timeline', 'attendance', 'leaves', 'training', 'compensation', 'separation']
+const TABS = ['overview', 'posts', 'job description', 'documents', 'skills', 'bank', 'role changes', 'timeline', 'attendance', 'leaves', 'training', 'compensation', 'separation']
 // The tabs, grouped the way a person's time with the company runs.
 const TAB_GROUPS = [
-  ['Profile', ['overview', 'posts', 'job description', 'documents', 'bank']],
+  ['Profile', ['overview', 'posts', 'job description', 'documents', 'skills', 'bank']],
   ['Work', ['role changes', 'timeline', 'attendance', 'leaves', 'training']],
   ['Pay', ['compensation']],
   ['Exit', ['separation']],
@@ -479,6 +480,7 @@ export default function EmployeeDetail({
   const canLinkDesignation = !closed && hasAccess(user, ACCESS.linkDesignations)
   const canReadJD = hasAccess(user, ACCESS.readJobDescriptions)
   const canReadTraining = hasAccess(user, ACCESS.training)
+  const canReadSkills = hasAccess(user, ACCESS.resources)
   const canEditPay = canManagePay && !closed
   const exitOpen = separations.some((sep) => !['exited', 'withdrawn'].includes(sep.status)) || worker.status === 'noticed'
   const syncBadge = identitySyncBadge(worker.identity_sync_status)
@@ -486,7 +488,8 @@ export default function EmployeeDetail({
     (tab !== 'bank' || canSeeBank) &&
     (tab !== 'compensation' || canSeePay) &&
     (tab !== 'job description' || canReadJD) &&
-    (tab !== 'training' || canReadTraining)
+    (tab !== 'training' || canReadTraining) &&
+    (tab !== 'skills' || canReadSkills)
   const visibleGroups = TAB_GROUPS.map(([group, tabs]) => ({ group, tabs: tabs.filter(tabAllowed) })).filter((g) => g.tabs.length > 0)
   const activeGroup = visibleGroups.find((g) => g.tabs.includes(activeTab)) ?? visibleGroups[0]
 
@@ -652,6 +655,9 @@ export default function EmployeeDetail({
       )}
       {activeTab === 'training' && canReadTraining && (
         <EmployeeTrainingTab workerId={id} />
+      )}
+      {activeTab === 'skills' && canReadSkills && (
+        <EmployeeSkillsTab worker={worker} workerId={id} />
       )}
 
       {activeTab === 'documents' && (

@@ -151,6 +151,7 @@ const Appraisals = lazy(pages.Appraisals)
 const AppraisalDetail = lazy(pages.AppraisalDetail)
 const MyTraining = lazy(pages.MyTraining)
 const Training = lazy(pages.Training)
+const Skills = lazy(pages.Skills)
 const MyPayslips = lazy(pages.MyPayslips)
 const MySalary = lazy(pages.MySalary)
 const SeparationManager = lazy(pages.SeparationManager)
@@ -357,6 +358,7 @@ export default function App() {
           <Route path="/people/appraisals/:id" element={<RequireAccess rule={ACCESS.appraisals}><AppraisalDetail /></RequireAccess>} />
           <Route path="/people/my-training" element={<RequireAccess rule={ACCESS.training}><MyTraining /></RequireAccess>} />
           <Route path="/people/training" element={<RequireAccess rule={ACCESS.manageTraining}><Training /></RequireAccess>} />
+          <Route path="/people/skills" element={<RequireAccess rule={ACCESS.skills}><Skills /></RequireAccess>} />
           <Route path="/people/my-payslips" element={<RequireAccess rule={null}><MyPayslips /></RequireAccess>} />
           <Route path="/people/my-salary" element={<RequireAccess rule={null}><MySalary /></RequireAccess>} />
           <Route path="/people/offboarding" element={<RequireAccess rule={ACCESS.manageSeparation}><SeparationManager /></RequireAccess>} />

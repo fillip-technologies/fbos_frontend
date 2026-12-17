@@ -88,8 +88,17 @@ export const capacityApi = {
   allocations: (orgId, opts = {}, { signal } = {}) => get(orgId, `/allocations?${pageQuery(opts)}`, { signal }),
 }
 
-// Skills catalogue (read for training courses and employee skill profiles; managed in Skills setup).
+// Skills catalogue & resource skill levels.
 export const skills = (orgId, params = {}, { signal } = {}) => listAll(`${MANAGEMENT}/skills`, orgId, params, { signal })
+export const createSkill = (orgId, body) => post(orgId, '/skills', body)
+export const updateSkill = (orgId, skillId, body) => api.patch(`${MANAGEMENT}/skills/${skillId}`, body, { headers: inOrg(orgId) })
+export const resources = (orgId, params = {}, { signal } = {}) => listAll(`${MANAGEMENT}/resources`, orgId, params, { signal })
+export const resourceSkill = (orgId, resourceId, { signal } = {}) => get(orgId, `/resources/${resourceId}`, { signal })
+export const createResourcesFromUsers = (orgId, body) => post(orgId, '/resources/batch', body)
+export const setResourceSkill = (orgId, resourceId, skillId, body) =>
+  api.put(`${MANAGEMENT}/resources/${resourceId}/skills/${skillId}`, body, { headers: inOrg(orgId) })
+export const removeResourceSkill = (orgId, resourceId, skillId) =>
+  api.del(`${MANAGEMENT}/resources/${resourceId}/skills/${skillId}`, { headers: inOrg(orgId) })
 
 const patch = (orgId, path, body) => api.patch(`${MANAGEMENT}${path}`, body, { headers: inOrg(orgId) })
 const put = (orgId, path, body) => api.put(`${MANAGEMENT}${path}`, body, { headers: inOrg(orgId) })
