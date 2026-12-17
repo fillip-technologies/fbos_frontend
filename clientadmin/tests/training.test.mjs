@@ -95,7 +95,10 @@ test('summary range validation enforces ordering and 366-day cap', () => {
 })
 
 test('payload builders validate and normalize fields cleanly', () => {
-  assert.ok(buildCoursePayload({ code: '', title: 'A', duration_hours: 2 }).problem)
+  assert.ok(buildCoursePayload({ code: 'C1', title: '', duration_hours: 2 }).problem)
+  const autoCode = buildCoursePayload({ code: '  ', title: 'A', duration_hours: 2 })
+  assert.equal(autoCode.problem, null)
+  assert.equal('code' in autoCode.body, false)
   assert.ok(buildCoursePayload({ code: 'C1', title: 'A', duration_hours: 0 }).problem)
   assert.ok(buildCoursePayload({ code: 'C1', title: 'A', duration_hours: 2, validity_months: 'abc' }).problem)
   const validCourse = buildCoursePayload({
@@ -108,6 +111,7 @@ test('payload builders validate and normalize fields cleanly', () => {
     skill_codes: ['sec', 'sec', ' owasp '],
   })
   assert.equal(validCourse.problem, null)
+  assert.equal(validCourse.body.code, 'SEC-1')
   assert.deepEqual(validCourse.body.skill_codes, ['sec', 'owasp'])
   assert.equal(validCourse.body.validity_months, 12)
 

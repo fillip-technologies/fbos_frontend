@@ -73,18 +73,13 @@ export default function CourseDialog({ orgId, course, onClose, onSaved }) {
     <Dialog title={course ? `Edit course · ${course.code}` : 'New training course'} onClose={onClose} wide>
       <form onSubmit={submit}>
         <ErrorBanner error={error} />
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 12 }}>
-          <div className="field">
-            <label htmlFor="course-code">Code</label>
-            <input
-              id="course-code"
-              value={form.code}
-              maxLength={40}
-              disabled={Boolean(course)}
-              placeholder="e.g. SEC-101"
-              onChange={(e) => setForm((f) => ({ ...f, code: e.target.value }))}
-            />
-          </div>
+        <div style={{ display: 'grid', gridTemplateColumns: course ? '1fr 2fr' : '1fr', gap: 12 }}>
+          {course && (
+            <div className="field">
+              <label htmlFor="course-code">Code</label>
+              <input id="course-code" value={form.code} disabled />
+            </div>
+          )}
           <div className="field">
             <label htmlFor="course-title">Title</label>
             <input
@@ -94,6 +89,7 @@ export default function CourseDialog({ orgId, course, onClose, onSaved }) {
               placeholder="e.g. Secure coding basics"
               onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
             />
+            {!course && <div className="hint">The course code (TRN-0001, …) is given when you save.</div>}
           </div>
         </div>
 

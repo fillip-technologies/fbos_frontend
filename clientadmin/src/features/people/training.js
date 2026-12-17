@@ -218,7 +218,6 @@ export function buildCoursePayload(form) {
   const code = String(form.code || '').trim()
   const title = String(form.title || '').trim()
   const hours = Number(form.duration_hours)
-  if (!code) return { body: null, problem: 'Enter a course code.' }
   if (!title) return { body: null, problem: 'Enter a course title.' }
   if (!Number.isFinite(hours) || hours <= 0) return { body: null, problem: 'Duration must be greater than zero hours.' }
 
@@ -235,7 +234,8 @@ export function buildCoursePayload(form) {
     : []
 
   const body = {
-    code,
+    // Blank: left out, and the server assigns the next code (TRN-0001).
+    ...(code ? { code } : {}),
     title,
     description: String(form.description || '').trim() || null,
     category: form.category || 'technical',

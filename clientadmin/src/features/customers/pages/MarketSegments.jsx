@@ -270,7 +270,7 @@ function SegmentDialog({ orgId, segment = null, onClose, onSaved }) {
     setError(null)
     try {
       const body = {
-        code: code.trim(),
+        ...(editing ? { code: code.trim() } : {}),
         name: name.trim(),
         description: description.trim() || null,
       }
@@ -287,14 +287,17 @@ function SegmentDialog({ orgId, segment = null, onClose, onSaved }) {
     <Dialog title={editing ? `Edit segment: ${segment.name}` : 'New market segment'} onClose={onClose}>
       <form onSubmit={submit}>
         <ErrorBanner error={error} />
-        <div className="field">
-          <label htmlFor="ms-code">Code *</label>
-          <input id="ms-code" required value={code} onChange={(e) => setCode(e.target.value)} placeholder="ENTERPRISE" />
-          {fieldErrors.code && <div className="field-error">{fieldErrors.code}</div>}
-        </div>
+        {editing && (
+          <div className="field">
+            <label htmlFor="ms-code">Code *</label>
+            <input id="ms-code" required value={code} onChange={(e) => setCode(e.target.value)} />
+            {fieldErrors.code && <div className="field-error">{fieldErrors.code}</div>}
+          </div>
+        )}
         <div className="field">
           <label htmlFor="ms-name">Name *</label>
           <input id="ms-name" required value={name} onChange={(e) => setName(e.target.value)} placeholder="Enterprise SaaS" />
+          {!editing && <div className="hint">The segment code (SEG-0001, …) is given when you save.</div>}
         </div>
         <div className="field">
           <label htmlFor="ms-desc">Description</label>

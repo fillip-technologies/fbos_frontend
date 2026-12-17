@@ -157,7 +157,6 @@ export default function Committees() {
 }
 
 function CreateCommitteeDialog({ orgId, user, onClose, onCreated }) {
-  const [code, setCode] = useState('')
   const [name, setName] = useState('')
   const [kind, setKind] = useState('management')
   const [frequency, setFrequency] = useState('')
@@ -181,7 +180,6 @@ function CreateCommitteeDialog({ orgId, user, onClose, onCreated }) {
     setError(null)
     try {
       const created = await committeesApi.create(orgId, {
-        code: code.trim(),
         name: name.trim(),
         kind,
         meeting_frequency: frequency.trim() || null,
@@ -202,9 +200,10 @@ function CreateCommitteeDialog({ orgId, user, onClose, onCreated }) {
         <ErrorBanner error={error} />
         <div className="grid-2">
           <div className="field">
-            <label htmlFor="cm-code">Code *</label>
-            <input id="cm-code" value={code} onChange={(e) => setCode(e.target.value)} required placeholder="EXEC-COMM" />
+            <label htmlFor="cm-name">Name *</label>
+            <input id="cm-name" value={name} onChange={(e) => setName(e.target.value)} required placeholder="Executive Committee" />
             {fieldErrors.code && <div className="field-error">{fieldErrors.code}</div>}
+            <div className="hint">The committee code (COM-0001, …) is given when you save.</div>
           </div>
           <div className="field">
             <label htmlFor="cm-kind">Kind</label>
@@ -214,10 +213,6 @@ function CreateCommitteeDialog({ orgId, user, onClose, onCreated }) {
               ))}
             </select>
           </div>
-        </div>
-        <div className="field">
-          <label htmlFor="cm-name">Name *</label>
-          <input id="cm-name" value={name} onChange={(e) => setName(e.target.value)} required placeholder="Executive Committee" />
         </div>
         <div className="field">
           <label htmlFor="cm-freq">Meeting frequency</label>
