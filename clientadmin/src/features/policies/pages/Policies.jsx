@@ -1,50 +1,58 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
-import { policiesApi } from '@/features/policies/api.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
+import { policiesApi } from '@/features/policies/api.js'
+import PolicyFormDialog from '@/features/policies/components/PolicyFormDialog.jsx'
+import { canAcknowledgePolicy, canManagePolicies, isReviewOverdue, previousDayIso } from '@/features/policies/policies.js'
+import '@/features/policies/policies.css'
+import { useCursorPaging } from '@/shared/api/usePaging.js'
 import { invalidate, useQuery } from '@/shared/api/useQuery.js'
-import Dialog from '@/shared/components/Dialog.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
+import Pager from '@/shared/components/Pager.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
+import { todayIso } from '@/shared/utils/dates.js'
 import { formatDate } from '@/shared/utils/format.js'
-import { usePageSlice } from '@/shared/api/usePaging.js'
-import Pager from '@/shared/components/Pager.jsx'
 
 export default function Policies() {
   const { user } = useAuth()
   const { orgId } = useActiveOrg()
-  const canManage = hasAccess(user, ACCESS.managePolicies)
-  const canAck = hasAccess(user, ACCESS.acknowledgePolicies)
+  const canManage = canManagePolicies(user)
 
   const [kind, setKind] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
   const [search, setSearch] = useState('')
-  const [creating, setCreating] = useState(false)
-  const [selectedId, setSelectedId] = useState(null)
+  const [reviewOverdue, setReviewOverdue] = useState(false)
+  const [dialog, setDialog] = useState(null) // { mode: 'create' | 'edit' | 'new-version', policy?: object }
   const [error, setError] = useState(null)
   const [busyId, setBusyId] = useState(null)
 
+  const paging = useCursorPaging(25)
+  const today = todayIso()
+  const overdueBefore = reviewOverdue ? previousDayIso(today) : undefined
+
   const list = useQuery(
-    ['policies', orgId, kind, statusFilter, search],
-    (o) => policiesApi.list(orgId, { kind: kind || undefined, status: statusFilter || undefined, q: search.trim() || undefined }, o),
-    { enabled: Boolean(orgId) },
-  )
-  const detail = useQuery(
-    ['policy-detail', orgId, selectedId],
-    (o) => policiesApi.get(orgId, selectedId, o),
-    { enabled: Boolean(orgId && selectedId) },
-  )
-  const acks = useQuery(
-    ['policy-acks', orgId, selectedId],
-    (o) => policiesApi.acknowledgements(orgId, selectedId, o),
-    { enabled: Boolean(orgId && selectedId) },
+    ['policies', orgId, kind, statusFilter, search, reviewOverdue, paging.limit, paging.cursor],
+    (o) =>
+      policiesApi.list(
+        orgId,
+        {
+          kind: kind || undefined,
+          status: statusFilter || undefined,
+          review_due_before: overdueBefore,
+          q: search.trim() || undefined,
+          limit: paging.limit,
+          cursor: paging.cursor,
+        },
+        o,
+      ),
+    { enabled: Boolean(orgId), keepPrevious: true },
   )
 
   const rows = list.data?.data ?? []
-  const paged = usePageSlice(rows)
 
   async function runAction(id, fn) {
     setBusyId(id)
@@ -52,10 +60,8 @@ export default function Policies() {
     try {
       await fn()
       invalidate(['policies', orgId])
-      if (selectedId) {
-        invalidate(['policy-detail', orgId, selectedId])
-        invalidate(['policy-acks', orgId, selectedId])
-      }
+      invalidate(['policy-detail', orgId, id])
+      invalidate(['policy-ack-status', orgId, id])
     } catch (err) {
       setError(err)
     } finally {
@@ -74,28 +80,65 @@ export default function Policies() {
         </div>
         <div className="row-actions">
           <OrgSwitcher />
-          {canManage && <button type="button" className="btn" onClick={() => setCreating(true)}>+ New policy / SOP</button>}
+          {canManage && (
+            <button type="button" className="btn" onClick={() => setDialog({ mode: 'create' })}>
+              + New policy / SOP
+            </button>
+          )}
         </div>
       </div>
 
-      <div className="toolbar" style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 12 }}>
-        <input type="search" placeholder="Search code or title" value={search} onChange={(e) => setSearch(e.target.value)} />
-        <select value={kind} onChange={(e) => setKind(e.target.value)} aria-label="Filter kind">
+      <div className="toolbar" style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', marginBottom: 12 }}>
+        <input
+          type="search"
+          placeholder="Search code or title"
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value)
+            paging.reset()
+          }}
+        />
+        <select
+          value={kind}
+          onChange={(e) => {
+            setKind(e.target.value)
+            paging.reset()
+          }}
+          aria-label="Filter kind"
+        >
           <option value="">All kinds</option>
           <option value="policy">Policies</option>
           <option value="sop">SOPs</option>
         </select>
-        <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} aria-label="Filter status">
-          <option value="">All statuses</option>
+        <select
+          value={statusFilter}
+          onChange={(e) => {
+            setStatusFilter(e.target.value)
+            paging.reset()
+          }}
+          aria-label="Filter status"
+        >
+          <option value="">{canManage ? 'All statuses' : 'Active & my drafts'}</option>
           <option value="active">Active</option>
-          <option value="draft">Draft</option>
+          {canManage && <option value="draft">Draft</option>}
           <option value="retired">Retired</option>
         </select>
+        <label className="inline-check">
+          <input
+            type="checkbox"
+            checked={reviewOverdue}
+            onChange={(e) => {
+              setReviewOverdue(e.target.checked)
+              paging.reset()
+            }}
+          />
+          Review overdue
+        </label>
       </div>
 
-      <ErrorBanner error={error || list.error || detail.error} onRetry={list.reload} />
+      <ErrorBanner error={error || list.error} onRetry={list.reload} />
 
-      <div className="panel" style={{ padding: 0, overflowX: 'auto' }}>
+      <div className={`panel${list.refreshing ? ' is-refreshing' : ''}`} style={{ padding: 0, overflowX: 'auto' }}>
         <table>
           <thead>
             <tr>
@@ -112,147 +155,118 @@ export default function Policies() {
             {list.loading ? (
               <TableSkeleton cols={7} rows={4} />
             ) : rows.length === 0 ? (
-              <tr><td colSpan={7} className="center-note">No policies or SOPs match these filters.</td></tr>
+              <tr>
+                <td colSpan={7} className="center-note">No policies or SOPs match these filters.</td>
+              </tr>
             ) : (
-              paged.rows.map((p) => (
-                <tr key={p.id}>
-                  <td>
-                    <div style={{ fontWeight: 600 }}>{p.title}</div>
-                    <div className="muted small mono">{p.code}{p.category ? ` · ${p.category}` : ''}</div>
-                  </td>
-                  <td>{p.kind.toUpperCase()}</td>
-                  <td className="mono">v{p.version_no}</td>
-                  <td className="small muted">{p.review_by ? formatDate(p.review_by) : '—'}</td>
-                  <td><StatusBadge status={p.status === 'active' ? 'active' : p.status === 'retired' ? 'inactive' : 'draft'} label={p.status} /></td>
-                  <td className="small">
-                    {p.acknowledgement_count}
-                    {p.acknowledged_by_me && <span className="muted"> · Acknowledged by you</span>}
-                  </td>
-                  <td>
-                    <div className="row-actions">
-                      <button type="button" className="btn secondary small-btn" onClick={() => setSelectedId(p.id === selectedId ? null : p.id)}>
-                        {selectedId === p.id ? 'Hide' : 'Read'}
-                      </button>
-                      {canAck && p.status === 'active' && !p.acknowledged_by_me && (
-                        <button type="button" className="btn small-btn" disabled={busyId === p.id} onClick={() => runAction(p.id, () => policiesApi.acknowledge(orgId, p.id))}>
-                          Acknowledge
-                        </button>
+              rows.map((p) => {
+                const overdue = isReviewOverdue(p, today)
+                const quickAck =
+                  hasAccess(user, ACCESS.acknowledgePolicies) &&
+                  canAcknowledgePolicy(p, user)
+                return (
+                  <tr key={p.id}>
+                    <td>
+                      <Link to={`/policies/${p.id}`} style={{ fontWeight: 600 }}>
+                        {p.title}
+                      </Link>
+                      <div className="muted small mono">
+                        {p.code}
+                        {p.category ? ` · ${p.category}` : ''}
+                        {(p.steps?.length ?? 0) > 0 ? ` · ${p.steps.length} steps` : ''}
+                      </div>
+                    </td>
+                    <td>{String(p.kind || 'policy').toUpperCase()}</td>
+                    <td className="mono">v{p.version_no}</td>
+                    <td className={`small ${overdue ? 'overdue' : 'muted'}`}>
+                      {p.review_by ? formatDate(p.review_by) : '—'}
+                      {overdue ? ' · overdue' : ''}
+                    </td>
+                    <td>
+                      <StatusBadge
+                        status={p.status === 'active' ? 'active' : p.status === 'retired' ? 'inactive' : 'draft'}
+                        label={p.status}
+                      />
+                    </td>
+                    <td className="small">
+                      {p.acknowledgement_count}
+                      {p.acknowledged_by_me && <span className="muted"> · Acknowledged by you</span>}
+                      {!p.acknowledged_by_me && p.acknowledgement_required && p.status === 'active' && (
+                        <span className="muted"> · Required</span>
                       )}
-                      {canManage && p.status === 'draft' && (
-                        <button type="button" className="btn secondary small-btn" disabled={busyId === p.id} onClick={() => runAction(p.id, () => policiesApi.publish(orgId, p.id))}>
-                          Publish
-                        </button>
-                      )}
-                      {canManage && p.status === 'active' && (
-                        <button type="button" className="btn secondary small-btn" disabled={busyId === p.id} onClick={() => runAction(p.id, () => policiesApi.retire(orgId, p.id))}>
-                          Retire
-                        </button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))
+                    </td>
+                    <td>
+                      <div className="row-actions">
+                        {!quickAck && <Link className="btn secondary small-btn" to={`/policies/${p.id}`}>Read</Link>}
+                        {canManage && p.status !== 'retired' && (
+                          <>
+                            <button
+                              type="button"
+                              className="btn secondary small-btn"
+                              onClick={() => setDialog({ mode: 'edit', policy: p })}
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              className="btn secondary small-btn"
+                              onClick={() => setDialog({ mode: 'new-version', policy: p })}
+                            >
+                              New version
+                            </button>
+                          </>
+                        )}
+                        {/* Sign-off says "I have read this": it is given on the reading view, not from the list. */}
+                        {quickAck && (
+                          <Link className="btn small-btn" to={`/policies/${p.id}`}>
+                            Read & acknowledge
+                          </Link>
+                        )}
+                        {canManage && p.status === 'draft' && (
+                          <button
+                            type="button"
+                            className="btn secondary small-btn"
+                            disabled={busyId === p.id}
+                            onClick={() => runAction(p.id, () => policiesApi.publish(orgId, p.id))}
+                          >
+                            Publish
+                          </button>
+                        )}
+                        {canManage && p.status === 'active' && (
+                          <button
+                            type="button"
+                            className="btn secondary small-btn"
+                            disabled={busyId === p.id}
+                            onClick={() => runAction(p.id, () => policiesApi.retire(orgId, p.id))}
+                          >
+                            Retire
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                )
+              })
             )}
           </tbody>
         </table>
       </div>
-      <Pager {...paged.pagerProps} />
+      <Pager {...paging.pagerProps(list.data)} disabled={list.refreshing} />
 
-      {selectedId && detail.data && (
-        <div className="panel" style={{ marginTop: 16 }}>
-          <div className="page-head" style={{ marginBottom: 8 }}>
-            <div>
-              <h2 style={{ margin: 0 }}>{detail.data.title} <span className="muted small mono">(v{detail.data.version_no})</span></h2>
-              {detail.data.summary && <p className="muted small" style={{ margin: '4px 0 0' }}>{detail.data.summary}</p>}
-            </div>
-            <button type="button" className="btn secondary small-btn" onClick={() => setSelectedId(null)}>Close</button>
-          </div>
-          {detail.data.content ? (
-            <pre style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit', margin: '12px 0' }}>{detail.data.content}</pre>
-          ) : (
-            <p className="muted small">No inline text recorded for this version.</p>
-          )}
-          <div className="small muted">
-            Versions: {(detail.data.versions ?? []).map((v) => `v${v.version_no} (${v.status})`).join(' · ') || `v${detail.data.version_no}`}
-            {' · '}Total acknowledgements recorded: {(acks.data ?? []).length}
-          </div>
-        </div>
-      )}
-
-      {creating && (
-        <CreatePolicyDialog
+      {dialog && (
+        <PolicyFormDialog
           orgId={orgId}
-          onClose={() => setCreating(false)}
-          onSaved={() => {
-            setCreating(false)
+          mode={dialog.mode}
+          policyId={dialog.policy?.id}
+          initialPolicy={dialog.policy}
+          onClose={() => setDialog(null)}
+          onSaved={(saved) => {
+            setDialog(null)
             invalidate(['policies', orgId])
+            if (saved?.id) invalidate(['policy-detail', orgId, saved.id])
           }}
         />
       )}
     </div>
-  )
-}
-
-function CreatePolicyDialog({ orgId, onClose, onSaved }) {
-  const [code, setCode] = useState('')
-  const [title, setTitle] = useState('')
-  const [kind, setKind] = useState('policy')
-  const [category, setCategory] = useState('')
-  const [summary, setSummary] = useState('')
-  const [content, setContent] = useState('')
-  const [reviewBy, setReviewBy] = useState('')
-  const [publish, setPublish] = useState(true)
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState(null)
-
-  async function submit(e) {
-    e.preventDefault()
-    setSaving(true)
-    setError(null)
-    try {
-      await policiesApi.create(orgId, {
-        code: code.trim(),
-        title: title.trim(),
-        kind,
-        category: category.trim() || null,
-        summary: summary.trim() || null,
-        content: content.trim() || null,
-        review_by: reviewBy || null,
-        publish,
-      })
-      onSaved()
-    } catch (err) {
-      setError(err)
-      setSaving(false)
-    }
-  }
-
-  return (
-    <Dialog title="New policy / SOP" onClose={onClose}>
-      <form onSubmit={submit}>
-        <ErrorBanner error={error} />
-        <div className="field"><label htmlFor="p-code">Code</label><input id="p-code" required value={code} onChange={(e) => setCode(e.target.value)} /></div>
-        <div className="field"><label htmlFor="p-title">Title</label><input id="p-title" required value={title} onChange={(e) => setTitle(e.target.value)} /></div>
-        <div className="field">
-          <label htmlFor="p-kind">Kind</label>
-          <select id="p-kind" value={kind} onChange={(e) => setKind(e.target.value)}>
-            <option value="policy">Policy</option>
-            <option value="sop">SOP</option>
-          </select>
-        </div>
-        <div className="field"><label htmlFor="p-cat">Category (optional)</label><input id="p-cat" value={category} onChange={(e) => setCategory(e.target.value)} /></div>
-        <div className="field"><label htmlFor="p-sum">Summary</label><input id="p-sum" value={summary} onChange={(e) => setSummary(e.target.value)} /></div>
-        <div className="field"><label htmlFor="p-body">Content</label><textarea id="p-body" rows={4} value={content} onChange={(e) => setContent(e.target.value)} /></div>
-        <div className="field"><label htmlFor="p-rev">Next review date</label><input id="p-rev" type="date" value={reviewBy} onChange={(e) => setReviewBy(e.target.value)} /></div>
-        <label className="inline-check" style={{ marginBottom: 12 }}>
-          <input type="checkbox" checked={publish} onChange={(e) => setPublish(e.target.checked)} />
-          Publish immediately
-        </label>
-        <div className="row-actions">
-          <button type="button" className="btn secondary" onClick={onClose}>Cancel</button>
-          <button className="btn" disabled={saving}>{saving ? 'Saving…' : 'Create'}</button>
-        </div>
-      </form>
-    </Dialog>
   )
 }

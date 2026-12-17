@@ -1,7 +1,9 @@
 import { useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import '@/features/delivery/task-types.css'
 import { setupApi, workflowsApi } from '@/features/delivery/api.js'
+import { policiesApi } from '@/features/policies/api.js'
+import { policiesLinkedToTarget } from '@/features/policies/policies.js'
 import AssignmentPolicies from '@/features/delivery/components/AssignmentPolicies.jsx'
 import AutomaticTasksSettings from '@/features/delivery/components/AutomaticTasksSettings.jsx'
 import DeliverySettings from '@/features/delivery/components/DeliverySettings.jsx'
@@ -61,6 +63,11 @@ export default function TaskTypes() {
     ['workflow-definitions', orgId, 'task.task'],
     ({ signal }) => workflowsApi.definitions(orgId, { subject_type: 'task.task' }, { signal }),
     { enabled: Boolean(orgId) && canManage && hasAccess(me, ACCESS.workflows) }
+  )
+  const { data: activePolicies } = useQuery(
+    ['policies', orgId, 'active-links'],
+    ({ signal }) => policiesApi.listAll(orgId, { status: 'active' }, { signal }),
+    { enabled: Boolean(orgId) && hasAccess(me, ACCESS.policies) }
   )
   const ownTaskWorkflows = (workflowDefinitions ?? []).filter((d) => d.status === 'active')
   // Types follow only published ones.
@@ -191,6 +198,7 @@ export default function TaskTypes() {
                       orgId={orgId}
                       type={t}
                       taskWorkflows={taskWorkflows}
+                      linkedPolicies={policiesLinkedToTarget(activePolicies ?? [], 'task_type', t.id)}
                       canManage={canManage}
                       onEdit={() => setEditing({ type: t, draft: toDraft(t) })}
                       onCopy={() => startNew({ ...toDraft(t), code: `${t.code}_custom`, name: `${t.name} (ours)` })}
@@ -206,7 +214,7 @@ export default function TaskTypes() {
   )
 }
 
-function TypeCard({ orgId, type, taskWorkflows, canManage, onEdit, onCopy }) {
+function TypeCard({ orgId, type, taskWorkflows, linkedPolicies = [], canManage, onEdit, onCopy }) {
   const sla = type.resolution_sla_minutes || type.response_sla_minutes
   return (
     <article className="type-card">
@@ -242,6 +250,17 @@ function TypeCard({ orgId, type, taskWorkflows, canManage, onEdit, onCopy }) {
           SLA (urgent): {type.response_sla_minutes?.p1 ? `pick up ${formatTarget(type.response_sla_minutes.p1)}` : ''}
           {type.response_sla_minutes?.p1 && type.resolution_sla_minutes?.p1 ? ', ' : ''}
           {type.resolution_sla_minutes?.p1 ? `resolve ${formatTarget(type.resolution_sla_minutes.p1)}` : ''}
+        </div>
+      )}
+      {linkedPolicies.length > 0 && (
+        <div className="small" style={{ marginTop: 6 }}>
+          <span className="muted">SOPs: </span>
+          {linkedPolicies.map((p, idx) => (
+            <span key={p.id}>
+              {idx > 0 ? ', ' : ''}
+              <Link to={`/policies/${p.id}`}>{p.title}</Link>
+            </span>
+          ))}
         </div>
       )}
       {canManage ? (

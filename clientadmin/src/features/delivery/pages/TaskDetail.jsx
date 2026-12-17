@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { recurringApi, tasksApi } from '@/features/delivery/api.js'
+import { recurringApi, tasksApi, workflowsApi } from '@/features/delivery/api.js'
 import { describeAssigneeRule } from '@/features/delivery/assigneeRules.js'
 import RepeatPicker from '@/features/delivery/components/RepeatPicker.jsx'
 import { buildRepeatPayload, defaultRepeatConfig } from '@/features/delivery/repeatRules.js'
@@ -19,6 +19,7 @@ import TaskDependencies from '@/features/delivery/components/TaskDependencies.js
 import TaskHistory, { ReviewFeedback } from '@/features/delivery/components/TaskHistory.jsx'
 import TaskTime from '@/features/delivery/components/TaskTime.jsx'
 import WorkflowPanel from '@/features/delivery/components/WorkflowPanel.jsx'
+import TaskSopLinks from '@/features/policies/components/TaskSopLinks.jsx'
 import DocumentPanel from '@/features/documents/components/DocumentPanel.jsx'
 import { DOCUMENT_SUBJECTS } from '@/features/documents/api.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
@@ -73,6 +74,15 @@ export default function TaskDetail() {
   const { typeOf } = useTaskTypes(orgId)
   const taskType = task ? typeOf(task.task_type) : null
   const fields = useEffectiveTaskFields(orgId, task, taskType)
+  const workflowCode = task?.governing_workflow?.definition_code || taskType?.workflow?.code || null
+  const { data: workflowDefs } = useQuery(
+    ['workflow-definitions', orgId, 'task.task'],
+    ({ signal }) => workflowsApi.definitions(orgId, { subject_type: 'task.task' }, { signal }),
+    { enabled: Boolean(orgId && workflowCode && hasAccess(me, ACCESS.workflows) && hasAccess(me, ACCESS.policies)) },
+  )
+  const workflowDefinitionId = workflowCode
+    ? (workflowDefs ?? []).find((d) => d.code === workflowCode)?.id || null
+    : null
 
   // A changed task: shown at once; lists, its project's counts and its history refetch.
   const setTask = (saved) => {
@@ -242,6 +252,7 @@ export default function TaskDetail() {
 
       {/* The steps to tick come first, right under what to do next: whoever is given the task sees
           what is expected without being told where to look. */}
+      <TaskSopLinks orgId={orgId} taskTypeId={task.task_type.id} workflowDefinitionId={workflowDefinitionId} />
       <TaskChecklist {...props} />
 
       <div className="panel">

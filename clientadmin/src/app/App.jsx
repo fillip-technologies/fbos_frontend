@@ -111,6 +111,7 @@ const Insights = lazy(pages.Insights)
 const Reports = lazy(pages.Reports)
 const Forecasting = lazy(pages.Forecasting)
 const Policies = lazy(pages.Policies)
+const PolicyDetail = lazy(pages.PolicyDetail)
 const Compliance = lazy(pages.Compliance)
 const Tenders = lazy(pages.Tenders)
 const SupportDesk = lazy(pages.SupportDesk)
@@ -218,6 +219,7 @@ export default function App() {
           <Route path="/reports" element={<RequireAccess rule={ACCESS.reports}><Reports /></RequireAccess>} />
           <Route path="/forecasting" element={<RequireAccess rule={ACCESS.forecasting}><Forecasting /></RequireAccess>} />
           <Route path="/policies" element={<RequireAccess rule={ACCESS.policies}><Policies /></RequireAccess>} />
+          <Route path="/policies/:id" element={<RequireAccess rule={ACCESS.policies}><PolicyDetail /></RequireAccess>} />
           <Route path="/compliance" element={<RequireAccess rule={ACCESS.compliance}><Compliance /></RequireAccess>} />
           <Route path="/tenders" element={<RequireAccess rule={ACCESS.tenders}><Tenders /></RequireAccess>} />
           <Route path="/support" element={<RequireAccess rule={ACCESS.support}><SupportDesk /></RequireAccess>} />
