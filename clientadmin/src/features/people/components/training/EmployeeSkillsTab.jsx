@@ -31,11 +31,9 @@ import {
   createTrainingNeed,
   getAllTrainingCourses,
   getMyDirectReports,
-  getPublishedJobDescription,
-  getWorkerPosts,
+  getWorkerSkillRequirements,
   getWorkerTraining,
 } from '../../api.js'
-import { toList } from '../../utils.js'
 
 const EMPTY_FORM = { skillId: '', level: '3', years_experience: '', valid_until: '' }
 
@@ -64,19 +62,10 @@ export default function EmployeeSkillsTab({ worker, workerId }) {
     ({ signal }) => getWorkerTraining(workerId, { signal }),
     { enabled: Boolean(orgId && workerId && canReadTraining) },
   )
-  const postsQ = useQuery(
-    ['worker-posts', orgId, workerId, { showEnded: false }],
-    ({ signal }) => getWorkerPosts(workerId, { include_ended: false }, { signal }),
+  const reqsQ = useQuery(
+    ['worker-skill-requirements', orgId, 'worker', workerId],
+    ({ signal }) => getWorkerSkillRequirements({ worker_id: workerId }, { signal }),
     { enabled: Boolean(orgId && workerId && canReadJD) },
-  )
-  const primaryProfileId = useMemo(() => {
-    const active = toList(postsQ.data).filter((p) => p.status === 'active' && p.job_profile_id)
-    return active.find((p) => p.post_type === 'primary')?.job_profile_id || active[0]?.job_profile_id || null
-  }, [postsQ.data])
-  const jdQ = useQuery(
-    ['job-description-published', orgId, primaryProfileId],
-    ({ signal }) => getPublishedJobDescription(primaryProfileId, { signal }),
-    { enabled: Boolean(orgId && primaryProfileId) },
   )
   const reportsQ = useQuery(
     ['my-direct-reports', orgId, user?.id],
@@ -101,7 +90,11 @@ export default function EmployeeSkillsTab({ worker, workerId }) {
   const skillsByCode = useMemo(() => Object.fromEntries(catalogSkills.map((s) => [s.code, s])), [catalogSkills])
 
   const resourceSkills = resource?.skills || []
-  const jdRequirements = jdQ.data?.requirements || []
+  const jdRequirements = useMemo(
+    () => (reqsQ.data?.data ?? []).map((r) => ({ ...r, kind: 'skill' })),
+    [reqsQ.data],
+  )
+  const [selectedCourseBySkill, setSelectedCourseBySkill] = useState({})
 
   // `GET /workers/me/direct-reports` answers a plain list.
   const isDirectReport = (reportsQ.data ?? []).some((r) => r.id === workerId)
@@ -384,6 +377,8 @@ export default function EmployeeSkillsTab({ worker, workerId }) {
               <tbody>
                 {gaps.map((g) => {
                   const matches = canRaiseNeed ? matchingCoursesForSkill(activeCourses, g.skill_code) : []
+                  const chosenId = selectedCourseBySkill[g.skill_code] || matches[0]?.id
+                  const chosenCourse = matches.find((c) => c.id === chosenId) || matches[0]
                   return (
                     <tr key={`${g.skill_code}-${g.text}`}>
                       <td>
@@ -398,14 +393,29 @@ export default function EmployeeSkillsTab({ worker, workerId }) {
                       {canRaiseNeed && (
                         <td style={{ textAlign: 'right' }}>
                           {matches.length > 0 ? (
-                            <button
-                              type="button"
-                              className="btn secondary small-btn"
-                              disabled={busy}
-                              onClick={() => raiseGapNeed(g, matches[0])}
-                            >
-                              Raise training need ({matches[0].code})
-                            </button>
+                            <div className="row-actions" style={{ justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+                              {matches.length > 1 && (
+                                <select
+                                  aria-label={`Course for ${g.skill_name}`}
+                                  value={chosenCourse.id}
+                                  onChange={(e) =>
+                                    setSelectedCourseBySkill((prev) => ({ ...prev, [g.skill_code]: e.target.value }))
+                                  }
+                                >
+                                  {matches.map((c) => (
+                                    <option key={c.id} value={c.id}>{c.code} · {c.title}</option>
+                                  ))}
+                                </select>
+                              )}
+                              <button
+                                type="button"
+                                className="btn secondary small-btn"
+                                disabled={busy}
+                                onClick={() => raiseGapNeed(g, chosenCourse)}
+                              >
+                                Raise training need ({chosenCourse.code})
+                              </button>
+                            </div>
                           ) : (
                             <span className="muted small">No course tagged with this skill</span>
                           )}

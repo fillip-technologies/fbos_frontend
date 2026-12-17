@@ -259,4 +259,19 @@ describe('company templates', () => {
     assert.equal(templateChanged(form, toTemplateForm(t)), false)
     assert.equal(templateChanged({ ...form, job_family: 'Field' }, form), true)
   })
+
+  it('round-trips and validates skill_code and min_level on skill requirements', () => {
+    const form = toDraftForm({
+      requirements: [
+        { kind: 'skill', text: 'Python backend', skill_code: 'PY', min_level: 3, required: true },
+        { kind: 'education', text: 'B.Tech', required: true },
+      ],
+    })
+    assert.deepEqual(toDraftBody(form).requirements, [
+      { kind: 'skill', text: 'Python backend', years: null, required: true, skill_code: 'PY', min_level: 3 },
+      { kind: 'education', text: 'B.Tech', years: null, required: true },
+    ])
+    assert.ok(draftProblems({ requirements: [{ kind: 'skill', text: 'Python', skill_code: '', min_level: '3' }] }).length === 1)
+    assert.ok(draftProblems({ requirements: [{ kind: 'skill', text: 'Python', skill_code: 'PY', min_level: '6' }] }).length === 1)
+  })
 })

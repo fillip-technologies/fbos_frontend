@@ -68,7 +68,7 @@ export function emptyResponsibility() {
 }
 
 export function emptyRequirement() {
-  return { kind: 'skill', text: '', years: '', required: true }
+  return { kind: 'skill', text: '', years: '', required: true, skill_code: '', min_level: '' }
 }
 
 export function toDraftForm(jd) {
@@ -88,6 +88,8 @@ export function toDraftForm(jd) {
       text: q.text ?? '',
       years: q.years == null ? '' : String(q.years),
       required: q.required !== false,
+      skill_code: q.skill_code ?? '',
+      min_level: q.min_level == null ? '' : String(q.min_level),
     })),
     reports_to_job_profile_id: jd?.reports_to_job_profile_id ?? '',
     working_conditions: jd?.working_conditions ?? '',
@@ -125,11 +127,15 @@ export function toDraftBody(form) {
   for (const q of form?.requirements || []) {
     const text = String(q?.text ?? '').trim()
     if (!text) continue
+    const kind = q.kind || 'other'
+    const skillCode = kind === 'skill' ? strOrNull(q.skill_code) : null
+    const minLevel = skillCode ? numOrNull(q.min_level) : null
     requirements.push({
-      kind: q.kind || 'other',
+      kind,
       text,
       years: numOrNull(q.years),
       required: q.required !== false,
+      ...(skillCode ? { skill_code: skillCode, ...(minLevel != null ? { min_level: minLevel } : {}) } : {}),
     })
   }
   return {
@@ -155,9 +161,21 @@ export function draftProblems(form) {
   ;(form?.requirements || []).forEach((q, i) => {
     if (!String(q?.text ?? '').trim()) return
     const raw = String(q?.years ?? '').trim()
-    if (!raw) return
-    const n = Number(raw)
-    if (!Number.isInteger(n) || n < 0 || n > 60) problems.push(`Requirement ${i + 1}: years must be a whole number from 0 to 60.`)
+    if (raw) {
+      const n = Number(raw)
+      if (!Number.isInteger(n) || n < 0 || n > 60) problems.push(`Requirement ${i + 1}: years must be a whole number from 0 to 60.`)
+    }
+    const minRaw = String(q?.min_level ?? '').trim()
+    if (minRaw) {
+      if (q.kind !== 'skill' || !strOrNull(q.skill_code)) {
+        problems.push(`Requirement ${i + 1}: choose a skill before setting a minimum level.`)
+      } else {
+        const lvl = Number(minRaw)
+        if (!Number.isInteger(lvl) || lvl < 1 || lvl > 5) {
+          problems.push(`Requirement ${i + 1}: minimum skill level must be between 1 and 5.`)
+        }
+      }
+    }
   })
   return problems
 }
@@ -231,6 +249,9 @@ export function jobDescriptionText(jd, title) {
       if (q.years !== null && q.years !== undefined && String(q.years).trim() !== '') {
         const y = Number(q.years)
         meta.push(`${y} ${y === 1 ? 'year' : 'years'}`)
+      }
+      if (q.skill_code) {
+        meta.push(q.min_level ? `skill ${q.skill_code} at level ${q.min_level} or higher` : `skill ${q.skill_code}`)
       }
       meta.push(q.required === false ? 'nice to have' : 'required')
       lines.push(`- ${q.text} (${meta.join(', ')})`)

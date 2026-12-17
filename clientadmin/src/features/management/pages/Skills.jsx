@@ -8,6 +8,7 @@ import {
   createTrainingNeed,
   getAllTrainingCourses,
   getAllWorkers,
+  getMyDirectReports,
   getWorkerSkillRequirements,
 } from '@/features/people/api.js'
 import { workerDisplayName } from '@/features/people/utils.js'
@@ -127,6 +128,7 @@ export default function Skills() {
   const canReadPeople = hasAccess(user, ACCESS.people)
   const canReadUnits = hasAccess(user, ACCESS.orgUnits)
   const canReadJDReqs = hasAccess(user, ACCESS.readJobDescriptions)
+  const canReadTraining = hasAccess(user, ACCESS.training)
   const canManageTraining = hasAccess(user, ACCESS.manageTraining)
 
   const [params, setParams] = useSearchParams()
@@ -168,7 +170,12 @@ export default function Skills() {
   const coursesQ = useQuery(
     ['training-courses', orgId, 'all-active'],
     ({ signal }) => getAllTrainingCourses(orgId, { status: 'active' }, { signal }),
-    { enabled: Boolean(orgId && tab === 'matrix' && canManageTraining) },
+    { enabled: Boolean(orgId && tab === 'matrix' && canReadTraining) },
+  )
+  const reportsQ = useQuery(
+    ['my-direct-reports', orgId, user?.id],
+    ({ signal }) => getMyDirectReports({ signal }),
+    { enabled: Boolean(orgId && tab === 'matrix' && canReadTraining && !canManageTraining) },
   )
 
   const allSkills = useMemo(
@@ -200,6 +207,7 @@ export default function Skills() {
   )
 
   const activeCourses = coursesQ.data?.data ?? []
+  const directReportIds = useMemo(() => new Set((reportsQ.data ?? []).map((r) => r.id)), [reportsQ.data])
 
   const setupResource = async (worker) => {
     if (!worker?.user_id) return
@@ -424,10 +432,13 @@ export default function Skills() {
                             {matrix.columns.map((col) => {
                               const cell = row.cells[col.code]
                               const isGap = Boolean(cell?.gap?.isGap)
+                              const targetWorkerId = row.worker?.id || cell.req?.worker_id
+                              const canRaiseForWorker =
+                                canManageTraining || (canReadTraining && directReportIds.has(targetWorkerId))
                               const canRaise =
                                 isGap &&
-                                canManageTraining &&
-                                (row.worker?.id || cell.req?.worker_id) &&
+                                canRaiseForWorker &&
+                                Boolean(targetWorkerId) &&
                                 matchingCoursesForSkill(activeCourses, col.code).length > 0
 
                               return (

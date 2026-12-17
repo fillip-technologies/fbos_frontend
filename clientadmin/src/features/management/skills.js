@@ -103,9 +103,15 @@ export function jdSkillGapStatus(req, currentLevel) {
 
 export function skillGapsForWorker({ requirements = [], resourceSkills = [], skillsByCode = {} }) {
   const heldMap = Object.fromEntries(resourceSkills.map((s) => [s.code, s]))
-  const gaps = []
+  // Two posts can ask for the same skill: keep the highest level asked for, once.
+  const strictest = {}
   for (const req of requirements) {
     if (req.kind !== 'skill' || !req.skill_code) continue
+    const kept = strictest[req.skill_code]
+    if (!kept || Number(req.min_level ?? 0) > Number(kept.min_level ?? 0)) strictest[req.skill_code] = req
+  }
+  const gaps = []
+  for (const req of Object.values(strictest)) {
     const held = heldMap[req.skill_code]
     const status = jdSkillGapStatus(req, held?.level ?? null)
     if (status?.isGap) {

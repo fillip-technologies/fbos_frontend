@@ -143,3 +143,15 @@ test('setting someone up says when capacity planning skipped them', () => {
   assert.equal(skipped.added, false)
   assert.match(skipped.reason, /another unit/)
 })
+
+test('a skill asked for by two posts is one gap, at the higher level', () => {
+  const gaps = skillGapsForWorker({
+    requirements: [
+      { kind: 'skill', skill_code: 'PY', min_level: 2, text: 'Python' },
+      { kind: 'skill', skill_code: 'PY', min_level: 4, text: 'Python backend' },
+    ],
+    resourceSkills: [{ code: 'PY', level: 3 }],
+  })
+  assert.equal(gaps.length, 1)
+  assert.equal(gaps[0].min_level, 4)
+})
