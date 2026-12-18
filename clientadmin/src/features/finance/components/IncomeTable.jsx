@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { LedgerEntriesLink } from '@/features/finance/components/LedgerBits.jsx'
 import { INCOME_TYPES, money } from '@/features/finance/utils.js'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import { formatDate } from '@/shared/utils/format.js'
@@ -23,7 +24,10 @@ export default function IncomeTable({ rows, loading, canWrite, onDelete, showInv
               <td>{formatDate(n.received_on)}</td>
               <td>{INCOME_TYPES[n.income_type] ?? n.income_type}</td>
               {showInvestment && <td>{n.investment_id ? <Link to={`/investments/${n.investment_id}`}>Investment</Link> : <span className="muted">—</span>}</td>}
-              <td>{n.description ?? <span className="muted">—</span>}</td>
+              <td>
+                <div>{n.description ?? <span className="muted">—</span>}</div>
+                <div className="small"><LedgerEntriesLink entries={n.ledger_entries} /></div>
+              </td>
               <td className="mono" style={{ textAlign: 'right' }}>{money(n.amount, n.currency)}</td>
               <td className="mono" style={{ textAlign: 'right' }}>{money(n.tax_deducted, n.currency)}</td>
               <td>{canWrite && <button type="button" className="link-btn" onClick={() => onDelete(n)}>Delete</button>}</td>

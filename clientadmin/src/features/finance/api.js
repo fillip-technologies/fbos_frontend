@@ -46,3 +46,41 @@ export const incomeApi = {
   update: (orgId, id, body) => api.patch(`${FINANCE}/income-entries/${id}`, body, { headers: inOrg(orgId) }),
   remove: (orgId, id) => api.del(`${FINANCE}/income-entries/${id}`, { headers: inOrg(orgId) }),
 }
+
+// The books (the ledger): accounts, journal entries, the trial balance, months and opening balances.
+// Records (expenses, investments, income) post their own entries; each answers `ledger_entries`.
+export const ledgerApi = {
+  // { data: [account with debit_total, credit_total, balance] }; as_of = balances on that day.
+  accounts: (orgId, { asOf, activeOnly } = {}, { signal } = {}) => {
+    const q = new URLSearchParams()
+    if (asOf) q.set('as_of', asOf)
+    if (activeOnly) q.set('active_only', 'true')
+    return api.get(`${FINANCE}/ledger-accounts?${q}`, { headers: inOrg(orgId), signal })
+  },
+  // Bank, cash and card accounts to pay from: { data: [{ id, code, name }], default_account_id }.
+  moneyAccounts: (orgId, { signal } = {}) => api.get(`${FINANCE}/money-accounts`, { headers: inOrg(orgId), signal }),
+  createAccount: (orgId, body) => api.post(`${FINANCE}/ledger-accounts`, body, { headers: inOrg(orgId) }),
+  updateAccount: (orgId, id, body) => api.patch(`${FINANCE}/ledger-accounts/${id}`, body, { headers: inOrg(orgId) }),
+  // { account, opening_balance, closing_balance, data: [{ entry_no, entry_date, debit, credit, balance, … }] }
+  accountTransactions: (orgId, id, { from, to } = {}, { signal } = {}) => {
+    const q = new URLSearchParams()
+    if (from) q.set('from', from)
+    if (to) q.set('to', to)
+    return api.get(`${FINANCE}/ledger-accounts/${id}/transactions?${q}`, { headers: inOrg(orgId), signal })
+  },
+  // Filters: from, to, source_type, source_id, account_id, status, q.
+  entries: (orgId, opts, { signal } = {}) => api.get(`${FINANCE}/journal-entries?${pageQuery(opts)}`, { headers: inOrg(orgId), signal }),
+  entry: (orgId, id, { signal } = {}) => api.get(`${FINANCE}/journal-entries/${id}`, { headers: inOrg(orgId), signal }),
+  // { entry_date, memo, lines: [{ account_id, debit | credit, memo }] }
+  createEntry: (orgId, body) => api.post(`${FINANCE}/journal-entries`, body, { headers: inOrg(orgId) }),
+  reverseEntry: (orgId, id, body = {}) => api.post(`${FINANCE}/journal-entries/${id}/reversals`, body, { headers: inOrg(orgId) }),
+  trialBalance: (orgId, asOf, { signal } = {}) =>
+    api.get(`${FINANCE}/trial-balance${asOf ? `?as_of=${asOf}` : ''}`, { headers: inOrg(orgId), signal }),
+  periods: (orgId, on, { signal } = {}) =>
+    api.get(`${FINANCE}/accounting-periods${on ? `?on=${on}` : ''}`, { headers: inOrg(orgId), signal }),
+  // { status: 'closed' } or { status: 'open', reason }
+  updatePeriod: (orgId, id, body) => api.patch(`${FINANCE}/accounting-periods/${id}`, body, { headers: inOrg(orgId) }),
+  openingBalances: (orgId, { signal } = {}) => api.get(`${FINANCE}/opening-balances`, { headers: inOrg(orgId), signal }),
+  // { as_of, lines: [{ account_id, debit | credit }] }; empty lines clear them.
+  setOpeningBalances: (orgId, body) => api.put(`${FINANCE}/opening-balances`, body, { headers: inOrg(orgId) }),
+}

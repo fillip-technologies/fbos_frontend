@@ -13,7 +13,7 @@ export const SERVICE_LABELS = {
   people: 'People (HR)',
   management: 'Planning & performance',
   assets: 'Assets',
-  finance: 'Expenses & investments',
+  finance: 'Expenses, investments & the books',
   insight: 'Insight & dashboards',
   communication: 'Email',
 }
@@ -116,6 +116,9 @@ export const ENTITY_LABELS = {
   // Finance: operating expenses, investments and income outside sales.
   expense: 'Operating expenses (rent, travel, marketing…)',
   investment: 'Investments & other income',
+  ledger: 'The books: accounts, entries, trial balance, opening balances',
+  journal: 'Manual journal entries',
+  period: 'Closing and reopening months',
   // Communication: Mail Controller and outbound email.
   mail_account: 'Mail accounts (SMTP)',
   mail: 'Email',
@@ -353,6 +356,7 @@ export const ABILITIES = [
   { key: 'leave', label: 'Approve leave', codes: ['people.leave.approve'] },
   { key: 'expenses', label: 'Record expenses', codes: ['finance.expense.write'] },
   { key: 'expenseApproval', label: 'Approve expenses', codes: ['finance.expense.approve'] },
+  { key: 'books', label: 'Keep the books: accounts, journal entries, opening balances and closing months', codes: ['finance.ledger.read', 'finance.ledger.manage', 'finance.journal.write', 'finance.period.close'] },
   { key: 'assets', label: 'Manage assets and stock', codes: ['assets.asset.write', 'inventory.device.write', 'inventory.purchase_order.write'] },
   { key: 'vault', label: 'Store and share passwords and keys', codes: ['assets.vault.write', 'assets.vault.manage'] },
   { key: 'documents', label: 'Upload and share documents', codes: ['document.upload', 'document.share'] },

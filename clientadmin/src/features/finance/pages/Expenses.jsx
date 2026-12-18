@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { expenseCategoriesApi, expensesApi } from '@/features/finance/api.js'
+import { invalidateBooks } from '@/features/finance/components/LedgerBits.jsx'
 import ExpenseForm from '@/features/finance/components/ExpenseForm.jsx'
 import { APPROVAL_LABELS, money, PAYMENT_BADGE, PAYMENT_LABELS } from '@/features/finance/utils.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
@@ -125,7 +126,7 @@ export default function Expenses() {
 
       {creating && (
         <ExpenseForm orgId={orgId} onClose={() => setCreating(false)}
-          onSaved={(saved) => { invalidate(['finance-expenses', orgId]); navigate(`/expenses/${saved.id}`) }} />
+          onSaved={(saved) => { invalidate(['finance-expenses', orgId]); invalidateBooks(orgId); navigate(`/expenses/${saved.id}`) }} />
       )}
     </div>
   )

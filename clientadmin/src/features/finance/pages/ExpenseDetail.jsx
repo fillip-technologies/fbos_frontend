@@ -5,6 +5,7 @@ import { useAuth } from '@/features/auth/AuthContext.jsx'
 import DocumentPanel from '@/features/documents/components/DocumentPanel.jsx'
 import { DOCUMENT_SUBJECTS } from '@/features/documents/api.js'
 import { expensesApi } from '@/features/finance/api.js'
+import { invalidateBooks, LedgerEntriesLink } from '@/features/finance/components/LedgerBits.jsx'
 import Detail from '@/features/finance/components/Detail.jsx'
 import ExpenseForm, { ExpenseDecisionDialog } from '@/features/finance/components/ExpenseForm.jsx'
 import { APPROVAL_LABELS, money, PAYMENT_BADGE, PAYMENT_LABELS } from '@/features/finance/utils.js'
@@ -37,7 +38,7 @@ export default function ExpenseDetail() {
 
   function saved(next) {
     query.setData(next)
-    invalidate(['finance-expenses', orgId])
+    invalidate(['finance-expenses', orgId]); invalidateBooks(orgId)
     setDialog(null)
   }
 
@@ -58,7 +59,7 @@ export default function ExpenseDetail() {
     if (!window.confirm('Delete this expense? It is removed from every total.')) return
     run(async () => {
       await expensesApi.remove(orgId, expense.id)
-      invalidate(['finance-expenses', orgId])
+      invalidate(['finance-expenses', orgId]); invalidateBooks(orgId)
       navigate('/expenses')
     })
   }
@@ -104,6 +105,7 @@ export default function ExpenseDetail() {
           <Detail label="Department or branch">{expense.org_unit_id && <Link to={`/org-units/${expense.org_unit_id}`}>Open unit</Link>}</Detail>
           <Detail label="Decided">{expense.decided_at && `${formatDate(expense.decided_at.slice(0, 10))}${expense.decision_comment ? ` · ${expense.decision_comment}` : ''}`}</Detail>
           <Detail label="Notes">{expense.notes}</Detail>
+          <Detail label="Posted to accounts"><LedgerEntriesLink entries={expense.ledger_entries} /></Detail>
         </div>
       </div>
 

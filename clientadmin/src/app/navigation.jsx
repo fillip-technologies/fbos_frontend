@@ -106,6 +106,12 @@ const ALL_NAV_ITEMS = [
     icon: icon(<><path d="M3 17l6-6 4 4 8-8" /><path d="M15 7h6v6" /></>),
   },
   {
+    to: '/books',
+    label: 'Books',
+    access: ACCESS.books,
+    icon: icon(<><path d="M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4z" /><path d="M20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z" /></>),
+  },
+  {
     to: '/finance-setup',
     label: 'Finance setup',
     access: ACCESS.financeSetupPage,
@@ -702,6 +708,7 @@ const DESCRIPTIONS = {
   '/capacity': 'Who is busy and who is free: hours available against hours booked.',
   '/expenses': 'Running costs such as rent, travel and marketing, with bills attached and approval above a limit.',
   '/investments': 'Fixed deposits, funds, shares and property, and income such as interest, dividends and rent.',
+  '/books': 'The company’s accounts: chart of accounts, journal entries, trial balance, opening balances and closing months.',
   '/finance-setup': 'Billing settings, quotation discount thresholds, expense approval limits and categories.',
   '/people/jobs': 'Open positions, candidates and where each one is in hiring.',
   '/people/interviews': 'Interviews you are on the panel for, and their feedback.',

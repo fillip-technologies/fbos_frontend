@@ -86,6 +86,8 @@ export const pages = {
   ExpenseDetail: () => import('@/features/finance/pages/ExpenseDetail.jsx'),
   Investments: () => import('@/features/finance/pages/Investments.jsx'),
   InvestmentDetail: () => import('@/features/finance/pages/InvestmentDetail.jsx'),
+  Books: () => import('@/features/finance/pages/Books.jsx'),
+  JournalEntryDetail: () => import('@/features/finance/pages/JournalEntryDetail.jsx'),
   FinanceSetup: () => import('@/features/finance/pages/FinanceSetup.jsx'),
   Planning: () => import('@/features/management/pages/Planning.jsx'),
   Kpis: () => import('@/features/management/pages/Kpis.jsx'),
@@ -274,6 +276,7 @@ const NAV_PAGES = {
   '/business/government': [pages.GovernmentClients],
   '/expenses': [pages.Expenses, pages.ExpenseDetail],
   '/investments': [pages.Investments, pages.InvestmentDetail],
+  '/books': [pages.Books, pages.JournalEntryDetail],
   '/finance-setup': [pages.FinanceSetup],
 }
 

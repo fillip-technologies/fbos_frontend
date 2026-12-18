@@ -288,6 +288,11 @@ export const ACCESS = {
   // The setup page combines Finance expense settings/categories and Revenue billing settings.
   financeSetupPage: { anyPermissions: ['finance.expense.read', 'finance.setup.manage', 'revenue.tax.read', 'revenue.tax.manage'] },
   financeSetup: { permissions: ['finance.setup.manage'] },
+  // The books (Money phase 1): accounts, journal entries, trial balance, months, opening balances.
+  books: { permissions: ['finance.ledger.read'] },
+  manageBooks: { permissions: ['finance.ledger.manage'] },
+  writeJournals: { permissions: ['finance.journal.write'] },
+  closePeriods: { permissions: ['finance.period.close'] },
   // Management: planning (fiscal years, goals), the scorecard, budgets and capacity. Each reads and
   // manages with its own pair of codes; the sensitive reads (cost rates, targets) are not for members.
   planning: { anyPermissions: ['management.fiscal_year.read', 'management.goal.read', 'management.corrective_action.read'] },

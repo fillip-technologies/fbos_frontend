@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { expenseCategoriesApi, expensesApi, financeSettingsApi } from '@/features/finance/api.js'
+import { MoneyAccountSelect } from '@/features/finance/components/LedgerBits.jsx'
 import { amountOrNull, changedFields, money, NOT_HERE, num } from '@/features/finance/utils.js'
 import { orgUnitsApi } from '@/features/org-units/api.js'
 import { getFieldErrors } from '@/shared/api/errors.js'
@@ -21,6 +22,7 @@ const toForm = (e) => ({
   payment_status: e?.payment_status ?? 'unpaid',
   paid_on: e?.paid_on ?? '',
   payment_reference: e?.payment_reference ?? '',
+  paid_from_account_id: e?.paid_from_account_id ?? '',
   work_unit_id: e?.work_unit_id ?? '',
   org_unit_id: e?.org_unit_id ?? '',
   notes: e?.notes ?? '',
@@ -37,6 +39,7 @@ function toBody(form) {
     currency: form.currency.trim().toUpperCase() || null,
     paid_on: form.payment_status === 'paid' ? form.paid_on || null : null,
     payment_reference: form.payment_status === 'paid' ? form.payment_reference.trim() || null : null,
+    paid_from_account_id: form.payment_status === 'paid' ? form.paid_from_account_id || null : null,
     work_unit_id: form.work_unit_id || null,
     org_unit_id: form.org_unit_id || null,
     notes: form.notes.trim() || null,
@@ -138,6 +141,8 @@ export default function ExpenseForm({ orgId, expense, onClose, onSaved }) {
                 <label htmlFor="x-ref">Payment reference</label>
                 <input id="x-ref" value={form.payment_reference} onChange={set('payment_reference')} maxLength={120} placeholder="UTR, cheque no." />
               </div>
+              <MoneyAccountSelect orgId={orgId} id="x-paid-from" label="Paid from" value={form.paid_from_account_id}
+                onChange={set('paid_from_account_id')} error={fields.paid_from_account_id} />
             </>
           )}
           <div className="field">
