@@ -4,6 +4,7 @@ import '@/features/delivery/team-dashboard.css'
 import { projectsApi, tasksApi, teamApi } from '@/features/delivery/api.js'
 import DepartmentTimeLimits from '@/features/delivery/components/DepartmentTimeLimits.jsx'
 import TeamDrawer from '@/features/delivery/components/TeamDrawer.jsx'
+import TeamDashboardOverview from '@/features/delivery/components/TeamDashboardOverview.jsx'
 import DepartmentKpis from '@/features/management/components/DepartmentKpis.jsx'
 import { Card, PRIORITY_COLOR, Perf, STATUS_COLOR, initials } from '@/features/delivery/components/DashboardParts.jsx'
 import {
@@ -43,6 +44,7 @@ const WORK_KEYS = [
   { key: 'blocked', label: 'Blocked', color: COLUMN_COLORS.blocked },
   { key: 'on_hold', label: 'On hold', color: COLUMN_COLORS.on_hold },
 ]
+const OVERVIEW_TAB = { key: 'overview', label: 'Overview' }
 const dayShort = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' })
 
 export default function TeamDashboard() {
@@ -68,12 +70,14 @@ export default function TeamDashboard() {
   const parentName = unit?.parent_id ? units.find((u) => u.id === unit.parent_id)?.name : null
 
   const canReadKpis = hasAccess(me, ACCESS.kpiResults)
+  // Overview (the team dashboard: every task of the unit, linked to its pages) opens first; Workload,
+  // Time limits and KPIs read delivery's and management's own totals.
   const visibleTabs = useMemo(
-    () => (canReadKpis ? [...DEPARTMENT_TABS, { key: 'kpis', label: 'KPIs' }] : DEPARTMENT_TABS),
+    () => [OVERVIEW_TAB, ...DEPARTMENT_TABS, ...(canReadKpis ? [{ key: 'kpis', label: 'KPIs' }] : [])],
     [canReadKpis],
   )
   const requestedTab = params.get('tab')
-  const tab = visibleTabs.some((t) => t.key === requestedTab) ? requestedTab : 'workload'
+  const tab = visibleTabs.some((t) => t.key === requestedTab) ? requestedTab : OVERVIEW_TAB.key
   const range = useMemo(() => periodRange(periodKey, customRange), [periodKey, customRange])
   const periodLabel = DEPARTMENT_PERIODS.find((p) => p.key === periodKey)?.label ?? 'This month'
 
@@ -254,7 +258,7 @@ export default function TeamDashboard() {
               role="tab"
               aria-selected={tab === t.key}
               className={tab === t.key ? 'active' : ''}
-              onClick={() => updateParams({ tab: t.key === 'workload' ? null : t.key })}
+              onClick={() => updateParams({ tab: t.key === OVERVIEW_TAB.key ? null : t.key })}
             >
               {t.label}
             </button>
@@ -276,7 +280,18 @@ export default function TeamDashboard() {
         )}
       </div>
 
-      {tab === 'kpis' ? (
+      {tab === OVERVIEW_TAB.key ? (
+        <TeamDashboardOverview
+          orgId={orgId}
+          me={me}
+          names={names}
+          units={units}
+          unitId={unitId}
+          unitName={unitName}
+          range={range}
+          periodLabel={periodLabel}
+        />
+      ) : tab === 'kpis' ? (
         <DepartmentKpis
           orgId={orgId}
           units={units}

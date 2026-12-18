@@ -340,7 +340,9 @@ label.field>span {
 .sla-table input,
 .move-menu,
 .mfa-confirm input,
-.row-actions select {
+.row-actions select,
+.att-bar select,
+.att-bar input {
   font: inherit;
   color: var(--ink);
   background-color: var(--surface);
@@ -418,7 +420,9 @@ label.field>span {
 .sla-table input:focus,
 .move-menu:focus,
 .mfa-confirm input:focus,
-.row-actions select:focus {
+.row-actions select:focus,
+.att-bar select:focus,
+.att-bar input:focus {
   outline: none;
   border-color: var(--brand-ring);
   box-shadow: 0 0 0 3px rgba(15, 111, 255, 0.18);

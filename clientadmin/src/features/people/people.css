@@ -57,3 +57,27 @@
 .hr-attention { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 
 .exit-progress { margin: 0 0 10px; }
+
+/* Attendance (pages/AttendanceBoard.jsx): one person's month, or everyone on one day. */
+.att-tabs { margin-top: 4px; }
+.att-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin: 0 0 12px; }
+.att-step { display: inline-flex; align-items: center; gap: 8px; }
+.att-step strong { min-width: 140px; color: var(--ink); text-align: center; }
+.att-bar select, .att-bar input { min-height: 38px; padding: 7px 12px; font-size: 14px; }
+.att-bar select { min-width: 260px; }
+.att-step input[type='date'] { width: auto; }
+.att-step .att-arrow { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; min-height: 38px; padding: 0; }
+.att-step .att-arrow:disabled { opacity: 0.4; cursor: default; }
+.att-summary { margin: 0; }
+.att-weekday { display: inline-block; width: 3.2ch; color: var(--muted); }
+.att-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.att-chip { display: inline-block; padding: 5px 12px; color: var(--ink-2); font: inherit; font-size: 13px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; cursor: pointer; }
+.att-chip::first-letter { text-transform: uppercase; }
+.att-chip strong { margin-left: 6px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.att-chip:hover { border-color: var(--line-strong); }
+.att-chip:focus-visible { outline: none; box-shadow: var(--ring); }
+.att-chip.is-on { color: var(--brand); background: var(--brand-tint); border-color: var(--brand); }
+.att-chip.is-on strong { color: var(--brand); }
+.att-chip.is-missing strong,
+.att-missing { color: var(--amber-fg); }
+.att-missing { font-size: 12.5px; font-weight: 600; }

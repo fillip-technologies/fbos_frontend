@@ -16,7 +16,7 @@ import { PanelSkeleton } from '@/shared/components/Skeleton.jsx'
 // its column's steps leads to, by dragging or its Move menu; that is the task's workflow step
 // (POST /tasks/{id}/transitions), and delivery checks the rest (checklist, documents, checker).
 // Sending work back from a review stage asks for a note first, as the task page does.
-export default function StageBoard({ orgId, names, filters, unitId, workflow, myTeam = false }) {
+export default function StageBoard({ orgId, names, filters, unitId, workflow, myTeam = false, teamParams = null }) {
   const navigate = useNavigate()
   const [more, setMore] = useState({}) // column key -> { tasks, cursor } loaded past the first page
   const [picked, setPicked] = useState(undefined) // the stage opened by hand
@@ -27,7 +27,7 @@ export default function StageBoard({ orgId, names, filters, unitId, workflow, my
   const [moveError, setMoveError] = useState(null)
 
   const params = {
-    ...filters, ...(myTeam ? { my_team: true } : departmentUnitParams(filters, unitId)), group_by: 'stage', workflow, per_column: 50,
+    ...filters, ...(teamParams ?? (myTeam ? { my_team: true } : departmentUnitParams(filters, unitId))), group_by: 'stage', workflow, per_column: 50,
   }
   const { data, error, loading, refreshing, reload } = useQuery(
     ['tasks', orgId, 'board', params],
