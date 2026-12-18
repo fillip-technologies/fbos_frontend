@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { billingSettingsApi } from '@/features/tax/api.js'
 import TaxCategorySelect from '@/features/tax/components/TaxCategorySelect.jsx'
 import { useTaxCategories, useTaxEntries } from '@/features/tax/useTaxConfig.js'
@@ -13,7 +14,6 @@ const toForm = (settings) => ({
   credit_note_deadline_mode: settings.credit_note_deadline_mode,
   collections_on_net: settings.collections_on_net,
   default_payment_terms_days: String(settings.default_payment_terms_days),
-  fiscal_year_start: settings.fiscal_year_start || '',
   default_tax_category: settings.default_tax_category || '',
   deductee_type: settings.deductee_type || '',
   quotation_approval_discount_pct: String(settings.quotation_approval_discount_pct ?? 10),
@@ -22,6 +22,15 @@ const toForm = (settings) => ({
   recurring_fee_drafts: settings.recurring_fee_drafts ?? true,
   spend_wait_days: String(settings.spend_wait_days ?? 3),
 })
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+
+// The company's fiscal year start comes back as MM-DD ("04-01"); shown as "1 April".
+function fiscalYearStartText(value) {
+  const [month, day] = String(value || '').split('-').map(Number)
+  if (!month || !day || !MONTHS[month - 1]) return null
+  return `${day} ${MONTHS[month - 1]}`
+}
 
 // How the company runs billing. Every setting starts at its default (version 0) until saved.
 export default function BillingSettings({ orgId, canManage }) {
@@ -158,9 +167,9 @@ export default function BillingSettings({ orgId, canManage }) {
           <div className="hint">Some sections deduct at different rates for individuals and companies.</div>
         </div>
         <div className="field">
-          <label htmlFor="fs-fy">Fiscal year starts (MM-DD)</label>
-          <input id="fs-fy" placeholder="From the tax system" pattern="^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$" disabled={disabled} value={current.fiscal_year_start} onChange={(e) => set('fiscal_year_start', e.target.value)} />
-          <div className="hint">Month first, e.g. 04-01. Blank: the tax system’s (April for India GST).</div>
+          <label htmlFor="fs-fy">Fiscal year starts</label>
+          <input id="fs-fy" readOnly disabled value={fiscalYearStartText(settings.fiscal_year_start) || 'The tax system’s (1 April for India GST)'} />
+          <div className="hint">Set on the <Link to={`/organizations/${orgId}`}>company page</Link>; every invoice series and report follows it.</div>
         </div>
       </div>
 
