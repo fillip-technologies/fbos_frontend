@@ -111,6 +111,11 @@
 /* Floating portaled menu */
 .sselect-menu {
   position: fixed;
+  /* Undo the browser's popover defaults (centred, padded); left/top come from the component. */
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  color: var(--ink);
   z-index: 200;
   display: flex;
   flex-direction: column;

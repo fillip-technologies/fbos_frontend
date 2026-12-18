@@ -60,6 +60,13 @@ export default function SearchableSelect({
   const triggerRef = useRef(null)
   const menuRef = useRef(null)
   const searchRef = useRef(null)
+  // A modal <dialog> makes everything outside it inert, so inside one the list must be its child.
+  // As a popover it sits in the top layer: not clipped by the dialog's scroll or moved by its transform.
+  const hostRef = useRef(null)
+  const showMenu = useCallback((node) => {
+    menuRef.current = node
+    if (node?.showPopover && !node.matches(':popover-open')) node.showPopover()
+  }, [])
 
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -109,6 +116,7 @@ export default function SearchableSelect({
 
   const openMenu = () => {
     if (disabled) return
+    hostRef.current = triggerRef.current?.closest('dialog') || document.body
     updatePos()
     setQuery('')
     const selIdx = Math.max(0, options.findIndex((o) => o.value === strValue && !o.disabled))
@@ -235,7 +243,8 @@ export default function SearchableSelect({
 
       {open && createPortal(
         <div
-          ref={menuRef}
+          ref={showMenu}
+          popover="manual"
           className="sselect-menu"
           style={{
             left: pos.left,
@@ -289,7 +298,7 @@ export default function SearchableSelect({
             )}
           </ul>
         </div>,
-        document.body,
+        hostRef.current,
       )}
     </div>
   )
