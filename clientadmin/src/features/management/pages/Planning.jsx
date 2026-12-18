@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { kpisApi, planningApi } from '@/features/management/api.js'
@@ -62,10 +62,15 @@ export default function Planning() {
     { enabled: Boolean(orgId && unitId && hasAccess(user, ACCESS.goals)) },
   )
   const goals = unitId ? unitGoals : allGoals
+  const [perspectiveFilter, setPerspectiveFilter] = useState('')
+  const canKpis = hasAccess(user, ACCESS.kpis)
   const kpis = useQuery(['kpis', orgId], ({ signal }) => kpisApi.list(orgId, { signal }), {
-    enabled: Boolean(orgId && canGoals && hasAccess(user, ACCESS.kpis)),
+    enabled: Boolean(orgId && canGoals && canKpis),
   })
-  const pagedGoals = usePageSlice(goals.data?.data ?? [])
+  const shownGoals = (goals.data?.data ?? []).filter((g) => (
+    !perspectiveFilter || (perspectiveFilter === NO_PERSPECTIVE ? !g.perspective : g.perspective === perspectiveFilter)
+  ))
+  const pagedGoals = usePageSlice(shownGoals)
   const goalNames = new Map((allGoals.data?.data ?? []).map((g) => [g.id, g.name]))
   const reload = () => {
     invalidate(['mgmt-years', orgId])
@@ -127,11 +132,18 @@ export default function Planning() {
         </div>
       )}
 
-      {hasAccess(user, ACCESS.goals) && activeUnits.length > 0 && (
+      {hasAccess(user, ACCESS.goals) && (
         <div className="toolbar" style={{ marginTop: 16 }}>
-          <select value={unitId} onChange={(e) => setUnitId(e.target.value)} aria-label="Goals of">
-            <option value="">All goals</option>
-            {activeUnits.map((u) => <option key={u.id} value={u.id}>{unitLabel(u)}</option>)}
+          {activeUnits.length > 0 && (
+            <select value={unitId} onChange={(e) => setUnitId(e.target.value)} aria-label="Goals of">
+              <option value="">All goals</option>
+              {activeUnits.map((u) => <option key={u.id} value={u.id}>{unitLabel(u)}</option>)}
+            </select>
+          )}
+          <select value={perspectiveFilter} onChange={(e) => setPerspectiveFilter(e.target.value)} aria-label="Perspective">
+            <option value="">Every perspective</option>
+            {PERSPECTIVES.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
+            <option value={NO_PERSPECTIVE}>Not themed</option>
           </select>
         </div>
       )}
@@ -142,8 +154,10 @@ export default function Planning() {
           <table>
             <thead><tr><th>Goal</th><th>For</th><th>Owner</th><th>Period</th><th>Priority</th><th>Latest check-in</th><th /></tr></thead>
             <tbody>
-              {goals.loading ? <TableSkeleton cols={7} rows={4} /> : (goals.data?.data ?? []).length === 0 ? (
-                <tr><td colSpan={7} className="center-note">{unitId ? 'No goals for this unit yet.' : 'No goals yet.'}</td></tr>
+              {goals.loading ? <TableSkeleton cols={7} rows={4} /> : shownGoals.length === 0 ? (
+                <tr><td colSpan={7} className="center-note">
+                  {perspectiveFilter && (goals.data?.data ?? []).length > 0 ? 'No goals with this perspective.' : unitId ? 'No goals for this unit yet.' : 'No goals yet.'}
+                </td></tr>
               ) : (
                 pagedGoals.rows.map((g) => (
                   <tr key={g.id}>
@@ -193,6 +207,7 @@ export default function Planning() {
           units={activeUnits}
           goals={allGoals.data?.data ?? []}
           kpis={kpis.data ?? []}
+          kpisState={!canKpis ? 'no-access' : kpis.loading ? 'loading' : kpis.error ? 'error' : 'ready'}
           defaultUnitId={unitId}
           onClose={() => setDialog(null)} onSaved={() => { setDialog(null); reload() }} />
       )}
@@ -204,6 +219,7 @@ export default function Planning() {
           units={activeUnits}
           goals={allGoals.data?.data ?? []}
           kpis={kpis.data ?? []}
+          kpisState={!canKpis ? 'no-access' : kpis.loading ? 'loading' : kpis.error ? 'error' : 'ready'}
           goal={editingGoal}
           onClose={() => setEditingGoal(null)} onSaved={() => { setEditingGoal(null); reload() }} />
       )}
@@ -234,6 +250,7 @@ function useSubmit(action, onSaved) {
 
 const fieldError = (error, field) => getFieldErrors(error)?.[field]
 const NO_PERIOD = 'none'
+const NO_PERSPECTIVE = 'none'
 
 const UNIT_TYPES = { branch: 'branch', department: 'department', team: 'team' }
 const unitLabel = (unit) => (UNIT_TYPES[unit.unit_type] ? `${unit.name} (${UNIT_TYPES[unit.unit_type]})` : unit.name)
@@ -273,7 +290,7 @@ function FiscalYearDialog({ orgId, onClose, onSaved }) {
   )
 }
 
-function GoalDialog({ orgId, me, years, units, goals, kpis = [], goal = null, defaultUnitId, onClose, onSaved }) {
+function GoalDialog({ orgId, me, years, units, goals, kpis = [], kpisState = 'ready', goal = null, defaultUnitId, onClose, onSaved }) {
   const editing = Boolean(goal)
   const [code, setCode] = useState(goal?.code || '')
   const [name, setName] = useState(goal?.name || '')
@@ -415,12 +432,19 @@ function GoalDialog({ orgId, me, years, units, goals, kpis = [], goal = null, de
             </select>
           </div>
         )}
-        {(kpis.length > 0 || links.length > 0) && (
-          <fieldset className="field" style={{ border: 0, padding: 0, margin: '8px 0' }}>
+        <fieldset className="field" style={{ border: 0, padding: 0, margin: '8px 0' }}>
             <legend style={{ fontWeight: 600, marginBottom: 6 }}>KPIs that measure it</legend>
             <div className="hint" style={{ marginBottom: 6 }}>
               The goal&rsquo;s score is the weighted average of these KPIs&rsquo; achievement for the goal&rsquo;s company or unit.
             </div>
+            {kpis.length === 0 && links.length === 0 && (
+              <div className="muted small">
+                {kpisState === 'no-access' ? 'You need access to KPIs to pick the ones that measure this goal.'
+                  : kpisState === 'loading' ? 'Loading KPIs…'
+                  : kpisState === 'error' ? 'The KPI list could not be loaded. Close this form and try again.'
+                  : <>No KPIs yet. Add them on <Link to="/kpis">KPIs &amp; targets</Link>, then pick them here and give each a weight.</>}
+              </div>
+            )}
             {links.length > 0 && (
               <table>
                 <thead><tr><th>KPI</th><th>Weight</th><th>Share</th><th /></tr></thead>
@@ -450,8 +474,7 @@ function GoalDialog({ orgId, me, years, units, goals, kpis = [], goal = null, de
               </div>
             )}
             {linkProblem && <div className="field-error">{linkProblem}</div>}
-          </fieldset>
-        )}
+        </fieldset>
         <div className="row-actions">
           <button type="button" className="btn secondary" onClick={onClose}>Cancel</button>
           <button className="btn" disabled={saving || Boolean(linkProblem)} aria-busy={saving}>{saving ? 'Saving…' : editing ? 'Save goal' : 'Create goal'}</button>
