@@ -107,16 +107,18 @@ describe('meeting helpers', () => {
     assert.equal(relatedRecordPath('delivery.work_unit', 'p1'), '/projects/p1')
     assert.equal(relatedRecordPath('management.goal', 'g1'), '/planning')
     assert.equal(relatedRecordPath('management.initiative', 'i1'), '/initiatives')
+    assert.equal(relatedRecordPath('management.committee', 'cm1'), '/committees/cm1')
     assert.equal(relatedRecordPath('unknown.type', 'x1'), null)
     assert.equal(RELATED_TYPE_LABELS['revenue.lead'], 'Lead')
     assert.equal(RELATED_TYPE_LABELS['revenue.opportunity'], 'Opportunity')
     assert.equal(RELATED_TYPE_LABELS['revenue.contract'], 'Contract')
+    assert.equal(RELATED_TYPE_LABELS['management.committee'], 'Committee')
   })
 
   it('offers sales record types only when prefilled', () => {
     assert.deepEqual(
       visibleRelatedTypes().map(([k]) => k),
-      ['revenue.client', 'delivery.work_unit', 'management.goal', 'management.initiative']
+      ['revenue.client', 'delivery.work_unit', 'management.goal', 'management.initiative', 'management.committee']
     )
     assert.ok(visibleRelatedTypes('revenue.lead', 'revenue.lead').some(([k]) => k === 'revenue.lead'))
     assert.ok(visibleRelatedTypes('', 'revenue.opportunity').some(([k]) => k === 'revenue.opportunity'))

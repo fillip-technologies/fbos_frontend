@@ -1,0 +1,25 @@
+/* Skills catalogue & matrix styles aligned with console tokens */
+.sk-cell-gap {
+  background: var(--amber-bg);
+}
+
+.sk-gap-note {
+  font-size: 11.5px;
+  color: var(--amber-fg);
+  font-weight: 600;
+  margin-top: 2px;
+}
+
+.sk-ok-note {
+  font-size: 11.5px;
+  color: var(--green-fg);
+  margin-top: 2px;
+}
+
+.sk-hint-list {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+  font-size: 13.5px;
+}

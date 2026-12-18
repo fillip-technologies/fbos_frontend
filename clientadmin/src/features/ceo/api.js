@@ -9,6 +9,9 @@ export const ceoApi = {
   // { from, to } as YYYY-MM-DD; the gateway compares with the same number of days just before.
   screen: ({ from, to }, { signal } = {}) =>
     api.get(`${BFF}/screens/ceo?${new URLSearchParams({ from, to, compare: 'previous_period' })}`, { signal }),
+  // Consolidated department scorecard across the caller's companies.
+  departments: ({ from, to }, { signal } = {}) =>
+    api.get(`${BFF}/screens/departments?${new URLSearchParams({ from, to })}`, { signal }),
   // The watchlist reads one company at a time, each summary behind its list's read permission.
   invoices: (orgId, months, { signal } = {}) => api.get(`${REVENUE}/invoices/summary?months=${months}`, { headers: inOrg(orgId), signal }),
   payments: (orgId, months, { signal } = {}) => api.get(`${REVENUE}/payments/summary?months=${months}`, { headers: inOrg(orgId), signal }),

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { leadsApi } from '@/features/sales/api.js'
+import { marketSegmentsApi } from '@/features/customers/api.js'
 import { campaignsApi } from '@/features/marketing/api.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
@@ -25,9 +26,15 @@ export default function LeadCreate() {
   const { user: me } = useAuth()
   const { orgId, activeOrg } = useActiveOrg()
   const { verticals } = useVerticals(orgId)
+  const { data: segments = [] } = useLookup(
+    ['market-segments', orgId, false],
+    ({ signal }) => marketSegmentsApi.list(orgId, {}, { signal }).catch(() => []),
+    { enabled: Boolean(orgId) },
+  )
   // Website enquiries arrive on their own: a lead added here is chosen, never assumed to be one.
   const [form, setForm] = useState({
     vertical_id: '',
+    market_segment_id: '',
     source: '',
     contact_name: '',
     contact_email: '',
@@ -80,6 +87,7 @@ export default function LeadCreate() {
       }
       if (form.owner_user_id) body.owner_user_id = form.owner_user_id
       if (form.vertical_id) body.vertical_id = form.vertical_id
+      if (form.market_segment_id) body.market_segment_id = form.market_segment_id
       if (form.campaign_id) body.campaign_id = form.campaign_id
       const attributes = toAttributes(customFields, customValues)
       if (Object.keys(attributes).length > 0) body.attributes = attributes
@@ -175,6 +183,17 @@ export default function LeadCreate() {
             </SearchableSelect>
           </div>
         </div>
+        {segments.length > 0 && (
+          <div className="field">
+            <label htmlFor="market_segment_id">Market segment</label>
+            <select id="market_segment_id" value={form.market_segment_id} onChange={(e) => set('market_segment_id', e.target.value)}>
+              <option value="">— None —</option>
+              {segments.map((s) => (
+                <option key={s.id} value={s.id}>{s.name} ({s.code})</option>
+              ))}
+            </select>
+          </div>
+        )}
         {(campaigns.length > 0 || form.source === 'campaign') && (
           <div className="grid-2">
             {campaigns.length > 0 && (

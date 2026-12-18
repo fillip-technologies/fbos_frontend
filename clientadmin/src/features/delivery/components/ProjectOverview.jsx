@@ -12,6 +12,7 @@ import {
   TASK_STATUS_LABELS,
 } from '@/features/delivery/utils.js'
 import { periodProgressPct, periodScheduledLeft, periodStatusDisplay } from '@/features/delivery/periods.js'
+import { LESSON_CATEGORY_LABELS, LESSON_KIND_LABELS, parseTags } from '@/features/delivery/components/ProjectLessons.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
@@ -337,7 +338,7 @@ function DeliveryProgress({ project, summary }) {
                     ? monthTasks.map(([status, count]) => `${count} ${(TASK_STATUS_LABELS[status] || status).toLowerCase()}`).join(', ')
                     : 'None yet this month'}
                   {' · '}
-                  <Link to="?tab=tasks">View tasks</Link>
+                  <Link to="?tab=work">View tasks</Link>
                 </>
               ) : null}
             </Detail>
@@ -386,18 +387,38 @@ function StatusChange({ orgId, project, setProject, onChanged, onCancel }) {
   const nextStatuses = PROJECT_NEXT_STATUSES[project.status] || []
   const [toStatus, setToStatus] = useState('')
   const [reason, setReason] = useState('')
+  const [lessons, setLessons] = useState([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   if (nextStatuses.length === 0) return null
 
+  const emptyLesson = () => ({ title: '', category: 'other', kind: 'went_well', what_happened: '', what_to_do_next_time: '', tagsText: '' })
+  const updateLesson = (idx, key, val) => setLessons((list) => list.map((l, i) => (i === idx ? { ...l, [key]: val } : l)))
+
   async function handleSubmit(e) {
     e.preventDefault()
     setError(null)
+    const body = { to_status: toStatus, reason: reason.trim() }
+    if (toStatus === 'closed' && lessons.length > 0) {
+      body.lessons = lessons.map((l) => ({
+        title: l.title.trim(),
+        category: l.category,
+        kind: l.kind,
+        what_happened: l.what_happened.trim(),
+        what_to_do_next_time: l.what_to_do_next_time.trim(),
+        tags: parseTags(l.tagsText),
+      }))
+    }
     setBusy(true)
     try {
-      setProject(await projectsApi.changeStatus(orgId, project, { to_status: toStatus, reason: reason.trim() }))
+      setProject(await projectsApi.changeStatus(orgId, project, body))
+      if (toStatus === 'closed' && lessons.length > 0) {
+        invalidate(['project', orgId, project.id, 'lessons'])
+        invalidate(['lessons-library', orgId])
+      }
       setToStatus('')
       setReason('')
+      setLessons([])
       onChanged?.()
     } catch (err) {
       setError(err)
@@ -442,11 +463,75 @@ function StatusChange({ orgId, project, setProject, onChanged, onCancel }) {
         </div>
       )}
       {toStatus === 'closed' && (
-        <div className="alert info" style={{ marginBottom: 14 }}>
-          {project.ongoing
-            ? 'An ongoing project closes when its tasks (including any missed tasks from past months), risks and change requests are settled.'
-            : 'A project closes only when its tasks, risks and change requests are settled and every milestone is done.'}
-        </div>
+        <>
+          <div className="alert info" style={{ marginBottom: 14 }}>
+            {project.ongoing
+              ? 'An ongoing project closes when its tasks (including any missed tasks from past months), risks and change requests are settled.'
+              : 'A project closes only when its tasks, risks and change requests are settled and every milestone is done.'}
+          </div>
+          <div className="inline-panel" style={{ marginBottom: 14 }}>
+            <div className="section-head" style={{ marginBottom: 8 }}>
+              <div>
+                <strong>Lessons learned (optional)</strong>
+                <p className="muted small" style={{ margin: '2px 0 0' }}>
+                  Capture what went well or what to improve before closing.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="btn secondary small-btn"
+                onClick={() => setLessons((list) => [...list, emptyLesson()])}
+              >
+                + Add lesson
+              </button>
+            </div>
+            {lessons.map((l, idx) => (
+              <div key={idx} style={{ paddingTop: 10, marginTop: 10, borderTop: idx > 0 ? '1px solid var(--border)' : 'none' }}>
+                <div className="grid-3">
+                  <div className="field">
+                    <label htmlFor={`cl-title-${idx}`}>Title *</label>
+                    <input id={`cl-title-${idx}`} required value={l.title} onChange={(e) => updateLesson(idx, 'title', e.target.value)} />
+                  </div>
+                  <div className="field">
+                    <label htmlFor={`cl-kind-${idx}`}>Type</label>
+                    <select id={`cl-kind-${idx}`} value={l.kind} onChange={(e) => updateLesson(idx, 'kind', e.target.value)}>
+                      {Object.entries(LESSON_KIND_LABELS).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+                    </select>
+                  </div>
+                  <div className="field">
+                    <label htmlFor={`cl-cat-${idx}`}>Category</label>
+                    <select id={`cl-cat-${idx}`} value={l.category} onChange={(e) => updateLesson(idx, 'category', e.target.value)}>
+                      {Object.entries(LESSON_CATEGORY_LABELS).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+                    </select>
+                  </div>
+                </div>
+                <div className="grid-2">
+                  <div className="field">
+                    <label htmlFor={`cl-what-${idx}`}>What happened *</label>
+                    <textarea id={`cl-what-${idx}`} required rows={2} value={l.what_happened} onChange={(e) => updateLesson(idx, 'what_happened', e.target.value)} />
+                  </div>
+                  <div className="field">
+                    <label htmlFor={`cl-next-${idx}`}>What to do next time *</label>
+                    <textarea id={`cl-next-${idx}`} required rows={2} value={l.what_to_do_next_time} onChange={(e) => updateLesson(idx, 'what_to_do_next_time', e.target.value)} />
+                  </div>
+                </div>
+                <div style={{ display: 'flex', gap: 12, alignItems: 'flex-end', justifyContent: 'space-between' }}>
+                  <div className="field" style={{ flex: 1, marginBottom: 0 }}>
+                    <label htmlFor={`cl-tags-${idx}`}>Tags (comma-separated)</label>
+                    <input id={`cl-tags-${idx}`} value={l.tagsText} onChange={(e) => updateLesson(idx, 'tagsText', e.target.value)} placeholder="scope, delivery" />
+                  </div>
+                  <button
+                    type="button"
+                    className="btn secondary small-btn"
+                    onClick={() => setLessons((list) => list.filter((_, i) => i !== idx))}
+                  >
+                    Remove
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
       )}
       <div className="form-actions">
         <button className="btn" type="submit" disabled={busy} aria-busy={busy}>{busy ? 'Updating…' : 'Change status'}</button>

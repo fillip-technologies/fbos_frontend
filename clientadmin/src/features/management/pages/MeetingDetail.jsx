@@ -195,7 +195,13 @@ export default function MeetingDetail() {
             <div>
               <div className="detail-label">{RELATED_TYPE_LABELS[meeting.related_type] || meeting.related_type}</div>
               <div className="detail-value">
-                {relPath ? <Link to={relPath}>Open linked record</Link> : <span className="mono small">{meeting.related_id}</span>}
+                {relPath ? (
+                  <Link to={relPath}>
+                    {meeting.related_type === 'management.committee' ? 'Open committee' : 'Open linked record'}
+                  </Link>
+                ) : (
+                  <span className="mono small">{meeting.related_id}</span>
+                )}
               </div>
             </div>
           )}

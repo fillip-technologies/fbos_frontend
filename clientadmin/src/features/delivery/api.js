@@ -13,6 +13,8 @@ const searchOf = (params = {}) =>
 
 // ---------- Projects (the backend's "work units") ----------
 export const projectsApi = {
+  // Counts over the projects the caller may see: { total, running, by_status, by_health, units, running_projects }.
+  stats: (orgId, { signal } = {}) => api.get(`${DELIVERY}/work-units/stats`, { headers: inOrg(orgId), signal }),
   allFor: (orgId, params, { signal } = {}) => listAll(`${DELIVERY}/work-units`, orgId, params, { signal }),
   // Filters: status, health, manager_user_id, client_id, owning_unit_id, vertical_id, q.
   list: (orgId, opts, { signal } = {}) => api.get(`${DELIVERY}/work-units?${pageQuery(opts)}`, { headers: inOrg(orgId), signal }),
@@ -131,6 +133,9 @@ export const tasksApi = {
       `${DELIVERY}/tasks/stats?weeks=${weeks}&done_within_days=${doneDays}${unitId ? `&owning_unit_id=${unitId}` : ''}${unitId && includeSubUnits ? '&include_sub_units=true' : ''}${compare ? '&compare=previous_period' : ''}`,
       { headers: inOrg(orgId), signal },
     ),
+  // Time-limit (SLA) summary over open tasks now and tasks finished in from..to (YYYY-MM-DD).
+  timeLimits: (orgId, params = {}, { signal } = {}) =>
+    api.get(`${DELIVERY}/tasks/time-limits/summary?${searchOf(params)}`, { headers: inOrg(orgId), signal }),
   // How finished work went for a person (assignee: 'me' | user id) or a team (owning_unit_id), from..to
   // (YYYY-MM-DD): { scope, completed, on_time_pct, on_time_original_pct, avg_completion_hours,
   // rework_rate_pct, average_rating, rating_count, ..., previous }. Null figures mean "nothing to measure".
@@ -170,6 +175,8 @@ export const tasksApi = {
   tickChecklistItem: (orgId, taskId, itemId, done) =>
     api.patch(`${DELIVERY}/tasks/${taskId}/checklist/${itemId}`, { done }, { headers: inOrg(orgId) }),
   history: (orgId, id, { signal } = {}) => listAll(`${DELIVERY}/tasks/${id}/history`, orgId, {}, { signal }),
+  // Each edit of the task's details: who, when and every field's old and new value.
+  edits: (orgId, id, { signal } = {}) => listAll(`${DELIVERY}/tasks/${id}/edits`, orgId, {}, { signal }),
   comments: (orgId, id, { signal } = {}) => listAll(`${DELIVERY}/tasks/${id}/comments`, orgId, {}, { signal }),
   addComment: (orgId, id, body) => api.post(`${DELIVERY}/tasks/${id}/comments`, body, { headers: inOrg(orgId) }),
   // The tasks this one waits for; `dependents` the ones waiting for it.
@@ -409,4 +416,30 @@ export const teamApi = {
   // Management's booked share per person for a period: { data: [{ user, planned_pct }], totals }.
   utilization: (orgId, { unitId, from, to }, { signal } = {}) =>
     api.get(`${MANAGEMENT}/utilization?${new URLSearchParams({ from, to, unit_id: unitId })}`, { headers: inOrg(orgId), signal }),
+}
+
+// ---------- Project stakeholders (J2) ----------
+export const stakeholdersApi = {
+  list: (orgId, workUnitId, { signal } = {}) =>
+    api.get(`${DELIVERY}/work-units/${workUnitId}/stakeholders`, { headers: inOrg(orgId), signal }),
+  create: (orgId, workUnitId, body) =>
+    api.post(`${DELIVERY}/work-units/${workUnitId}/stakeholders`, body, { headers: inOrg(orgId) }),
+  update: (orgId, id, body) =>
+    api.patch(`${DELIVERY}/stakeholders/${id}`, body, { headers: inOrg(orgId) }),
+  remove: (orgId, id) =>
+    api.del(`${DELIVERY}/stakeholders/${id}`, { headers: inOrg(orgId) }),
+}
+
+// ---------- Project lessons learned (J3) ----------
+export const lessonsApi = {
+  forProject: (orgId, workUnitId, { signal } = {}) =>
+    api.get(`${DELIVERY}/work-units/${workUnitId}/lessons`, { headers: inOrg(orgId), signal }),
+  create: (orgId, workUnitId, body) =>
+    api.post(`${DELIVERY}/work-units/${workUnitId}/lessons`, body, { headers: inOrg(orgId) }),
+  update: (orgId, id, body) =>
+    api.patch(`${DELIVERY}/lessons/${id}`, body, { headers: inOrg(orgId) }),
+  remove: (orgId, id) =>
+    api.del(`${DELIVERY}/lessons/${id}`, { headers: inOrg(orgId) }),
+  library: (orgId, opts = {}, { signal } = {}) =>
+    api.get(`${DELIVERY}/lessons?${pageQuery(opts)}`, { headers: inOrg(orgId), signal }),
 }

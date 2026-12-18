@@ -76,7 +76,7 @@ export default function ProjectSetup() {
       invalidate(['project-plan', orgId, id])
       invalidate(['projects', orgId])
       invalidate(['tasks', orgId])
-      navigate(`/projects/${id}?tab=plan`)
+      navigate(`/projects/${id}?tab=work`)
     } catch (err) {
       setError(err)
       setBusy('')
@@ -102,7 +102,7 @@ export default function ProjectSetup() {
 
       {p.plan_installed_at ? (
         <div className="alert success">
-          This project is set up already. <Link to={`/projects/${id}?tab=plan`}>See its plan</Link>.
+          This project is set up already. <Link to={`/projects/${id}?tab=work`}>See its plan</Link>.
         </div>
       ) : (
         <>

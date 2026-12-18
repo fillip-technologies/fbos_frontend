@@ -4,10 +4,10 @@ import assert from 'node:assert'
 import { PROJECT_PHASES, projectTabs } from '../src/features/delivery/projectTabs.js'
 
 describe('project tabs by phase', () => {
-  it('keeps all fifteen tabs, each in one phase', () => {
+  it('keeps all fourteen tabs, each in one phase', () => {
     const keys = PROJECT_PHASES.flatMap(([, tabs]) => tabs.map(([key]) => key))
-    assert.equal(keys.length, 15)
-    assert.equal(new Set(keys).size, 15)
+    assert.equal(keys.length, 14)
+    assert.equal(new Set(keys).size, 14)
   })
 
   it('shows the Months tab only for ongoing work', () => {
@@ -36,6 +36,10 @@ describe('project tabs by phase', () => {
     assert.ok(!phases.some((p) => p.tabs.some(([key]) => key === 'workstreams' || key === 'services')))
     assert.equal(projectTabs('services', { services: true }).tab, 'services')
     assert.equal(projectTabs(null).tab, 'overview')
+  })
+
+  it('opens the Work tab for the old Plan, Milestones, Tasks and Board addresses', () => {
+    for (const old of ['plan', 'milestones', 'tasks', 'board']) assert.equal(projectTabs(old).tab, 'work')
   })
 
   it('labels the services tab as Subscriptions', () => {

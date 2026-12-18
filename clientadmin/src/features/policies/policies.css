@@ -1,0 +1,243 @@
+/* SOP & Policy reading view, steps sequence, and editors */
+
+.sop-reading-shell {
+  display: grid;
+  gap: 16px;
+}
+
+.sop-meta-bar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px 18px;
+}
+
+.sop-doc-body {
+  max-width: 72ch;
+}
+
+.sop-summary {
+  margin: 0 0 16px;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+
+.simple-text {
+  color: var(--ink);
+  line-height: 1.65;
+  max-width: 72ch;
+}
+
+.simple-text > :first-child {
+  margin-top: 0;
+}
+
+.simple-text > :last-child {
+  margin-bottom: 0;
+}
+
+.simple-text h2 {
+  margin: 20px 0 8px;
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.simple-text h3 {
+  margin: 16px 0 6px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.simple-text p {
+  margin: 0 0 12px;
+}
+
+.simple-text ul {
+  margin: 0 0 12px;
+  padding-left: 20px;
+}
+
+.simple-text li {
+  margin: 4px 0;
+}
+
+.simple-text a {
+  color: var(--brand);
+  text-decoration: underline;
+  word-break: break-word;
+}
+
+.sop-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  max-width: 72ch;
+}
+
+.sop-step {
+  display: grid;
+  grid-template-columns: 30px 1fr;
+  gap: 12px;
+  align-items: start;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface-2);
+}
+
+.sop-step-no {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--brand-tint);
+  color: var(--brand);
+  font-weight: 700;
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.sop-step-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.sop-step-title {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.sop-step-role {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+
+.sop-step-detail {
+  margin: 6px 0 0;
+  color: var(--ink-2);
+  font-size: 13.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.sop-ack-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 14px 18px;
+  border-radius: var(--r);
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.sop-ack-bar.is-pending {
+  border-color: var(--brand-ring);
+  background: var(--brand-tint);
+}
+
+.sop-ack-bar.is-done {
+  border-color: var(--line);
+  background: var(--surface-2);
+}
+
+.sop-audience-box {
+  max-height: 168px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  padding: 8px 10px;
+  background: var(--surface);
+  display: grid;
+  gap: 4px;
+}
+
+.sop-step-editor-list {
+  display: grid;
+  gap: 10px;
+}
+
+.sop-step-editor-row {
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  padding: 10px 12px;
+  background: var(--surface-2);
+  display: grid;
+  gap: 8px;
+}
+
+.sop-step-editor-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sop-step-editor-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  .sop-step-editor-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.sop-guidance-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.sop-guidance-item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+}
+
+.sop-to-ack-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.sop-to-ack-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.sop-to-ack-item:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}

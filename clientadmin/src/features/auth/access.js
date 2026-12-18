@@ -80,6 +80,10 @@ export const ACCESS = {
   customers: { permissions: ['revenue.client.read'] },
   manageCustomers: { permissions: ['revenue.client.write'] },
   importCustomers: { permissions: ['revenue.client.import'] },
+  manageKeyAccounts: { permissions: ['revenue.key_account.manage'] },
+  marketSegments: { anyPermissions: ['revenue.client.read', 'revenue.lead.read'] },
+  manageMarketSegments: { permissions: ['revenue.market_segment.manage'] },
+  marketSegmentSummary: { permissions: ['revenue.summary.read'] },
   tenders: { permissions: ['revenue.tender.read'] },
   manageTenders: { permissions: ['revenue.tender.write'] },
   clientServices: { permissions: ['revenue.client_service.read'] },
@@ -139,6 +143,10 @@ export const ACCESS = {
   projects: { permissions: ['delivery.work_unit.read'] },
   support: { permissions: ['delivery.support.read'] },
   manageSupport: { permissions: ['delivery.support.write'] },
+  knowledge: { permissions: ['delivery.knowledge.read'] },
+  writeKnowledge: { permissions: ['delivery.knowledge.write'] },
+  manageKnowledge: { permissions: ['delivery.knowledge.manage'] },
+  editKnowledge: { anyPermissions: ['delivery.knowledge.write', 'delivery.knowledge.manage'] },
   softwareDev: { permissions: ['delivery.dev.read'] },
   manageSoftwareDev: { permissions: ['delivery.dev.write'] },
   qa: { permissions: ['delivery.qa.read'] },
@@ -260,6 +268,16 @@ export const ACCESS = {
   // role changes may delegate their own approvals.
   roleChangeSetup: { anyPermissions: ['people.role_change.manage', 'people.role_change.approve'] },
   manageRoleChangeSetup: { permissions: ['people.role_change.manage'] },
+  // Appraisals: everyone holds people.appraisal.read for the ones they are the employee, manager or reviewer of
+  // (Identity's EVERYONE_HOLDS); a full grant (HR) reads all. Manage: cycles, the HR step, calibration.
+  appraisals: { permissions: ['people.appraisal.read'] },
+  manageAppraisals: { permissions: ['people.appraisal.manage'] },
+  // A finished appraisal's raise or bonus also needs the pay permission over the person.
+  appraisalPay: { permissions: ['people.appraisal.manage', 'people.compensation.manage'] },
+  // Training: everyone holds people.training.read for open sessions, their own records and their direct reports';
+  // HR / L&D holds people.training.manage for the catalogue, all sessions, rosters, completion and company summaries.
+  training: { permissions: ['people.training.read'] },
+  manageTraining: { permissions: ['people.training.manage'] },
   // Finance: operating expenses (rent, travel, marketing…), investments and income outside sales.
   // The reads are company-wide money, so they are not in the member preset.
   expenses: { permissions: ['finance.expense.read'] },
@@ -284,11 +302,24 @@ export const ACCESS = {
   meetings: { anyPermissions: ['management.meeting.read', 'management.meeting.manage'] },
   meetingsWrite: { anyPermissions: ['management.meeting.write', 'management.meeting.manage'] },
   manageMeetings: { permissions: ['management.meeting.manage'] },
+  committees: { anyPermissions: ['management.committee.read', 'management.committee.manage'] },
+  manageCommittees: { permissions: ['management.committee.manage'] },
   scorecard: { permissions: ['management.result.read', 'management.period.read'] },
+  // KPIs & targets: the KPI list, targets per company / unit / person, and the values recorded.
+  kpiPage: { anyPermissions: ['management.kpi.read', 'management.kpi_target.read', 'management.result.read'] },
+  kpis: { permissions: ['management.kpi.read'] },
+  manageKpis: { permissions: ['management.kpi.manage'] },
+  kpiTargets: { permissions: ['management.kpi_target.read', 'management.period.read', 'management.fiscal_year.read'] },
+  manageKpiTargets: { permissions: ['management.kpi_target.manage'] },
+  recordKpiValues: { permissions: ['management.measurement.create'] },
   budgets: { permissions: ['management.budget.read'] },
   manageBudgets: { permissions: ['management.budget.manage'] },
   capacity: { anyPermissions: ['management.capacity.read', 'management.resource.read'] },
   allocations: { permissions: ['management.allocation.read'] },
+  skills: { permissions: ['management.skill.read'] },
+  manageSkills: { permissions: ['management.skill.manage'] },
+  resources: { permissions: ['management.resource.read'] },
+  manageResources: { permissions: ['management.resource.manage'] },
   // Insights: KPI results of the period covering today (finding it reads fiscal years and periods).
   kpiResults: { permissions: ['management.result.read', 'management.period.read', 'management.fiscal_year.read'] },
   // Everyone's recorded time (with "own records only", just one's own).

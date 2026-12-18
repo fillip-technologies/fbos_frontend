@@ -2,6 +2,7 @@ import { tasksApi } from '@/features/delivery/api.js'
 import { TASK_STATUS_LABELS, formatDateTime } from '@/features/delivery/utils.js'
 import { useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
+import { editFieldLabel, editValueText } from '@/features/delivery/taskEdits.js'
 import { latestSendBack, wantsReviewFeedback } from '@/features/delivery/reviewFeedback.js'
 
 // Prominent send-back / rework note banner placed next to TaskFlow so the assignee immediately
@@ -63,12 +64,13 @@ export default function TaskHistory({ orgId, task, names }) {
     ({ signal }) => tasksApi.assignments(orgId, task.id, { signal }),
     { enabled }
   )
+  const edits = useQuery(['task', orgId, task.id, 'edits'], ({ signal }) => tasksApi.edits(orgId, task.id, { signal }), { enabled })
   const label = (status) => (status ? TASK_STATUS_LABELS[status] || status : 'Created')
 
   return (
     <div className="panel">
       <h2 style={{ marginTop: 0, fontSize: 17 }}>History</h2>
-      <ErrorBanner error={history.error || reviews.error || assignments.error} onRetry={history.reload} />
+      <ErrorBanner error={history.error || reviews.error || assignments.error || edits.error} onRetry={history.reload} />
       {(assignments.data ?? []).length > 0 && (
         <div style={{ marginBottom: 10 }}>
           <div className="detail-label">Worked on by</div>
@@ -88,6 +90,17 @@ export default function TaskHistory({ orgId, task, names }) {
           <strong>Review round {r.round}:</strong> {r.result === 'pass' ? 'approved' : 'sent back'} by {names.personName(r.reviewer)}
           {r.rating && ` · rated ${r.rating}/5`} <span className="muted">{formatDateTime(r.reviewed_at)}</span>
           {r.feedback && <div className="muted">“{r.feedback}”</div>}
+        </div>
+      ))}
+      {(edits.data ?? []).map((e) => (
+        <div key={e.id} className="small" style={{ padding: '4px 0' }}>
+          <strong>Details edited</strong>
+          {e.by && ` by ${names.personName(e.by)}`} <span className="muted">{formatDateTime(e.at)}</span>
+          {e.changes.map((c) => (
+            <div key={c.field} className="muted">
+              {editFieldLabel(c.field)}: {editValueText(c.field, c.from, formatDateTime)} → {editValueText(c.field, c.to, formatDateTime)}
+            </div>
+          ))}
         </div>
       ))}
       {(history.data ?? []).map((h, index) => (

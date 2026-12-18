@@ -3,6 +3,8 @@ import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import Overview from '@/features/dashboard/components/Overview.jsx'
 import ChecklistsCard from '@/features/dashboard/components/ChecklistsCard.jsx'
+import MyTargetsCard from '@/features/management/components/MyTargetsCard.jsx'
+import ToAcknowledgeCard from '@/features/policies/components/ToAcknowledgeCard.jsx'
 import NeedsYou from '@/features/dashboard/components/NeedsYou.jsx'
 import SelfService from '@/features/people/components/SelfService.jsx'
 import HomeBanner from '@/features/dashboard/components/HomeBanner.jsx'
@@ -22,7 +24,11 @@ export default function MyHome() {
 
       <SelfService />
 
+      <ToAcknowledgeCard />
+
       <ChecklistsCard />
+
+      <MyTargetsCard />
 
       <Overview />
 

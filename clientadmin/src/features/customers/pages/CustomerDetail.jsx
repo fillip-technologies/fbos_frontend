@@ -1,11 +1,11 @@
 import { useCallback, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { customersApi } from '@/features/customers/api.js'
+import { customersApi, marketSegmentsApi } from '@/features/customers/api.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import { friendlyMessage, getFieldErrors } from '@/shared/api/errors.js'
-import { invalidate, useQuery } from '@/shared/api/useQuery.js'
+import { invalidate, useLookup, useQuery } from '@/shared/api/useQuery.js'
 import DeleteRecordDialog from '@/shared/components/DeleteRecordDialog.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import MoreMenu from '@/shared/components/MoreMenu.jsx'
@@ -14,6 +14,7 @@ import { useRecordForm } from '@/shared/utils/useRecordForm.js'
 import { DetailSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import { formatDate } from '@/shared/utils/format.js'
+import CustomerAccountPlans from '@/features/customers/components/CustomerAccountPlans.jsx'
 import CustomerContacts from '@/features/customers/components/CustomerContacts.jsx'
 import CustomerFields from '@/features/customers/components/CustomerFields.jsx'
 import CustomerServices from '@/features/customers/components/CustomerServices.jsx'
@@ -34,6 +35,9 @@ const toForm = (c) => ({
   gstin: c.gstin || '',
   owner_user_id: c.owner?.id || '',
   status: c.status,
+  market_segment_id: c.market_segment_id || '',
+  is_key_account: Boolean(c.is_key_account),
+  account_manager_user_id: c.account_manager_user_id || '',
   address: addressToForm(c.billing_address),
 })
 
@@ -113,12 +117,19 @@ export default function CustomerDetail() {
   const { orgId, activeOrg } = useActiveOrg()
   const { owners, ownerName } = useOwners(orgId)
   const canManage = hasAccess(me, ACCESS.manageCustomers)
+  const canManageKeyAccounts = hasAccess(me, ACCESS.manageKeyAccounts)
   const canSeeServices = hasAccess(me, ACCESS.clientServices)
   const canSeeVault = hasAccess(me, ACCESS.vault)
   const canSeeHistory = hasAccess(me, ACCESS.activities)
+  const { data: segments } = useLookup(
+    ['market-segments', orgId, false],
+    ({ signal }) => marketSegmentsApi.list(orgId, {}, { signal }).catch(() => []),
+    { enabled: Boolean(orgId) },
+  )
 
   const tabs = [
     ['overview', 'Overview'],
+    ['account-plan', 'Account plan'],
     ['contacts', 'Contacts'],
     ...(canSeeHistory ? [['history', 'History']] : []),
     ...(canSeeServices ? [['services', 'Subscriptions']] : []),
@@ -184,6 +195,15 @@ export default function CustomerDetail() {
       }
       if (form.owner_user_id !== original.owner_user_id) body.owner_user_id = form.owner_user_id
       if (form.status !== original.status) body.status = form.status
+      if (form.market_segment_id !== original.market_segment_id) body.market_segment_id = form.market_segment_id || null
+      if (canManageKeyAccounts) {
+        if (Boolean(form.is_key_account) !== Boolean(original.is_key_account)) {
+          body.is_key_account = Boolean(form.is_key_account)
+        }
+        if (form.account_manager_user_id !== original.account_manager_user_id) {
+          body.account_manager_user_id = form.account_manager_user_id || null
+        }
+      }
       const address = addressFromForm(form.address)
       if (JSON.stringify(address) !== JSON.stringify(addressFromForm(original.address))) body.billing_address = address
 
@@ -215,7 +235,8 @@ export default function CustomerDetail() {
       <div className="page-head">
         <div>
           <h1>
-            {customer.name} <StatusBadge status={customer.status} />
+            {customer.name} <StatusBadge status={customer.status} />{' '}
+            {customer.is_key_account && <StatusBadge status="active" label="Key account" />}
           </h1>
           <p className="muted small" style={{ margin: '4px 0 0' }}>
             <span className="mono">{customer.code}</span>
@@ -308,6 +329,8 @@ export default function CustomerDetail() {
                   fieldErrors={fieldErrors}
                   owners={owners}
                   me={me}
+                  segments={segments ?? []}
+                  canManageKeyAccounts={canManageKeyAccounts}
                   isCreate={false}
                 />
                 {error && Object.keys(fieldErrors).length === 0 && <ErrorBanner error={error} />}
@@ -329,6 +352,15 @@ export default function CustomerDetail() {
                   <Detail label="GSTIN"><span className="mono">{customer.gstin}</span></Detail>
                   <Detail label="PAN"><span className="mono">{customer.pan}</span></Detail>
                   <Detail label="Owner">{ownerName(customer.owner.id)}</Detail>
+                  <Detail label="Market segment">{customer.market_segment_name}</Detail>
+                  <Detail label="Key account">{customer.is_key_account ? 'Yes' : 'No'}</Detail>
+                  {customer.is_key_account && (
+                    <Detail label="Account manager">
+                      {customer.account_manager_user_id
+                        ? ownerName(customer.account_manager_user_id)
+                        : `${ownerName(customer.owner.id)} (owner)`}
+                    </Detail>
+                  )}
                   <Detail label="Source">{customer.source}</Detail>
                   <Detail label="Added">{formatDate(customer.created_at.slice(0, 10))}</Detail>
                   <Detail label="Billing address">
@@ -350,6 +382,16 @@ export default function CustomerDetail() {
             defaultTitle={`${customer.name} meeting`}
           />
         </>
+      )}
+
+      {tab === 'account-plan' && (
+        <CustomerAccountPlans
+          orgId={orgId}
+          customer={customer}
+          baseCurrency={activeOrg?.base_currency || 'INR'}
+          ownerName={ownerName}
+          onCustomerUpdated={setCustomer}
+        />
       )}
 
       {tab === 'contacts' && <CustomerContacts orgId={orgId} customer={customer} canManage={canManage} onAdded={reload} />}

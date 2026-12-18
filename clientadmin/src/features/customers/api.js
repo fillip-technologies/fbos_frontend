@@ -58,3 +58,30 @@ export const categoriesApi = {
   create: (orgId, body) => api.post(`${REVENUE}/service-categories`, body, { headers: inOrg(orgId) }),
   update: (orgId, id, body) => api.patch(`${REVENUE}/service-categories/${id}`, body, { headers: inOrg(orgId) }),
 }
+
+// ---------- Key account plans & reviews ----------
+export const accountPlansApi = {
+  list: (orgId, clientId, { signal } = {}) =>
+    api.get(`${REVENUE}/clients/${clientId}/account-plans`, { headers: inOrg(orgId), signal }),
+  create: (orgId, clientId, body) =>
+    api.post(`${REVENUE}/clients/${clientId}/account-plans`, body, { headers: inOrg(orgId) }),
+  update: (orgId, planId, body) =>
+    api.patch(`${REVENUE}/account-plans/${planId}`, body, { headers: inOrg(orgId) }),
+  addReview: (orgId, planId, body) =>
+    api.post(`${REVENUE}/account-plans/${planId}/reviews`, body, { headers: inOrg(orgId) }),
+}
+
+// ---------- Market segments & summary ----------
+const qs = (params = {}) =>
+  new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== '')).toString()
+
+export const marketSegmentsApi = {
+  list: (orgId, { includeArchived = false } = {}, { signal } = {}) =>
+    api.get(`${REVENUE}/market-segments${includeArchived ? '?include_archived=true' : ''}`, { headers: inOrg(orgId), signal }),
+  create: (orgId, body) => api.post(`${REVENUE}/market-segments`, body, { headers: inOrg(orgId) }),
+  update: (orgId, id, body) => api.patch(`${REVENUE}/market-segments/${id}`, body, { headers: inOrg(orgId) }),
+  summary: (orgId, { from, to } = {}, { signal } = {}) => {
+    const q = qs({ from, to })
+    return api.get(`${REVENUE}/market-segments/summary${q ? `?${q}` : ''}`, { headers: inOrg(orgId), signal })
+  },
+}

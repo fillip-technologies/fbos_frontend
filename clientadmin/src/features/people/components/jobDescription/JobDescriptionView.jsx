@@ -1,3 +1,9 @@
+import { useMemo } from 'react'
+import { useAuth } from '@/features/auth/AuthContext.jsx'
+import { ACCESS, hasAccess } from '@/features/auth/access.js'
+import { skills as fetchSkills } from '@/features/management/api.js'
+import { skillLevelLabel } from '@/features/management/skills.js'
+import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import '@/features/people/jobDescriptions.css'
 import {
   frequencyLabel,
@@ -6,9 +12,22 @@ import {
   weightWarning,
 } from '@/features/people/jobDescriptions.js'
 import { formatDate } from '@/features/people/utils.js'
+import { useLookup } from '@/shared/api/useQuery.js'
 
 // Read-only view of a job description version (published, retired, or draft preview).
 export default function JobDescriptionView({ jd, title, reportsToTitle, compact = false }) {
+  const { user } = useAuth()
+  const { orgId } = useActiveOrg()
+  const canReadSkills = hasAccess(user, ACCESS.skills)
+  const hasSkillCodes = Boolean(jd?.requirements?.some((q) => q.skill_code))
+  const skillsQ = useLookup(['management-skills', orgId], ({ signal }) => fetchSkills(orgId, {}, { signal }), {
+    enabled: Boolean(orgId && canReadSkills && hasSkillCodes),
+  })
+  const skillNames = useMemo(
+    () => Object.fromEntries((skillsQ.data ?? []).map((s) => [s.code, s.name])),
+    [skillsQ.data],
+  )
+
   if (!jd) return null
 
   const groups = groupByArea(jd.responsibilities)
@@ -93,6 +112,10 @@ export default function JobDescriptionView({ jd, title, reportsToTitle, compact 
           <ul className="jd-list">
             {requirements.map((q, idx) => {
               const years = q.years != null ? `${q.years} ${Number(q.years) === 1 ? 'year' : 'years'}` : null
+              const skillText =
+                q.kind === 'skill' && q.skill_code
+                  ? `Skill: ${skillNames[q.skill_code] || q.skill_code}${q.min_level ? `, level ${q.min_level} (${skillLevelLabel(q.min_level)}) or higher` : ''}`
+                  : null
               const meta = [
                 requirementKindLabel(q.kind),
                 years,
@@ -101,6 +124,7 @@ export default function JobDescriptionView({ jd, title, reportsToTitle, compact 
               return (
                 <li key={`${q.kind}-${idx}`} className="jd-req">
                   <p className="jd-req-text">{q.text}</p>
+                  {skillText && <div className="small"><strong>{skillText}</strong></div>}
                   <div className="muted small">{meta}</div>
                 </li>
               )

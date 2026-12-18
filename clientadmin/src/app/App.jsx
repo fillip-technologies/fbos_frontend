@@ -34,6 +34,7 @@ const Notifications = lazy(pages.Notifications)
 const Customers = lazy(pages.Customers)
 const CustomerCreate = lazy(pages.CustomerCreate)
 const CustomerDetail = lazy(pages.CustomerDetail)
+const MarketSegments = lazy(pages.MarketSegments)
 const ClientServices = lazy(pages.ClientServices)
 const ServiceProviders = lazy(pages.ServiceProviders)
 const Leads = lazy(pages.Leads)
@@ -87,6 +88,7 @@ const InventoryReports = lazy(pages.InventoryReports)
 const Projects = lazy(pages.Projects)
 const ProjectCreate = lazy(pages.ProjectCreate)
 const ProjectDetail = lazy(pages.ProjectDetail)
+const LessonsLibrary = lazy(pages.LessonsLibrary)
 const ProjectSetup = lazy(pages.ProjectSetup)
 const CustomerBoard = lazy(pages.CustomerBoard)
 const Playbooks = lazy(pages.Playbooks)
@@ -111,9 +113,13 @@ const Insights = lazy(pages.Insights)
 const Reports = lazy(pages.Reports)
 const Forecasting = lazy(pages.Forecasting)
 const Policies = lazy(pages.Policies)
+const PolicyDetail = lazy(pages.PolicyDetail)
 const Compliance = lazy(pages.Compliance)
 const Tenders = lazy(pages.Tenders)
 const SupportDesk = lazy(pages.SupportDesk)
+const KnowledgeBase = lazy(pages.KnowledgeBase)
+const KnowledgeArticle = lazy(pages.KnowledgeArticle)
+const KnowledgeEditor = lazy(pages.KnowledgeEditor)
 const SoftwareDev = lazy(pages.SoftwareDev)
 const QaTesting = lazy(pages.QaTesting)
 const ItInfra = lazy(pages.ItInfra)
@@ -126,6 +132,7 @@ const PrivateClients = lazy(pages.PrivateClients)
 const InternationalClients = lazy(pages.InternationalClients)
 const GovernmentClients = lazy(pages.GovernmentClients)
 const Planning = lazy(pages.Planning)
+const Kpis = lazy(pages.Kpis)
 const Budgets = lazy(pages.Budgets)
 const Expenses = lazy(pages.Expenses)
 const ExpenseDetail = lazy(pages.ExpenseDetail)
@@ -145,6 +152,12 @@ const AttendanceBoard = lazy(pages.AttendanceBoard)
 const LeaveManager = lazy(pages.LeaveManager)
 const PayrollHub = lazy(pages.PayrollHub)
 const MyJob = lazy(pages.MyJob)
+const MyAppraisal = lazy(pages.MyAppraisal)
+const Appraisals = lazy(pages.Appraisals)
+const AppraisalDetail = lazy(pages.AppraisalDetail)
+const MyTraining = lazy(pages.MyTraining)
+const Training = lazy(pages.Training)
+const Skills = lazy(pages.Skills)
 const MyPayslips = lazy(pages.MyPayslips)
 const MySalary = lazy(pages.MySalary)
 const SeparationManager = lazy(pages.SeparationManager)
@@ -156,6 +169,8 @@ const ShiftManagement = lazy(pages.ShiftManagement)
 const Initiatives = lazy(pages.Initiatives)
 const Meetings = lazy(pages.Meetings)
 const MeetingDetail = lazy(pages.MeetingDetail)
+const Committees = lazy(pages.Committees)
+const CommitteeDetail = lazy(pages.CommitteeDetail)
 const Roadmap = lazy(pages.Roadmap)
 const Designations = lazy(pages.Designations)
 const DesignationDetail = lazy(pages.DesignationDetail)
@@ -211,9 +226,14 @@ export default function App() {
           <Route path="/reports" element={<RequireAccess rule={ACCESS.reports}><Reports /></RequireAccess>} />
           <Route path="/forecasting" element={<RequireAccess rule={ACCESS.forecasting}><Forecasting /></RequireAccess>} />
           <Route path="/policies" element={<RequireAccess rule={ACCESS.policies}><Policies /></RequireAccess>} />
+          <Route path="/policies/:id" element={<RequireAccess rule={ACCESS.policies}><PolicyDetail /></RequireAccess>} />
           <Route path="/compliance" element={<RequireAccess rule={ACCESS.compliance}><Compliance /></RequireAccess>} />
           <Route path="/tenders" element={<RequireAccess rule={ACCESS.tenders}><Tenders /></RequireAccess>} />
           <Route path="/support" element={<RequireAccess rule={ACCESS.support}><SupportDesk /></RequireAccess>} />
+          <Route path="/knowledge" element={<RequireAccess rule={ACCESS.knowledge}><KnowledgeBase /></RequireAccess>} />
+          <Route path="/knowledge/new" element={<RequireAccess rule={ACCESS.writeKnowledge}><KnowledgeEditor /></RequireAccess>} />
+          <Route path="/knowledge/:id" element={<RequireAccess rule={ACCESS.knowledge}><KnowledgeArticle /></RequireAccess>} />
+          <Route path="/knowledge/:id/edit" element={<RequireAccess rule={ACCESS.editKnowledge}><KnowledgeEditor /></RequireAccess>} />
           <Route path="/settings/amc" element={<RequireAccess rule={ACCESS.amcs}><AmcSettings /></RequireAccess>} />
           <Route path="/amc/plans" element={<RequireAccess rule={ACCESS.amcPlansRead}><AmcPlans /></RequireAccess>} />
           <Route path="/amc/plans/new" element={<RequireAccess rule={ACCESS.amcPlans}><AmcPlanDetail /></RequireAccess>} />
@@ -230,6 +250,7 @@ export default function App() {
           <Route path="/business/international" element={<RequireAccess rule={ACCESS.ceoDashboard}><InternationalClients /></RequireAccess>} />
           <Route path="/business/government" element={<RequireAccess rule={ACCESS.ceoDashboard}><GovernmentClients /></RequireAccess>} />
           <Route path="/planning" element={<RequireAccess rule={ACCESS.planning}><Planning /></RequireAccess>} />
+          <Route path="/kpis" element={<RequireAccess rule={ACCESS.kpiPage}><Kpis /></RequireAccess>} />
           <Route path="/budgets" element={<RequireAccess rule={ACCESS.budgets}><Budgets /></RequireAccess>} />
           <Route path="/budgets/:id" element={<RequireAccess rule={ACCESS.budgets}><BudgetDetail /></RequireAccess>} />
           <Route path="/expenses" element={<RequireAccess rule={ACCESS.expenses}><Expenses /></RequireAccess>} />
@@ -311,6 +332,7 @@ export default function App() {
           <Route path="/projects/new" element={<RequireAccess rule={ACCESS.manageProjects}><ProjectCreate /></RequireAccess>} />
           <Route path="/projects/:id" element={<RequireAccess rule={ACCESS.projects}><ProjectDetail /></RequireAccess>} />
           <Route path="/projects/:id/setup" element={<RequireAccess rule={ACCESS.setUpProjects}><ProjectSetup /></RequireAccess>} />
+          <Route path="/lessons" element={<RequireAccess rule={ACCESS.projects}><LessonsLibrary /></RequireAccess>} />
           <Route path="/customer-boards/:clientId" element={<RequireAccess rule={ACCESS.projects}><CustomerBoard /></RequireAccess>} />
           <Route path="/playbooks" element={<RequireAccess rule={ACCESS.deliverySetup}><Playbooks /></RequireAccess>} />
           <Route path="/project-templates" element={<RequireAccess rule={ACCESS.projectTemplates}><ProjectTemplates /></RequireAccess>} />
@@ -332,6 +354,7 @@ export default function App() {
           <Route path="/customers" element={<RequireAccess rule={ACCESS.customers}><Customers /></RequireAccess>} />
           <Route path="/customers/new" element={<RequireAccess rule={ACCESS.manageCustomers}><CustomerCreate /></RequireAccess>} />
           <Route path="/customers/:id" element={<RequireAccess rule={ACCESS.customers}><CustomerDetail /></RequireAccess>} />
+          <Route path="/market-segments" element={<RequireAccess rule={ACCESS.marketSegments}><MarketSegments /></RequireAccess>} />
           <Route path="/client-services" element={<RequireAccess rule={ACCESS.clientServices}><ClientServices /></RequireAccess>} />
           <Route path="/service-providers" element={<RequireAccess rule={ACCESS.clientServices}><ServiceProviders /></RequireAccess>} />
           <Route path="/documents" element={<RequireAccess rule={ACCESS.documents}><DocumentLibrary /></RequireAccess>} />
@@ -345,6 +368,12 @@ export default function App() {
           <Route path="/people/leaves" element={<RequireAccess rule={ACCESS.leaves}><LeaveManager /></RequireAccess>} />
           <Route path="/people/payroll" element={<RequireAccess rule={null}><PayrollHub /></RequireAccess>} />
           <Route path="/people/my-job" element={<RequireAccess rule={null}><MyJob /></RequireAccess>} />
+          <Route path="/people/my-appraisal" element={<RequireAccess rule={ACCESS.appraisals}><MyAppraisal /></RequireAccess>} />
+          <Route path="/people/appraisals" element={<RequireAccess rule={ACCESS.appraisals}><Appraisals /></RequireAccess>} />
+          <Route path="/people/appraisals/:id" element={<RequireAccess rule={ACCESS.appraisals}><AppraisalDetail /></RequireAccess>} />
+          <Route path="/people/my-training" element={<RequireAccess rule={ACCESS.training}><MyTraining /></RequireAccess>} />
+          <Route path="/people/training" element={<RequireAccess rule={ACCESS.manageTraining}><Training /></RequireAccess>} />
+          <Route path="/people/skills" element={<RequireAccess rule={ACCESS.skills}><Skills /></RequireAccess>} />
           <Route path="/people/my-payslips" element={<RequireAccess rule={null}><MyPayslips /></RequireAccess>} />
           <Route path="/people/my-salary" element={<RequireAccess rule={null}><MySalary /></RequireAccess>} />
           <Route path="/people/offboarding" element={<RequireAccess rule={ACCESS.manageSeparation}><SeparationManager /></RequireAccess>} />
@@ -354,6 +383,8 @@ export default function App() {
           <Route path="/initiatives" element={<RequireAccess rule={ACCESS.initiatives}><Initiatives /></RequireAccess>} />
           <Route path="/meetings" element={<RequireAccess rule={ACCESS.meetings}><Meetings /></RequireAccess>} />
           <Route path="/meetings/:id" element={<RequireAccess rule={ACCESS.meetings}><MeetingDetail /></RequireAccess>} />
+          <Route path="/committees" element={<RequireAccess rule={ACCESS.committees}><Committees /></RequireAccess>} />
+          <Route path="/committees/:id" element={<RequireAccess rule={ACCESS.committees}><CommitteeDetail /></RequireAccess>} />
           <Route path="/roadmap" element={<RequireAccess rule={ACCESS.initiatives}><Roadmap /></RequireAccess>} />
           <Route path="/people/shifts" element={<RequireAccess rule={ACCESS.manageAttendance}><ShiftManagement /></RequireAccess>} />
           <Route path="/people/designations" element={<RequireAccess rule={ACCESS.designations}><Designations /></RequireAccess>} />

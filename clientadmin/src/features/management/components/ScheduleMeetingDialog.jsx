@@ -45,7 +45,9 @@ function defaultScheduleState(me, defaults = {}, initialMeeting = null) {
       endsOn: '',
     }
   }
-  const initialParticipants = [me?.id].filter(Boolean)
+  const initialParticipants = Array.isArray(defaults.internalUserIds)
+    ? [...new Set(defaults.internalUserIds.filter(Boolean))]
+    : [me?.id].filter(Boolean)
   return {
     title: defaults.title || '',
     kind: defaults.kind || 'internal',
@@ -54,7 +56,7 @@ function defaultScheduleState(me, defaults = {}, initialMeeting = null) {
     endTime: defaults.endTime || '11:00',
     location: defaults.location || '',
     meetingLink: defaults.meetingLink || '',
-    chairUserId: defaults.chairUserId || me?.id || '',
+    chairUserId: defaults.chairUserId ?? me?.id ?? '',
     minuteTakerUserId: defaults.minuteTakerUserId || '',
     clientId: defaults.client_id || '',
     relatedType: defaults.related_type || '',
@@ -103,6 +105,11 @@ export default function ScheduleMeetingDialog({
     ({ signal }) => initiativesApi.list(orgId, { signal }).then((r) => r.data || []).catch(() => []),
     { enabled: Boolean(orgId && hasAccess(me, ACCESS.initiatives)) },
   )
+  const committeesQ = useLookup(
+    ['committees', orgId, 'options'],
+    ({ signal }) => meetingsApi.committeeOptions(orgId, { signal }).catch(() => []),
+    { enabled: Boolean(orgId && hasAccess(me, ACCESS.committees)) },
+  )
 
   const prefilledRelatedType = initialMeeting?.related_type || defaults.related_type || ''
   const prefilledRelatedId = initialMeeting?.related_id || defaults.related_id || ''
@@ -120,6 +127,7 @@ export default function ScheduleMeetingDialog({
     if (form.relatedType === 'delivery.work_unit') return (projectsQ.data || []).map((p) => ({ id: p.id, label: p.name }))
     if (form.relatedType === 'management.goal') return (goalsQ.data || []).map((g) => ({ id: g.id, label: `${g.code} · ${g.name}` }))
     if (form.relatedType === 'management.initiative') return (initiativesQ.data || []).map((i) => ({ id: i.id, label: `${i.code} · ${i.name}` }))
+    if (form.relatedType === 'management.committee') return (committeesQ.data || []).map((c) => ({ id: c.id, label: `${c.code} · ${c.name}` }))
     return []
   })()
 

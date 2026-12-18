@@ -2,7 +2,10 @@ import { useEffect, useState } from 'react'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { CheckInDialog, RagBadge } from '@/features/management/components.jsx'
-import { planningApi, scorecardApi } from '@/features/management/api.js'
+import { kpisApi, planningApi, scorecardApi } from '@/features/management/api.js'
+import { kpiValue, RESULT_STATUS } from '@/features/management/kpis.js'
+import { PERSPECTIVE_LABELS, summarizeByPerspective } from '@/features/management/scorecardPerspective.js'
+import { orgUnitsApi } from '@/features/org-units/api.js'
 import { byStart, covering, percent, RAG_LABELS } from '@/features/management/utils.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
@@ -22,6 +25,20 @@ export default function Scorecard({ embedded = false } = {}) {
   const [yearId, setYearId] = useState('')
   const [periodId, setPeriodId] = useState('')
   const [checkingIn, setCheckingIn] = useState(null)
+  // Whose scorecard: '' every goal, 'u:<id>' one unit's goals, 'p:<id>' one person's KPI results.
+  const [forWhom, setForWhom] = useState('')
+  const [groupByPerspective, setGroupByPerspective] = useState(false)
+  const unitId = forWhom.startsWith('u:') ? forWhom.slice(2) : null
+  const personId = forWhom.startsWith('p:') ? forWhom.slice(2) : null
+  const units = useLookup(['org-units', orgId, 'all'], ({ signal }) => orgUnitsApi.listAll(orgId, { signal }), {
+    enabled: Boolean(orgId && hasAccess(user, ACCESS.orgUnits)),
+  })
+  const people = useLookup(['users', orgId, 'structure'], ({ signal }) => orgUnitsApi.listPeople(orgId, { signal }), {
+    enabled: Boolean(orgId && hasAccess(user, ACCESS.users)),
+  })
+  const activeUnits = (units.data ?? []).filter((u) => u.status !== 'inactive').sort((a, b) => a.name.localeCompare(b.name))
+  const activePeople = [...(people.data ?? [])].sort((a, b) => (a.name || a.email || '').localeCompare(b.name || b.email || ''))
+  const unitName = (id) => (units.data ?? []).find((u) => u.id === id)?.name
 
   const years = useLookup(['mgmt-years', orgId], ({ signal }) => planningApi.fiscalYears(orgId, { signal }).then(byStart), {
     enabled: Boolean(orgId),
@@ -43,9 +60,14 @@ export default function Scorecard({ embedded = false } = {}) {
   }, [periods.data, periodId])
 
   const card = useQuery(
-    ['mgmt-scorecard', orgId, periodId],
-    ({ signal }) => scorecardApi.scorecard(orgId, periodId, { signal }),
-    { enabled: Boolean(orgId && periodId) }
+    ['mgmt-scorecard', orgId, periodId, unitId],
+    ({ signal }) => scorecardApi.scorecard(orgId, periodId, { signal, unitId }),
+    { enabled: Boolean(orgId && periodId && !personId) }
+  )
+  const personResults = useQuery(
+    ['kpi-results', orgId, periodId, 'person', personId],
+    ({ signal }) => kpisApi.results(orgId, { period_id: periodId, user_id: personId }, { signal }),
+    { enabled: Boolean(orgId && periodId && personId) }
   )
   const goals = card.data?.goals ?? []
 
@@ -72,12 +94,39 @@ export default function Scorecard({ embedded = false } = {}) {
             <option key={p.id} value={p.id}>{p.name} ({formatDate(p.start_date)} – {formatDate(p.end_date)})</option>
           ))}
         </select>
+        {(activeUnits.length > 0 || activePeople.length > 0) && (
+          <select value={forWhom} onChange={(e) => setForWhom(e.target.value)} aria-label="Scorecard of">
+            <option value="">Every goal</option>
+            {activeUnits.length > 0 && (
+              <optgroup label="Goals of a branch, department or team">
+                {activeUnits.map((u) => <option key={u.id} value={`u:${u.id}`}>{u.name}{u.unit_type ? ` (${u.unit_type})` : ''}</option>)}
+              </optgroup>
+            )}
+            {activePeople.length > 0 && (
+              <optgroup label="A person's KPIs">
+                {activePeople.map((p) => <option key={p.id} value={`p:${p.id}`}>{p.name || p.email}</option>)}
+              </optgroup>
+            )}
+          </select>
+        )}
+        {!personId && (
+          <label className="chip" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+            <input
+              type="checkbox"
+              checked={groupByPerspective}
+              onChange={(e) => setGroupByPerspective(e.target.checked)}
+            />
+            <span>Group by perspective</span>
+          </label>
+        )}
       </div>
 
-      <ErrorBanner error={card.error || years.error || periods.error} onRetry={card.reload} />
+      <ErrorBanner error={card.error || personResults.error || years.error || periods.error} onRetry={personId ? personResults.reload : card.reload} />
 
       {!years.loading && !years.data?.length ? (
         <div className="panel center-note">No fiscal year yet. Create one under Planning.</div>
+      ) : personId ? (
+        <PersonResults results={personResults} />
       ) : (
         <div className="panel" style={{ padding: 0, overflowX: 'auto' }}>
           <table>
@@ -88,10 +137,23 @@ export default function Scorecard({ embedded = false } = {}) {
               {card.loading ? (
                 <TableSkeleton cols={6} />
               ) : goals.length === 0 ? (
-                <tr><td colSpan={6} className="center-note">No goals in this period.</td></tr>
+                <tr><td colSpan={6} className="center-note">{unitId ? 'No goals of this unit in this period.' : 'No goals in this period.'}</td></tr>
+              ) : groupByPerspective ? (
+                summarizeByPerspective(goals, { includeUnassigned: true })
+                  .filter((group) => group.goals.length > 0)
+                  .map((group) => (
+                    <PerspectiveSection
+                      key={group.key}
+                      group={group}
+                      unitName={unitName}
+                      canCheckIn={canCheckIn}
+                      onCheckIn={setCheckingIn}
+                    />
+                  ))
               ) : (
                 goals.map((g) => (
-                  <GoalRows key={g.goal_id} goal={g} canCheckIn={canCheckIn} onCheckIn={() => setCheckingIn(g)} />
+                  <GoalRows key={g.goal_id} goal={g} forLabel={!g.scope ? null : g.scope.unit_id ? unitName(g.scope.unit_id) || 'A unit' : 'the whole company'}
+                    canCheckIn={canCheckIn} onCheckIn={() => setCheckingIn(g)} />
                 ))
               )}
             </tbody>
@@ -116,13 +178,70 @@ function KpiStatus({ status }) {
   return RAG_LABELS[status] ? <RagBadge rag={status} /> : <StatusBadge status={status} label={status.replaceAll('_', ' ')} />
 }
 
-function GoalRows({ goal, canCheckIn, onCheckIn }) {
+// A person's own KPI results for the period: the targets set for them, against what was recorded for them.
+function PersonResults({ results }) {
+  const rows = [...(results.data ?? [])].sort((a, b) => a.kpi.name.localeCompare(b.kpi.name))
+  return (
+    <div className="panel" style={{ padding: 0, overflowX: 'auto' }}>
+      <table>
+        <thead><tr><th>KPI</th><th>Actual</th><th>Target</th><th>Achieved</th><th>Status</th></tr></thead>
+        <tbody>
+          {results.loading ? <TableSkeleton cols={5} /> : rows.length === 0 ? (
+            <tr><td colSpan={5} className="center-note">No KPI results for this person in this period. Give them a target under KPIs &amp; targets, then record their values.</td></tr>
+          ) : rows.map((r) => (
+            <tr key={r.id}>
+              <td><div style={{ fontWeight: 600 }}>{r.kpi.name}</div><div className="muted small mono">{r.kpi.code}</div></td>
+              <td>{kpiValue(r.actual_value, r.kpi.unit)}</td>
+              <td>{kpiValue(r.target_value, r.kpi.unit)}</td>
+              <td>{percent(r.achievement_pct)}</td>
+              <td>{RAG_LABELS[r.status] ? <RagBadge rag={r.status} /> : <StatusBadge status="none" label={RESULT_STATUS[r.status] || r.status} />}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+function PerspectiveSection({ group, unitName, canCheckIn, onCheckIn }) {
+  return (
+    <>
+      <tr style={{ background: 'var(--surface-sunken, var(--sunken))' }}>
+        <td colSpan={2} style={{ fontWeight: 700 }}>
+          {group.label}{' '}
+          <span className="muted small" style={{ fontWeight: 400 }}>
+            ({group.count} {group.count === 1 ? 'goal' : 'goals'})
+          </span>
+        </td>
+        <td style={{ fontWeight: 600 }}>{percent(group.average_pct)}</td>
+        <td><RagBadge rag={group.rag} /></td>
+        <td colSpan={2} className="muted small">Perspective average across scored goals</td>
+      </tr>
+      {group.goals.map((g) => (
+        <GoalRows
+          key={g.goal_id}
+          goal={g}
+          forLabel={!g.scope ? null : g.scope.unit_id ? unitName(g.scope.unit_id) || 'A unit' : 'the whole company'}
+          canCheckIn={canCheckIn}
+          onCheckIn={() => onCheckIn(g)}
+          showPerspective={false}
+        />
+      ))}
+    </>
+  )
+}
+
+function GoalRows({ goal, forLabel, canCheckIn, onCheckIn, showPerspective = true }) {
   return (
     <>
       <tr>
         <td>
           <div style={{ fontWeight: 600 }}>{goal.name}</div>
           <div className="muted small mono">{goal.code}</div>
+          {showPerspective && goal.perspective && PERSPECTIVE_LABELS[goal.perspective] && (
+            <span className="badge" style={{ marginTop: 4 }}>{PERSPECTIVE_LABELS[goal.perspective]}</span>
+          )}
+          {forLabel && <div className="muted small">For {forLabel}</div>}
         </td>
         <td>{goal.owner?.name || 'Unknown'}</td>
         <td>{percent(goal.score_pct)}</td>

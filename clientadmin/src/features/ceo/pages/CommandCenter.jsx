@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import '@/features/ceo/ceo.css'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import useApprovals from '@/features/approvals/useApprovals.js'
 import { ceoApi } from '@/features/ceo/api.js'
@@ -8,10 +8,13 @@ import {
   Amc, AssociatesTable, ClientDonut, CompaniesTable, ExpenseShares, FieldTeam, FinanceIncome, Freelancers, Geography,
   Hardware, KeyAlerts, NextSteps, Procurement, SegmentDonut, TrendLine,
 } from '@/features/ceo/components/Cards.jsx'
+import DepartmentsTab from '@/features/ceo/components/DepartmentsTab.jsx'
+import BalancedScorecardCard from '@/features/ceo/components/BalancedScorecardCard.jsx'
 import KeyRatios from '@/features/ceo/components/KeyRatios.jsx'
 import BusinessVerticals from '@/features/ceo/components/BusinessVerticals.jsx'
 import { Delta } from '@/features/ceo/components/Parts.jsx'
 import Watchlist from '@/features/ceo/components/Watchlist.jsx'
+import { CEO_TABS } from '@/features/ceo/departments.js'
 import { count, moneyIN, num, periodFor, RANGES, REASON_TEXT } from '@/features/ceo/utils.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import { useTaxEntries } from '@/features/tax/useTaxConfig.js'
@@ -29,20 +32,37 @@ const dayOf = (iso) => new Date(Number(iso.slice(0, 4)), Number(iso.slice(5, 7))
 export default function CommandCenter() {
   const { user } = useAuth()
   const { orgId } = useActiveOrg()
+  const [params, setParams] = useSearchParams()
+  const tab = params.get('tab') === 'departments' ? 'departments' : 'overview'
   const [range, setRange] = useState('this_month')
   const period = periodFor(range)
-  const query = useQuery(
-    ['ceo-summary', user?.client_id ?? user?.organization?.id, range, period.from],
+  const scopeKey = user?.client_id ?? user?.organization?.id
+  const overviewQuery = useQuery(
+    ['ceo-summary', scopeKey, range, period.from],
     ({ signal }) => ceoApi.screen(period, { signal }),
-    { keepPrevious: true }
+    { enabled: tab === 'overview', keepPrevious: true }
+  )
+  const departmentsQuery = useQuery(
+    ['ceo-departments', scopeKey, range, period.from],
+    ({ signal }) => ceoApi.departments(period, { signal }),
+    { enabled: tab === 'departments', keepPrevious: true }
   )
   const names = useNames(orgId)
   const approvals = useApprovals()
-  const screen = query.data
-  const busy = query.refreshing || query.fetching
+  const activeQuery = tab === 'departments' ? departmentsQuery : overviewQuery
+  const activeData = activeQuery.data
+  const screen = overviewQuery.data
+  const departments = departmentsQuery.data
+  const busy = activeQuery.refreshing || activeQuery.fetching
   // When the figures on screen were loaded: shown on the page and on the printout.
-  const asOf = useMemo(() => (screen ? new Date() : null), [screen])
+  const asOf = useMemo(() => (activeData ? new Date() : null), [activeData])
   const rangeLabel = RANGES.find((r) => r.key === range)?.label ?? 'This month'
+
+  function selectTab(nextTab) {
+    const next = new URLSearchParams(params)
+    next.set('tab', nextTab)
+    setParams(next, { replace: true })
+  }
 
   return (
     <div className={`ceo cc${busy ? ' is-refetching' : ''}`}>
@@ -52,23 +72,41 @@ export default function CommandCenter() {
           <p>Complete overview of all businesses, segments, companies, associates and enterprise performance</p>
         </div>
         <div className="cc-filters">
-          {screen && (
+          {activeData?.period && (
             <span className="cc-date" title="Period shown">
-              {dayShort.format(dayOf(screen.period.from_date))} - {dayShort.format(dayOf(screen.period.to_date))}
+              {dayShort.format(dayOf(activeData.period.from_date))} - {dayShort.format(dayOf(activeData.period.to_date))}
             </span>
           )}
           <select className="cc-select" value={range} onChange={(e) => setRange(e.target.value)} aria-label="Period">
             {RANGES.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
           </select>
           {asOf && <span className="cc-asof" title="When these figures were loaded">As of {asOfFormat.format(asOf)}</span>}
-          <button type="button" className="btn secondary small-btn" onClick={query.reload} aria-busy={busy}>Refresh</button>
-          <button type="button" className="btn secondary small-btn" onClick={() => window.print()} disabled={!screen}>Print / PDF</button>
+          <button type="button" className="btn secondary small-btn" onClick={activeQuery.reload} aria-busy={busy}>Refresh</button>
+          <button type="button" className="btn secondary small-btn" onClick={() => window.print()} disabled={!activeData}>Print / PDF</button>
         </div>
       </div>
 
-      {query.error && !screen && <ErrorBanner error={query.error} onRetry={query.reload} />}
-      {query.loading && !screen && <PanelSkeleton panels={4} />}
-      {screen && <Screen screen={screen} names={names} range={range} rangeLabel={rangeLabel} approvals={approvals} />}
+      <div className="cc-page-tabs" role="tablist" aria-label="CEO dashboard view">
+        <div className="cc-tabs">
+          {CEO_TABS.map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.key}
+              className={tab === t.key ? 'active' : undefined}
+              onClick={() => selectTab(t.key)}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {activeQuery.error && !activeData && <ErrorBanner error={activeQuery.error} onRetry={activeQuery.reload} />}
+      {activeQuery.loading && !activeData && <PanelSkeleton panels={4} />}
+      {tab === 'overview' && screen && <Screen screen={screen} names={names} range={range} rangeLabel={rangeLabel} approvals={approvals} />}
+      {tab === 'departments' && departments && <DepartmentsTab data={departments} />}
     </div>
   )
 }
@@ -116,6 +154,10 @@ function Screen({ screen, names, range, rangeLabel, approvals }) {
         <Freelancers n={13} screen={screen} rangeLabel={rangeLabel} />
         <KeyAlerts n={14} screen={screen} fmt={fmt} approvals={approvals} />
         <NextSteps n={15} screen={screen} fmt={fmt} approvals={approvals} />
+      </div>
+
+      <div style={{ marginTop: 16 }}>
+        <BalancedScorecardCard />
       </div>
 
       <Watchlist />

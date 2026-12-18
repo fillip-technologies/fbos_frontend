@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { leadsApi } from '@/features/sales/api.js'
+import { marketSegmentsApi } from '@/features/customers/api.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
-import { invalidate, useQuery } from '@/shared/api/useQuery.js'
+import { invalidate, useLookup, useQuery } from '@/shared/api/useQuery.js'
 import { SearchBox } from '@/features/customers/components/ListFilters.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import Pager from '@/shared/components/Pager.jsx'
@@ -18,7 +19,7 @@ import useLeadPeople from '@/features/sales/useLeadPeople.js'
 import { LEAD_SOURCES, LEAD_STATUSES, OPEN_LEAD_STATUSES, OUTREACH_LABEL, humanize } from '@/features/sales/utils.js'
 
 // `q`: code, contact name, email, phone or company (the API matches it from 2 characters).
-const NO_FILTERS = { q: '', status: '', source: '' }
+const NO_FILTERS = { q: '', status: '', source: '', market_segment_id: '' }
 // Unclaimed: waiting for someone to take them. Mine: the ones I handle. Follow-ups: calls due today or earlier.
 const TABS = [
   ['unclaimed', 'Unclaimed'],
@@ -49,7 +50,12 @@ export default function Leads() {
   // Home's "Needs you" links straight to a tab (?tab=unclaimed, ?tab=follow_ups).
   const [searchParams] = useSearchParams()
   const [tab, setTab] = useState(() => (TABS.some(([key]) => key === searchParams.get('tab')) ? searchParams.get('tab') : 'all'))
-  const [filters, setFilters] = useState(NO_FILTERS)
+  const [filters, setFilters] = useState(() => ({ ...NO_FILTERS, market_segment_id: searchParams.get('market_segment_id') || '' }))
+  const { data: segments = [] } = useLookup(
+    ['market-segments', orgId, false],
+    ({ signal }) => marketSegmentsApi.list(orgId, {}, { signal }).catch(() => []),
+    { enabled: Boolean(orgId) },
+  )
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(25)
   const [claiming, setClaiming] = useState(null)
@@ -204,7 +210,14 @@ export default function Leads() {
             <option key={value} value={value}>{label}</option>
           ))}
         </select>
-        {(filters.q || filters.status || filters.source) && (
+        <select aria-label="Market segment" value={filters.market_segment_id} onChange={(e) => setFilter('market_segment_id', e.target.value)}>
+          <option value="">All segments</option>
+          <option value="none">No segment</option>
+          {segments.map((s) => (
+            <option key={s.id} value={s.id}>{s.name}</option>
+          ))}
+        </select>
+        {(filters.q || filters.status || filters.source || filters.market_segment_id) && (
           <button type="button" className="btn secondary small-btn" onClick={() => { resetPaging(); setFilters(NO_FILTERS) }}>
             Clear filters
           </button>
@@ -270,6 +283,7 @@ export default function Leads() {
                         <span className="mono">{l.code}</span>
                         {(l.contact_email || l.contact_phone) && ` · ${l.contact_email || l.contact_phone}`}
                       </div>
+                      {l.market_segment_name && <div className="muted small">Segment: {l.market_segment_name}</div>}
                     </td>
                     <td>{l.company_name || <span className="muted">—</span>}</td>
                     <td>{LEAD_SOURCES[l.source] || l.source || '—'}</td>

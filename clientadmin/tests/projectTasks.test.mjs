@@ -61,9 +61,9 @@ describe('projectTasksQuery', () => {
 describe('projectTasksPath', () => {
   it('links tasks of any stage or status back to the project Tasks tab', () => {
     for (const status of [...OPEN_TASK_STATUSES, ...FINISHED_TASK_STATUSES]) {
-      assert.strictEqual(projectTasksPath(PROJECT_ID, status), `/projects/${PROJECT_ID}?tab=tasks`)
+      assert.strictEqual(projectTasksPath(PROJECT_ID, status), `/projects/${PROJECT_ID}?tab=work`)
     }
-    assert.strictEqual(projectTasksPath(PROJECT_ID), `/projects/${PROJECT_ID}?tab=tasks`)
+    assert.strictEqual(projectTasksPath(PROJECT_ID), `/projects/${PROJECT_ID}?tab=work`)
     assert.strictEqual(isFinishedTaskStatus('done'), true)
     assert.strictEqual(isFinishedTaskStatus('cancelled'), true)
     assert.strictEqual(isFinishedTaskStatus('open'), false)

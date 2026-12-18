@@ -1,0 +1,95 @@
+/* Training & Skills styles aligned with the existing console tokens */
+.badge.attended,
+.badge.met {
+  --tone-bg: var(--green-bg);
+  --tone-fg: var(--green-fg);
+}
+
+.badge.nominated {
+  --tone-bg: var(--amber-bg);
+  --tone-fg: var(--amber-fg);
+}
+
+.badge.enrolled {
+  --tone-bg: var(--blue-bg);
+  --tone-fg: var(--blue-fg);
+}
+
+.badge.no_show {
+  --tone-bg: var(--red-bg);
+  --tone-fg: var(--red-fg);
+}
+
+.tr-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.tr-kpi {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+}
+
+.tr-kpi-label {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+.tr-kpi-val {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.tr-tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.tr-tag {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+.tr-callout {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+
+.tr-stars {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.tr-star-btn {
+  min-width: 34px;
+  height: 34px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.tr-star-btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}

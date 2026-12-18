@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { customersApi } from '@/features/customers/api.js'
+import { customersApi, marketSegmentsApi } from '@/features/customers/api.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
-import { useQuery } from '@/shared/api/useQuery.js'
+import { useLookup, useQuery } from '@/shared/api/useQuery.js'
 import { useNumberedPaging } from '@/shared/api/usePaging.js'
 import Pager from '@/shared/components/Pager.jsx'
 import SearchBox from '@/shared/components/SearchBox.jsx'
@@ -34,24 +34,44 @@ export default function Customers() {
   const { orgId, activeOrg } = useActiveOrg()
   const { ownerName } = useOwners(orgId)
 
+  const [searchParams] = useSearchParams()
   const [status, setStatus] = useState('active')
   const [q, setQ] = useState('')
+  const [keyAccountOnly, setKeyAccountOnly] = useState(false)
+  const [marketSegmentId, setMarketSegmentId] = useState(() => searchParams.get('market_segment_id') || '')
   const paging = useNumberedPaging()
   const { page: pageNo, limit: pageLimit } = paging
   const notice = location.state?.notice
 
+  const { data: segments = [] } = useLookup(
+    ['market-segments', orgId, false],
+    ({ signal }) => marketSegmentsApi.list(orgId, {}, { signal }).catch(() => []),
+    { enabled: Boolean(orgId) },
+  )
+
   // Opened from the Command Center (a state on the map, a segment in a chart): ?state=10, ?sector=government,
   // ?market=international. The customer list can't filter these on the server, so every customer is loaded
   // and the ones that fit are shown, in all statuses.
-  const [searchParams] = useSearchParams()
   const segment = { state: searchParams.get('state') || '', sector: searchParams.get('sector') || '', market: searchParams.get('market') || '' }
   const filtered = hasSegmentFilter(segment)
   const { entries: places } = useTaxEntries(orgId, 'jurisdiction')
   const stateName = (code) => places.find((p) => p.code === code)?.data?.name ?? code
 
   const { data, error: listError, loading: listLoading, refreshing, reload: listReload } = useQuery(
-    ['customers', orgId, { pageNo, pageLimit, status, q }],
-    ({ signal }) => customersApi.list(orgId, { limit: pageLimit, page: pageNo, status, q }, { signal }),
+    ['customers', orgId, { pageNo, pageLimit, status, q, keyAccountOnly, marketSegmentId }],
+    ({ signal }) =>
+      customersApi.list(
+        orgId,
+        {
+          limit: pageLimit,
+          page: pageNo,
+          status,
+          q,
+          ...(keyAccountOnly ? { key_account: 'true' } : {}),
+          ...(marketSegmentId ? { market_segment_id: marketSegmentId } : {}),
+        },
+        { signal },
+      ),
     { enabled: Boolean(orgId) && !filtered, keepPrevious: true }
   )
   const everyone = useQuery(
@@ -61,7 +81,13 @@ export default function Customers() {
   )
   // A segment holds every customer already, so the search narrows it here; otherwise the server searches.
   const customers = filtered
-    ? (everyone.data ?? []).filter((c) => matchesSegment(c, segment) && matchesSearch(q, c.name, c.legal_name, c.code, c.gstin))
+    ? (everyone.data ?? []).filter(
+        (c) =>
+          matchesSegment(c, segment) &&
+          (!keyAccountOnly || c.is_key_account) &&
+          (!marketSegmentId || (marketSegmentId === 'none' ? !c.market_segment_id : c.market_segment_id === marketSegmentId)) &&
+          matchesSearch(q, c.name, c.legal_name, c.code, c.gstin),
+      )
     : (data?.data ?? [])
   const error = filtered ? everyone.error : listError
   const loading = filtered ? everyone.loading : listLoading
@@ -124,7 +150,7 @@ export default function Customers() {
         <p className="muted small">Qualified from leads; each becomes a customer when it accepts a quotation.</p>
       )}
 
-      <div className="toolbar">
+      <div className="toolbar" style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
         <SearchBox
           value={q}
           placeholder="Search name, code, GSTIN or contact"
@@ -133,6 +159,31 @@ export default function Customers() {
             setQ(text)
           }}
         />
+        <select
+          aria-label="Market segment"
+          value={marketSegmentId}
+          onChange={(e) => {
+            resetPaging()
+            setMarketSegmentId(e.target.value)
+          }}
+        >
+          <option value="">All segments</option>
+          <option value="none">No segment</option>
+          {segments.map((s) => (
+            <option key={s.id} value={s.id}>{s.name}</option>
+          ))}
+        </select>
+        <label className="chip" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+          <input
+            type="checkbox"
+            checked={keyAccountOnly}
+            onChange={(e) => {
+              resetPaging()
+              setKeyAccountOnly(e.target.checked)
+            }}
+          />
+          <span>Key accounts</span>
+        </label>
       </div>
 
       <ErrorBanner error={error} onRetry={reload} />
@@ -157,8 +208,12 @@ export default function Customers() {
               customers.map((c) => (
                 <tr key={c.id} onClick={() => navigate(`/customers/${c.id}`)}>
                   <td>
-                    <div style={{ fontWeight: 600 }}>{c.name}</div>
+                    <div style={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                      <span>{c.name}</span>
+                      {c.is_key_account && <StatusBadge status="active" label="Key account" />}
+                    </div>
                     {c.legal_name && c.legal_name !== c.name && <div className="muted small">{c.legal_name}</div>}
+                    {c.market_segment_name && <div className="muted small">Segment: {c.market_segment_name}</div>}
                   </td>
                   <td className="mono">{c.code}</td>
                   <td>{CUSTOMER_TYPES[c.client_type] || c.client_type}</td>

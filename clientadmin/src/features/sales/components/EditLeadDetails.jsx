@@ -7,7 +7,7 @@ import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 
 // Fix a mistyped name, email, phone or company (and its business line and source) instead of adding
 // a second lead. Sends only what changed; the change goes on the lead's history.
-export default function EditLeadDetails({ orgId, lead, verticals, onSaved, onCancel }) {
+export default function EditLeadDetails({ orgId, lead, verticals, segments = [], onSaved, onCancel }) {
   const [form, setForm] = useState(() => leadDetailsForm(lead))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
@@ -72,6 +72,20 @@ export default function EditLeadDetails({ orgId, lead, verticals, onSaved, onCan
             ))}
           </select>
         </div>
+        {(segments.length > 0 || form.market_segment_id) && (
+          <div className="field">
+            <label htmlFor="ld-segment">Market segment</label>
+            <select id="ld-segment" value={form.market_segment_id} onChange={(e) => set('market_segment_id', e.target.value)}>
+              <option value="">— None —</option>
+              {form.market_segment_id && !segments.some((s) => s.id === form.market_segment_id) && (
+                <option value={form.market_segment_id}>{lead.market_segment_name || 'Current segment (archived)'}</option>
+              )}
+              {segments.map((s) => (
+                <option key={s.id} value={s.id}>{s.name} ({s.code})</option>
+              ))}
+            </select>
+          </div>
+        )}
       </div>
       {error && Object.keys(fieldErrors).length === 0 && <ErrorBanner error={error} />}
       <div className="row-actions">

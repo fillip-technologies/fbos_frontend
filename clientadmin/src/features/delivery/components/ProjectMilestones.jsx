@@ -1,167 +1,15 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { milestonesApi, projectsApi } from '@/features/delivery/api.js'
-import { MILESTONE_STATUS_LABELS } from '@/features/delivery/utils.js'
-import { ACCESS, hasAccess } from '@/features/auth/access.js'
-import { useAuth } from '@/features/auth/AuthContext.jsx'
+import { projectsApi } from '@/features/delivery/api.js'
 import { getFieldErrors } from '@/shared/api/errors.js'
-import { invalidate, useQuery } from '@/shared/api/useQuery.js'
+import { invalidate } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
-import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
-import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import { todayIso } from '@/shared/utils/dates.js'
-import { formatDate } from '@/shared/utils/format.js'
 import { nextSequenceCode } from '@/shared/utils/codes.js'
 
-const SUBMITTABLE = ['pending', 'in_progress', 'rejected']
+// A milestone's sign-off steps and the form to add one; the Work tab's plan shows them on each milestone.
+export const SUBMITTABLE = ['pending', 'in_progress', 'rejected']
 
-export default function ProjectMilestones({ orgId, project }) {
-  const { user: me } = useAuth()
-  const canManage = hasAccess(me, ACCESS.manageProjects)
-  const key = ['project', orgId, project.id, 'milestones']
-  const { data: milestones = [], error, loading, refreshing, reload, setData } = useQuery(
-    key,
-    ({ signal }) => projectsApi.milestones(orgId, project.id, { signal }),
-    { enabled: Boolean(orgId) }
-  )
-  const [acting, setActing] = useState(null) // { milestone, kind: 'accept' | 'reject' }
-  const [busyId, setBusyId] = useState(null)
-  const [actionError, setActionError] = useState(null)
-  const ongoingStreams = milestones.filter((m) => m.ongoing)
-  const fixedMilestones = milestones.filter((m) => !m.ongoing)
-
-  // One milestone changed: replace it in place; the project summary counts it.
-  function replace(saved) {
-    setData((list) => (list ?? []).map((m) => (m.id === saved.id ? saved : m)))
-    invalidate(['project', orgId, project.id, 'summary'])
-  }
-
-  async function run(milestone, call) {
-    setActionError(null)
-    setBusyId(milestone.id)
-    try {
-      replace(await call())
-      setActing(null)
-    } catch (err) {
-      setActionError(err)
-    } finally {
-      setBusyId(null)
-    }
-  }
-
-  return (
-    <>
-      <ErrorBanner error={actionError || error} onRetry={actionError ? undefined : reload} />
-      {ongoingStreams.length > 0 && (
-        <div className="panel" style={{ marginBottom: 14 }}>
-          <div className="row-actions" style={{ justifyContent: 'space-between', marginBottom: 8 }}>
-            <h2 style={{ margin: 0, fontSize: 16 }}>Ongoing workstreams</h2>
-            <Link className="btn secondary small-btn" to={`/projects/${project.id}?tab=plan`}>Open Plan boards</Link>
-          </div>
-          <div className="muted small" style={{ marginBottom: 8 }}>
-            Ongoing workstreams deliver month by month without fixed milestone target dates.
-          </div>
-          <div className="chips">
-            {ongoingStreams.map((m) => (
-              <span key={m.id} className="chip subtle">
-                {m.name} (<span className="mono">{m.code}</span>)
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
-      <div className={`panel${refreshing ? ' is-refreshing' : ''}`} style={{ padding: 0, overflowX: 'auto' }}>
-        <table>
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>Milestone</th>
-              <th>Planned</th>
-              <th>Forecast</th>
-              <th>Done on</th>
-              <th>Status</th>
-              {canManage && <th />}
-            </tr>
-          </thead>
-          <tbody>
-            {loading ? (
-              <TableSkeleton cols={canManage ? 7 : 6} rows={3} />
-            ) : fixedMilestones.length === 0 ? (
-              <tr>
-                <td colSpan={canManage ? 7 : 6} className="center-note">
-                  {project.ongoing ? 'No fixed milestones — this recurring project delivers month by month.' : 'No milestones yet.'}
-                </td>
-              </tr>
-            ) : (
-              fixedMilestones.map((m) => (
-                <tr key={m.id} style={{ cursor: 'default' }}>
-                  <td>{m.seq}</td>
-                  <td>
-                    <div style={{ fontWeight: 600 }}>{m.name}</div>
-                    <div className="muted small">
-                      <span className="mono">{m.code}</span>
-                      {m.is_billing_milestone && ' · invoiced on completion'}
-                      {m.requires_client_acceptance && ' · customer signs off'}
-                    </div>
-                  </td>
-                  <td>{formatDate(m.planned_date)}</td>
-                  <td>
-                    {canManage && SUBMITTABLE.includes(m.status) ? (
-                      <input
-                        type="date"
-                        aria-label={`Forecast for ${m.name}`}
-                        value={m.forecast_date || ''}
-                        disabled={busyId === m.id}
-                        onChange={(e) => run(m, () => milestonesApi.update(orgId, m.id, { forecast_date: e.target.value || null }))}
-                      />
-                    ) : (
-                      formatDate(m.forecast_date)
-                    )}
-                  </td>
-                  <td>{formatDate(m.actual_date)}</td>
-                  <td><StatusBadge status={m.status} label={MILESTONE_STATUS_LABELS[m.status]} /></td>
-                  {canManage && (
-                    <td className="row-actions">
-                      {SUBMITTABLE.includes(m.status) && (
-                        <button className="btn secondary small-btn" disabled={busyId === m.id} onClick={() => run(m, () => milestonesApi.submit(orgId, m.id))}>
-                          Submit
-                        </button>
-                      )}
-                      {m.status === 'submitted' && (
-                        <>
-                          <button className="btn secondary small-btn" onClick={() => setActing({ milestone: m, kind: 'accept' })}>Accept</button>
-                          <button className="btn secondary small-btn" onClick={() => setActing({ milestone: m, kind: 'reject' })}>Reject</button>
-                        </>
-                      )}
-                    </td>
-                  )}
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      {acting && (
-        <DecisionForm
-          acting={acting}
-          busy={busyId === acting.milestone.id}
-          onCancel={() => setActing(null)}
-          onSubmit={(body) =>
-            run(acting.milestone, () =>
-              acting.kind === 'accept'
-                ? milestonesApi.accept(orgId, acting.milestone.id, body)
-                : milestonesApi.reject(orgId, acting.milestone.id, body)
-            )
-          }
-        />
-      )}
-      {canManage && <AddMilestone orgId={orgId} project={project} takenCodes={milestones.map((m) => m.code)} onAdded={(m) => setData((list) => [...(list ?? []), m])} />}
-    </>
-  )
-}
-
-function DecisionForm({ acting, busy, onCancel, onSubmit }) {
+export function DecisionForm({ acting, busy, onCancel, onSubmit }) {
   const accepting = acting.kind === 'accept'
   const [acceptedBy, setAcceptedBy] = useState('')
   const [acceptedOn, setAcceptedOn] = useState(todayIso())
@@ -205,7 +53,7 @@ function DecisionForm({ acting, busy, onCancel, onSubmit }) {
 // code null = use the next free number (M1, M2, ...), shown in the box and editable.
 const NEW_MILESTONE = { code: null, name: '', planned_date: '', is_billing_milestone: false, requires_client_acceptance: false }
 
-function AddMilestone({ orgId, project, takenCodes = [], onAdded }) {
+export function AddMilestone({ orgId, project, takenCodes = [], onAdded }) {
   const [form, setForm] = useState(NEW_MILESTONE)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)

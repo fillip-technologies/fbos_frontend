@@ -12,7 +12,7 @@ export const WORK_TABS = [
 // module names. `as` folds a group's pages into one entry.
 export const GOVERNANCE_GROUPS = [
   { label: 'Corporate Governance', paths: ['/organizations', '/org-units', '/approvals/policies'] },
-  { label: 'Strategic Planning', paths: ['/planning', '/initiatives', '/meetings', '/roadmap', '/budgets'] },
+  { label: 'Strategic Planning', paths: ['/planning', '/kpis', '/initiatives', '/meetings', '/committees', '/roadmap', '/budgets'] },
   { label: 'Policy & SOP', paths: ['/policies'] },
   { label: 'Enterprise Risk & Compliance', paths: ['/compliance'] },
 ]
@@ -21,11 +21,11 @@ export const COMMERCIAL_GROUPS = [
   { label: 'Marketing', paths: ['/marketing/campaigns'] },
   { label: 'CRM & Leads', paths: ['/leads'] },
   { label: 'Sales & Revenue', paths: ['/opportunities', '/offerings', '/tenders'] },
-  { label: 'Customers & Accounts', paths: ['/customers', '/contracts', '/retainers'] },
+  { label: 'Customers & Accounts', paths: ['/customers', '/market-segments', '/contracts', '/retainers'] },
 ]
 
 export const PROJECT_GROUPS = [
-  { label: 'Project Portfolio & PMO', paths: ['/projects', '/project-templates', '/dev', '/qa'] },
+  { label: 'Project Portfolio & PMO', paths: ['/projects', '/lessons', '/project-templates', '/dev', '/qa'] },
   // Tasks and requests sit in Employee Self-Service for everyone else; a company leader, whose
   // self-service comes last, finds them here (the first section listing a page takes it).
   { label: 'Task & Work Management', paths: ['/tasks', '/requests'] },
@@ -42,7 +42,7 @@ export const CORPORATE_GROUPS = [
   // One HR flow, in order: hire, people, grow, time and leave, pay, exit.
   { label: '1. Hiring', paths: ['/people/jobs', '/people/interviews'] },
   { label: '2. People', paths: ['/users', '/people/org-chart', '/people/designations', '/people/job-description-templates', '/people/post-report'] },
-  { label: '3. Role & growth', paths: ['/people/role-changes', '/people/approvals'] },
+  { label: '3. Role & growth', paths: ['/people/appraisals', '/people/training', '/people/skills', '/people/role-changes', '/people/approvals'] },
   { label: '4. Time & leave', paths: ['/people/attendance', '/people/leaves', '/people/shifts', '/calendars', '/capacity'] },
   { label: '5. Pay', paths: ['/people/payroll'] },
   { label: '6. Exit', paths: ['/people/offboarding'] },
@@ -58,7 +58,7 @@ export const TECHNOLOGY_GROUPS = [
 ]
 
 export const CUSTOMER_GROUPS = [
-  { label: 'Support & AMC', paths: ['/amc', '/amc/plans', '/amc/declined', '/support', '/inventory/issues', '/inventory/repairs', '/settings/amc'] },
+  { label: 'Support & AMC', paths: ['/amc', '/amc/plans', '/amc/declined', '/support', '/knowledge', '/inventory/issues', '/inventory/repairs', '/settings/amc'] },
   { label: 'Documents & Knowledge', paths: ['/documents', '/document-categories'] },
   { label: 'Business Intelligence', paths: ['/insights', '/reports', '/forecasting', '/inventory/reports'] },
 ]

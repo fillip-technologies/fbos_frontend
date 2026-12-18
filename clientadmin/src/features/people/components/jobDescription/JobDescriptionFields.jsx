@@ -1,4 +1,9 @@
 import { useId, useMemo } from 'react'
+import { useAuth } from '@/features/auth/AuthContext.jsx'
+import { ACCESS, hasAccess } from '@/features/auth/access.js'
+import { skills as fetchSkills } from '@/features/management/api.js'
+import { SKILL_LEVELS } from '@/features/management/skills.js'
+import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import Field from '@/features/people/components/Field.jsx'
 import '@/features/people/jobDescriptions.css'
 import {
@@ -10,6 +15,8 @@ import {
   weightTotal,
   weightWarning,
 } from '@/features/people/jobDescriptions.js'
+import { useLookup } from '@/shared/api/useQuery.js'
+import SearchableSelect from '@/shared/components/SearchableSelect.jsx'
 
 const MAX_RESPONSIBILITIES = 100
 const MAX_REQUIREMENTS = 50
@@ -19,6 +26,17 @@ const MAX_REQUIREMENTS = 50
 // "Reports to" (a template belongs to no designation); `ownProfileId` is left out of its choices.
 export default function JobDescriptionFields({ form, setForm, fieldErrors = {}, busy = false, designations = null, ownProfileId = null, purposeHint = '2 to 4 lines. Required to publish.' }) {
   const datalistId = useId()
+  const { user } = useAuth()
+  const { orgId } = useActiveOrg()
+  const canReadSkills = hasAccess(user, ACCESS.skills)
+  const skillsQ = useLookup(['management-skills', orgId], ({ signal }) => fetchSkills(orgId, {}, { signal }), {
+    enabled: Boolean(orgId && canReadSkills),
+  })
+  const catalogSkills = useMemo(
+    () => [...(skillsQ.data ?? [])].sort((a, b) => a.name.localeCompare(b.name)),
+    [skillsQ.data],
+  )
+  const skillByCode = useMemo(() => Object.fromEntries(catalogSkills.map((s) => [s.code, s])), [catalogSkills])
 
   const areaSuggestions = useMemo(() => {
     const seen = new Set()
@@ -69,7 +87,22 @@ export default function JobDescriptionFields({ form, setForm, fieldErrors = {}, 
   const setReqField = (index, name, value) => {
     setForm((prev) => ({
       ...prev,
-      requirements: prev.requirements.map((row, idx) => (idx === index ? { ...row, [name]: value } : row)),
+      requirements: prev.requirements.map((row, idx) => {
+        if (idx !== index) return row
+        if (name === 'kind' && value !== 'skill') {
+          return { ...row, kind: value, skill_code: '', min_level: '' }
+        }
+        if (name === 'skill_code') {
+          const pickedName = value ? skillByCode[value]?.name || '' : ''
+          return {
+            ...row,
+            skill_code: value,
+            min_level: value ? row.min_level : '',
+            text: !String(row.text || '').trim() && pickedName ? pickedName : row.text,
+          }
+        }
+        return { ...row, [name]: value }
+      }),
     }))
   }
 
@@ -303,6 +336,35 @@ export default function JobDescriptionFields({ form, setForm, fieldErrors = {}, 
                   Required
                 </label>
               </div>
+              {row.kind === 'skill' && canReadSkills && (
+                <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 12, marginTop: 8 }}>
+                  <Field id={`jd-req-skill-${i}`} label="Catalogue skill (optional)">
+                    <SearchableSelect
+                      id={`jd-req-skill-${i}`}
+                      value={row.skill_code || ''}
+                      onChange={(e) => setReqField(i, 'skill_code', e.target.value)}
+                      placeholder="Link a skill for gap tracking…"
+                      options={[
+                        { value: '', label: '— None (free text only) —' },
+                        ...catalogSkills.map((s) => ({ value: s.code, label: `${s.name} (${s.code})` })),
+                      ]}
+                    />
+                  </Field>
+                  <Field id={`jd-req-min-${i}`} label="Minimum level">
+                    <select
+                      id={`jd-req-min-${i}`}
+                      value={row.min_level || ''}
+                      disabled={!row.skill_code}
+                      onChange={(e) => setReqField(i, 'min_level', e.target.value)}
+                    >
+                      <option value="">Any level</option>
+                      {SKILL_LEVELS.map(([lvl, label]) => (
+                        <option key={lvl} value={String(lvl)}>{lvl} · {label}</option>
+                      ))}
+                    </select>
+                  </Field>
+                </div>
+              )}
             </div>
           )
         })}

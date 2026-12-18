@@ -1,5 +1,7 @@
 import { api } from '@/shared/api/http.js'
 import { PEOPLE } from '@/shared/api/paths.js'
+import { listAll } from '@/shared/api/query.js'
+import { withUtcTimes } from './training.js'
 import { toList } from './utils.js'
 
 function toQuery(params = {}) {
@@ -30,9 +32,13 @@ export async function allPages(fetchPage, params) {
 // -------------------------------------------------------------
 // Workers & Position Management
 // -------------------------------------------------------------
-export const getWorkers = (params = {}) => api.get(`${PEOPLE}/workers${toQuery(params)}`)
+export const getWorkers = (params = {}, opts) => api.get(`${PEOPLE}/workers${toQuery(params)}`, opts)
 // The signed-in user's own record (view only).
-export const getMyWorker = () => api.get(`${PEOPLE}/workers/me`)
+// Every employee matching the filters (walks the pages), as { data }.
+export const getAllWorkers = async (orgId, params = {}, { signal } = {}) => ({
+  data: await listAll(`${PEOPLE}/workers`, orgId, params, { signal }),
+})
+export const getMyWorker = (opts) => api.get(`${PEOPLE}/workers/me`, opts)
 export const getMyOnboarding = () => api.get(`${PEOPLE}/workers/me/onboarding`)
 // { url, expires_at, file_name }: the Photograph on the caller's own file, a link valid for 60 s; 404 PHOTO_NOT_FOUND when none.
 export const getMyPhoto = (opts) => api.get(`${PEOPLE}/workers/me/photo`, opts)
@@ -256,3 +262,82 @@ export const importJobDescriptions = (rows, apply) => api.post(`${PEOPLE}/job-de
 export const getMyJobDescriptions = (opts) => api.get(`${PEOPLE}/workers/me/job-descriptions`, opts)
 export const acknowledgeJobDescription = (jobDescriptionId) =>
   api.post(`${PEOPLE}/workers/me/job-description-acknowledgements`, { job_description_id: jobDescriptionId })
+
+// -------------------------------------------------------------
+// Appraisals: cycles (HR), each person's appraisal and its steps (self → manager → head of unit → HR).
+// Everyone reads the appraisals they are the employee, manager or reviewer of; HR (people.appraisal.manage) all.
+// -------------------------------------------------------------
+export const getAppraisalCycles = (opts) => api.get(`${PEOPLE}/appraisal-cycles`, opts)
+export const getAppraisalCycle = (id, opts) => api.get(`${PEOPLE}/appraisal-cycles/${id}`, opts)
+export const createAppraisalCycle = (data) => api.post(`${PEOPLE}/appraisal-cycles`, data)
+// A draft changes anything; an open cycle only its name and due dates.
+export const updateAppraisalCycle = (id, data) => api.patch(`${PEOPLE}/appraisal-cycles/${id}`, data)
+// { cycle, created, without_manager: [worker ids], without_lines: [worker ids], kpis_available }
+export const openAppraisalCycle = (id) => api.post(`${PEOPLE}/appraisal-cycles/${id}/open`)
+export const closeAppraisalCycle = (id) => api.post(`${PEOPLE}/appraisal-cycles/${id}/close`)
+// { cycle_id, complete, overall, units: [{ unit_id, total, stages, ratings, rated, average_score, calibrated }] }
+export const getAppraisalCycleSummary = (id, opts) => api.get(`${PEOPLE}/appraisal-cycles/${id}/summary`, opts)
+// params: cycle_id, stage, unit_id, worker_id, role ('employee' | 'manager' | 'reviewer' | 'to_act'). No lines.
+export const getAppraisals = (params = {}, opts) => api.get(`${PEOPLE}/appraisals${toQuery(params)}`, opts)
+export const getAppraisal = (id, opts) => api.get(`${PEOPLE}/appraisals/${id}`, opts)
+// The caller's own step: { lines: [{ id, rating, comment }], comment }.
+export const saveAppraisalPart = (id, data) => api.patch(`${PEOPLE}/appraisals/${id}`, data)
+// HR's step may add { final_rating, calibration_reason }.
+export const submitAppraisalPart = (id, data = {}) => api.post(`${PEOPLE}/appraisals/${id}/submit`, data)
+export const sendBackAppraisal = (id, reason) => api.post(`${PEOPLE}/appraisals/${id}/send-back`, { reason })
+export const updateAppraisalPeople = (id, data) => api.patch(`${PEOPLE}/appraisals/${id}/people`, data)
+export const cancelAppraisal = (id, reason) => api.post(`${PEOPLE}/appraisals/${id}/cancel`, { reason })
+// A finished appraisal leads to a raise (a salary revision others approve) or a performance bonus.
+export const proposeAppraisalRaise = (id, data) => api.post(`${PEOPLE}/appraisals/${id}/salary-revision`, data)
+export const awardAppraisalBonus = (id, data) => api.post(`${PEOPLE}/appraisals/${id}/bonus`, data)
+
+// -------------------------------------------------------------
+// Training: courses, sessions, enrolments, attendance, completion, certificates, needs and summary.
+// -------------------------------------------------------------
+export const getTrainingCourses = (params = {}, opts) => api.get(`${PEOPLE}/training-courses${toQuery(params)}`, opts)
+export const getTrainingCourse = (id, opts) => api.get(`${PEOPLE}/training-courses/${id}`, opts)
+export const createTrainingCourse = (data) => api.post(`${PEOPLE}/training-courses`, data)
+export const updateTrainingCourse = (id, data) => api.patch(`${PEOPLE}/training-courses/${id}`, data)
+
+export const getTrainingSessions = (params = {}, opts) => api.get(`${PEOPLE}/training-sessions${toQuery(params)}`, opts).then(withUtcTimes)
+export const getTrainingSession = (id, opts) => api.get(`${PEOPLE}/training-sessions/${id}`, opts).then(withUtcTimes)
+export const createTrainingSession = (data) => api.post(`${PEOPLE}/training-sessions`, data).then(withUtcTimes)
+export const updateTrainingSession = (id, data) => api.patch(`${PEOPLE}/training-sessions/${id}`, data).then(withUtcTimes)
+export const cancelTrainingSession = (id, reason) =>
+  api.post(`${PEOPLE}/training-sessions/${id}/cancellation`, { reason }).then(withUtcTimes)
+
+export const getTrainingEnrollments = (params = {}, opts) => api.get(`${PEOPLE}/training-enrollments${toQuery(params)}`, opts).then(withUtcTimes)
+export const enrollInTrainingSession = (sessionId, data = {}) =>
+  api.post(`${PEOPLE}/training-sessions/${sessionId}/enrollments`, data).then(withUtcTimes)
+export const acceptTrainingEnrollment = (id) => api.post(`${PEOPLE}/training-enrollments/${id}/acceptance`).then(withUtcTimes)
+export const cancelTrainingEnrollment = (id) => api.post(`${PEOPLE}/training-enrollments/${id}/cancellation`).then(withUtcTimes)
+export const markSessionAttendance = (sessionId, items) =>
+  api.patch(`${PEOPLE}/training-sessions/${sessionId}/attendance`, items).then(withUtcTimes)
+export const completeTrainingEnrollment = (id, data) =>
+  api.post(`${PEOPLE}/training-enrollments/${id}/completion`, data).then(withUtcTimes)
+export const submitTrainingFeedback = (id, data) =>
+  api.post(`${PEOPLE}/training-enrollments/${id}/feedback`, data).then(withUtcTimes)
+export const getTrainingCertificateFile = (id, opts) =>
+  api.get(`${PEOPLE}/training-enrollments/${id}/certificate-file`, opts)
+
+export const getTrainingNeeds = (params = {}, opts) => api.get(`${PEOPLE}/training-needs${toQuery(params)}`, opts)
+export const createTrainingNeed = (data) => api.post(`${PEOPLE}/training-needs`, data)
+export const updateTrainingNeed = (id, data) => api.patch(`${PEOPLE}/training-needs/${id}`, data)
+
+// Every row of a training list (walks the pages), as { data } so screens read it like one page.
+// The catalogue, sessions and needs grow past one page of 100, and a first page alone would drop the newest.
+const allTrainingPages = (path) => async (orgId, params = {}, { signal } = {}) => ({
+  data: await listAll(`${PEOPLE}/${path}`, orgId, params, { signal }),
+})
+export const getAllTrainingCourses = allTrainingPages('training-courses')
+export const getAllTrainingSessions = (...args) => allTrainingPages('training-sessions')(...args).then(withUtcTimes)
+export const getAllTrainingNeeds = allTrainingPages('training-needs')
+export const getAllTrainingEnrollments = (...args) => allTrainingPages('training-enrollments')(...args).then(withUtcTimes)
+// The signed-in person's active direct reports (whom they may nominate and raise needs for).
+export const getMyDirectReports = (opts) => api.get(`${PEOPLE}/workers/me/direct-reports`, opts)
+
+export const getWorkerTraining = (workerId, opts) =>
+  api.get(`${PEOPLE}/workers/${workerId}/training`, opts).then(withUtcTimes)
+export const getTrainingSummary = (params = {}, opts) => api.get(`${PEOPLE}/training/summary${toQuery(params)}`, opts)
+export const getWorkerSkillRequirements = (params = {}, opts) =>
+  api.get(`${PEOPLE}/job-description-skill-requirements${toQuery(params)}`, opts)
