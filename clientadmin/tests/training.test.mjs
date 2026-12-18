@@ -16,6 +16,7 @@ import {
   canEditAppraisalNeed,
   canGiveFeedback,
   canSelfEnroll,
+  withUtcTimes,
   completionRateLabel,
   defaultSummaryRange,
   expiryState,
@@ -201,4 +202,17 @@ test('a failed result sends no certificate details', () => {
   assert.equal(body.certificate_issued_on, null)
   assert.equal(body.certificate_expires_on, null)
   assert.equal(body.certificate_document_id, null)
+})
+
+test('training times People answers without a zone are read as UTC', () => {
+  const out = withUtcTimes({
+    data: [{ starts_at: '2027-01-10T04:30:00', ends_at: '2027-01-10T06:30:00.000000', created_at: '2026-12-17T09:00:00' }],
+    certificates: [{ completed_at: null, session_starts_at: '2027-01-10T04:30:00Z', certificate_issued_on: '2027-01-10' }],
+  })
+  assert.equal(out.data[0].starts_at, '2027-01-10T04:30:00Z')
+  assert.equal(out.data[0].ends_at, '2027-01-10T06:30:00.000000Z')
+  assert.equal(out.data[0].created_at, '2026-12-17T09:00:00')
+  assert.equal(out.certificates[0].session_starts_at, '2027-01-10T04:30:00Z')
+  assert.equal(out.certificates[0].completed_at, null)
+  assert.equal(out.certificates[0].certificate_issued_on, '2027-01-10')
 })

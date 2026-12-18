@@ -145,6 +145,22 @@ export function seatsLeftLabel(session) {
   return left === 0 ? 'Full' : `${left} of ${session.capacity} seats left`
 }
 
+// People keeps training times in UTC and answers them without a zone, which the browser would
+// read as local time. Every time in a session, enrolment or training record gets its "Z" here.
+const UTC_TIME_KEYS = new Set(['starts_at', 'ends_at', 'session_starts_at', 'session_ends_at', 'completed_at'])
+const NO_ZONE = /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?$/
+
+export function withUtcTimes(body) {
+  if (Array.isArray(body)) return body.map(withUtcTimes)
+  if (!body || typeof body !== 'object') return body
+  return Object.fromEntries(
+    Object.entries(body).map(([key, value]) => [
+      key,
+      UTC_TIME_KEYS.has(key) && typeof value === 'string' && NO_ZONE.test(value) ? `${value}Z` : withUtcTimes(value),
+    ]),
+  )
+}
+
 function sessionNotStarted(row, now) {
   if (!row?.session_starts_at && !row?.starts_at) return true
   const starts = new Date(row.session_starts_at || row.starts_at)

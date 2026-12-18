@@ -1,6 +1,7 @@
 import { api } from '@/shared/api/http.js'
 import { PEOPLE } from '@/shared/api/paths.js'
 import { listAll } from '@/shared/api/query.js'
+import { withUtcTimes } from './training.js'
 
 function toQuery(params = {}) {
   const q = new URLSearchParams()
@@ -272,24 +273,24 @@ export const getTrainingCourse = (id, opts) => api.get(`${PEOPLE}/training-cours
 export const createTrainingCourse = (data) => api.post(`${PEOPLE}/training-courses`, data)
 export const updateTrainingCourse = (id, data) => api.patch(`${PEOPLE}/training-courses/${id}`, data)
 
-export const getTrainingSessions = (params = {}, opts) => api.get(`${PEOPLE}/training-sessions${toQuery(params)}`, opts)
-export const getTrainingSession = (id, opts) => api.get(`${PEOPLE}/training-sessions/${id}`, opts)
-export const createTrainingSession = (data) => api.post(`${PEOPLE}/training-sessions`, data)
-export const updateTrainingSession = (id, data) => api.patch(`${PEOPLE}/training-sessions/${id}`, data)
+export const getTrainingSessions = (params = {}, opts) => api.get(`${PEOPLE}/training-sessions${toQuery(params)}`, opts).then(withUtcTimes)
+export const getTrainingSession = (id, opts) => api.get(`${PEOPLE}/training-sessions/${id}`, opts).then(withUtcTimes)
+export const createTrainingSession = (data) => api.post(`${PEOPLE}/training-sessions`, data).then(withUtcTimes)
+export const updateTrainingSession = (id, data) => api.patch(`${PEOPLE}/training-sessions/${id}`, data).then(withUtcTimes)
 export const cancelTrainingSession = (id, reason) =>
-  api.post(`${PEOPLE}/training-sessions/${id}/cancellation`, { reason })
+  api.post(`${PEOPLE}/training-sessions/${id}/cancellation`, { reason }).then(withUtcTimes)
 
-export const getTrainingEnrollments = (params = {}, opts) => api.get(`${PEOPLE}/training-enrollments${toQuery(params)}`, opts)
+export const getTrainingEnrollments = (params = {}, opts) => api.get(`${PEOPLE}/training-enrollments${toQuery(params)}`, opts).then(withUtcTimes)
 export const enrollInTrainingSession = (sessionId, data = {}) =>
-  api.post(`${PEOPLE}/training-sessions/${sessionId}/enrollments`, data)
-export const acceptTrainingEnrollment = (id) => api.post(`${PEOPLE}/training-enrollments/${id}/acceptance`)
-export const cancelTrainingEnrollment = (id) => api.post(`${PEOPLE}/training-enrollments/${id}/cancellation`)
+  api.post(`${PEOPLE}/training-sessions/${sessionId}/enrollments`, data).then(withUtcTimes)
+export const acceptTrainingEnrollment = (id) => api.post(`${PEOPLE}/training-enrollments/${id}/acceptance`).then(withUtcTimes)
+export const cancelTrainingEnrollment = (id) => api.post(`${PEOPLE}/training-enrollments/${id}/cancellation`).then(withUtcTimes)
 export const markSessionAttendance = (sessionId, items) =>
-  api.patch(`${PEOPLE}/training-sessions/${sessionId}/attendance`, items)
+  api.patch(`${PEOPLE}/training-sessions/${sessionId}/attendance`, items).then(withUtcTimes)
 export const completeTrainingEnrollment = (id, data) =>
-  api.post(`${PEOPLE}/training-enrollments/${id}/completion`, data)
+  api.post(`${PEOPLE}/training-enrollments/${id}/completion`, data).then(withUtcTimes)
 export const submitTrainingFeedback = (id, data) =>
-  api.post(`${PEOPLE}/training-enrollments/${id}/feedback`, data)
+  api.post(`${PEOPLE}/training-enrollments/${id}/feedback`, data).then(withUtcTimes)
 export const getTrainingCertificateFile = (id, opts) =>
   api.get(`${PEOPLE}/training-enrollments/${id}/certificate-file`, opts)
 
@@ -303,13 +304,14 @@ const allPages = (path) => async (orgId, params = {}, { signal } = {}) => ({
   data: await listAll(`${PEOPLE}/${path}`, orgId, params, { signal }),
 })
 export const getAllTrainingCourses = allPages('training-courses')
-export const getAllTrainingSessions = allPages('training-sessions')
+export const getAllTrainingSessions = (...args) => allPages('training-sessions')(...args).then(withUtcTimes)
 export const getAllTrainingNeeds = allPages('training-needs')
-export const getAllTrainingEnrollments = allPages('training-enrollments')
+export const getAllTrainingEnrollments = (...args) => allPages('training-enrollments')(...args).then(withUtcTimes)
 // The signed-in person's active direct reports (whom they may nominate and raise needs for).
 export const getMyDirectReports = (opts) => api.get(`${PEOPLE}/workers/me/direct-reports`, opts)
 
-export const getWorkerTraining = (workerId, opts) => api.get(`${PEOPLE}/workers/${workerId}/training`, opts)
+export const getWorkerTraining = (workerId, opts) =>
+  api.get(`${PEOPLE}/workers/${workerId}/training`, opts).then(withUtcTimes)
 export const getTrainingSummary = (params = {}, opts) => api.get(`${PEOPLE}/training/summary${toQuery(params)}`, opts)
 export const getWorkerSkillRequirements = (params = {}, opts) =>
   api.get(`${PEOPLE}/job-description-skill-requirements${toQuery(params)}`, opts)
