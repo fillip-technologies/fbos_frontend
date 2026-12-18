@@ -21,6 +21,7 @@ import {
 import useAppraisalNames from '../components/appraisal/useAppraisalNames.js'
 import CertificateDownloadLink from '../components/training/CertificateDownloadLink.jsx'
 import CourseDialog from '../components/training/CourseDialog.jsx'
+import EnrolFromNeedDialog from '../components/training/EnrolFromNeedDialog.jsx'
 import SessionDialog from '../components/training/SessionDialog.jsx'
 import SessionRosterDialog from '../components/training/SessionRosterDialog.jsx'
 import TrainingSummaryTab from '../components/training/TrainingSummaryTab.jsx'
@@ -77,6 +78,7 @@ export default function Training() {
 
   // Dialog states
   const [courseDialog, setCourseDialog] = useState(null) // null | { course }
+  const [enrolNeed, setEnrolNeed] = useState(null)
   const [sessionDialog, setSessionDialog] = useState(null) // null | { session, initialCourseId, initialUnitIds }
   const [rosterSession, setRosterSession] = useState(null)
   const [actionError, setActionError] = useState(null)
@@ -188,13 +190,11 @@ export default function Training() {
     }
   }
 
-  const planNeed = (need) => {
-    if (need.course_id) {
-      setSessCourseId(need.course_id)
-      setTab('sessions', { course_id: need.course_id })
-    } else {
-      setSessionDialog({ session: null, initialCourseId: '', initialUnitIds: need.unit_id ? [need.unit_id] : [] })
-    }
+  // Enrol the person in an open session (the need becomes planned); with none fitting, make a new session.
+  const planNeed = (need) => setEnrolNeed(need)
+  const newSessionForNeed = (need) => {
+    setEnrolNeed(null)
+    setSessionDialog({ session: null, initialCourseId: need.course_id || '', initialUnitIds: need.unit_id ? [need.unit_id] : [] })
   }
 
   return (
@@ -459,7 +459,7 @@ export default function Training() {
                           {canDropNeed(n) && (
                             <div className="row-actions" style={{ justifyContent: 'flex-end' }}>
                               <button type="button" className="btn small-btn" onClick={() => planNeed(n)}>
-                                Plan
+                                Enrol
                               </button>
                               <button
                                 type="button"
@@ -565,6 +565,15 @@ export default function Training() {
         />
       )}
 
+      {enrolNeed && (
+        <EnrolFromNeedDialog
+          orgId={orgId}
+          need={enrolNeed}
+          onClose={() => setEnrolNeed(null)}
+          onEnrolled={() => setEnrolNeed(null)}
+          onNewSession={() => newSessionForNeed(enrolNeed)}
+        />
+      )}
       {sessionDialog && (
         <SessionDialog
           courses={allCourses}
