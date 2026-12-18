@@ -175,6 +175,8 @@ export const tasksApi = {
   tickChecklistItem: (orgId, taskId, itemId, done) =>
     api.patch(`${DELIVERY}/tasks/${taskId}/checklist/${itemId}`, { done }, { headers: inOrg(orgId) }),
   history: (orgId, id, { signal } = {}) => listAll(`${DELIVERY}/tasks/${id}/history`, orgId, {}, { signal }),
+  // Each edit of the task's details: who, when and every field's old and new value.
+  edits: (orgId, id, { signal } = {}) => listAll(`${DELIVERY}/tasks/${id}/edits`, orgId, {}, { signal }),
   comments: (orgId, id, { signal } = {}) => listAll(`${DELIVERY}/tasks/${id}/comments`, orgId, {}, { signal }),
   addComment: (orgId, id, body) => api.post(`${DELIVERY}/tasks/${id}/comments`, body, { headers: inOrg(orgId) }),
   // The tasks this one waits for; `dependents` the ones waiting for it.
