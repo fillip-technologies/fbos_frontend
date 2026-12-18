@@ -142,7 +142,7 @@ export default function ProjectHome({ orgId, project, names }) {
 
       {showMilestones && (
       <section className="td-box td-wide">
-        <header><h2>Milestones</h2><Link to="?tab=milestones">Manage</Link></header>
+        <header><h2>Milestones</h2><Link to="?tab=work">Manage</Link></header>
         {steps.length === 0 ? <p className="center-note">No milestones yet.</p> : (
           <ol className="ph-steps">
             {steps.map((m) => {
@@ -165,7 +165,7 @@ export default function ProjectHome({ orgId, project, names }) {
 
       <div className="td-row ph-two">
         <section className="td-box">
-          <header><h2>Being Worked On <span className="td-count">{now.length}</span></h2><Link to="?tab=tasks">All tasks</Link></header>
+          <header><h2>Being Worked On <span className="td-count">{now.length}</span></h2><Link to="?tab=work">All tasks</Link></header>
           {now.length === 0 ? <p className="center-note">Nothing is in progress.</p> : <WorkTable tasks={now} names={names} onOpen={(t) => openTasks(t.title, [t])} />}
         </section>
         <section className="td-box">

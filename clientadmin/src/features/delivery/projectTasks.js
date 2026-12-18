@@ -36,9 +36,9 @@ export function departmentUnitParams(filters, unitId = '') {
 }
 
 /**
- * Route path from a task detail page back to its project's Tasks tab.
+ * Route path from a task detail page back to its project's Work tab.
  */
 export function projectTasksPath(workUnitId) {
   if (!workUnitId) return null
-  return `/projects/${workUnitId}?tab=tasks`
+  return `/projects/${workUnitId}?tab=work`
 }

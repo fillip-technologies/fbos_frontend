@@ -338,7 +338,7 @@ function DeliveryProgress({ project, summary }) {
                     ? monthTasks.map(([status, count]) => `${count} ${(TASK_STATUS_LABELS[status] || status).toLowerCase()}`).join(', ')
                     : 'None yet this month'}
                   {' · '}
-                  <Link to="?tab=tasks">View tasks</Link>
+                  <Link to="?tab=work">View tasks</Link>
                 </>
               ) : null}
             </Detail>

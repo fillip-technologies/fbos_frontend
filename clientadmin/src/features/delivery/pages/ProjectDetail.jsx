@@ -1,17 +1,13 @@
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { projectsApi } from '@/features/delivery/api.js'
-import BoardView from '@/features/delivery/components/BoardView.jsx'
 import ProjectChangeRequests from '@/features/delivery/components/ProjectChangeRequests.jsx'
-import ProjectMilestones from '@/features/delivery/components/ProjectMilestones.jsx'
 import ProjectMonths from '@/features/delivery/components/ProjectMonths.jsx'
 import ProjectOverview from '@/features/delivery/components/ProjectOverview.jsx'
-import ProjectPlan from '@/features/delivery/components/ProjectPlan.jsx'
+import ProjectWork from '@/features/delivery/components/ProjectWork.jsx'
 import ProjectRisks from '@/features/delivery/components/ProjectRisks.jsx'
 import ProjectStakeholders from '@/features/delivery/components/ProjectStakeholders.jsx'
 import ProjectLessons from '@/features/delivery/components/ProjectLessons.jsx'
-import ProjectTasks from '@/features/delivery/components/ProjectTasks.jsx'
 import ProjectTeam from '@/features/delivery/components/ProjectTeam.jsx'
-import ProjectWorkPackages from '@/features/delivery/components/ProjectWorkPackages.jsx'
 import ProjectWorkstreams from '@/features/delivery/components/ProjectWorkstreams.jsx'
 import { projectTabs } from '@/features/delivery/projectTabs.js'
 import useDeliveryNames from '@/features/delivery/useDeliveryNames.js'
@@ -157,32 +153,10 @@ export default function ProjectDetail() {
           defaultCurrency={activeOrg?.base_currency || 'INR'}
         />
       )}
-      {tab === 'plan' && <ProjectPlan {...tabProps} />}
+      {tab === 'work' && <ProjectWork {...tabProps} />}
       {tab === 'workstreams' && <ProjectWorkstreams {...tabProps} />}
       {tab === 'months' && <ProjectMonths {...tabProps} />}
       {tab === 'insights' && <ProjectInsights project={project} />}
-      {tab === 'tasks' && <ProjectTasks key={`${orgId}-${project.id}`} {...tabProps} />}
-      {tab === 'board' && (
-        <>
-          <p className="muted small" style={{ margin: '0 0 10px' }}>
-            Divide the project's work into modules and track them across columns. Drag a module to reorder it or move it on; open
-            one to link the tasks it covers.
-            {project.client?.id && (
-              <>
-                {' '}
-                <Link to={`/customer-boards/${project.client.id}`}>See all of this customer's projects on one board →</Link>
-              </>
-            )}
-          </p>
-          <BoardView key={`${orgId}-${project.id}`} orgId={orgId} workUnitId={project.id} names={names} />
-        </>
-      )}
-      {tab === 'milestones' && (
-        <>
-          <ProjectMilestones {...tabProps} />
-          <ProjectWorkPackages {...tabProps} />
-        </>
-      )}
       {tab === 'team' && <ProjectTeam {...tabProps} />}
       {tab === 'risks' && <ProjectRisks {...tabProps} />}
       {tab === 'changes' && <ProjectChangeRequests {...tabProps} />}

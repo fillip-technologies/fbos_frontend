@@ -95,7 +95,7 @@ export default function CustomerBoard() {
             Projects: {data.projects.map((p, i) => (
               <span key={p.work_unit_id}>
                 {i > 0 && ', '}
-                <Link to={`/projects/${p.work_unit_id}?tab=board`}>{p.name}</Link>
+                <Link to={`/projects/${p.work_unit_id}?tab=work`}>{p.name}</Link>
               </span>
             ))}. Drag a module to another column its project's board has.
           </p>

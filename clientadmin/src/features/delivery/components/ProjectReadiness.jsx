@@ -9,7 +9,8 @@ const MARK = { done: ['✓', 'var(--green-fg)'], missing: ['!', 'var(--danger)']
 
 // What this project has and what it is missing, in the order of the flow, with the one thing to do
 // next. Someone who may not do it is told who to ask. Shown while the project is running.
-export default function ProjectReadiness({ orgId, project, names }) {
+// `onlyWhenMissing`: say nothing once every step is done (the plan view keeps its space for the work).
+export default function ProjectReadiness({ orgId, project, names, onlyWhenMissing = false }) {
   const { user: me } = useAuth()
   const running = !['completed', 'closed', 'cancelled'].includes(project.status)
   const enabled = Boolean(orgId) && running && hasAccess(me, ACCESS.tasks)
@@ -27,6 +28,7 @@ export default function ProjectReadiness({ orgId, project, names }) {
     tasks: tasks.data,
   })
   const next = steps.find((s) => s.state === 'missing')
+  if (onlyWhenMissing && !next) return null
 
   const action = (step) => {
     if (step.action === 'makeTemplate') {
