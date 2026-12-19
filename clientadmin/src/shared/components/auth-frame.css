@@ -1,0 +1,266 @@
+/* =========================================================================
+   Signed-out pages (AuthFrame): the story in a midnight frame on the left,
+   the form on a bright sheet on the right. Self-contained: its colours, type
+   and form styles are scoped to .auth-split, so the console is unaffected.
+   ========================================================================= */
+
+.auth-split {
+  --frame: #070a14;
+  --frame-ink: #e9edf7;
+  --frame-muted: #8f99ad;
+  --cyan: #22d3ee;
+  --glow: 59, 130, 246;
+  --glow-cyan: 34, 211, 238;
+  --gutter: 10px;
+  --r-xl: 20px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* The sheet's tokens, read by the form's inputs and labels from styles.css */
+  --canvas: #f6f7fb;
+  --surface: #ffffff;
+  --sunken: #eceff6;
+  --ink: #0b1020;
+  --ink-2: #1f2637;
+  --muted: #5a6478;
+  --faint: #697386;
+  --line: #e3e7ef;
+  --line-strong: #cdd3df;
+  --brand: #2350f0;
+  --brand-hi: #3d6bff;
+  --brand-ring: #3d6bff;
+  --link: #2350f0;
+
+  font-family: 'Geist Variable', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  letter-spacing: -0.006em;
+}
+
+:root[data-theme='dark'] .auth-split {
+  --frame: #03050b;
+  --canvas: #080b14;
+  --surface: #0e1322;
+  --sunken: #0a0f1c;
+  --ink: #edf1fa;
+  --ink-2: #ccd4e4;
+  --muted: #9aa4b8;
+  --faint: #7c879c;
+  --line: #1c2438;
+  --line-strong: #2a3552;
+  --brand: #3563ff;
+  --brand-hi: #5a82ff;
+  --brand-ring: #6b93ff;
+  --link: #7da0ff;
+}
+
+.auth-split {
+  min-height: 100vh;
+  grid-template-columns: minmax(0, 1.1fr) minmax(440px, 1fr);
+  gap: 0;
+  padding: var(--gutter);
+  background: var(--frame);
+}
+
+.auth-split .auth-story {
+  background: transparent;
+  color: var(--frame-ink);
+  padding: 36px 44px;
+}
+
+.auth-split .auth-story::after {
+  display: none;
+}
+
+.auth-split .auth-story>* {
+  position: relative;
+  z-index: 1;
+}
+
+.auth-split .auth-story> :is(.fx-aurora, .fx-meteors, .auth-grid) {
+  position: absolute;
+  z-index: 0;
+}
+
+/* Beams of a blueprint grid, fading out toward the edges. */
+.auth-split .auth-grid {
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 56px 56px;
+  -webkit-mask-image: radial-gradient(70% 60% at 40% 55%, #000 20%, transparent 80%);
+  mask-image: radial-gradient(70% 60% at 40% 55%, #000 20%, transparent 80%);
+  pointer-events: none;
+}
+
+.auth-split .auth-logo {
+  height: 30px;
+}
+
+.auth-split .auth-copy {
+  max-width: 560px;
+}
+
+.auth-split .auth-product {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 22px;
+  padding: 5px 12px 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(8px);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #c7d2e6;
+}
+
+.auth-split .auth-pulse {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: 0 0 0 0 rgba(var(--glow-cyan), 0.7);
+  animation: v2-pulse 2.4s ease-out infinite;
+}
+
+@keyframes v2-pulse {
+  70% {
+    box-shadow: 0 0 0 8px rgba(var(--glow-cyan), 0);
+  }
+
+  100% {
+    box-shadow: 0 0 0 0 rgba(var(--glow-cyan), 0);
+  }
+}
+
+.auth-split .auth-headline {
+  font-size: clamp(40px, 4.6vw, 68px);
+  font-weight: 620;
+  line-height: 1;
+  letter-spacing: -0.055em;
+  max-width: 12ch;
+  color: #f5f7fc;
+}
+
+.auth-split .auth-headline em {
+  font-style: normal;
+  color: transparent;
+}
+
+/* Each word carries the gradient itself: a word animates in its own layer, so a
+   gradient clipped on the parent would not reach it. */
+.auth-split .auth-headline em .fx-reveal-word {
+  background: linear-gradient(100deg, #67e8f9 0%, #60a5fa 45%, #a78bfa 85%, #f0abfc 120%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.auth-split .auth-modules {
+  margin-top: 34px;
+  max-width: 520px;
+}
+
+.auth-split .auth-modules li {
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  color: #c3cde0;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.03);
+  white-space: nowrap;
+  animation: none;
+}
+
+.auth-split .auth-foot {
+  font-family: 'Geist Mono Variable', ui-monospace, Menlo, monospace;
+  font-size: 11.5px;
+  color: var(--frame-muted);
+}
+
+/* The form's sheet */
+.auth-split .auth-panel {
+  border-radius: var(--r-xl);
+  background:
+    radial-gradient(500px 260px at 50% 0%, rgba(var(--glow), 0.08), transparent 70%),
+    var(--canvas);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 30px 80px -30px rgba(0, 0, 0, 0.7);
+}
+
+.auth-split .auth-card h1 {
+  font-size: 30px;
+  font-weight: 620;
+  letter-spacing: -0.04em;
+}
+
+.auth-split .auth-panel .btn[type='submit'] {
+  min-height: 44px;
+  border-radius: 11px;
+}
+
+@media (max-width: 900px) {
+  .auth-split {
+    grid-template-columns: 1fr;
+  }
+
+  .auth-split .auth-story {
+    padding: 28px 22px;
+  }
+
+  .auth-split .auth-headline {
+    font-size: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-split .auth-pulse {
+    animation: none;
+  }
+}
+
+/* ---------- The form on the sheet ---------- */
+.auth-split .auth-panel a {
+  color: var(--link);
+}
+
+.auth-split .auth-panel .field label,
+.auth-split .auth-panel .field>span {
+  font-size: 12.5px;
+  font-weight: 550;
+  color: var(--ink-2);
+}
+
+.auth-split .auth-panel .field input {
+  border-radius: 9px;
+  border: 1px solid var(--line-strong);
+  background-color: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(11, 16, 32, 0.04);
+  transition: border-color 0.15s ease, box-shadow 0.2s var(--ease);
+}
+
+.auth-split .auth-panel .field input:focus {
+  outline: none;
+  border-color: var(--brand-ring);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand-ring) 18%, transparent), 0 1px 2px rgba(11, 16, 32, 0.04);
+}
+
+.auth-split .auth-panel .btn:not(.secondary, .ghost) {
+  border: 1px solid color-mix(in srgb, var(--brand) 80%, #000);
+  background: linear-gradient(180deg, var(--brand-hi), var(--brand));
+  color: #fff;
+  font-weight: 560;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.12),
+    0 1px 2px rgba(35, 80, 240, 0.3),
+    0 6px 16px -8px rgba(35, 80, 240, 0.6);
+}
+
+.auth-split .auth-panel .btn:not(.secondary, .ghost):hover {
+  background: linear-gradient(180deg, var(--brand-hi), var(--brand));
+  filter: brightness(1.08);
+}
+
