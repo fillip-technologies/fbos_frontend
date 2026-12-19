@@ -1,0 +1,186 @@
+/* Effects for Fx.jsx (used by the sign-in pages). */
+
+.fx-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------- Aurora ---------- */
+.fx-aurora {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.fx-aurora span {
+  position: absolute;
+  width: 70%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  filter: blur(70px);
+  opacity: 0.55;
+  mix-blend-mode: screen;
+  animation: fx-drift 18s ease-in-out infinite alternate;
+}
+
+.fx-aurora span:nth-child(1) {
+  left: -15%;
+  top: -20%;
+  background: radial-gradient(circle, #22d3ee, transparent 65%);
+}
+
+.fx-aurora span:nth-child(2) {
+  right: -20%;
+  top: 10%;
+  background: radial-gradient(circle, #3b5bff, transparent 65%);
+  animation-duration: 24s;
+  animation-delay: -6s;
+}
+
+.fx-aurora span:nth-child(3) {
+  left: 20%;
+  bottom: -35%;
+  background: radial-gradient(circle, #8b5cf6, transparent 65%);
+  animation-duration: 28s;
+  animation-delay: -12s;
+}
+
+@keyframes fx-drift {
+  from {
+    transform: translate3d(-6%, -4%, 0) scale(1);
+  }
+
+  to {
+    transform: translate3d(8%, 6%, 0) scale(1.15);
+  }
+}
+
+/* ---------- Meteors ---------- */
+.fx-meteors {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.fx-meteors span {
+  position: absolute;
+  top: -10%;
+  left: var(--x);
+  width: 1px;
+  height: 90px;
+  background: linear-gradient(180deg, transparent, rgba(186, 230, 253, 0.9));
+  border-radius: 1px;
+  transform: rotate(215deg);
+  opacity: 0;
+  animation: fx-meteor var(--dur) linear var(--delay) infinite;
+}
+
+.fx-meteors span::after {
+  content: '';
+  position: absolute;
+  bottom: -2px;
+  left: -1.5px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #e0f2fe;
+  box-shadow: 0 0 10px 2px rgba(125, 211, 252, 0.9);
+}
+
+@keyframes fx-meteor {
+  0% {
+    opacity: 0;
+    transform: rotate(215deg) translateY(0);
+  }
+
+  8% {
+    opacity: 1;
+  }
+
+  70% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: rotate(215deg) translateY(-140vh);
+  }
+}
+
+/* ---------- Text reveal ---------- */
+.fx-reveal-word {
+  display: inline-block;
+  white-space: pre;
+  animation: fx-word 0.7s var(--ease, ease) both;
+  animation-delay: var(--d);
+}
+
+@keyframes fx-word {
+  from {
+    opacity: 0;
+    filter: blur(10px);
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+}
+
+/* ---------- Marquee ---------- */
+.fx-marquee {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+}
+
+.fx-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: fx-marquee 32s linear infinite;
+}
+
+.fx-marquee:hover .fx-marquee-track {
+  animation-play-state: paused;
+}
+
+.fx-marquee ul {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  padding: 0 10px 0 0;
+  list-style: none;
+}
+
+@keyframes fx-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .fx-aurora span,
+  .fx-meteors span,
+  .fx-marquee-track {
+    animation: none;
+  }
+
+  .fx-meteors {
+    display: none;
+  }
+
+  .fx-reveal-word {
+    animation: none;
+  }
+}
