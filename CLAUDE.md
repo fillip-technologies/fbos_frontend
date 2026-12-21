@@ -118,7 +118,8 @@ Configured at the top of `api/client.js`:
 - **Permissions, every time:** any change to a backend service (`server/src/v1/*`) that adds or changes an endpoint also adds its permissions in the same piece of work, following `server/.agents/AGENT_PERMISSIONS.md`: authentication through Identity, `<service>.<entity>.<action>` codes in Identity's catalog, a guard on every route, tests. On this side, add the page or action's `ACCESS` rule (`features/auth/access.js`), the access editor's labels for new services and entities (`features/access/permissions.js`) and `FRIENDLY` copy for new error codes.
 - **Keep the two apps in step:** `shared/api/session.js`, `errors.js` and `http.js` are near-identical copies; a fix in one usually belongs in the other.
 - **Verification & Investigation Protocol:** Follow the Evidence-First Protocol (`.agents/skills/evidence-first-code-modification/SKILL.md` and root `AGENTS.md`): never guess or think first; inspect code and exact library/framework versions; read official version docs; search external references if undocumented; reason last; analyze cross-feature blast radius before editing; make defensive edits and verify with `npm run lint && npm run build`.
-- **Repo skills:** this repo carries its own skills in `fbos_frontend/.agents/skills/` (pinned in `skills-lock.json`). Read and follow the matching one before the work it covers — today `frontend-design` (`.agents/skills/frontend-design/SKILL.md`) for any new UI or restyle of an existing page or component. Check that folder for newly added skills at the start of each task.
+- **Repo skills:** this repo carries its own skills in `fbos_frontend/.agents/skills/` (pinned in `skills-lock.json`). Read and follow the matching one before the work it covers — today `frontend-design` (`.agents/skills/frontend-design/SKILL.md`) for any new UI or restyle of an existing page or component, together with the design files listed in `DESIGN_BRAND.md` (see "Design" below). Check that folder for newly added skills at the start of each task.
+- **Design work, every time:** before any UI design work, read `DESIGN_BRAND.md` (repo root) and the files it lists (`DESIGN_STYLE_REFERENCE.md`, `AI_SLOP_DONTS.md`, the `frontend-design` skill), and follow them. Brand colours come first.
 - **Verify** with `npm run lint && npm run build` in the app you changed (there is no test runner).
 - **Git:** never add Claude as co-author or any attribution line to commits or PR descriptions.
 
@@ -257,11 +258,9 @@ A long-term plan for tasks across many teams and domains, built phase by phase. 
 
 - Layout (2026-11-02): dashboards are sections of rows (`shared/components/DashboardGrid.jsx`: `Section`, `Row spans={[7, 5]}`), not a free grid. A row is 12 columns; its cards stretch to one height and their charts (`height="fill"`) and lists (`BarList fill`, `.fill` lists) take that height, so cards never leave gaps; a row left with one card (no permission for the other) gives it the full width. Pair cards of the same kind (breakdown with breakdown, trend with trend). The home page's places are one "Go to" directory in balanced columns.
 
-## Brand (2026-11-02)
+## Design (2026-12-19)
 
-- The console uses the Fillip Technologies brand from the company website (`fillip-technologies-v2`, `src/app/globals.css`): primary `#0242a2`, accent `#38bdf8`, enterprise navy `#081C2E` (sidebar, top bar, sign-in panel), slate text (`#0f172a` / `#64748b`), surfaces `#f8fafc` / white, borders `#e2e8f0`, focus ring `#0f6fff`, and the primary → accent gradient. Tokens live at the top of `clientadmin/src/app/styles.css` (`--brand`, `--sky`, `--night`, ...).
-- Type: Geist (bold, tight headlines like the website) and Geist Mono for ids and money, self-hosted via `@fontsource-variable/geist` and `geist-mono`.
-- Logos in `src/assets/brand/`: `fillip-mark.png` (the F mark: sidebar / top bar, and `public/favicon.png`), `fillip-logo.png` (colour, for light backgrounds), `fillip-logo-white.png` (sign-in panel). Chart colours stay the validated data palette in `Charts.jsx` (not the brand blue, which is too dark for a series colour).
+All design rules live in their own files at the repo root, not here. For any UI design work read **`DESIGN_BRAND.md`** first (brand colours, which rule wins, how to apply the reference), then `DESIGN_STYLE_REFERENCE.md`, `AI_SLOP_DONTS.md` and the `frontend-design` skill. Brand colours come first.
 
 ## One product, connected flows (2026-11-03)
 
@@ -633,6 +632,11 @@ SB1–SB5 of `../FBOS_SMALL_ITEMS_PLAN.md` on branch `FBOS_FTML` across Manageme
 - **Market segments (`MarketSegments.jsx`, `Customers.jsx`, `CustomerFields.jsx`, `Leads.jsx`, `LeadCreate.jsx`, `EditLeadDetails.jsx`, `LeadDetail.jsx`):** Segment field on customer & lead forms and filters (`?market_segment_id=`, `none`) on both lists; `/market-segments` under Commercial & Revenue → Customers & Accounts (`ACCESS.marketSegments` / `ACCESS.manageMarketSegments` / `ACCESS.marketSegmentSummary`) showing segment CRUD (archive/restore) and pipeline/win-loss summary over a date range (`GET /market-segments/summary`).
 - **Project stakeholders & lessons learned (`ProjectStakeholders.jsx`, `ProjectLessons.jsx`, `ProjectOverview.jsx`, `LessonsLibrary.jsx`):** `Stakeholders` (Initiation) and `Lessons` (Monitoring) tabs in `projectTabs.js` (`tests/project_tabs.test.mjs` updated from 15 to 17 tabs); internal or external stakeholders (with optional customer contact auto-fill when `ACCESS.customers` is held); D-11 author/manager edit-delete gating on lessons; optional lessons on project close in `ProjectOverview.jsx`; `/lessons` cursor-paged library (`ACCESS.projects`) under Project Portfolio & PMO.
 - **Access & errors (`features/auth/access.js`, `features/access/permissions.js`, `shared/api/errors.js`):** Added `committees`, `manageCommittees`, `manageKeyAccounts`, `marketSegments`, `manageMarketSegments`, `marketSegmentSummary`; `ENTITY_LABELS` for `committee`, `key_account`, `market_segment`; and `FRIENDLY` copy for all new SB1–SB3 domain errors.
+
+## Sign-in screen (2026-12-19)
+
+- `shared/components/AuthFrame.jsx` (sign-in, forgot password, set password, public share) is a midnight story panel beside a bright form sheet, in Geist (`@fontsource-variable/*`, imported there). Its effects come from `shared/components/Fx.jsx` + `fx.css`: `Aurora`, `Meteors`, `TextReveal` (words out of a blur; a screen reader reads one sentence), `Marquee`. All of them stop under reduced motion.
+- `shared/components/auth-frame.css` is self-contained. Its tokens, type and form styles sit under `.auth-split`, and every rule is prefixed with `.auth-split`, because the file loads before `styles.css`. The console's design is unchanged. A console-wide redesign was tried on 2026-12-19 and dropped at the user's request: only this screen was kept.
 
 ## Banking (2026-12-21)
 
