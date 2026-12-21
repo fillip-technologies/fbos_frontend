@@ -6,6 +6,7 @@ import DocumentPanel from '@/features/documents/components/DocumentPanel.jsx'
 import { DOCUMENT_SUBJECTS } from '@/features/documents/api.js'
 import { incomeApi, investmentsApi } from '@/features/finance/api.js'
 import { invalidateBooks, LedgerEntriesLink } from '@/features/finance/components/LedgerBits.jsx'
+import StatementMatchNote from '@/features/banking/components/StatementMatchNote.jsx'
 import Detail from '@/features/finance/components/Detail.jsx'
 import IncomeTable from '@/features/finance/components/IncomeTable.jsx'
 import { IncomeForm, InvestmentForm } from '@/features/finance/components/InvestmentForms.jsx'
@@ -100,6 +101,7 @@ export default function InvestmentDetail() {
           <Detail label="Invested on">{formatDate(investment.start_date)}</Detail>
           <Detail label="Matures on">{investment.maturity_date && formatDate(investment.maturity_date)}</Detail>
           <Detail label="Posted to accounts"><LedgerEntriesLink entries={investment.ledger_entries} /></Detail>
+          <Detail label="Bank statement"><StatementMatchNote orgId={orgId} recordType="investment" recordId={investment.id} /></Detail>
           <Detail label="Expected return">{investment.expected_rate_pct !== null && `${num(investment.expected_rate_pct)}% a year`}</Detail>
           <Detail label="Reference">{investment.reference && <span className="mono">{investment.reference}</span>}</Detail>
           <Detail label="Company invested in">{investee?.name}</Detail>

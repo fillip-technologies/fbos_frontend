@@ -6,6 +6,7 @@ import DocumentPanel from '@/features/documents/components/DocumentPanel.jsx'
 import { DOCUMENT_SUBJECTS } from '@/features/documents/api.js'
 import { expensesApi } from '@/features/finance/api.js'
 import { invalidateBooks, LedgerEntriesLink } from '@/features/finance/components/LedgerBits.jsx'
+import StatementMatchNote from '@/features/banking/components/StatementMatchNote.jsx'
 import Detail from '@/features/finance/components/Detail.jsx'
 import ExpenseForm, { ExpenseDecisionDialog } from '@/features/finance/components/ExpenseForm.jsx'
 import { APPROVAL_LABELS, money, PAYMENT_BADGE, PAYMENT_LABELS } from '@/features/finance/utils.js'
@@ -106,6 +107,7 @@ export default function ExpenseDetail() {
           <Detail label="Decided">{expense.decided_at && `${formatDate(expense.decided_at.slice(0, 10))}${expense.decision_comment ? ` · ${expense.decision_comment}` : ''}`}</Detail>
           <Detail label="Notes">{expense.notes}</Detail>
           <Detail label="Posted to accounts"><LedgerEntriesLink entries={expense.ledger_entries} /></Detail>
+          <Detail label="Bank statement"><StatementMatchNote orgId={orgId} recordType="expense" recordId={expense.id} /></Detail>
         </div>
       </div>
 

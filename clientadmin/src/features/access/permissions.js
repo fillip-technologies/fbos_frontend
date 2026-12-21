@@ -118,6 +118,7 @@ export const ENTITY_LABELS = {
   investment: 'Investments & other income',
   ledger: 'The books: accounts, entries, trial balance, opening balances',
   journal: 'Manual journal entries',
+  bank: 'Banking & reconciliation',
   period: 'Closing and reopening months',
   // Communication: Mail Controller and outbound email.
   mail_account: 'Mail accounts (SMTP)',

@@ -139,6 +139,7 @@ const ExpenseDetail = lazy(pages.ExpenseDetail)
 const Investments = lazy(pages.Investments)
 const InvestmentDetail = lazy(pages.InvestmentDetail)
 const Books = lazy(pages.Books)
+const Banking = lazy(pages.Banking)
 const JournalEntryDetail = lazy(pages.JournalEntryDetail)
 const FinanceSetup = lazy(pages.FinanceSetup)
 const BudgetDetail = lazy(pages.BudgetDetail)
@@ -261,6 +262,7 @@ export default function App() {
           <Route path="/investments/:id" element={<RequireAccess rule={ACCESS.investments}><InvestmentDetail /></RequireAccess>} />
           <Route path="/books" element={<RequireAccess rule={ACCESS.books}><Books /></RequireAccess>} />
           <Route path="/books/entries/:id" element={<RequireAccess rule={ACCESS.books}><JournalEntryDetail /></RequireAccess>} />
+          <Route path="/banking" element={<RequireAccess rule={ACCESS.banking}><Banking /></RequireAccess>} />
           <Route path="/finance-setup" element={<RequireAccess rule={ACCESS.financeSetupPage}><FinanceSetup /></RequireAccess>} />
           <Route path="/capacity" element={<RequireAccess rule={ACCESS.capacity}><Capacity /></RequireAccess>} />
           <Route path="/calendars" element={<RequireAccess rule={ACCESS.calendars}><Calendars /></RequireAccess>} />

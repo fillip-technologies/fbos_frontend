@@ -293,6 +293,10 @@ export const ACCESS = {
   manageBooks: { permissions: ['finance.ledger.manage'] },
   writeJournals: { permissions: ['finance.journal.write'] },
   closePeriods: { permissions: ['finance.period.close'] },
+  // Banking (Money phase 3): accounts, statement imports, transactions, transfers, rules, reconciliation.
+  banking: { permissions: ['finance.bank.read'] },
+  writeBanking: { permissions: ['finance.bank.write'] },
+  reconcileBanking: { permissions: ['finance.bank.reconcile'] },
   // Management: planning (fiscal years, goals), the scorecard, budgets and capacity. Each reads and
   // manages with its own pair of codes; the sensitive reads (cost rates, targets) are not for members.
   planning: { anyPermissions: ['management.fiscal_year.read', 'management.goal.read', 'management.corrective_action.read'] },

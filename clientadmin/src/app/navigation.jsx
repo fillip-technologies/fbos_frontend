@@ -112,6 +112,12 @@ const ALL_NAV_ITEMS = [
     icon: icon(<><path d="M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4z" /><path d="M20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z" /></>),
   },
   {
+    to: '/banking',
+    label: 'Banking',
+    access: ACCESS.banking,
+    icon: icon(<><rect x="2" y="6" width="20" height="12" rx="2" /><circle cx="12" cy="12" r="2.5" /><path d="M6 12h.01M18 12h.01" /></>),
+  },
+  {
     to: '/finance-setup',
     label: 'Finance setup',
     access: ACCESS.financeSetupPage,
@@ -709,6 +715,7 @@ const DESCRIPTIONS = {
   '/expenses': 'Running costs such as rent, travel and marketing, with bills attached and approval above a limit.',
   '/investments': 'Fixed deposits, funds, shares and property, and income such as interest, dividends and rent.',
   '/books': 'The company’s accounts: chart of accounts, journal entries, trial balance, opening balances and closing months.',
+  '/banking': 'The company’s bank, cash, card and Razorpay accounts: import statements, explain each line and reconcile to the bank.',
   '/finance-setup': 'Billing settings, quotation discount thresholds, expense approval limits and categories.',
   '/people/jobs': 'Open positions, candidates and where each one is in hiring.',
   '/people/interviews': 'Interviews you are on the panel for, and their feedback.',
