@@ -24,6 +24,11 @@ export const SOURCE_LABELS = {
   expense: 'Expense',
   investment: 'Investment',
   income_entry: 'Other income',
+  bill: 'Bill',
+  vendor_payment: 'Vendor payment',
+  vendor_credit: 'Vendor credit',
+  statutory_payment: 'Statutory payment',
+  payroll_run: 'Payroll run',
   manual_journal: 'Manual entry',
   opening_balance: 'Opening balances',
 }
@@ -36,12 +41,20 @@ export function sourceLabel(sourceType) {
 
 // The page of the record an entry came from, or null when it has none of its own.
 export function sourcePath(entry) {
-  if (!entry || entry.source_service !== 'finance' || !entry.source_id) return null
+  if (!entry || !entry.source_id) return null
+  if (entry.source_service === 'people' && entry.source_type === 'payroll_run') {
+    return '/people/payroll'
+  }
+  if (entry.source_service !== 'finance') return null
   switch (entry.source_type) {
     case 'expense': return `/expenses/${entry.source_id}`
     case 'investment': return `/investments/${entry.source_id}`
     case 'income_entry': return '/investments?tab=income'
     case 'opening_balance': return '/books?tab=opening'
+    case 'bill': return `/bills/${entry.source_id}`
+    case 'vendor_payment': return '/pay-bills'
+    case 'vendor_credit': return '/vendor-credits'
+    case 'statutory_payment': return '/statutory-payments'
     default: return null
   }
 }

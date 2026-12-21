@@ -15,6 +15,7 @@ export const DOCUMENT_SUBJECTS = {
   task: 'delivery.task',
   expense: 'finance.expense',
   investment: 'finance.investment',
+  bill: 'finance.bill',
   meeting: 'management.meeting',
 }
 

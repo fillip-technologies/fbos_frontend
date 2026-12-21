@@ -66,10 +66,15 @@ describe('opening balances', () => {
 describe('sources', () => {
   it('links an entry to the record that made it', () => {
     assert.strictEqual(sourcePath({ source_service: 'finance', source_type: 'expense', source_id: 'x' }), '/expenses/x')
+    assert.strictEqual(sourcePath({ source_service: 'finance', source_type: 'bill', source_id: 'b1' }), '/bills/b1')
+    assert.strictEqual(sourcePath({ source_service: 'finance', source_type: 'vendor_payment', source_id: 'vp1' }), '/pay-bills')
+    assert.strictEqual(sourcePath({ source_service: 'finance', source_type: 'vendor_credit', source_id: 'vc1' }), '/vendor-credits')
+    assert.strictEqual(sourcePath({ source_service: 'finance', source_type: 'statutory_payment', source_id: 'sp1' }), '/statutory-payments')
     assert.strictEqual(sourcePath({ source_service: 'finance', source_type: 'manual_journal', source_id: 'x' }), null)
-    assert.strictEqual(sourcePath({ source_service: 'people', source_type: 'payroll_run', source_id: 'x' }), null)
+    assert.strictEqual(sourcePath({ source_service: 'people', source_type: 'payroll_run', source_id: 'x' }), '/people/payroll')
     assert.strictEqual(sourceLabel('payroll_run'), 'Payroll run')
     assert.strictEqual(sourceLabel('income_entry'), 'Other income')
+    assert.strictEqual(sourceLabel('statutory_payment'), 'Statutory payment')
   })
 })
 

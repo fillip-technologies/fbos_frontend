@@ -20,7 +20,12 @@ const TABS = [
 export default function Books() {
   const { user } = useAuth()
   const [params, setParams] = useSearchParams()
-  const tab = TABS.some((t) => t.key === params.get('tab')) ? params.get('tab') : 'accounts'
+  const initialSourceType = params.get('source_type') || ''
+  const initialSourceId = params.get('source_id') || ''
+  const requestedTab = params.get('tab')
+  const tab = TABS.some((t) => t.key === requestedTab)
+    ? requestedTab
+    : (initialSourceType || initialSourceId ? 'journal' : 'accounts')
   const can = {
     manage: hasAccess(user, ACCESS.manageBooks),
     journal: hasAccess(user, ACCESS.writeJournals),
@@ -49,7 +54,14 @@ export default function Books() {
       </div>
 
       {tab === 'accounts' && <ChartOfAccounts canManage={can.manage} />}
-      {tab === 'journal' && <JournalList canWrite={can.journal} />}
+      {tab === 'journal' && (
+        <JournalList
+          key={`${initialSourceType}:${initialSourceId}`}
+          canWrite={can.journal}
+          initialSourceType={initialSourceType}
+          initialSourceId={initialSourceId}
+        />
+      )}
       {tab === 'trial' && <TrialBalance />}
       {tab === 'opening' && <OpeningBalances canManage={can.manage} />}
       {tab === 'months' && <Months canClose={can.close} />}

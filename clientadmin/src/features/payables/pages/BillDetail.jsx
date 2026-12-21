@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
+import { DOCUMENT_SUBJECTS } from '@/features/documents/api.js'
+import DocumentPanel from '@/features/documents/components/DocumentPanel.jsx'
 import { LedgerEntriesLink, invalidateBooks } from '@/features/finance/components/LedgerBits.jsx'
 import { money } from '@/features/finance/utils.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
@@ -117,6 +119,15 @@ export default function BillDetail() {
           </tbody>
         </table>
       </div>
+
+      <DocumentPanel
+        orgId={orgId}
+        subjectType={DOCUMENT_SUBJECTS.bill}
+        subjectId={b.id}
+        canAttach={canWrite}
+        title="Vendor invoice & attachments"
+        emptyText="No vendor invoice PDF attached yet."
+      />
     </div>
   )
 }

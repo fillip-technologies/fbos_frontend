@@ -304,6 +304,7 @@ export default function BillForm() {
         <div className="field" style={{ marginTop: 12 }}>
           <label htmlFor="b-notes">Notes</label>
           <textarea id="b-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
+          {!editing && <div className="hint">Save the bill first to attach the vendor&apos;s invoice PDF.</div>}
         </div>
 
         <div className="row-actions" style={{ justifyContent: 'flex-end', marginTop: 12 }}>

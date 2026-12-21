@@ -191,14 +191,24 @@ export default function PayrollHub() {
                     <td>{formatCurrency(r.total_gross)}</td>
                     <td className="amount-neg">-{formatCurrency(r.total_deductions)}</td>
                     <td><strong>{formatCurrency(r.total_net)}</strong></td>
-                    <td><StatusBadge status={r.status} label={statusLabel(r.status)} /></td>
+                    <td>
+                      <StatusBadge status={r.status} label={statusLabel(r.status)} />
+                      {r.status === 'disbursed' && r.posting_status === 'failed' && (
+                        <div className="field-error" style={{ marginTop: 4 }}>
+                          Not posted to accounts: {r.posting_error || 'refused'}
+                        </div>
+                      )}
+                      {r.status === 'disbursed' && r.posting_status === 'pending' && (
+                        <div className="muted small" style={{ marginTop: 4 }}>Posting pending…</div>
+                      )}
+                    </td>
                     <td className="right">
                       <button type="button" className="btn secondary small-btn" onClick={() => setPayslipsOf(r)}>
                         Payslips
                       </button>{' '}
-                      {r.status === 'disbursed' && canBooks && (
+                      {r.status === 'disbursed' && canBooks && r.posting_status === 'posted' && (
                         <>
-                          <Link className="btn secondary small-btn" to={`/books?source_type=payroll_run&source_id=${r.id}`}>
+                          <Link className="btn secondary small-btn" to={`/books?tab=journal&source_type=payroll_run&source_id=${r.id}`}>
                             Posted to accounts
                           </Link>{' '}
                         </>

@@ -19,6 +19,8 @@ import { expenseCategoriesApi, ledgerApi } from '@/features/finance/api.js'
 import { LedgerEntriesLink, invalidateBooks } from '@/features/finance/components/LedgerBits.jsx'
 import { INCOME_TYPES, money } from '@/features/finance/utils.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
+import { vendorsApi } from '@/features/payables/api.js'
+import { STATUTORY_KINDS, TDS_SECTIONS } from '@/features/payables/payables.js'
 import { useNumberedPaging } from '@/shared/api/usePaging.js'
 import { invalidate, useLookup, useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
@@ -63,6 +65,8 @@ export default function TransactionsTab({ initialAccountId = '', canWrite, onMak
   const canCreatePayment = canWrite && hasAccess(user, ACCESS.recordPayments)
   const canCreateExpense = canWrite && hasAccess(user, ACCESS.manageExpenses)
   const canCreateIncome = canWrite && hasAccess(user, ACCESS.manageInvestments)
+  const canCreateVendorPayment = canWrite && hasAccess(user, ACCESS.payBills)
+  const canCreateStatutoryPayment = canWrite && hasAccess(user, ACCESS.manageStatutoryPayments)
 
   const accountsQuery = useLookup(
     ['banking-accounts', orgId],
@@ -257,6 +261,8 @@ export default function TransactionsTab({ initialAccountId = '', canWrite, onMak
                     canCreatePayment={canCreatePayment}
                     canCreateExpense={canCreateExpense}
                     canCreateIncome={canCreateIncome}
+                    canCreateVendorPayment={canCreateVendorPayment}
+                    canCreateStatutoryPayment={canCreateStatutoryPayment}
                     onMakeRule={onMakeRule}
                     onChanged={() => refreshBanking(orgId)}
                   />
@@ -288,6 +294,8 @@ function TxnRowGroup({
   canCreatePayment,
   canCreateExpense,
   canCreateIncome,
+  canCreateVendorPayment,
+  canCreateStatutoryPayment,
   onMakeRule,
   onChanged,
 }) {
@@ -343,6 +351,8 @@ function TxnRowGroup({
               canCreatePayment={canCreatePayment}
               canCreateExpense={canCreateExpense}
               canCreateIncome={canCreateIncome}
+              canCreateVendorPayment={canCreateVendorPayment}
+              canCreateStatutoryPayment={canCreateStatutoryPayment}
               onMakeRule={onMakeRule}
               onChanged={onChanged}
             />
@@ -364,6 +374,8 @@ function TxnReviewPanel({
   canCreatePayment,
   canCreateExpense,
   canCreateIncome,
+  canCreateVendorPayment,
+  canCreateStatutoryPayment,
   onMakeRule,
   onChanged,
 }) {
@@ -409,6 +421,16 @@ function TxnReviewPanel({
   const [incType, setIncType] = useState('interest')
   const [incTds, setIncTds] = useState('0.00')
   const [incDesc, setIncDesc] = useState(txn.description || '')
+  const [vpVendorId, setVpVendorId] = useState('')
+  const [vpMode, setVpMode] = useState('bank_transfer')
+  const [vpRef, setVpRef] = useState(txn.reference || '')
+  const [statKind, setStatKind] = useState('tds')
+  const [statTdsSection, setStatTdsSection] = useState('PROFESSIONAL_FEES')
+  const [statPeriod, setStatPeriod] = useState((txn.txn_date || '').slice(0, 7))
+  const [statChallan, setStatChallan] = useState(txn.reference || '')
+  const [statBsr, setStatBsr] = useState('')
+  const [statInterest, setStatInterest] = useState('0.00')
+  const [statLateFee, setStatLateFee] = useState('0.00')
 
   const customersQuery = useLookup(
     ['customers-all', orgId],
@@ -419,6 +441,11 @@ function TxnReviewPanel({
     ['finance-expense-categories', orgId],
     ({ signal }) => expenseCategoriesApi.list(orgId, {}, { signal }),
     { enabled: Boolean(orgId && mode === 'expense' && canCreateExpense) },
+  )
+  const vendorsQuery = useLookup(
+    ['vendors', orgId, 'options'],
+    ({ signal }) => vendorsApi.list(orgId, { status: 'active', limit: 100 }, { signal }),
+    { enabled: Boolean(orgId && mode === 'vendor_payment' && canCreateVendorPayment) },
   )
 
   async function run(action) {
@@ -500,6 +527,8 @@ function TxnReviewPanel({
                 {m.record_type === 'payment' && <Link to={`/payments/${m.record_id}`}>Open</Link>}
                 {m.record_type === 'expense' && <Link to={`/expenses/${m.record_id}`}>Open</Link>}
                 {m.record_type === 'investment' && <Link to={`/investments/${m.record_id}`}>Open</Link>}
+                {m.record_type === 'vendor_payment' && <Link to="/pay-bills">Open</Link>}
+                {m.record_type === 'statutory_payment' && <Link to="/statutory-payments">Open</Link>}
                 {m.record_type === 'journal_entry' && <Link to={`/books/entries/${m.record_id}`}>Open</Link>}
                 {m.waiting_for_approval && <> <StatusBadge status="pending" label="Waiting for approval" /></>}
               </span>
@@ -520,6 +549,12 @@ function TxnReviewPanel({
             )}
             {txn.direction === 'out' && canCreateExpense && (
               <button type="button" className={mode === 'expense' ? 'active' : ''} onClick={() => setMode('expense')}>New expense</button>
+            )}
+            {txn.direction === 'out' && canCreateVendorPayment && (
+              <button type="button" className={mode === 'vendor_payment' ? 'active' : ''} onClick={() => setMode('vendor_payment')}>New bill payment</button>
+            )}
+            {txn.direction === 'out' && canCreateStatutoryPayment && (
+              <button type="button" className={mode === 'statutory_payment' ? 'active' : ''} onClick={() => setMode('statutory_payment')}>New statutory payment</button>
             )}
             {txn.direction === 'in' && canCreateIncome && (
               <button type="button" className={mode === 'income' ? 'active' : ''} onClick={() => setMode('income')}>New other income</button>
@@ -824,6 +859,105 @@ function TxnReviewPanel({
                   }
                 >
                   {busy ? 'Creating…' : 'Record income'}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {mode === 'vendor_payment' && canCreateVendorPayment && (
+            <div className="panel" style={{ padding: 12, display: 'grid', gap: 8 }}>
+              <div className="row-actions" style={{ flexWrap: 'wrap', gap: 8 }}>
+                <select value={vpVendorId} onChange={(e) => setVpVendorId(e.target.value)} style={{ minWidth: 220 }}>
+                  <option value="">Choose vendor…</option>
+                  {(vendorsQuery.data?.data ?? []).map((v) => (
+                    <option key={v.id} value={v.id}>{v.name} ({v.code})</option>
+                  ))}
+                </select>
+                <select value={vpMode} onChange={(e) => setVpMode(e.target.value)}>
+                  <option value="bank_transfer">Bank transfer</option>
+                  <option value="neft">NEFT</option>
+                  <option value="rtgs">RTGS</option>
+                  <option value="imps">IMPS</option>
+                  <option value="upi">UPI</option>
+                  <option value="cheque">Cheque</option>
+                  <option value="card">Card</option>
+                  <option value="cash">Cash</option>
+                </select>
+                <input placeholder="Reference / UTR" value={vpRef} onChange={(e) => setVpRef(e.target.value)} style={{ minWidth: 160 }} />
+              </div>
+              <div className="row-between">
+                <span className="muted small">
+                  Recorded as a vendor payment / advance for <span className="mono">{money(txn.amount)}</span>. Allocate it to open bills on Pay bills.
+                </span>
+                <button
+                  type="button"
+                  className="btn small-btn"
+                  disabled={!vpVendorId || busy}
+                  onClick={() =>
+                    run(() =>
+                      bankingApi.createVendorPaymentFromLine(
+                        orgId,
+                        txn.id,
+                        { vendor_id: vpVendorId, mode: vpMode, reference: vpRef.trim() || null, allocations: [] },
+                        txn.version,
+                      ),
+                    )
+                  }
+                >
+                  {busy ? 'Creating…' : 'Record bill payment'}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {mode === 'statutory_payment' && canCreateStatutoryPayment && (
+            <div className="panel" style={{ padding: 12, display: 'grid', gap: 8 }}>
+              <div className="row-actions" style={{ flexWrap: 'wrap', gap: 8 }}>
+                <select value={statKind} onChange={(e) => setStatKind(e.target.value)}>
+                  {STATUTORY_KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
+                </select>
+                {statKind === 'tds' && (
+                  <select value={statTdsSection} onChange={(e) => setStatTdsSection(e.target.value)}>
+                    {TDS_SECTIONS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+                  </select>
+                )}
+                <input type="month" value={statPeriod} onChange={(e) => setStatPeriod(e.target.value)} title="Period month" />
+                <input placeholder="Challan no." value={statChallan} onChange={(e) => setStatChallan(e.target.value)} style={{ width: 140 }} />
+                {statKind === 'tds' && (
+                  <input placeholder="BSR code" value={statBsr} onChange={(e) => setStatBsr(e.target.value)} style={{ width: 110 }} />
+                )}
+                <input type="number" step="0.01" min="0" placeholder="Interest ₹" value={statInterest} onChange={(e) => setStatInterest(e.target.value)} style={{ width: 100 }} />
+                <input type="number" step="0.01" min="0" placeholder="Late fee ₹" value={statLateFee} onChange={(e) => setStatLateFee(e.target.value)} style={{ width: 100 }} />
+              </div>
+              <div className="row-between">
+                <span className="muted small">
+                  Principal: <span className="mono">{fromPaise(Math.max(0, toPaise(txn.amount) - toPaise(statInterest) - toPaise(statLateFee)))}</span>
+                </span>
+                <button
+                  type="button"
+                  className="btn small-btn"
+                  disabled={!/^\d{4}-(0[1-9]|1[0-2])$/.test(statPeriod) || toPaise(txn.amount) <= toPaise(statInterest) + toPaise(statLateFee) || busy}
+                  onClick={() =>
+                    run(() =>
+                      bankingApi.createStatutoryPaymentFromLine(
+                        orgId,
+                        txn.id,
+                        {
+                          kind: statKind,
+                          tds_section: statKind === 'tds' ? statTdsSection : null,
+                          period_month: statPeriod,
+                          challan_no: statChallan.trim() || null,
+                          bsr_code: statKind === 'tds' ? (statBsr.trim() || null) : null,
+                          amount: fromPaise(toPaise(txn.amount) - toPaise(statInterest) - toPaise(statLateFee)),
+                          interest: fromPaise(toPaise(statInterest)),
+                          late_fee: fromPaise(toPaise(statLateFee)),
+                        },
+                        txn.version,
+                      ),
+                    )
+                  }
+                >
+                  {busy ? 'Creating…' : 'Record statutory payment'}
                 </button>
               </div>
             </div>

@@ -16,14 +16,19 @@ import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import { todayIso } from '@/shared/utils/dates.js'
 import { formatDate } from '@/shared/utils/format.js'
 
-const SOURCE_FILTERS = ['expense', 'investment', 'income_entry', 'manual_journal', 'opening_balance']
+const SOURCE_FILTERS = [
+  'expense', 'investment', 'income_entry', 'bill', 'vendor_payment',
+  'vendor_credit', 'statutory_payment', 'payroll_run', 'manual_journal', 'opening_balance',
+]
 
 // Every entry in the books, newest first; accountants add corrections by hand.
-export default function JournalList({ canWrite }) {
+export default function JournalList({ canWrite, initialSourceType = '', initialSourceId = '' }) {
   const navigate = useNavigate()
   const { orgId } = useActiveOrg()
   const paging = useNumberedPaging()
-  const [filters, setFilters] = useState({ from: '', to: '', source_type: '', q: '' })
+  const [filters, setFilters] = useState({
+    from: '', to: '', source_type: initialSourceType, source_id: initialSourceId, q: '',
+  })
   const [creating, setCreating] = useState(false)
   const setFilter = (key) => (value) => { setFilters((f) => ({ ...f, [key]: value })); paging.reset() }
   const query = Object.fromEntries(Object.entries(filters).filter(([, v]) => v))
@@ -45,6 +50,16 @@ export default function JournalList({ canWrite }) {
           <option value="">Made by anything</option>
           {SOURCE_FILTERS.map((s) => <option key={s} value={s}>{sourceLabel(s)}</option>)}
         </select>
+        {filters.source_id && (
+          <button
+            type="button"
+            className="btn secondary small-btn"
+            onClick={() => { setFilters((f) => ({ ...f, source_id: '', source_type: '' })); paging.reset() }}
+            title={filters.source_id}
+          >
+            Filtered by record ×
+          </button>
+        )}
         <span style={{ flex: 1 }} />
         {canWrite && <button className="btn" onClick={() => setCreating(true)}>+ Journal entry</button>}
       </div>
