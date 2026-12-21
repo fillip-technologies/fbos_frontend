@@ -77,6 +77,55 @@ export function validateAllocations(paymentAmount, bills, allocMap) {
   return { ok: true, error: null, allocated: fromPaise(allocPaise), advance: fromPaise(totalPaise - allocPaise) }
 }
 
+export function validateAdvanceAllocation(advanceAvailable, bills, allocMap) {
+  const availPaise = toPaise(advanceAvailable)
+  if (availPaise <= 0) {
+    return { ok: false, error: 'No advance balance is available to apply.', allocated: '0.00', remaining: '0.00' }
+  }
+  let allocPaise = 0
+  for (const bill of bills || []) {
+    const raw = allocMap?.[bill.id]
+    if (raw === undefined || raw === null || raw === '') continue
+    const amt = toPaise(raw)
+    if (amt < 0) return { ok: false, error: `Negative amount on ${bill.bill_no}.`, allocated: '0.00', remaining: fromPaise(availPaise) }
+    if (amt > toPaise(bill.balance_due)) {
+      return {
+        ok: false,
+        error: `Amount on ${bill.bill_no} exceeds balance due (${bill.balance_due}).`,
+        allocated: '0.00',
+        remaining: fromPaise(availPaise),
+      }
+    }
+    allocPaise += amt
+  }
+  if (allocPaise <= 0) {
+    return { ok: false, error: 'Enter an amount to apply on at least one bill.', allocated: '0.00', remaining: fromPaise(availPaise) }
+  }
+  if (allocPaise > availPaise) {
+    return {
+      ok: false,
+      error: `Total allocated exceeds the advance available (${fromPaise(availPaise)}).`,
+      allocated: fromPaise(allocPaise),
+      remaining: '0.00',
+    }
+  }
+  return { ok: true, error: null, allocated: fromPaise(allocPaise), remaining: fromPaise(availPaise - allocPaise) }
+}
+
+export function validateCreditApplication(creditAvailable, billBalance, amount) {
+  const creditPaise = toPaise(creditAvailable)
+  const balancePaise = toPaise(billBalance)
+  const amtPaise = toPaise(amount)
+  if (amtPaise <= 0) return { ok: false, error: 'Enter an amount greater than zero.', amount: '0.00' }
+  if (amtPaise > creditPaise) {
+    return { ok: false, error: `Amount exceeds credit available (${fromPaise(creditPaise)}).`, amount: fromPaise(amtPaise) }
+  }
+  if (amtPaise > balancePaise) {
+    return { ok: false, error: `Amount exceeds bill balance due (${fromPaise(balancePaise)}).`, amount: fromPaise(amtPaise) }
+  }
+  return { ok: true, error: null, amount: fromPaise(amtPaise) }
+}
+
 export function billStatusLabel(status) {
   return BILL_STATUS_LABELS[status] || status
 }

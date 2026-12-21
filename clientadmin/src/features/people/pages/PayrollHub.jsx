@@ -27,6 +27,14 @@ const MONTHS = [
 
 const newForm = () => ({ year: new Date().getFullYear(), month: new Date().getMonth() + 1 })
 
+function payrollPostingMessage(rawError) {
+  const text = String(rawError || '')
+  if (text.includes('PERIOD_CLOSED')) return 'The month is closed in the books; reopen it or ask the accountant.'
+  if (text.includes('ENTRY_NOT_BALANCED')) return 'The payroll totals did not balance; check deductions and try again.'
+  if (text.includes('PERMISSION_DENIED') || text.includes('HTTP 403')) return 'Missing access to post payroll to the books.'
+  return 'The books refused this payroll posting.'
+}
+
 export default function PayrollHub() {
   const { user } = useAuth()
   const canReadComp = hasAccess(user, ACCESS.compensation)
@@ -194,8 +202,8 @@ export default function PayrollHub() {
                     <td>
                       <StatusBadge status={r.status} label={statusLabel(r.status)} />
                       {r.status === 'disbursed' && r.posting_status === 'failed' && (
-                        <div className="field-error" style={{ marginTop: 4 }}>
-                          Not posted to accounts: {r.posting_error || 'refused'}
+                        <div className="field-error" style={{ marginTop: 4 }} title={r.posting_error || ''}>
+                          Not posted to accounts: {payrollPostingMessage(r.posting_error)}
                         </div>
                       )}
                       {r.status === 'disbursed' && r.posting_status === 'pending' && (

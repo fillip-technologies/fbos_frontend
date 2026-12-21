@@ -7,9 +7,11 @@ import { LedgerEntriesLink, invalidateBooks } from '@/features/finance/component
 import { money } from '@/features/finance/utils.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
-import { vendorCreditsApi, vendorsApi } from '@/features/payables/api.js'
+import { billsApi, vendorCreditsApi, vendorsApi } from '@/features/payables/api.js'
+import { fromPaise, toPaise, validateCreditApplication } from '@/features/payables/payables.js'
 import { useNumberedPaging } from '@/shared/api/usePaging.js'
 import { invalidate, useLookup, useQuery } from '@/shared/api/useQuery.js'
+import Dialog from '@/shared/components/Dialog.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import Pager from '@/shared/components/Pager.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
@@ -32,6 +34,7 @@ export default function VendorCredits() {
   const [igst, setIgst] = useState('0')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
+  const [applying, setApplying] = useState(null)
 
   const query = useQuery(
     ['vendor-credits', orgId, { page: paging.page, limit: paging.limit }],
@@ -142,7 +145,7 @@ export default function VendorCredits() {
         ) : (
           <>
             <table className="table">
-              <thead><tr><th>Number</th><th>Vendor</th><th>Date</th><th style={{ textAlign: 'right' }}>Total</th><th style={{ textAlign: 'right' }}>Unapplied</th><th>Status</th><th>Ledger</th></tr></thead>
+              <thead><tr><th>Number</th><th>Vendor</th><th>Date</th><th style={{ textAlign: 'right' }}>Total</th><th style={{ textAlign: 'right' }}>Unapplied</th><th>Status</th><th>Ledger</th>{canPay && <th />}</tr></thead>
               <tbody>
                 {rows.map((c) => (
                   <tr key={c.id}>
@@ -153,6 +156,15 @@ export default function VendorCredits() {
                     <td className="mono" style={{ textAlign: 'right' }}>{money(c.unapplied_amount, c.currency)}</td>
                     <td><StatusBadge value={c.status} /></td>
                     <td><LedgerEntriesLink entries={c.ledger_entries} /></td>
+                    {canPay && (
+                      <td style={{ textAlign: 'right' }}>
+                        {toPaise(c.unapplied_amount) > 0 && (
+                          <button type="button" className="btn secondary small-btn" onClick={() => setApplying(c)}>
+                            Apply to bill
+                          </button>
+                        )}
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
@@ -161,6 +173,121 @@ export default function VendorCredits() {
           </>
         )}
       </div>
+
+      {applying && (
+        <ApplyCreditDialog
+          orgId={orgId}
+          credit={applying}
+          onClose={() => setApplying(null)}
+          onApplied={() => {
+            setApplying(null)
+            invalidate(['vendor-credits', orgId])
+            invalidate(['bills', orgId])
+            invalidate(['bills-aging', orgId])
+            invalidate(['vendors', orgId])
+            invalidate(['vendor', orgId, applying.vendor_id])
+            invalidateBooks(orgId)
+          }}
+        />
+      )}
     </div>
+  )
+}
+
+function ApplyCreditDialog({ orgId, credit, onClose, onApplied }) {
+  const billsQ = useQuery(
+    ['bills', orgId, { vendor_id: credit.vendor_id, status: 'open,partially_paid' }],
+    ({ signal }) => billsApi.list(orgId, { vendor_id: credit.vendor_id, status: 'open,partially_paid', limit: 100 }, { signal }),
+    { enabled: Boolean(orgId && credit.vendor_id) },
+  )
+  const openBills = billsQ.data?.data ?? []
+  const [billId, setBillId] = useState('')
+  const [amount, setAmount] = useState('')
+  const [appliedOn, setAppliedOn] = useState(todayIso())
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(null)
+
+  const selectedBill = openBills.find((b) => b.id === billId) || null
+  const check = selectedBill
+    ? validateCreditApplication(credit.unapplied_amount, selectedBill.balance_due, amount)
+    : { ok: false, error: 'Choose an open bill.' }
+
+  function pickBill(id) {
+    setBillId(id)
+    const bill = openBills.find((b) => b.id === id)
+    if (bill) {
+      const suggested = Math.min(toPaise(credit.unapplied_amount), toPaise(bill.balance_due))
+      setAmount(suggested > 0 ? fromPaise(suggested) : '')
+    } else {
+      setAmount('')
+    }
+  }
+
+  async function submit(e) {
+    e.preventDefault()
+    if (!check.ok) { setError({ message: check.error }); return }
+    setBusy(true)
+    setError(null)
+    try {
+      await vendorCreditsApi.apply(orgId, credit.id, {
+        bill_id: billId,
+        amount: check.amount,
+        applied_on: appliedOn || todayIso(),
+      })
+      onApplied()
+    } catch (err) {
+      setError(err)
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Dialog title={`Apply ${credit.credit_no} to bill`} onClose={onClose}>
+      <form onSubmit={submit}>
+        <p className="muted small" style={{ marginTop: 0 }}>
+          Credit left: <strong className="mono">{money(credit.unapplied_amount, credit.currency)}</strong>
+        </p>
+        <ErrorBanner error={error || billsQ.error} />
+        {openBills.length === 0 ? (
+          <p className="muted small">{billsQ.loading ? 'Loading open bills…' : 'No open bills for this vendor.'}</p>
+        ) : (
+          <div style={{ display: 'grid', gap: 12 }}>
+            <div className="field">
+              <label htmlFor="ac-bill">Open bill</label>
+              <select id="ac-bill" value={billId} onChange={(e) => pickBill(e.target.value)} required>
+                <option value="">Choose bill…</option>
+                {openBills.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.bill_no} · due {b.due_date} · {money(b.balance_due, b.currency)} left
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="grid-2">
+              <div className="field">
+                <label htmlFor="ac-amount">Amount to apply</label>
+                <input
+                  id="ac-amount"
+                  type="number"
+                  step="0.01"
+                  min="0.01"
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="ac-date">Applied date</label>
+                <input id="ac-date" type="date" value={appliedOn} onChange={(e) => setAppliedOn(e.target.value)} required />
+              </div>
+            </div>
+          </div>
+        )}
+        <div className="dialog-foot" style={{ marginTop: 18, display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+          <button type="button" className="btn secondary" onClick={onClose} disabled={busy}>Cancel</button>
+          <button type="submit" className="btn" disabled={busy || !check.ok} aria-busy={busy}>Apply credit</button>
+        </div>
+      </form>
+    </Dialog>
   )
 }

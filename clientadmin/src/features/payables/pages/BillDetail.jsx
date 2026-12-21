@@ -7,12 +7,13 @@ import DocumentPanel from '@/features/documents/components/DocumentPanel.jsx'
 import { LedgerEntriesLink, invalidateBooks } from '@/features/finance/components/LedgerBits.jsx'
 import { money } from '@/features/finance/utils.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
-import { billsApi } from '@/features/payables/api.js'
-import { billStatusLabel } from '@/features/payables/payables.js'
+import { billsApi, vendorCreditsApi } from '@/features/payables/api.js'
+import { billStatusLabel, fromPaise, toPaise, validateCreditApplication } from '@/features/payables/payables.js'
 import { invalidate, useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { DetailSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
+import { todayIso } from '@/shared/utils/dates.js'
 
 export default function BillDetail() {
   const { id } = useParams()
@@ -23,11 +24,67 @@ export default function BillDetail() {
   const canPay = hasAccess(user, ACCESS.payBills)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
+  const [creditId, setCreditId] = useState('')
+  const [creditAmount, setCreditAmount] = useState('')
+  const [creditDate, setCreditDate] = useState(todayIso())
 
   const query = useQuery(['bill', orgId, id], ({ signal }) => billsApi.get(orgId, id, { signal }), { enabled: Boolean(orgId && id) })
+  const billVendorId = query.data?.vendor_id
+  const canApplyCredit = Boolean(
+    canPay && query.data && ['open', 'partially_paid'].includes(query.data.status) && toPaise(query.data.balance_due) > 0,
+  )
+  const creditsQ = useQuery(
+    ['vendor-credits', orgId, { vendor_id: billVendorId }],
+    ({ signal }) => vendorCreditsApi.list(orgId, { vendor_id: billVendorId, limit: 100 }, { signal }),
+    { enabled: Boolean(orgId && billVendorId && canApplyCredit) },
+  )
   if (query.error && !query.data) return <ErrorBanner error={query.error} onRetry={query.reload} />
   if (!query.data) return <DetailSkeleton />
   const b = query.data
+  const availableCredits = (creditsQ.data?.data ?? []).filter((c) => toPaise(c.unapplied_amount) > 0)
+  const selectedCredit = availableCredits.find((c) => c.id === creditId) || null
+  const creditCheck = selectedCredit
+    ? validateCreditApplication(selectedCredit.unapplied_amount, b.balance_due, creditAmount)
+    : { ok: false, error: 'Choose a vendor credit.' }
+
+  function pickCredit(cid) {
+    setCreditId(cid)
+    const c = availableCredits.find((x) => x.id === cid)
+    if (c) {
+      const suggested = Math.min(toPaise(c.unapplied_amount), toPaise(b.balance_due))
+      setCreditAmount(suggested > 0 ? fromPaise(suggested) : '')
+    } else {
+      setCreditAmount('')
+    }
+  }
+
+  async function applyCredit(e) {
+    e.preventDefault()
+    if (!selectedCredit || !creditCheck.ok) { setError({ message: creditCheck.error }); return }
+    setBusy(true)
+    setError(null)
+    try {
+      await vendorCreditsApi.apply(orgId, selectedCredit.id, {
+        bill_id: b.id,
+        amount: creditCheck.amount,
+        applied_on: creditDate || todayIso(),
+      })
+      const updated = await billsApi.get(orgId, b.id)
+      query.setData(updated)
+      setCreditId('')
+      setCreditAmount('')
+      invalidate(['bills', orgId])
+      invalidate(['bills-aging', orgId])
+      invalidate(['vendor-credits', orgId])
+      invalidate(['vendors', orgId])
+      invalidate(['vendor', orgId, b.vendor_id])
+      invalidateBooks(orgId)
+    } catch (err) {
+      setError(err)
+    } finally {
+      setBusy(false)
+    }
+  }
 
   async function run(action) {
     setBusy(true)
@@ -119,6 +176,44 @@ export default function BillDetail() {
           </tbody>
         </table>
       </div>
+
+      {canApplyCredit && availableCredits.length > 0 && (
+        <form className="panel" onSubmit={applyCredit}>
+          <h2 style={{ marginTop: 0, fontSize: 16 }}>Apply vendor credit</h2>
+          <div className="row-actions" style={{ flexWrap: 'wrap', gap: 10, alignItems: 'flex-end' }}>
+            <div className="field" style={{ minWidth: 240, flex: 1 }}>
+              <label htmlFor="bd-credit">Credit note</label>
+              <select id="bd-credit" value={creditId} onChange={(e) => pickCredit(e.target.value)} required>
+                <option value="">Choose credit…</option>
+                {availableCredits.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.credit_no} · {c.credit_date} · {money(c.unapplied_amount, c.currency)} left
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="field" style={{ width: 150 }}>
+              <label htmlFor="bd-credit-amt">Amount</label>
+              <input
+                id="bd-credit-amt"
+                type="number"
+                step="0.01"
+                min="0.01"
+                value={creditAmount}
+                onChange={(e) => setCreditAmount(e.target.value)}
+                required
+              />
+            </div>
+            <div className="field" style={{ width: 160 }}>
+              <label htmlFor="bd-credit-date">Applied date</label>
+              <input id="bd-credit-date" type="date" value={creditDate} onChange={(e) => setCreditDate(e.target.value)} required />
+            </div>
+            <button type="submit" className="btn" disabled={busy || !creditCheck.ok} aria-busy={busy}>
+              Apply to bill
+            </button>
+          </div>
+        </form>
+      )}
 
       <DocumentPanel
         orgId={orgId}
