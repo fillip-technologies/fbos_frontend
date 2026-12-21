@@ -1,5 +1,5 @@
 import { api } from '@/shared/api/http.js'
-import { IDENTITY, REVENUE } from '@/shared/api/paths.js'
+import { FINANCE, IDENTITY, REVENUE } from '@/shared/api/paths.js'
 import { inOrg, listAll, pageQuery } from '@/shared/api/query.js'
 
 const ifMatch = (orgId, version) => inOrg(orgId, { 'If-Match': `"${version}"` })
@@ -22,9 +22,9 @@ export const customersApi = {
   },
   addContact: (orgId, id, body) => api.post(`${REVENUE}/clients/${id}/contacts`, body, { headers: inOrg(orgId) }),
   // How tax applies to the customer; version 0 (and `effective` from GSTIN and address) until saved.
-  taxProfile: (orgId, id, { signal } = {}) => api.get(`${REVENUE}/clients/${id}/tax-profile`, { headers: inOrg(orgId), signal }),
+  taxProfile: (orgId, id, { signal } = {}) => api.get(`${FINANCE}/clients/${id}/tax-profile`, { headers: inOrg(orgId), signal }),
   saveTaxProfile: (orgId, id, version, body) =>
-    api.put(`${REVENUE}/clients/${id}/tax-profile`, body, { headers: ifMatch(orgId, version) }),
+    api.put(`${FINANCE}/clients/${id}/tax-profile`, body, { headers: ifMatch(orgId, version) }),
   // The company's active users, to pick a customer's owner. Needs identity.user.read.
   ownerOptions: (orgId, { signal } = {}) => listAll(`${IDENTITY}/users`, orgId, { status: 'active' }, { signal }),
 }

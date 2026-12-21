@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { billingSettingsApi } from '@/features/tax/api.js'
+import { billingSettingsApi, moneyBillingSettingsApi } from '@/features/tax/api.js'
 import TaxCategorySelect from '@/features/tax/components/TaxCategorySelect.jsx'
 import { useTaxCategories, useTaxEntries } from '@/features/tax/useTaxConfig.js'
 import { BILLING_MODES, DEADLINE_MODES } from '@/features/tax/utils.js'
@@ -8,19 +8,36 @@ import { invalidate, useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { PanelSkeleton } from '@/shared/components/Skeleton.jsx'
 
-const toForm = (settings) => ({
-  billing_mode: settings.billing_mode,
-  invoice_requires_schedule: settings.invoice_requires_schedule,
-  credit_note_deadline_mode: settings.credit_note_deadline_mode,
-  collections_on_net: settings.collections_on_net,
-  default_payment_terms_days: String(settings.default_payment_terms_days),
-  default_tax_category: settings.default_tax_category || '',
-  deductee_type: settings.deductee_type || '',
-  quotation_approval_discount_pct: String(settings.quotation_approval_discount_pct ?? 10),
-  ad_campaign_approval_limit: settings.ad_campaign_approval_limit == null ? '' : String(settings.ad_campaign_approval_limit),
-  subscription_renewal_task_days: String(settings.subscription_renewal_task_days ?? 15),
-  recurring_fee_drafts: settings.recurring_fee_drafts ?? true,
-  spend_wait_days: String(settings.spend_wait_days ?? 3),
+const MONEY_FIELDS = [
+  'invoice_requires_schedule',
+  'credit_note_deadline_mode',
+  'collections_on_net',
+  'default_payment_terms_days',
+  'default_tax_category',
+  'deductee_type',
+]
+const CRM_FIELDS = [
+  'billing_mode',
+  'quotation_approval_discount_pct',
+  'ad_campaign_approval_limit',
+  'subscription_renewal_task_days',
+  'recurring_fee_drafts',
+  'spend_wait_days',
+]
+
+const toForm = (money, crm) => ({
+  billing_mode: crm.billing_mode,
+  invoice_requires_schedule: money.invoice_requires_schedule,
+  credit_note_deadline_mode: money.credit_note_deadline_mode,
+  collections_on_net: money.collections_on_net,
+  default_payment_terms_days: String(money.default_payment_terms_days),
+  default_tax_category: money.default_tax_category || '',
+  deductee_type: money.deductee_type || '',
+  quotation_approval_discount_pct: String(crm.quotation_approval_discount_pct ?? 10),
+  ad_campaign_approval_limit: crm.ad_campaign_approval_limit == null ? '' : String(crm.ad_campaign_approval_limit),
+  subscription_renewal_task_days: String(crm.subscription_renewal_task_days ?? 15),
+  recurring_fee_drafts: crm.recurring_fee_drafts ?? true,
+  spend_wait_days: String(crm.spend_wait_days ?? 3),
 })
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
@@ -32,9 +49,36 @@ function fiscalYearStartText(value) {
   return `${day} ${MONTHS[month - 1]}`
 }
 
-// How the company runs billing. Every setting starts at its default (version 0) until saved.
+function coerce(key, value) {
+  if (key === 'default_payment_terms_days' || key === 'quotation_approval_discount_pct' || key === 'subscription_renewal_task_days' || key === 'spend_wait_days') {
+    return Number(value)
+  }
+  if (key === 'ad_campaign_approval_limit') return value === '' ? null : Number(value)
+  if (typeof value === 'string') return value === '' ? null : value
+  return value
+}
+
+// How the company runs billing. Billing/tax fields live on Finance; CRM approval/renewal fields stay
+// on Revenue; each resource keeps its own version (If-Match). Every setting starts at version 0.
 export default function BillingSettings({ orgId, canManage }) {
-  const { data: settings, error: loadError, loading, reload, setData } = useQuery(
+  const {
+    data: moneySettings,
+    error: moneyError,
+    loading: moneyLoading,
+    reload: reloadMoney,
+    setData: setMoneySettings,
+  } = useQuery(
+    ['money-billing-settings', orgId],
+    ({ signal }) => moneyBillingSettingsApi.get(orgId, { signal }),
+    { enabled: Boolean(orgId) }
+  )
+  const {
+    data: crmSettings,
+    error: crmError,
+    loading: crmLoading,
+    reload: reloadCrm,
+    setData: setCrmSettings,
+  } = useQuery(
     ['billing-settings', orgId],
     ({ signal }) => billingSettingsApi.get(orgId, { signal }),
     { enabled: Boolean(orgId) }
@@ -47,9 +91,19 @@ export default function BillingSettings({ orgId, canManage }) {
   const [error, setError] = useState(null)
   const [saved, setSaved] = useState(false)
 
-  if (loading) return <PanelSkeleton />
-  if (!settings) return <ErrorBanner error={loadError} onRetry={reload} />
-  const current = form ?? toForm(settings)
+  if (moneyLoading || crmLoading) return <PanelSkeleton />
+  if (!moneySettings || !crmSettings) {
+    return (
+      <ErrorBanner
+        error={moneyError || crmError}
+        onRetry={() => {
+          reloadMoney()
+          reloadCrm()
+        }}
+      />
+    )
+  }
+  const current = form ?? toForm(moneySettings, crmSettings)
   const set = (k, v) => {
     setSaved(false)
     setForm({ ...current, [k]: v })
@@ -60,16 +114,25 @@ export default function BillingSettings({ orgId, canManage }) {
     setSaving(true)
     setError(null)
     try {
-      const base = toForm(settings)
-      const changes = {}
-      for (const [k, v] of Object.entries(current)) {
-        if (v === base[k]) continue
-        if (k === 'default_payment_terms_days' || k === 'quotation_approval_discount_pct' || k === 'subscription_renewal_task_days' || k === 'spend_wait_days') changes[k] = Number(v)
-        else if (k === 'ad_campaign_approval_limit') changes[k] = v === '' ? null : Number(v)
-        else if (typeof v === 'string') changes[k] = v === '' ? null : v
-        else changes[k] = v
+      const base = toForm(moneySettings, crmSettings)
+      const moneyChanges = {}
+      const crmChanges = {}
+      for (const k of MONEY_FIELDS) {
+        if (current[k] !== base[k]) moneyChanges[k] = coerce(k, current[k])
       }
-      setData(await billingSettingsApi.update(orgId, settings, changes))
+      for (const k of CRM_FIELDS) {
+        if (current[k] !== base[k]) crmChanges[k] = coerce(k, current[k])
+      }
+      const nextForm = { ...current }
+      if (Object.keys(moneyChanges).length > 0) {
+        const updatedMoney = await moneyBillingSettingsApi.update(orgId, moneySettings, moneyChanges)
+        setMoneySettings(updatedMoney)
+        for (const k of MONEY_FIELDS) nextForm[k] = toForm(updatedMoney, crmSettings)[k]
+      }
+      if (Object.keys(crmChanges).length > 0) {
+        const updatedCrm = await billingSettingsApi.update(orgId, crmSettings, crmChanges)
+        setCrmSettings(updatedCrm)
+      }
       invalidate(['invoices', orgId])
       setForm(null)
       setSaved(true)
@@ -168,7 +231,7 @@ export default function BillingSettings({ orgId, canManage }) {
         </div>
         <div className="field">
           <label htmlFor="fs-fy">Fiscal year starts</label>
-          <input id="fs-fy" readOnly disabled value={fiscalYearStartText(settings.fiscal_year_start) || 'The tax system’s (1 April for India GST)'} />
+          <input id="fs-fy" readOnly disabled value={fiscalYearStartText(moneySettings.fiscal_year_start) || 'The tax system’s (1 April for India GST)'} />
           <div className="hint">Set on the <Link to={`/organizations/${orgId}`}>company page</Link>; every invoice series and report follows it.</div>
         </div>
       </div>

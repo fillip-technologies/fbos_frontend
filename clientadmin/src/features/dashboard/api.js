@@ -1,5 +1,5 @@
 import { api } from '@/shared/api/http.js'
-import { DELIVERY, IDENTITY, MANAGEMENT, PEOPLE, REVENUE } from '@/shared/api/paths.js'
+import { DELIVERY, FINANCE, IDENTITY, MANAGEMENT, PEOPLE, REVENUE } from '@/shared/api/paths.js'
 import { inOrg } from '@/shared/api/query.js'
 
 // ---------- The caller's own client: subscription window + quotas (read-only) ----------
@@ -16,8 +16,8 @@ export const overviewApi = {
   leads: (orgId, months, opts) => get(orgId, `${REVENUE}/leads/summary?months=${months}`, opts),
   opportunities: (orgId, opts) => get(orgId, `${REVENUE}/opportunities/summary`, opts),
   contracts: (orgId, opts) => get(orgId, `${REVENUE}/contracts/summary`, opts),
-  invoices: (orgId, months, opts) => get(orgId, `${REVENUE}/invoices/summary?months=${months}`, opts),
-  payments: (orgId, months, opts) => get(orgId, `${REVENUE}/payments/summary?months=${months}`, opts),
+  invoices: (orgId, months, opts) => get(orgId, `${FINANCE}/invoices/summary?months=${months}`, opts),
+  payments: (orgId, months, opts) => get(orgId, `${FINANCE}/payments/summary?months=${months}`, opts),
   // unitId: the department's own view (includes sub-units under it).
   tasks: (orgId, weeks, opts, unitId) =>
     get(orgId, `${DELIVERY}/tasks/stats?weeks=${weeks}&done_within_days=30${unitId ? `&owning_unit_id=${unitId}&include_sub_units=true` : ''}`, opts),

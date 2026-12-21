@@ -19,6 +19,7 @@ import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import { todayIso } from '@/shared/utils/dates.js'
 import { formatDate } from '@/shared/utils/format.js'
 import { CREDIT_REASONS, DEBIT_REASONS, DOC_TYPES, amountOf, isPastDue, isPayable } from '@/features/billing/utils.js'
+import { LedgerEntriesLink } from '@/features/finance/components/LedgerBits.jsx'
 
 function Detail({ label, children }) {
   return (
@@ -544,6 +545,9 @@ export default function InvoiceDetail() {
             <Detail label={invoice.doc_type === 'credit_note' ? 'Owed back to the customer' : 'Balance due'}>
               <strong>{formatMoney(invoice.balance_due)}</strong>
             </Detail>
+          )}
+          {!isProforma && (
+            <Detail label="Posted to accounts"><LedgerEntriesLink entries={invoice.ledger_entries} /></Detail>
           )}
           <Detail label="Supplier GSTIN"><span className="mono">{invoice.supplier_gstin}</span></Detail>
           <Detail label="Customer GSTIN"><span className="mono">{invoice.recipient_gstin}</span></Detail>

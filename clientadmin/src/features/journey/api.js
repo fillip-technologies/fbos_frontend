@@ -1,5 +1,5 @@
 import { api } from '@/shared/api/http.js'
-import { DELIVERY, REVENUE } from '@/shared/api/paths.js'
+import { DELIVERY, FINANCE, REVENUE } from '@/shared/api/paths.js'
 import { inOrg, listAll } from '@/shared/api/query.js'
 
 // The revenue path each record's journey hangs off.
@@ -35,8 +35,8 @@ export const journeyApi = {
     opportunities: (orgId, clientId, opts) => list(orgId, `${REVENUE}/opportunities?client_id=${clientId}&limit=5`, opts),
     contracts: (orgId, clientId, opts) => list(orgId, `${REVENUE}/contracts?client_id=${clientId}&limit=5`, opts),
     projects: (orgId, clientId, opts) => list(orgId, `${DELIVERY}/work-units?client_id=${clientId}&limit=5`, opts),
-    invoices: (orgId, clientId, opts) => list(orgId, `${REVENUE}/invoices?client_id=${clientId}&limit=5`, opts),
-    payments: (orgId, clientId, opts) => list(orgId, `${REVENUE}/payments?client_id=${clientId}&limit=5`, opts),
+    invoices: (orgId, clientId, opts) => list(orgId, `${FINANCE}/invoices?client_id=${clientId}&limit=5`, opts),
+    payments: (orgId, clientId, opts) => list(orgId, `${FINANCE}/payments?client_id=${clientId}&limit=5`, opts),
   },
   // Delivery's projects for a contract (delivery stores Revenue's contract id).
   projects: (orgId, contractId, { signal } = {}) =>
