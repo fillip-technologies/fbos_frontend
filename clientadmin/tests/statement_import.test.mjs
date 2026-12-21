@@ -1,10 +1,12 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert'
+import * as XLSX from 'xlsx'
 
 import { SKIP } from '../src/shared/utils/csvImport.js'
 import { STATEMENT_PRESETS, matchStatementPreset } from '../src/features/banking/statementPresets.js'
 import {
   extractCsvGrid,
+  extractWorkbookGrid,
   guessHeaderRow,
   guessStatementMapping,
   rowsFromGrid,
@@ -148,4 +150,34 @@ describe('statement import helpers', () => {
     assert.match(csv, /row,severity,field,issue,date,description/)
     assert.match(csv, /4,error,date,invalid date,bad,ATM Fee/)
   })
+
+  for (const bookType of ['xlsx', 'biff8']) {
+    it(`reads real Excel date cells, #,##0 amounts, and text dates accurately (${bookType})`, () => {
+      const wb = XLSX.utils.book_new()
+      // Build sheet with header, one real date cell (5 Dec 2026) + #,##0 amount (1234.5), and one text date row.
+      const ws = XLSX.utils.aoa_to_sheet([
+        ['Date', 'Description', 'Amount'],
+        [46361, 'Client receipt', 1234.5], // 46361 = 2026-12-05 in Excel 1900 epoch
+        ['06-12-2026', 'Bank fee', -25.25],
+      ])
+      ws.A2.t = 'n'
+      ws.A2.z = 'm/d/yy'
+      ws.C2.t = 'n'
+      ws.C2.z = '#,##0'
+      ws.C3.t = 'n'
+      ws.C3.z = '#,##0'
+      XLSX.utils.book_append_sheet(wb, ws, 'Sheet1')
+
+      const buf = XLSX.write(wb, { type: 'array', bookType })
+      const extracted = extractWorkbookGrid(buf, XLSX)
+
+      assert.deepStrictEqual(extracted.problems, [])
+      assert.deepStrictEqual(extracted.dateCols, [0])
+      assert.deepStrictEqual(extracted.grid, [
+        ['Date', 'Description', 'Amount'],
+        ['05/12/2026', 'Client receipt', '1234.5'],
+        ['06-12-2026', 'Bank fee', '-25.25'],
+      ])
+    })
+  }
 })

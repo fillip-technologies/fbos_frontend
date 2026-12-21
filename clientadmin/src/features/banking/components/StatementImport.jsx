@@ -47,6 +47,7 @@ function Wizard({ account, onImported, onCancel }) {
   const [step, setStep] = useState('file')
   const [fileName, setFileName] = useState('')
   const [grid, setGrid] = useState([])
+  const [dateCols, setDateCols] = useState([])
   const [headerRowIndex, setHeaderRowIndex] = useState(0)
   const [mapping, setMapping] = useState({})
   const [mappingSource, setMappingSource] = useState('generic')
@@ -74,13 +75,16 @@ function Wizard({ account, onImported, onCancel }) {
     [rows, headers, mapping, batchSize],
   )
 
-  function applyHeaderRow(nextGrid, rowIdx) {
+  function applyHeaderRow(nextGrid, rowIdx, nextDateCols = dateCols) {
     setHeaderRowIndex(rowIdx)
     const sliced = rowsFromGrid(nextGrid, rowIdx)
     const guessed = guessStatementMapping(sliced.headers, fields, account?.statement_mapping)
     setMapping(guessed.mapping)
     setMappingSource(guessed.source)
-    if (guessed.dateFormat && dateFormats.includes(guessed.dateFormat)) {
+    const dateColIdx = Object.entries(guessed.mapping).find(([, field]) => field === 'date')?.[0]
+    if (dateColIdx != null && nextDateCols.includes(Number(dateColIdx)) && dateFormats.includes('DD/MM/YYYY')) {
+      setDateFormat('DD/MM/YYYY')
+    } else if (guessed.dateFormat && dateFormats.includes(guessed.dateFormat)) {
       setDateFormat(guessed.dateFormat)
     } else if (account?.statement_mapping?.date_format && dateFormats.includes(account.statement_mapping.date_format)) {
       setDateFormat(account.statement_mapping.date_format)
@@ -91,6 +95,7 @@ function Wizard({ account, onImported, onCancel }) {
     setStep('file')
     setFileName('')
     setGrid([])
+    setDateCols([])
     setHeaderRowIndex(0)
     setMapping({})
     setMappingSource('generic')
@@ -127,9 +132,11 @@ function Wizard({ account, onImported, onCancel }) {
         return
       }
       const guessedIdx = guessHeaderRow(extracted.grid)
+      const detectedDateCols = extracted.dateCols || []
       setFileName(chosen.name)
       setGrid(extracted.grid)
-      applyHeaderRow(extracted.grid, guessedIdx)
+      setDateCols(detectedDateCols)
+      applyHeaderRow(extracted.grid, guessedIdx, detectedDateCols)
       setStep('columns')
     } catch (err) {
       setFileProblem(err?.message || 'Could not read that statement file.')

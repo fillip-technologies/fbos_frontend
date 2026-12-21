@@ -64,16 +64,54 @@ export function extractCsvGrid(text) {
   }
 }
 
+function formatDateObjectDDMMYYYY(d) {
+  const day = String(d.getDate()).padStart(2, '0')
+  const month = String(d.getMonth() + 1).padStart(2, '0')
+  const year = String(d.getFullYear())
+  return `${day}/${month}/${year}`
+}
+
 export function extractWorkbookGrid(buffer, XLSX) {
-  const workbook = XLSX.read(buffer, { type: 'array', raw: false })
+  const workbook = XLSX.read(buffer, { type: 'array', cellNF: true })
   const firstSheetName = workbook.SheetNames?.[0]
-  if (!firstSheetName) return { grid: [], problems: ['The workbook contains no sheets.'] }
+  if (!firstSheetName) return { grid: [], problems: ['The workbook contains no sheets.'], dateCols: [] }
   const sheet = workbook.Sheets[firstSheetName]
-  // raw: false keeps formatted cell strings as shown in Excel/net banking (no float coercion).
-  const rawRows = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, defval: '' })
+  const ref = sheet?.['!ref']
+  if (!ref) return { grid: [], problems: [], dateCols: [] }
+
+  const range = XLSX.utils.decode_range(ref)
+  const grid = []
+  const dateColSet = new Set()
+
+  // Read cells by value rather than display text (`raw: false` turns dates into US m/d/yy
+  // and truncates decimals on `#,##0`-formatted amount cells).
+  for (let r = 0; r <= range.e.r; r += 1) {
+    const row = []
+    for (let c = 0; c <= range.e.c; c += 1) {
+      const cell = sheet[XLSX.utils.encode_cell({ r, c })]
+      if (!cell || cell.v === undefined || cell.v === null) {
+        row.push('')
+      } else if (cell.t === 'n' && cell.z && XLSX.SSF.is_date(cell.z)) {
+        row.push(XLSX.SSF.format('dd/mm/yyyy', cell.v))
+        dateColSet.add(c)
+      } else if (cell.t === 'd' && cell.v instanceof Date) {
+        row.push(formatDateObjectDDMMYYYY(cell.v))
+        dateColSet.add(c)
+      } else if (cell.t === 'n') {
+        row.push(String(cell.v))
+      } else if (cell.t === 'b') {
+        row.push(cell.v ? 'TRUE' : 'FALSE')
+      } else {
+        row.push(cell.w != null ? String(cell.w) : String(cell.v))
+      }
+    }
+    grid.push(row)
+  }
+
   return {
-    grid: rawRows.map((row) => (Array.isArray(row) ? row.map((cell) => String(cell ?? '')) : [])),
+    grid,
     problems: [],
+    dateCols: Array.from(dateColSet),
   }
 }
 
