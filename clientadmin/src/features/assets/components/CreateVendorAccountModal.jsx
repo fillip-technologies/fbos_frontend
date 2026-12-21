@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react'
 import { assetMasterApi } from '@/features/assets/api.js'
+import { ACCESS, hasAccess } from '@/features/auth/access.js'
+import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { vendorsApi } from '@/features/payables/api.js'
 import { invalidate, useLookup } from '@/shared/api/useQuery.js'
 import Dialog from '@/shared/components/Dialog.jsx'
@@ -14,6 +16,8 @@ const VENDOR_TYPES = [
 ]
 
 export default function CreateVendorAccountModal({ orgId, onClose, onCreated }) {
+  const { user } = useAuth()
+  const canManageVendors = hasAccess(user, ACCESS.manageVendors)
   const [vendorId, setVendorId] = useState('')
   const [accountIdentifier, setAccountIdentifier] = useState('')
   const [billingEmail, setBillingEmail] = useState('')
@@ -106,19 +110,24 @@ export default function CreateVendorAccountModal({ orgId, onClose, onCreated }) 
                   </option>
                 ))}
               </select>
-              <button
-                type="button"
-                className="btn secondary"
-                onClick={() => {
-                  setShowAddVendor(!showAddVendor)
-                  setVendorError(null)
-                }}
-              >
-                {showAddVendor ? 'Close' : '+ New Vendor'}
-              </button>
+              {canManageVendors && (
+                <button
+                  type="button"
+                  className="btn secondary"
+                  onClick={() => {
+                    setShowAddVendor(!showAddVendor)
+                    setVendorError(null)
+                  }}
+                >
+                  {showAddVendor ? 'Close' : '+ New Vendor'}
+                </button>
+              )}
             </div>
+            {!canManageVendors && (
+              <div className="hint">Need a new vendor? Ask someone who manages vendors.</div>
+            )}
 
-            {showAddVendor && (
+            {canManageVendors && showAddVendor && (
               <div style={{ marginTop: 10, background: 'var(--surface-2)', padding: 12, borderRadius: 8, border: '1px solid var(--border)' }}>
                 <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-2)', marginBottom: 6 }}>Add New Supplier / Vendor</div>
                 <ErrorBanner error={vendorError} />
