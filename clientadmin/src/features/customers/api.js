@@ -46,7 +46,6 @@ export const clientServicesApi = {
 export const providersApi = {
   list: (orgId, opts, { signal } = {}) => api.get(`${REVENUE}/service-providers?${pageQuery(opts)}`, { headers: inOrg(orgId), signal }),
   listAll: (orgId, { signal } = {}) => listAll(`${REVENUE}/service-providers`, orgId, {}, { signal }),
-  remove: (orgId, id) => api.del(`${REVENUE}/service-providers/${id}`, { headers: inOrg(orgId) }),
 }
 
 export const categoriesApi = {
