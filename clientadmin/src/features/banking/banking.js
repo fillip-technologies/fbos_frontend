@@ -31,6 +31,8 @@ export const RECORD_TYPE_LABELS = {
   investment: 'Investment',
   transfer: 'Transfer',
   journal_entry: 'Journal entry',
+  vendor_payment: 'Vendor payment',
+  statutory_payment: 'Statutory payment',
 }
 
 export const RECON_STATUS_LABELS = {

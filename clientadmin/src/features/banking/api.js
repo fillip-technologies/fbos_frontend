@@ -61,6 +61,10 @@ export const bankingApi = {
     api.post(`${FINANCE}/banking/transactions/${id}/income`, body, { headers: withVersion(orgId, version) }),
   createTransferFromLine: (orgId, id, body, version) =>
     api.post(`${FINANCE}/banking/transactions/${id}/transfer`, body, { headers: withVersion(orgId, version) }),
+  createVendorPaymentFromLine: (orgId, id, body, version) =>
+    api.post(`${FINANCE}/banking/transactions/${id}/vendor-payment`, body, { headers: withVersion(orgId, version) }),
+  createStatutoryPaymentFromLine: (orgId, id, body, version) =>
+    api.post(`${FINANCE}/banking/transactions/${id}/statutory-payment`, body, { headers: withVersion(orgId, version) }),
 
   // Record-to-statement lookup
   recordMatches: (orgId, recordType, recordId, { signal } = {}) =>

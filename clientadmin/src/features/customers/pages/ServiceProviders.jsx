@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { categoriesApi, providersApi } from '@/features/customers/api.js'
+import { vendorsApi } from '@/features/payables/api.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
@@ -203,8 +204,9 @@ export default function ServiceProviders() {
   const tab = tabs.some(([key]) => key === params.get('tab')) ? params.get('tab') : 'suppliers'
 
   async function save(body) {
-    if (editing === 'new') await providersApi.create(orgId, body)
-    else if (Object.keys(body).length) await providersApi.update(orgId, editing.id, editing.version, body)
+    const { category_id: _unusedCategory, ...vendorBody } = body
+    if (editing === 'new') await vendorsApi.create(orgId, { ...vendorBody, vendor_type: 'service_provider' })
+    else if (Object.keys(vendorBody).length) await vendorsApi.update(orgId, editing.id, vendorBody, editing.version)
     setEditing(null)
     catalog.reload()
   }

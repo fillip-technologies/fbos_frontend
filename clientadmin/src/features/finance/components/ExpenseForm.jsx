@@ -3,6 +3,7 @@ import { expenseCategoriesApi, expensesApi, financeSettingsApi } from '@/feature
 import { MoneyAccountSelect } from '@/features/finance/components/LedgerBits.jsx'
 import { amountOrNull, changedFields, money, NOT_HERE, num } from '@/features/finance/utils.js'
 import { orgUnitsApi } from '@/features/org-units/api.js'
+import { vendorsApi } from '@/features/payables/api.js'
 import { getFieldErrors } from '@/shared/api/errors.js'
 import { DELIVERY } from '@/shared/api/paths.js'
 import { listAll } from '@/shared/api/query.js'
@@ -14,7 +15,9 @@ import { todayIso } from '@/shared/utils/dates.js'
 const toForm = (e) => ({
   category_id: e?.category?.id ?? '',
   description: e?.description ?? '',
+  vendor_id: e?.vendor_id ?? '',
   vendor_name: e?.vendor_name ?? '',
+  gst_split: e?.gst_split ?? '',
   expense_date: e?.expense_date ?? todayIso(),
   amount: e?.amount ?? '',
   tax_amount: e?.tax_amount ?? '0',
@@ -32,7 +35,9 @@ const toForm = (e) => ({
 function toBody(form) {
   return {
     ...form,
+    vendor_id: form.vendor_id || null,
     vendor_name: form.vendor_name.trim() || null,
+    gst_split: form.gst_split || null,
     description: form.description.trim(),
     amount: amountOrNull(form.amount),
     tax_amount: amountOrNull(form.tax_amount) ?? '0',
@@ -60,6 +65,7 @@ export default function ExpenseForm({ orgId, expense, onClose, onSaved }) {
   const units = useLookup(['org-units', orgId, 'all'], ({ signal }) => orgUnitsApi.listAll(orgId, { signal }), { enabled: Boolean(orgId) })
   // Same key and fetcher as the task form's project picker; without project access it is left out.
   const projects = useLookup(['projects', orgId, 'options'], ({ signal }) => listAll(`${DELIVERY}/work-units`, orgId, {}, { signal }), { enabled: Boolean(orgId) })
+  const vendorsQ = useLookup(['vendors', orgId, 'options'], ({ signal }) => vendorsApi.list(orgId, { status: 'active', limit: 100 }, { signal }), { enabled: Boolean(orgId) })
 
   const currency = form.currency || expense?.currency || settings.data?.default_currency || 'INR'
   const threshold = settings.data?.expense_approval_threshold
@@ -106,7 +112,22 @@ export default function ExpenseForm({ orgId, expense, onClose, onSaved }) {
             <input id="x-description" value={form.description} onChange={set('description')} maxLength={500} required placeholder="e.g. October office rent, Delhi" />
           </div>
           <div className="field">
-            <label htmlFor="x-vendor">Paid to (vendor)</label>
+            <label htmlFor="x-vendor-id">Vendor (optional)</label>
+            <select
+              id="x-vendor-id"
+              value={form.vendor_id}
+              onChange={(e) => {
+                const vid = e.target.value
+                const match = (vendorsQ.data?.data ?? []).find((v) => v.id === vid)
+                setForm((f) => ({ ...f, vendor_id: vid, vendor_name: match ? match.name : f.vendor_name }))
+              }}
+            >
+              <option value="">Not linked / free text</option>
+              {(vendorsQ.data?.data ?? []).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor="x-vendor">Paid to (vendor name)</label>
             <input id="x-vendor" value={form.vendor_name} onChange={set('vendor_name')} maxLength={200} />
           </div>
           <div className="field">
@@ -122,6 +143,15 @@ export default function ExpenseForm({ orgId, expense, onClose, onSaved }) {
           <div className="field">
             <label htmlFor="x-tax">Tax (GST etc.)</label>
             <input id="x-tax" type="number" min="0" step="0.01" inputMode="decimal" value={form.tax_amount} onChange={set('tax_amount')} />
+          </div>
+          <div className="field">
+            <label htmlFor="x-gst-split">GST split</label>
+            <select id="x-gst-split" value={form.gst_split} onChange={set('gst_split')}>
+              <option value="">Leave to classify</option>
+              <option value="intra">Intra-state (CGST + SGST)</option>
+              <option value="inter">Inter-state (IGST)</option>
+              <option value="none">No credit (include in expense)</option>
+            </select>
           </div>
           <div className="field">
             <label htmlFor="x-paid">Paid?</label>

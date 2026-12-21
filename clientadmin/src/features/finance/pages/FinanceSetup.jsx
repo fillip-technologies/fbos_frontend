@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { expenseCategoriesApi, financeSettingsApi } from '@/features/finance/api.js'
+import { MoneyAccountSelect } from '@/features/finance/components/LedgerBits.jsx'
 import { amountOrNull, money } from '@/features/finance/utils.js'
 import BillingSettings from '@/features/tax/components/BillingSettings.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
@@ -48,7 +49,12 @@ function SettingsPanel({ orgId, canManage }) {
   const settings = query.data
   if (query.error && !settings) return <ErrorBanner error={query.error} onRetry={query.reload} />
   if (!settings) return <PanelSkeleton panels={1} />
-  const current = form ?? { threshold: settings.expense_approval_threshold ?? '', currency: settings.default_currency }
+  const current = form ?? {
+    threshold: settings.expense_approval_threshold ?? '',
+    billThreshold: settings.bill_approval_threshold ?? '',
+    payrollAccountId: settings.payroll_money_account_id ?? '',
+    currency: settings.default_currency,
+  }
 
   async function submit(e) {
     e.preventDefault()
@@ -58,6 +64,8 @@ function SettingsPanel({ orgId, canManage }) {
     try {
       const next = await financeSettingsApi.update(orgId, {
         expense_approval_threshold: amountOrNull(current.threshold),
+        bill_approval_threshold: amountOrNull(current.billThreshold),
+        payroll_money_account_id: current.payrollAccountId || null,
         default_currency: current.currency.trim().toUpperCase(),
       })
       query.setData(next)
@@ -90,6 +98,18 @@ function SettingsPanel({ orgId, canManage }) {
           <label htmlFor="f-currency">Company currency for expenses and investments</label>
           <input id="f-currency" value={current.currency} onChange={set('currency')} maxLength={3} minLength={3} required disabled={!canManage} />
         </div>
+        <div className="field">
+          <label htmlFor="f-bill-threshold">Bills above this total need approval</label>
+          <input id="f-bill-threshold" type="number" min="0" step="0.01" value={current.billThreshold} onChange={set('billThreshold')} disabled={!canManage} placeholder="No limit" />
+          <div className="hint">Empty: bills post immediately when saved.</div>
+        </div>
+        <MoneyAccountSelect
+          orgId={orgId}
+          id="f-payroll-acct"
+          label="Payroll bank account"
+          value={current.payrollAccountId}
+          onChange={set('payrollAccountId')}
+        />
       </div>
       {canManage && (
         <div className="row-actions">

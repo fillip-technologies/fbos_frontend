@@ -577,6 +577,23 @@ const FRIENDLY = {
   GATEWAY_TIMEOUT: 'The server took too long to respond. Please try again.',
   BAD_REQUEST: 'The server could not process this request.',
   // People see one product; only a developer's own build names the services to start.
+  // ---- Payables (vendors, bills, payments, credits, statutory payments) ----
+  VENDOR_NOT_FOUND: 'That vendor could not be found.',
+  VENDOR_CODE_TAKEN: 'Another vendor already uses that code.',
+  VENDOR_NAME_TAKEN: 'Another vendor already has that name.',
+  VENDOR_HAS_BILLS: 'This vendor has bills recorded against it and cannot be deleted; mark it inactive instead.',
+  BILL_NOT_FOUND: 'That bill could not be found.',
+  DUPLICATE_VENDOR_INVOICE_NO: 'A bill with that vendor invoice number already exists for this vendor.',
+  BILL_STATE: 'That action isn\'t allowed in the bill\'s current state.',
+  BILL_HAS_ALLOCATIONS: 'This bill has payments or vendor credits applied; remove them before voiding.',
+  VENDOR_PAYMENT_NOT_FOUND: 'That vendor payment could not be found.',
+  VENDOR_CREDIT_NOT_FOUND: 'That vendor credit could not be found.',
+  ALLOCATION_VENDOR_MISMATCH: 'A payment or credit can only be applied to bills of the same vendor.',
+  ALLOCATION_EXCEEDS_ADVANCE: 'That is more than the remaining vendor advance.',
+  CREDIT_OVERAPPLIED: 'That is more than the remaining vendor credit.',
+  BILL_NOT_PAYABLE: 'Only open or partially paid bills can receive payments or credits.',
+  STATUTORY_PAYMENT_NOT_FOUND: 'That statutory payment could not be found.',
+
   NETWORK_ERROR: import.meta.env?.DEV
     ? 'Unable to reach the server. Make sure the backend is running (identity on :8001, revenue on :8002 and documents on :8005, or the gateway on :8000).'
     : 'FBOS can\'t be reached. Check your internet connection and try again.',

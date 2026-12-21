@@ -119,6 +119,9 @@ export const ENTITY_LABELS = {
   ledger: 'The books: accounts, entries, trial balance, opening balances',
   journal: 'Manual journal entries',
   bank: 'Banking & reconciliation',
+  vendor: 'Vendors',
+  bill: 'Bills & vendor payments',
+  statutory: 'Statutory payments (TDS, PF, ESI, PT)',
   period: 'Closing and reopening months',
   // Communication: Mail Controller and outbound email.
   mail_account: 'Mail accounts (SMTP)',

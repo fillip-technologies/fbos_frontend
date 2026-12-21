@@ -140,6 +140,14 @@ const Investments = lazy(pages.Investments)
 const InvestmentDetail = lazy(pages.InvestmentDetail)
 const Books = lazy(pages.Books)
 const Banking = lazy(pages.Banking)
+const Vendors = lazy(pages.Vendors)
+const VendorDetail = lazy(pages.VendorDetail)
+const Bills = lazy(pages.Bills)
+const BillForm = lazy(pages.BillForm)
+const BillDetail = lazy(pages.BillDetail)
+const PayBills = lazy(pages.PayBills)
+const VendorCredits = lazy(pages.VendorCredits)
+const StatutoryPayments = lazy(pages.StatutoryPayments)
 const JournalEntryDetail = lazy(pages.JournalEntryDetail)
 const FinanceSetup = lazy(pages.FinanceSetup)
 const BudgetDetail = lazy(pages.BudgetDetail)
@@ -263,6 +271,15 @@ export default function App() {
           <Route path="/books" element={<RequireAccess rule={ACCESS.books}><Books /></RequireAccess>} />
           <Route path="/books/entries/:id" element={<RequireAccess rule={ACCESS.books}><JournalEntryDetail /></RequireAccess>} />
           <Route path="/banking" element={<RequireAccess rule={ACCESS.banking}><Banking /></RequireAccess>} />
+          <Route path="/vendors" element={<RequireAccess rule={ACCESS.vendors}><Vendors /></RequireAccess>} />
+          <Route path="/vendors/:id" element={<RequireAccess rule={ACCESS.vendors}><VendorDetail /></RequireAccess>} />
+          <Route path="/bills" element={<RequireAccess rule={ACCESS.bills}><Bills /></RequireAccess>} />
+          <Route path="/bills/new" element={<RequireAccess rule={ACCESS.manageBills}><BillForm /></RequireAccess>} />
+          <Route path="/bills/:id" element={<RequireAccess rule={ACCESS.bills}><BillDetail /></RequireAccess>} />
+          <Route path="/bills/:id/edit" element={<RequireAccess rule={ACCESS.manageBills}><BillForm /></RequireAccess>} />
+          <Route path="/pay-bills" element={<RequireAccess rule={ACCESS.payBills}><PayBills /></RequireAccess>} />
+          <Route path="/vendor-credits" element={<RequireAccess rule={ACCESS.bills}><VendorCredits /></RequireAccess>} />
+          <Route path="/statutory-payments" element={<RequireAccess rule={ACCESS.statutoryPayments}><StatutoryPayments /></RequireAccess>} />
           <Route path="/finance-setup" element={<RequireAccess rule={ACCESS.financeSetupPage}><FinanceSetup /></RequireAccess>} />
           <Route path="/capacity" element={<RequireAccess rule={ACCESS.capacity}><Capacity /></RequireAccess>} />
           <Route path="/calendars" element={<RequireAccess rule={ACCESS.calendars}><Calendars /></RequireAccess>} />

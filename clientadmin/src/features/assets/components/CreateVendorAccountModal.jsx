@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { assetMasterApi } from '@/features/assets/api.js'
+import { vendorsApi } from '@/features/payables/api.js'
 import { invalidate, useLookup } from '@/shared/api/useQuery.js'
 import Dialog from '@/shared/components/Dialog.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
@@ -45,7 +46,7 @@ export default function CreateVendorAccountModal({ orgId, onClose, onCreated }) 
     setCreatingVendor(true)
     setVendorError(null)
     try {
-      const created = await assetMasterApi.createVendor(orgId, {
+      const created = await vendorsApi.create(orgId, {
         name: newVendorName.trim(),
         vendor_type: newVendorType,
       })

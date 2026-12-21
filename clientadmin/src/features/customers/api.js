@@ -46,9 +46,6 @@ export const clientServicesApi = {
 export const providersApi = {
   list: (orgId, opts, { signal } = {}) => api.get(`${REVENUE}/service-providers?${pageQuery(opts)}`, { headers: inOrg(orgId), signal }),
   listAll: (orgId, { signal } = {}) => listAll(`${REVENUE}/service-providers`, orgId, {}, { signal }),
-  create: (orgId, body) => api.post(`${REVENUE}/service-providers`, body, { headers: inOrg(orgId) }),
-  update: (orgId, id, version, body) =>
-    api.patch(`${REVENUE}/service-providers/${id}`, body, { headers: ifMatch(orgId, version) }),
   remove: (orgId, id) => api.del(`${REVENUE}/service-providers/${id}`, { headers: inOrg(orgId) }),
 }
 

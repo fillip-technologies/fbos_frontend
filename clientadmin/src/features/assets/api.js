@@ -103,9 +103,6 @@ export const assetMasterApi = {
   vendors: (orgId, params = {}, { signal } = {}) =>
     api.get(`${ASSETS}/vendors?${filters(params)}`, { headers: inOrg(orgId), signal }),
 
-  createVendor: (orgId, body) =>
-    api.post(`${ASSETS}/vendors`, body, { headers: inOrg(orgId) }),
-
   vendorAccounts: (orgId, params = {}, { signal } = {}) =>
     api.get(`${ASSETS}/vendor-accounts?${filters(params)}`, { headers: inOrg(orgId), signal }),
 

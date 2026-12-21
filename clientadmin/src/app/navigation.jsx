@@ -118,6 +118,36 @@ const ALL_NAV_ITEMS = [
     icon: icon(<><rect x="2" y="6" width="20" height="12" rx="2" /><circle cx="12" cy="12" r="2.5" /><path d="M6 12h.01M18 12h.01" /></>),
   },
   {
+    to: '/vendors',
+    label: 'Vendors',
+    access: ACCESS.vendors,
+    icon: icon(<><path d="M3 21h18M5 21V7l7-4 7 4v14" /><path d="M9 11h6M9 15h6" /></>),
+  },
+  {
+    to: '/bills',
+    label: 'Bills',
+    access: ACCESS.bills,
+    icon: icon(<><path d="M5 3h14v18l-2.5-1.5L14 21l-2-1.5L10 21l-2.5-1.5L5 21V3z" /><path d="M8 8h8M8 12h8M8 16h5" /></>),
+  },
+  {
+    to: '/pay-bills',
+    label: 'Pay bills',
+    access: ACCESS.payBills,
+    icon: icon(<><rect x="2" y="5" width="20" height="14" rx="2" /><path d="M2 10h20M16 14h2" /></>),
+  },
+  {
+    to: '/vendor-credits',
+    label: 'Vendor credits',
+    access: ACCESS.bills,
+    icon: icon(<><path d="M9 14l-4-4 4-4" /><path d="M5 10h11a4 4 0 0 1 0 8h-1" /></>),
+  },
+  {
+    to: '/statutory-payments',
+    label: 'Statutory payments',
+    access: ACCESS.statutoryPayments,
+    icon: icon(<><path d="M12 3l8 4v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7l8-4z" /><path d="M9 12l2 2 4-4" /></>),
+  },
+  {
     to: '/finance-setup',
     label: 'Finance setup',
     access: ACCESS.financeSetupPage,
@@ -716,6 +746,11 @@ const DESCRIPTIONS = {
   '/investments': 'Fixed deposits, funds, shares and property, and income such as interest, dividends and rent.',
   '/books': 'The company’s accounts: chart of accounts, journal entries, trial balance, opening balances and closing months.',
   '/banking': 'The company’s bank, cash, card and Razorpay accounts: import statements, explain each line and reconcile to the bank.',
+  '/vendors': 'One list of every supplier and service provider, with balances owed, advances and tax details.',
+  '/bills': 'Vendor invoices with GST input credit, reverse charge, TDS, MSME alerts and approval before posting.',
+  '/pay-bills': 'Settle one or many bills for a vendor in one payment; any extra becomes a vendor advance.',
+  '/vendor-credits': 'Credit notes from vendors that reduce payables and reverse input GST.',
+  '/statutory-payments': 'Record TDS (Challan 281), PF, ESI and professional tax deposits to clear statutory payables.',
   '/finance-setup': 'Billing settings, quotation discount thresholds, expense approval limits and categories.',
   '/people/jobs': 'Open positions, candidates and where each one is in hiring.',
   '/people/interviews': 'Interviews you are on the panel for, and their feedback.',
@@ -876,6 +911,7 @@ export const CREATE_ACTIONS = [
   { to: '/users/new', label: 'User', hint: 'Invite someone to sign in', access: ACCESS.inviteUsers },
   { to: '/assets/new', label: 'Asset', hint: 'Equipment or software to track', access: ACCESS.manageAssets },
   { to: '/expenses?new=1', label: 'Expense', hint: 'Rent, travel, marketing or another running cost', access: ACCESS.manageExpenses },
+  { to: '/bills/new', label: 'Bill', hint: 'Record a vendor invoice with GST and TDS', access: ACCESS.manageBills },
   { to: '/meetings?new=1', label: 'Meeting', hint: 'Schedule a meeting, invite attendees and set the agenda', access: ACCESS.meetingsWrite },
   ...(inventoryPageOn('purchasing')
     ? [{ to: '/inventory/purchase-orders/new', label: 'Purchase order', hint: 'Buy from a vendor', access: ACCESS.managePurchaseOrders }]

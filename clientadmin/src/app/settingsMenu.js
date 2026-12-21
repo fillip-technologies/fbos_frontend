@@ -46,7 +46,7 @@ export const CORPORATE_GROUPS = [
   { label: '4. Time & leave', paths: ['/people/attendance', '/people/leaves', '/people/shifts', '/calendars', '/capacity'] },
   { label: '5. Pay', paths: ['/people/payroll'] },
   { label: '6. Exit', paths: ['/people/offboarding'] },
-  { label: 'Finance & Accounts', paths: ['/billing-schedules', '/invoices', '/payments', '/collections', '/expenses', '/investments', '/books', '/tax-reports', '/tax-setup', '/finance-setup'] },
+  { label: 'Finance & Accounts', paths: ['/billing-schedules', '/invoices', '/payments', '/collections', '/vendors', '/bills', '/pay-bills', '/vendor-credits', '/statutory-payments', '/expenses', '/investments', '/books', '/tax-reports', '/tax-setup', '/finance-setup'] },
   { label: 'Procurement & Vendors', paths: ['/inventory/purchase-orders', '/inventory/catalog'] },
   { label: 'Suppliers & subscriptions', paths: ['/service-providers', '/client-services'] },
 ]

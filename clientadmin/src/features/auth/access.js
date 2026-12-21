@@ -297,6 +297,15 @@ export const ACCESS = {
   banking: { permissions: ['finance.bank.read'] },
   writeBanking: { permissions: ['finance.bank.write'] },
   reconcileBanking: { permissions: ['finance.bank.reconcile'] },
+  // Payables (Money phase 4): vendors, bills, bill payments, vendor credits and statutory payments.
+  vendors: { permissions: ['finance.vendor.read'] },
+  manageVendors: { permissions: ['finance.vendor.write'] },
+  bills: { permissions: ['finance.bill.read'] },
+  manageBills: { permissions: ['finance.bill.write'] },
+  approveBills: { permissions: ['finance.bill.approve'] },
+  payBills: { permissions: ['finance.bill.pay'] },
+  statutoryPayments: { permissions: ['finance.ledger.read'] },
+  manageStatutoryPayments: { permissions: ['finance.statutory.write'] },
   // Management: planning (fiscal years, goals), the scorecard, budgets and capacity. Each reads and
   // manages with its own pair of codes; the sensitive reads (cost rates, targets) are not for members.
   planning: { anyPermissions: ['management.fiscal_year.read', 'management.goal.read', 'management.corrective_action.read'] },

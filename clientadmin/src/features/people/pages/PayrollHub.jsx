@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { getPayrollRuns, createPayrollRun, disbursePayrollRun, getReimbursements, approveReimbursement } from '../api.js'
@@ -31,6 +31,7 @@ export default function PayrollHub() {
   const { user } = useAuth()
   const canReadComp = hasAccess(user, ACCESS.compensation)
   const canManage = hasAccess(user, ACCESS.manageCompensation)
+  const canBooks = hasAccess(user, ACCESS.books)
   const { worker: me, missing } = useMyWorker()
   const [params, setParams] = useSearchParams()
   // Only payroll managers/readers load company pay runs; every employee still sees their own claims.
@@ -195,6 +196,13 @@ export default function PayrollHub() {
                       <button type="button" className="btn secondary small-btn" onClick={() => setPayslipsOf(r)}>
                         Payslips
                       </button>{' '}
+                      {r.status === 'disbursed' && canBooks && (
+                        <>
+                          <Link className="btn secondary small-btn" to={`/books?source_type=payroll_run&source_id=${r.id}`}>
+                            Posted to accounts
+                          </Link>{' '}
+                        </>
+                      )}
                       {r.status === 'calculated' && canManage && (
                         <button type="button" className="btn small-btn" onClick={() => handleDisburse(r.id)}>
                           Disburse
