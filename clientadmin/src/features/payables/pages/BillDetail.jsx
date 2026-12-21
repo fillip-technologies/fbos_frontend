@@ -165,7 +165,7 @@ export default function BillDetail() {
               <tr key={l.id}>
                 <td>{l.line_no}</td>
                 <td>{l.line_kind === 'asset' ? 'Fixed asset' : 'Expense'}</td>
-                <td>{l.description}{l.asset_id ? <> · <Link to={`/assets/${l.asset_id}`}>Asset</Link></> : null}</td>
+                <td>{l.description}{l.asset_id ? <> · <Link to={`/assets/${l.asset_id}`}>Asset</Link></> : null}{l.subscription_id ? <> · <Link to={`/subscriptions/${l.subscription_id}`}>Subscription</Link></> : null}</td>
                 <td className="mono">{l.quantity}</td>
                 <td className="mono" style={{ textAlign: 'right' }}>{money(l.unit_price, b.currency)}</td>
                 <td className="mono" style={{ textAlign: 'right' }}>{money(l.taxable_amount, b.currency)}</td>

@@ -24,7 +24,7 @@ describe('grouped sections', () => {
 
   it('places Suppliers & subscriptions under Corporate Management and removes /client-services from Technology', () => {
     const group = CORPORATE_GROUPS.find((g) => g.label === 'Suppliers & subscriptions')
-    assert.deepEqual(group?.paths, ['/service-providers', '/client-services'])
+    assert.deepEqual(group?.paths, ['/service-providers', '/subscriptions', '/subscriptions/reports'])
     assert.ok(!pathsOf(TECHNOLOGY_GROUPS).includes('/client-services'))
   })
 })

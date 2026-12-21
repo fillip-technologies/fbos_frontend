@@ -596,6 +596,7 @@ export default function InvoiceDetail() {
                   <div className="muted small">
                     {l.sac_code && <span className="mono">SAC {l.sac_code}</span>}
                     {l.tax_category_code && <span> · {l.tax_category_code}</span>}
+                    {l.subscription_id && <span> · <Link to={`/subscriptions/${l.subscription_id}`}>Subscription</Link></span>}
                   </div>
                 </td>
                 <td>{l.quantity}</td>

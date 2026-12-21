@@ -306,6 +306,9 @@ export const ACCESS = {
   payBills: { permissions: ['finance.bill.pay'] },
   statutoryPayments: { permissions: ['finance.ledger.read'] },
   manageStatutoryPayments: { permissions: ['finance.statutory.write'] },
+  // Recurring engine (Money phase 5): subscriptions, renewals, MRR and margin.
+  subscriptions: { permissions: ['finance.subscription.read'] },
+  manageSubscriptions: { permissions: ['finance.subscription.write'] },
   // Management: planning (fiscal years, goals), the scorecard, budgets and capacity. Each reads and
   // manages with its own pair of codes; the sensitive reads (cost rates, targets) are not for members.
   planning: { anyPermissions: ['management.fiscal_year.read', 'management.goal.read', 'management.corrective_action.read'] },

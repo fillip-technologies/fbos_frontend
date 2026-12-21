@@ -293,7 +293,7 @@ export default function ServiceProviders() {
                       </td>
                       <td>
                         {p.usage?.active_services ? (
-                          <Link to={`/client-services?provider_id=${p.id}`}>
+                          <Link to="/subscriptions?source=client_service">
                             {plural(p.usage.clients, 'customer')} · {plural(p.usage.active_services, 'subscription')}
                           </Link>
                         ) : (

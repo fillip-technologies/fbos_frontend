@@ -7,6 +7,7 @@ import { ledgerApi } from '@/features/finance/api.js'
 import { money } from '@/features/finance/utils.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import { billsApi, vendorsApi } from '@/features/payables/api.js'
+import { subscriptionsApi } from '@/features/recurring/api.js'
 import { hasMsmeWarning, TDS_SECTIONS } from '@/features/payables/payables.js'
 import { invalidate, useLookup, useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
@@ -35,6 +36,7 @@ const emptyLine = (itcDefault = true) => ({
   tax_category_code: '',
   itc_claimable: itcDefault,
   asset_id: '',
+  subscription_id: '',
 })
 
 export default function BillForm() {
@@ -45,11 +47,13 @@ export default function BillForm() {
   const { user } = useAuth()
   const { orgId } = useActiveOrg()
   const canAssets = hasAccess(user, ACCESS.assets)
+  const canSubs = hasAccess(user, ACCESS.subscriptions)
 
   const existingQ = useQuery(['bill', orgId, id], ({ signal }) => billsApi.get(orgId, id, { signal }), { enabled: Boolean(orgId && id) })
   const vendorsQ = useLookup(['vendors', orgId, 'options'], ({ signal }) => vendorsApi.list(orgId, { status: 'active', limit: 100 }, { signal }), { enabled: Boolean(orgId) })
   const accountsQ = useLookup(['finance-ledger-accounts', orgId], ({ signal }) => ledgerApi.accounts(orgId, { activeOnly: true }, { signal }), { enabled: Boolean(orgId) })
   const assetsQ = useLookup(['assets', orgId, 'options'], ({ signal }) => assetsApi.list(orgId, { limit: 100 }, { signal }), { enabled: Boolean(orgId && canAssets) })
+  const subsQ = useLookup(['subscriptions', orgId, 'options'], ({ signal }) => subscriptionsApi.list(orgId, { limit: 100 }, { signal }), { enabled: Boolean(orgId && canSubs) })
 
   const [vendorId, setVendorId] = useState(search.get('vendor') || '')
   const [vendorInvoiceNo, setVendorInvoiceNo] = useState('')
@@ -69,6 +73,7 @@ export default function BillForm() {
   const selectedVendor = vendors.find((v) => v.id === vendorId)
   const accounts = (accountsQ.data?.data ?? []).filter((a) => a.account_type === 'expense' || a.sub_type === 'fixed_asset')
   const assetList = assetsQ.data?.data ?? []
+  const subList = subsQ.data?.data ?? []
 
   useEffect(() => {
     const b = existingQ.data
@@ -93,6 +98,7 @@ export default function BillForm() {
       tax_category_code: l.tax_category_code || '',
       itc_claimable: Boolean(l.itc_claimable),
       asset_id: l.asset_id || '',
+      subscription_id: l.subscription_id || '',
     })))
   }, [existingQ.data, loadedId])
 
@@ -116,6 +122,7 @@ export default function BillForm() {
         tax_category_code: l.tax_category_code || null,
         itc_claimable: Boolean(l.itc_claimable),
         asset_id: l.line_kind === 'asset' ? l.asset_id || null : null,
+        subscription_id: l.subscription_id || null,
       }))
   }
 
@@ -268,7 +275,20 @@ export default function BillForm() {
                       </select>
                     )}
                   </td>
-                  <td><input value={line.description} onChange={(e) => updateLine(idx, 'description', e.target.value)} required placeholder="Item" /></td>
+                  <td>
+                    <input value={line.description} onChange={(e) => updateLine(idx, 'description', e.target.value)} required placeholder="Item" />
+                    {canSubs && (
+                      <select
+                        value={line.subscription_id || ''}
+                        onChange={(e) => updateLine(idx, 'subscription_id', e.target.value)}
+                        style={{ marginTop: 4, fontSize: 12 }}
+                        aria-label="Charged to subscription"
+                      >
+                        <option value="">No subscription</option>
+                        {subList.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                      </select>
+                    )}
+                  </td>
                   <td><input type="number" step="0.001" min="0.001" style={{ width: 70 }} value={line.quantity} onChange={(e) => updateLine(idx, 'quantity', e.target.value)} /></td>
                   <td><input type="number" step="0.01" min="0" style={{ width: 100 }} value={line.unit_price} onChange={(e) => updateLine(idx, 'unit_price', e.target.value)} required /></td>
                   <td>

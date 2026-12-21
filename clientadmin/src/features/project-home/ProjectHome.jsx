@@ -4,7 +4,7 @@ import '@/features/delivery/team-dashboard.css'
 import '@/features/project-home/project-home.css'
 import { milestoneSteps, projectMoney, renewals } from '@/features/project-home/projectHome.js'
 import { billingSchedulesApi, invoicesApi } from '@/features/billing/api.js'
-import { clientServicesApi } from '@/features/customers/api.js'
+import { subscriptionsApi } from '@/features/recurring/api.js'
 import { formatMoney } from '@/features/customers/utils.js'
 import { projectsApi, tasksApi } from '@/features/delivery/api.js'
 import { Card, PRIORITY_COLOR, STATUS_COLOR } from '@/features/delivery/components/DashboardParts.jsx'
@@ -54,8 +54,8 @@ export default function ProjectHome({ orgId, project, names }) {
     enabled: may(ACCESS.billingSchedules) && Boolean(contractId),
   })
   const clientId = project.client?.id
-  const services = useQuery(['client-services', orgId, { client: clientId }], ({ signal }) => clientServicesApi.list(orgId, { client_id: clientId, limit: 100 }, { signal }), {
-    enabled: may(ACCESS.clientServices) && Boolean(clientId),
+  const services = useQuery(['subscriptions', orgId, { client: clientId }], ({ signal }) => subscriptionsApi.list(orgId, { customer_id: clientId, limit: 100 }, { signal }), {
+    enabled: may(ACCESS.subscriptions) && Boolean(clientId),
   })
 
   if (summary.loading) return <PanelSkeleton panels={2} />

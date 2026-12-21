@@ -35,7 +35,12 @@ const Customers = lazy(pages.Customers)
 const CustomerCreate = lazy(pages.CustomerCreate)
 const CustomerDetail = lazy(pages.CustomerDetail)
 const MarketSegments = lazy(pages.MarketSegments)
-const ClientServices = lazy(pages.ClientServices)
+const Subscriptions = lazy(pages.Subscriptions)
+const SubscriptionDetail = lazy(pages.SubscriptionDetail)
+const SubscriptionForm = lazy(pages.SubscriptionForm)
+const RecurringBills = lazy(pages.RecurringBills)
+const RecurringBillForm = lazy(pages.RecurringBillForm)
+const MrrAndRenewals = lazy(pages.MrrAndRenewals)
 const ServiceProviders = lazy(pages.ServiceProviders)
 const Leads = lazy(pages.Leads)
 const Campaigns = lazy(pages.Campaigns)
@@ -277,6 +282,9 @@ export default function App() {
           <Route path="/bills/new" element={<RequireAccess rule={ACCESS.manageBills}><BillForm /></RequireAccess>} />
           <Route path="/bills/:id" element={<RequireAccess rule={ACCESS.bills}><BillDetail /></RequireAccess>} />
           <Route path="/bills/:id/edit" element={<RequireAccess rule={ACCESS.manageBills}><BillForm /></RequireAccess>} />
+          <Route path="/recurring-bills" element={<RequireAccess rule={ACCESS.bills}><RecurringBills /></RequireAccess>} />
+          <Route path="/recurring-bills/new" element={<RequireAccess rule={ACCESS.manageBills}><RecurringBillForm /></RequireAccess>} />
+          <Route path="/recurring-bills/:id/edit" element={<RequireAccess rule={ACCESS.manageBills}><RecurringBillForm /></RequireAccess>} />
           <Route path="/pay-bills" element={<RequireAccess rule={ACCESS.payBills}><PayBills /></RequireAccess>} />
           <Route path="/vendor-credits" element={<RequireAccess rule={ACCESS.bills}><VendorCredits /></RequireAccess>} />
           <Route path="/statutory-payments" element={<RequireAccess rule={ACCESS.statutoryPayments}><StatutoryPayments /></RequireAccess>} />
@@ -378,7 +386,12 @@ export default function App() {
           <Route path="/customers/new" element={<RequireAccess rule={ACCESS.manageCustomers}><CustomerCreate /></RequireAccess>} />
           <Route path="/customers/:id" element={<RequireAccess rule={ACCESS.customers}><CustomerDetail /></RequireAccess>} />
           <Route path="/market-segments" element={<RequireAccess rule={ACCESS.marketSegments}><MarketSegments /></RequireAccess>} />
-          <Route path="/client-services" element={<RequireAccess rule={ACCESS.clientServices}><ClientServices /></RequireAccess>} />
+          <Route path="/client-services" element={<Navigate to="/subscriptions?source=client_service" replace />} />
+          <Route path="/subscriptions" element={<RequireAccess rule={ACCESS.subscriptions}><Subscriptions /></RequireAccess>} />
+          <Route path="/subscriptions/new" element={<RequireAccess rule={ACCESS.manageSubscriptions}><SubscriptionForm /></RequireAccess>} />
+          <Route path="/subscriptions/reports" element={<RequireAccess rule={ACCESS.subscriptions}><MrrAndRenewals /></RequireAccess>} />
+          <Route path="/subscriptions/:id" element={<RequireAccess rule={ACCESS.subscriptions}><SubscriptionDetail /></RequireAccess>} />
+          <Route path="/subscriptions/:id/edit" element={<RequireAccess rule={ACCESS.manageSubscriptions}><SubscriptionForm /></RequireAccess>} />
           <Route path="/service-providers" element={<RequireAccess rule={ACCESS.clientServices}><ServiceProviders /></RequireAccess>} />
           <Route path="/documents" element={<RequireAccess rule={ACCESS.documents}><DocumentLibrary /></RequireAccess>} />
           <Route path="/document-categories" element={<RequireAccess rule={ACCESS.documentCategories}><DocumentCategories /></RequireAccess>} />

@@ -15,6 +15,8 @@ const MONEY_FIELDS = [
   'default_payment_terms_days',
   'default_tax_category',
   'deductee_type',
+  'subscription_invoice_mode',
+  'subscription_reminder_days',
 ]
 const CRM_FIELDS = [
   'billing_mode',
@@ -33,6 +35,8 @@ const toForm = (money, crm) => ({
   default_payment_terms_days: String(money.default_payment_terms_days),
   default_tax_category: money.default_tax_category || '',
   deductee_type: money.deductee_type || '',
+  subscription_invoice_mode: money.subscription_invoice_mode || 'draft',
+  subscription_reminder_days: String(money.subscription_reminder_days ?? 30),
   quotation_approval_discount_pct: String(crm.quotation_approval_discount_pct ?? 10),
   ad_campaign_approval_limit: crm.ad_campaign_approval_limit == null ? '' : String(crm.ad_campaign_approval_limit),
   subscription_renewal_task_days: String(crm.subscription_renewal_task_days ?? 15),
@@ -50,7 +54,7 @@ function fiscalYearStartText(value) {
 }
 
 function coerce(key, value) {
-  if (key === 'default_payment_terms_days' || key === 'quotation_approval_discount_pct' || key === 'subscription_renewal_task_days' || key === 'spend_wait_days') {
+  if (key === 'default_payment_terms_days' || key === 'quotation_approval_discount_pct' || key === 'subscription_renewal_task_days' || key === 'subscription_reminder_days' || key === 'spend_wait_days') {
     return Number(value)
   }
   if (key === 'ad_campaign_approval_limit') return value === '' ? null : Number(value)
@@ -193,6 +197,18 @@ export default function BillingSettings({ orgId, canManage }) {
           <label htmlFor="fs-renewal-task">Renewal task for client subscriptions, days before (0 = off)</label>
           <input id="fs-renewal-task" type="number" min="0" max="90" step="1" disabled={disabled} value={current.subscription_renewal_task_days} onChange={(e) => set('subscription_renewal_task_days', e.target.value)} />
           <div className="hint">The customer’s owner gets a task this many days before a subscription renews.</div>
+        </div>
+        <div className="field">
+          <label htmlFor="fs-sub-invoice-mode">Subscription billing day action</label>
+          <select id="fs-sub-invoice-mode" disabled={disabled} value={current.subscription_invoice_mode} onChange={(e) => set('subscription_invoice_mode', e.target.value)}>
+            <option value="draft">Create draft invoice (recommended)</option>
+            <option value="issue">Issue invoice automatically</option>
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="fs-sub-reminder-days">Subscription renewal reminder days (0 = off)</label>
+          <input id="fs-sub-reminder-days" type="number" min="0" max="365" step="1" disabled={disabled} value={current.subscription_reminder_days} onChange={(e) => set('subscription_reminder_days', e.target.value)} />
+          <div className="hint">Default window for subscription renewal notifications and tasks.</div>
         </div>
       </div>
       <label className="inline-check">
