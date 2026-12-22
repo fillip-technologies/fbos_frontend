@@ -124,6 +124,7 @@ const SoftwareDev = lazy(pages.SoftwareDev)
 const QaTesting = lazy(pages.QaTesting)
 const ItInfra = lazy(pages.ItInfra)
 const Vault = lazy(pages.Vault)
+const NotificationSettings = lazy(pages.NotificationSettings)
 const Webhooks = lazy(pages.Webhooks)
 const MailController = lazy(pages.MailController)
 const SendMail = lazy(pages.SendMail)
@@ -264,6 +265,7 @@ export default function App() {
           <Route path="/custom-fields/:form" element={<RequireAccess rule={ACCESS.customFields}><FormFields /></RequireAccess>} />
           <Route path="/verticals" element={<RequireAccess rule={ACCESS.verticals}><Verticals /></RequireAccess>} />
           <Route path="/data-import" element={<RequireAccess rule={ACCESS.dataImport}><DataImport /></RequireAccess>} />
+          <Route path="/settings/notifications" element={<RequireAccess rule={ACCESS.manageNotifications}><NotificationSettings /></RequireAccess>} />
           <Route path="/webhooks" element={<RequireAccess rule={ACCESS.manageWebhooks}><Webhooks /></RequireAccess>} />
           <Route path="/mail-controller" element={<RequireAccess rule={ACCESS.manageMailAccounts}><MailController /></RequireAccess>} />
           <Route path="/mail" element={<RequireAccess rule={ACCESS.sendMail}><SendMail /></RequireAccess>} />

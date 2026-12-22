@@ -349,6 +349,7 @@ export const ACCESS = {
   runReports: { anyPermissions: ['insight.report.read', 'insight.report.run'] },
   manageReports: { permissions: ['insight.report.manage'] },
   manageWebhooks: { userTypes: ['client_admin'] },
+  manageNotifications: { permissions: ['communication.notification.manage'] },
   deleteRecords: { userTypes: ['client_admin'] },
   manageMailAccounts: { permissions: ['communication.mail_account.manage'] },
   sendMail: { permissions: ['communication.mail.send'] },
