@@ -24,4 +24,20 @@ export const moneyApi = {
     const suffix = qs.toString() ? `?${qs}` : ''
     return api.get(`${FINANCE}/reports/balance-sheet${suffix}`, { headers: inOrg(orgId), signal })
   },
+  customerStatement: (orgId, customerId, { from, to, currency } = {}, { signal } = {}) => {
+    const qs = new URLSearchParams()
+    if (from) qs.set('from', from)
+    if (to) qs.set('to', to)
+    if (currency) qs.set('currency', currency)
+    const suffix = qs.toString() ? `?${qs}` : ''
+    return api.get(`${FINANCE}/customers/${customerId}/statement${suffix}`, { headers: inOrg(orgId), signal })
+  },
+  customerStatementPdf: (orgId, customerId, { from, to, currency } = {}) => {
+    const qs = new URLSearchParams()
+    if (from) qs.set('from', from)
+    if (to) qs.set('to', to)
+    if (currency) qs.set('currency', currency)
+    const suffix = qs.toString() ? `?${qs}` : ''
+    return api.getBlob(`${FINANCE}/customers/${customerId}/statement.pdf${suffix}`, { headers: inOrg(orgId) })
+  },
 }

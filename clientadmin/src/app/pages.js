@@ -98,6 +98,7 @@ export const pages = {
   MoneyReports: () => import('@/features/money/pages/MoneyReports.jsx'),
   ProfitAndLoss: () => import('@/features/money/pages/ProfitAndLoss.jsx'),
   BalanceSheet: () => import('@/features/money/pages/BalanceSheet.jsx'),
+  CustomerStatement: () => import('@/features/money/pages/CustomerStatement.jsx'),
   Vendors: () => import('@/features/payables/pages/Vendors.jsx'),
   VendorDetail: () => import('@/features/payables/pages/VendorDetail.jsx'),
   Bills: () => import('@/features/payables/pages/Bills.jsx'),

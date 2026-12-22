@@ -149,6 +149,7 @@ const MoneyDashboard = lazy(pages.MoneyDashboard)
 const MoneyReports = lazy(pages.MoneyReports)
 const ProfitAndLoss = lazy(pages.ProfitAndLoss)
 const BalanceSheet = lazy(pages.BalanceSheet)
+const CustomerStatement = lazy(pages.CustomerStatement)
 const Vendors = lazy(pages.Vendors)
 const VendorDetail = lazy(pages.VendorDetail)
 const Bills = lazy(pages.Bills)
@@ -393,6 +394,7 @@ export default function App() {
           <Route path="/customers" element={<RequireAccess rule={ACCESS.customers}><Customers /></RequireAccess>} />
           <Route path="/customers/new" element={<RequireAccess rule={ACCESS.manageCustomers}><CustomerCreate /></RequireAccess>} />
           <Route path="/customers/:id" element={<RequireAccess rule={ACCESS.customers}><CustomerDetail /></RequireAccess>} />
+          <Route path="/customers/:id/statement" element={<RequireAccess rule={ACCESS.invoices}><CustomerStatement /></RequireAccess>} />
           <Route path="/market-segments" element={<RequireAccess rule={ACCESS.marketSegments}><MarketSegments /></RequireAccess>} />
           <Route path="/client-services" element={<Navigate to="/subscriptions?source=client_service" replace />} />
           <Route path="/subscriptions" element={<RequireAccess rule={ACCESS.subscriptions}><Subscriptions /></RequireAccess>} />

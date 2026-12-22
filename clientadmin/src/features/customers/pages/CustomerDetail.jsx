@@ -256,6 +256,9 @@ export default function CustomerDetail() {
           {hasAccess(me, ACCESS.projects) && (
             <Link className="btn secondary" to={`/customer-boards/${customer.id}`}>Board</Link>
           )}
+          {hasAccess(me, ACCESS.invoices) && (
+            <Link className="btn secondary" to={`/customers/${customer.id}/statement`}>Statement</Link>
+          )}
           {hasAccess(me, ACCESS.deleteRecords) && (
             <MoreMenu>
               <button type="button" className="more-menu-item danger" onClick={() => setDeleteOpen(true)}>
