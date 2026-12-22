@@ -25,7 +25,6 @@ export const pages = {
   CustomerCreate: () => import('@/features/customers/pages/CustomerCreate.jsx'),
   CustomerDetail: () => import('@/features/customers/pages/CustomerDetail.jsx'),
   MarketSegments: () => import('@/features/customers/pages/MarketSegments.jsx'),
-  ClientServices: () => import('@/features/customers/pages/ClientServices.jsx'),
   Subscriptions: () => import('@/features/recurring/pages/Subscriptions.jsx'),
   SubscriptionDetail: () => import('@/features/recurring/pages/SubscriptionDetail.jsx'),
   SubscriptionForm: () => import('@/features/recurring/pages/SubscriptionForm.jsx'),

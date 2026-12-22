@@ -279,7 +279,7 @@ export default function SubscriptionForm() {
         <div className="row-actions" style={{ gap: 16, marginTop: 10 }}>
           <label className="inline-check">
             <input type="checkbox" checked={form.prorate_first_period} onChange={(e) => set('prorate_first_period', e.target.checked)} />
-            Prorate partial periods
+            Prorate a short last period
           </label>
           <label className="inline-check">
             <input type="checkbox" checked={form.auto_renew} onChange={(e) => set('auto_renew', e.target.checked)} />
