@@ -200,6 +200,22 @@ export default function CustomerStatement() {
                 </div>
               ))}
             </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 12, marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--border, #e2e8f0)' }}>
+              <div>
+                <div className="muted small">Open invoices total</div>
+                <div className="mono" style={{ fontWeight: 600 }}>{money(stmt.aging_total, stmt.currency)}</div>
+              </div>
+              <div>
+                <div className="muted small">Unapplied credits</div>
+                <div className="mono" style={{ fontWeight: 600 }}>
+                  {money(Number(stmt.unapplied_credits) === 0 ? 0 : -Number(stmt.unapplied_credits), stmt.currency)}
+                </div>
+              </div>
+              <div>
+                <div className="muted small">Closing balance</div>
+                <div className="mono" style={{ fontWeight: 700 }}>{money(stmt.closing_balance, stmt.currency)}</div>
+              </div>
+            </div>
             <p className="muted small" style={{ margin: '12px 0 0' }}>
               Proformas, drafts and cancelled invoices are excluded. Amounts in other currencies are not converted.
             </p>
