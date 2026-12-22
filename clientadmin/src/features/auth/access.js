@@ -309,6 +309,9 @@ export const ACCESS = {
   // Recurring engine (Money phase 5): subscriptions, renewals, MRR and margin.
   subscriptions: { permissions: ['finance.subscription.read'] },
   manageSubscriptions: { permissions: ['finance.subscription.write'] },
+  // Money overview & reports hub (Money phase 6): each tile/card honours its own permission.
+  moneyDashboard: { anyPermissions: ['finance.bank.read', 'revenue.invoice.read', 'finance.bill.read', 'finance.ledger.read', 'finance.subscription.read'] },
+  moneyReports: { anyPermissions: ['finance.ledger.read', 'revenue.invoice.read', 'finance.bill.read', 'finance.subscription.read', 'revenue.tax.read', 'revenue.tds_receivable.read'] },
   // Management: planning (fiscal years, goals), the scorecard, budgets and capacity. Each reads and
   // manages with its own pair of codes; the sensitive reads (cost rates, targets) are not for members.
   planning: { anyPermissions: ['management.fiscal_year.read', 'management.goal.read', 'management.corrective_action.read'] },

@@ -1,6 +1,6 @@
 ﻿import { ACCESS } from '@/features/auth/access.js'
 import { inventoryPageOn } from '@/features/inventory/flags.js'
-import { BUSINESS_GROUPS, COMMERCIAL_GROUPS, CORPORATE_GROUPS, CUSTOMER_GROUPS, GOVERNANCE_GROUPS, PROJECT_GROUPS, TECHNOLOGY_GROUPS, pathsOf, sectionsFor } from '@/app/settingsMenu.js'
+import { BUSINESS_GROUPS, COMMERCIAL_GROUPS, CORPORATE_GROUPS, CUSTOMER_GROUPS, GOVERNANCE_GROUPS, MONEY_GROUPS, PROJECT_GROUPS, TECHNOLOGY_GROUPS, pathsOf, sectionsFor } from '@/app/settingsMenu.js'
 
 const icon = (d) => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -92,6 +92,20 @@ const ALL_NAV_ITEMS = [
     label: 'Assets',
     access: ACCESS.assets,
     icon: icon(<><rect x="2" y="3" width="20" height="14" rx="2" /><line x1="8" y1="21" x2="16" y2="21" /><line x1="12" y1="17" x2="12" y2="21" /></>),
+  },
+  {
+    to: '/money',
+    label: 'Money overview',
+    end: true,
+    access: ACCESS.moneyDashboard,
+    icon: icon(<><rect x="2" y="5" width="20" height="14" rx="2" /><circle cx="12" cy="12" r="3" /><path d="M6 12h.01M18 12h.01" /></>),
+  },
+  {
+    to: '/money/reports',
+    label: 'Money reports',
+    end: true,
+    access: ACCESS.moneyReports,
+    icon: icon(<><path d="M3 3v18h18" /><path d="M7 15l4-4 3 3 5-6" /></>),
   },
   {
     to: '/expenses',
@@ -757,6 +771,8 @@ const DESCRIPTIONS = {
   '/expenses': 'Running costs such as rent, travel and marketing, with bills attached and approval above a limit.',
   '/investments': 'Fixed deposits, funds, shares and property, and income such as interest, dividends and rent.',
   '/books': 'The company’s accounts: chart of accounts, journal entries, trial balance, opening balances and closing months.',
+  '/money': 'At-a-glance cash, receivables, payables, profit, recurring revenue and transactions to review.',
+  '/money/reports': 'Profit and loss, balance sheet, trial balance, ageing, recurring revenue and tax reports in one place.',
   '/banking': 'The company’s bank, cash, card and Razorpay accounts: import statements, explain each line and reconcile to the bank.',
   '/vendors': 'One list of every supplier and service provider, with balances owed, advances and tax details.',
   '/bills': 'Vendor invoices with GST input credit, reverse charge, TDS, MSME alerts and approval before posting.',
@@ -863,8 +879,9 @@ export const SECTIONS = [
   { id: 'delivery', label: 'Project & Delivery', hint: 'The work you deliver, and how it is done', ...grouped(PROJECT_GROUPS) },
   { id: 'company', label: 'Governance & Strategy', openFor: ACCESS.deliverySetup, hint: 'How the company is organised, its goals and procedures', ...grouped(GOVERNANCE_GROUPS) },
   { id: 'sales', label: 'Commercial & Revenue', openFor: ACCESS.manageLeads, hint: 'From enquiry to customer', ...grouped(COMMERCIAL_GROUPS) },
+  { id: 'money', label: 'Money', openFor: ACCESS.books, hint: 'What comes in, what goes out, and what the company is worth', ...grouped(MONEY_GROUPS) },
   { id: 'business', label: 'Business Vertical', hint: 'Overview dashboards by client segment (not the customer list)', ...grouped(BUSINESS_GROUPS) },
-  { id: 'people', label: 'Corporate Management', hint: 'People, pay, money and purchasing', ...grouped(CORPORATE_GROUPS) },
+  { id: 'people', label: 'Corporate Management', hint: 'People, pay and purchasing', ...grouped(CORPORATE_GROUPS) },
   { id: 'assets', label: 'Technology & Assurance', openFor: ACCESS.manageAssets, hint: 'Equipment, stock and security', ...grouped(TECHNOLOGY_GROUPS) },
   { id: 'plan', label: 'Customer & Intelligence', hint: 'Support, documents and analysis', ...grouped(CUSTOMER_GROUPS) },
   { id: 'settings', label: 'Settings', openFor: ACCESS.deliverySetup, hint: 'Set once; change now and then', paths: ['/custom-fields', '/verticals', '/data-import', '/webhooks', '/mail-controller', '/automatic-tasks'] },
