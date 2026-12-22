@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { notificationChannelsApi } from '../settingsApi.js'
-import { invalidate } from '@/shared/api/useQuery.js'
+import { notificationChannelsApi, notificationDefaultsApi } from '../settingsApi.js'
+import { countryCodeOf, credentialLabel, providerLabel } from '../settingsUtils.js'
+import { invalidate, useQuery } from '@/shared/api/useQuery.js'
 import Dialog from '@/shared/components/Dialog.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
@@ -51,7 +52,7 @@ export default function ChannelsPanel({ orgId, channels }) {
                 <td>{c.label}</td>
                 <td><StatusBadge status={c.status === 'active' ? 'active' : 'inactive'} label={STATUS_TEXT[c.status] || c.status} /></td>
                 <td className="small">{c.built_in ? 'Built in' : c.sender_identity || '—'}</td>
-                <td className="small">{c.provider || '—'}</td>
+                <td className="small">{c.provider ? providerLabel(c.provider) : '—'}</td>
                 <td>
                   <div className="row-actions">
                     {!c.built_in && (
@@ -74,9 +75,78 @@ export default function ChannelsPanel({ orgId, channels }) {
           </tbody>
         </table>
       </div>
+      <DefaultsCard orgId={orgId} />
       {connecting && <ConnectDialog orgId={orgId} channel={connecting} onClose={() => setConnecting(null)} />}
       {testing && <TestDialog orgId={orgId} channel={testing} onClose={() => setTesting(null)} onResult={setResult} />}
     </div>
+  )
+}
+
+// What to have ready before connecting a provider.
+const PROVIDER_HELP = {
+  waalfa:
+    'Make an API token in Waalfa under Settings, API tokens, and copy your WhatsApp phone number ID from Waalfa (or Meta’s WhatsApp Manager). Give the name of a template Meta has approved with one ' +
+    'variable, which takes the message. Or type "text" to send plain messages: WhatsApp only delivers those to someone ' +
+    'who wrote to you in the last 24 hours.',
+}
+
+// Settings for every channel of the company, and whether this server sends at all.
+function DefaultsCard({ orgId }) {
+  const defaults = useQuery(['notification-defaults', orgId], (o) => notificationDefaultsApi.get(orgId, o), { enabled: Boolean(orgId) })
+  const [code, setCode] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(null)
+  const [saved, setSaved] = useState(false)
+  const current = defaults.data?.phone_country_code ?? ''
+  const typed = code ?? current
+  const valid = countryCodeOf(typed)
+
+  async function save(e) {
+    e.preventDefault()
+    if (!valid) return
+    setBusy(true)
+    setError(null)
+    setSaved(false)
+    try {
+      defaults.setData(await notificationDefaultsApi.save(orgId, { phone_country_code: valid }))
+      setCode(null)
+      setSaved(true)
+    } catch (err) {
+      setError(err)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (defaults.error) return <ErrorBanner error={defaults.error} onRetry={defaults.reload} />
+  if (!defaults.data) return null
+  return (
+    <section className="ns-defaults" aria-labelledby="ns-defaults-title">
+      <h2 id="ns-defaults-title">For every channel</h2>
+      <p className={`ns-sending${defaults.data.sending_enabled ? '' : ' off'}`}>
+        {defaults.data.sending_enabled
+          ? 'This server sends email, SMS, WhatsApp and webhooks.'
+          : 'This server does not send email, SMS, WhatsApp or webhooks. Notices in the app still arrive. Sending is switched on for the live server only.'}
+      </p>
+      <form className="ns-defaults-form" onSubmit={save}>
+        <label className="field">
+          <span>Country code for phone numbers written without one</span>
+          <div className="ns-code">
+            <span aria-hidden="true">+</span>
+            <input
+              value={typed} inputMode="numeric" maxLength={4} aria-invalid={typed !== '' && !valid}
+              onChange={(e) => { setCode(e.target.value); setSaved(false) }}
+            />
+          </div>
+        </label>
+        <button type="submit" className="btn secondary small-btn" disabled={busy || !valid || valid === current}>
+          {busy ? 'Saving…' : 'Save'}
+        </button>
+        {saved && <span className="muted small" role="status">Saved.</span>}
+      </form>
+      {typed !== '' && !valid && <p className="ns-warn small">A country code is 1 to 3 digits, like 91.</p>}
+      <ErrorBanner error={error} />
+    </section>
   )
 }
 
@@ -117,17 +187,18 @@ function ConnectDialog({ orgId, channel, onClose }) {
           <label className="field">
             <span>Provider</span>
             <select value={provider} onChange={(e) => { setProvider(e.target.value); setCredentials({}) }}>
-              {providers.map((p) => <option key={p} value={p}>{p.replace(/_/g, ' ')}</option>)}
+              {providers.map((p) => <option key={p} value={p}>{providerLabel(p)}</option>)}
             </select>
           </label>
         )}
+        {PROVIDER_HELP[provider] && <p className="muted small">{PROVIDER_HELP[provider]}</p>}
         <label className="field">
           <span>{channel.sender_identity_label}</span>
           <input value={sender} required maxLength={255} onChange={(e) => setSender(e.target.value)} />
         </label>
         {names.map((name) => (
           <label key={name} className="field">
-            <span>{name.replace(/_/g, ' ')}</span>
+            <span>{credentialLabel(name)}</span>
             <input
               type="password"
               autoComplete="off"
