@@ -104,15 +104,37 @@ export function filterModules(modules, query) {
 }
 
 // A sentence for the row's summary, so a row can be read without its boxes.
-export function summaryOf(setting, channelNames = channelLabel) {
-  if (!setting.enabled) return 'Off'
-  const staff = setting.staff_channels.map(channelNames)
-  const customer = setting.customer_channels.map(channelNames)
-  const parts = []
-  if (staff.length) parts.push(`Staff: ${staff.join(', ')}`)
-  if (customer.length) parts.push(`Customer: ${customer.join(', ')}`)
-  return parts.length ? parts.join(' · ') : 'On, no channel chosen'
+// How a channel reads inside a sentence: "in the app", "by email".
+const CHANNEL_PHRASES = { in_app: 'in the app', email: 'by email', sms: 'by SMS', whatsapp: 'on WhatsApp', webhook: 'by webhook' }
+const channelPhrase = (type) => CHANNEL_PHRASES[type] || `by ${channelLabel(type)}`
+// Recipients that are several people, so the sentence says "get" rather than "gets".
+const PLURAL_RECIPIENTS = new Set(['watchers', 'approvers', 'admins'])
+
+// "a", "a and b", "a, b and c".
+export function joinWords(words) {
+  if (words.length <= 1) return words.join('')
+  return `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`
 }
+
+// Who gets an event and how, in one plain sentence. `warn`: it is on but reaches nobody.
+export function reachOf(setting) {
+  if (!setting.enabled) return { text: 'Off', warn: false }
+  const parts = []
+  if (setting.staff_channels.length) {
+    const who = setting.recipients.filter((code) => code !== 'customer')
+    const names = who.map((code, i) => (i === 0 ? recipientLabel(code) : recipientLabel(code).replace(/^The /, 'the ')))
+    const plural = who.length !== 1 || PLURAL_RECIPIENTS.has(who[0])
+    const subject = who.length ? joinWords(names) : 'The people the notice names'
+    parts.push(`${subject} ${who.length && !plural ? 'gets' : 'get'} it ${joinWords(setting.staff_channels.map(channelPhrase))}.`)
+  }
+  if (setting.customer_channels.length) {
+    parts.push(`The customer gets it ${joinWords(setting.customer_channels.map(channelPhrase))}.`)
+  }
+  if (!parts.length) return { text: 'On, but nobody gets it. Choose a channel.', warn: true }
+  return { text: parts.join(' '), warn: false }
+}
+
+export const summaryOf = (setting) => reachOf(setting).text
 
 // ---- Message templates ----
 
