@@ -316,6 +316,12 @@ const ALL_NAV_ITEMS = [
     icon: icon(<><path d="M12 3v12M7 10l5 5 5-5" /><path d="M5 20h14" /></>),
   },
   {
+    to: '/settings/notifications',
+    label: 'Notifications',
+    access: ACCESS.manageNotifications,
+    icon: icon(<><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></>),
+  },
+  {
     to: '/webhooks',
     label: 'Webhooks',
     access: ACCESS.manageWebhooks,
@@ -724,6 +730,7 @@ const DESCRIPTIONS = {
   '/verticals': 'Your business lines (e.g. IT services, solar), kept for leads, opportunities, offerings and reporting.',
   '/data-import': 'Check and import CSV files for org units, leads, customers, projects, milestones, employees, leave balances, salaries and bank details.',
   '/webhooks': 'Signed outbound HTTPS webhooks for company events, secret rotation and test deliveries.',
+  '/settings/notifications': 'Choose which events send a notice, to whom and on which channel; connect email, SMS and WhatsApp.',
   '/mail-controller': 'Company SMTP mail accounts, sender permissions and sent email log.',
   '/mail': 'Compose and send email from your assigned company mail accounts, and view what you have sent.',
   '/leads': 'New enquiries. Claim one, log your calls, then qualify the good ones into opportunities.',
@@ -803,7 +810,7 @@ export const SECTIONS = [
   { id: 'people', label: 'Corporate Management', hint: 'People, pay, money and purchasing', ...grouped(CORPORATE_GROUPS) },
   { id: 'assets', label: 'Technology & Assurance', openFor: ACCESS.manageAssets, hint: 'Equipment, stock and security', ...grouped(TECHNOLOGY_GROUPS) },
   { id: 'plan', label: 'Customer & Intelligence', hint: 'Support, documents and analysis', ...grouped(CUSTOMER_GROUPS) },
-  { id: 'settings', label: 'Settings', openFor: ACCESS.deliverySetup, hint: 'Set once; change now and then', paths: ['/custom-fields', '/verticals', '/data-import', '/webhooks', '/mail-controller', '/automatic-tasks'] },
+  { id: 'settings', label: 'Settings', openFor: ACCESS.deliverySetup, hint: 'Set once; change now and then', paths: ['/custom-fields', '/verticals', '/data-import', '/webhooks', '/mail-controller', '/settings/notifications', '/automatic-tasks'] },
 ]
 
 // Every item carries its description, so each place that lists pages can say what they are for.

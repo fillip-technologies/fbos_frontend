@@ -1,0 +1,36 @@
+/* Notification settings: flat and quiet (DESIGN_STYLE_REFERENCE.md). White ground, hairlines, no shadows. */
+.ns-page .tab-bar { margin-bottom: 20px; }
+.ns-toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; margin-bottom: 16px; }
+.ns-undo { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2); }
+.ns-module { margin-bottom: 32px; }
+.ns-module h2 { margin: 0 0 8px; font-size: 17px; font-weight: 600; letter-spacing: -0.2px; }
+.ns-events { list-style: none; margin: 0; padding: 0; }
+.ns-event { padding: 14px 0; border-top: 1px solid var(--line); }
+.ns-event:first-child { border-top: 0; }
+.ns-event.off .ns-event-title { color: var(--ink-2); }
+.ns-event-head { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: start; }
+.ns-switch { padding-top: 2px; }
+.ns-event-title { font-weight: 600; font-size: 14px; }
+.ns-note { margin-left: 10px; font-size: 12px; font-weight: 400; color: var(--ink-2); }
+.ns-edit { margin: 14px 0 0 32px; display: grid; gap: 16px; }
+.ns-group { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; }
+.ns-group legend { float: left; width: 100%; padding: 0; margin-bottom: 6px; font-size: 13px; font-weight: 600; }
+.ns-check { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
+.ns-line { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-end; }
+.ns-form { display: grid; gap: 14px; }
+.ns-editor { display: grid; gap: 14px; }
+.ns-vars { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ns-vars .chip { cursor: pointer; font: inherit; font-size: 12px; }
+.ns-preview { background: var(--surface-2); border-radius: 12px; padding: 12px 16px; }
+.ns-preview p { margin: 4px 0 0; white-space: pre-wrap; }
+.ns-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.ns-mine-list { list-style: none; margin: 0; padding: 0; }
+.ns-mine-row { display: grid; grid-template-columns: minmax(180px, 1fr) 2fr; gap: 8px 16px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
+.ns-mine-row:first-child { border-top: 0; }
+.ns-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 12px 0 0 32px; font-size: 14px; }
+@media (max-width: 640px) {
+  .ns-edit, .ns-confirm { margin-left: 0; }
+  .ns-mine-row { grid-template-columns: 1fr; }
+  .ns-event-head { grid-template-columns: auto 1fr; }
+  .ns-event-head > button { grid-column: 2; justify-self: start; }
+}
