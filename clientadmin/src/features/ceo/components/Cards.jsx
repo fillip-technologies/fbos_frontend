@@ -389,6 +389,28 @@ export function FinanceIncome({ n, screen, fmt, rangeLabel }) {
           <div className="ceo-fact"><dt>Current value</dt><dd>{fmt(section.investments.current_value)}</dd></div>
         </dl>
       )}
+      {(section.cash_balance != null || section.payables_outstanding != null || section.net_profit != null) && (
+        <dl className="ceo-facts">
+          {section.cash_balance != null && (
+            <div className="ceo-fact"><dt>Cash balance</dt><dd>{fmt(section.cash_balance)}</dd></div>
+          )}
+          {section.payables_outstanding != null && (
+            <div className="ceo-fact">
+              <dt>We owe</dt>
+              <dd>
+                {fmt(section.payables_outstanding)}
+                {section.payables_overdue > 0 ? ` · ${fmt(section.payables_overdue)} overdue` : ''}
+              </dd>
+            </div>
+          )}
+          {section.net_profit != null && (
+            <div className="ceo-fact">
+              <dt>Net profit</dt>
+              <dd>{fmt(section.net_profit.amount)} <Delta value={section.net_profit.amount} previous={section.net_profit.previous} /></dd>
+            </div>
+          )}
+        </dl>
+      )}
     </Panel>
   )
 }
