@@ -23,9 +23,10 @@ export default function Books() {
   const initialSourceType = params.get('source_type') || ''
   const initialSourceId = params.get('source_id') || ''
   const requestedTab = params.get('tab')
+  const openNewJournal = params.get('new') === '1'
   const tab = TABS.some((t) => t.key === requestedTab)
     ? requestedTab
-    : (initialSourceType || initialSourceId ? 'journal' : 'accounts')
+    : (openNewJournal || initialSourceType || initialSourceId ? 'journal' : 'accounts')
   const can = {
     manage: hasAccess(user, ACCESS.manageBooks),
     journal: hasAccess(user, ACCESS.writeJournals),
@@ -60,6 +61,13 @@ export default function Books() {
           canWrite={can.journal}
           initialSourceType={initialSourceType}
           initialSourceId={initialSourceId}
+          openNew={openNewJournal}
+          onNewClosed={() => {
+            if (!openNewJournal) return
+            const next = new URLSearchParams(params)
+            next.delete('new')
+            setParams(next, { replace: true })
+          }}
         />
       )}
       {tab === 'trial' && <TrialBalance />}

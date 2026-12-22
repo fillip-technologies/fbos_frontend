@@ -22,7 +22,7 @@ const SOURCE_FILTERS = [
 ]
 
 // Every entry in the books, newest first; accountants add corrections by hand.
-export default function JournalList({ canWrite, initialSourceType = '', initialSourceId = '' }) {
+export default function JournalList({ canWrite, initialSourceType = '', initialSourceId = '', openNew = false, onNewClosed }) {
   const navigate = useNavigate()
   const { orgId } = useActiveOrg()
   const paging = useNumberedPaging()
@@ -30,6 +30,11 @@ export default function JournalList({ canWrite, initialSourceType = '', initialS
     from: '', to: '', source_type: initialSourceType, source_id: initialSourceId, q: '',
   })
   const [creating, setCreating] = useState(false)
+  const showNew = creating || (Boolean(canWrite) && openNew)
+  const closeNew = () => {
+    setCreating(false)
+    onNewClosed?.()
+  }
   const setFilter = (key) => (value) => { setFilters((f) => ({ ...f, [key]: value })); paging.reset() }
   const query = Object.fromEntries(Object.entries(filters).filter(([, v]) => v))
   const list = useQuery(['finance-journal', orgId, { ...query, page: paging.page, limit: paging.limit }],
@@ -86,8 +91,8 @@ export default function JournalList({ canWrite, initialSourceType = '', initialS
         </table>
       </div>
       <Pager {...paging.pagerProps(list.data)} disabled={busy} />
-      {creating && (
-        <ManualEntryForm orgId={orgId} onClose={() => setCreating(false)}
+      {showNew && (
+        <ManualEntryForm orgId={orgId} onClose={closeNew}
           onSaved={(saved) => { invalidateBooks(orgId); navigate(`/books/entries/${saved.id}`) }} />
       )}
     </>

@@ -944,6 +944,8 @@ export const CREATE_ACTIONS = [
   { to: '/assets/new', label: 'Asset', hint: 'Equipment or software to track', access: ACCESS.manageAssets },
   { to: '/expenses?new=1', label: 'Expense', hint: 'Rent, travel, marketing or another running cost', access: ACCESS.manageExpenses },
   { to: '/bills/new', label: 'Bill', hint: 'Record a vendor invoice with GST and TDS', access: ACCESS.manageBills },
+  { to: '/banking?new=transfer', label: 'Transfer', hint: 'Move money between bank, cash, card or gateway accounts', access: ACCESS.writeBanking },
+  { to: '/books?tab=journal&new=1', label: 'Journal', hint: 'Add a balanced manual journal entry', access: ACCESS.writeJournals },
   { to: '/meetings?new=1', label: 'Meeting', hint: 'Schedule a meeting, invite attendees and set the agenda', access: ACCESS.meetingsWrite },
   ...(inventoryPageOn('purchasing')
     ? [{ to: '/inventory/purchase-orders/new', label: 'Purchase order', hint: 'Buy from a vendor', access: ACCESS.managePurchaseOrders }]
