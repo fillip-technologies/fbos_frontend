@@ -22,6 +22,12 @@ export const notificationChannelsApi = {
     api.post(`${COMMUNICATION}/notification-channels/${id}/test`, address ? { address } : {}, { headers: inOrg(orgId) }),
 }
 
+// The company's notification defaults (phone country code), and whether this server sends at all.
+export const notificationDefaultsApi = {
+  get: (orgId, { signal } = {}) => api.get(`${COMMUNICATION}/notification-defaults`, { headers: inOrg(orgId), signal }),
+  save: (orgId, body) => api.put(`${COMMUNICATION}/notification-defaults`, body, { headers: inOrg(orgId) }),
+}
+
 export const notificationTemplatesApi = {
   list: (orgId, { signal } = {}) => api.get(`${COMMUNICATION}/notification-templates`, { headers: inOrg(orgId), signal }),
   save: (orgId, eventType, channelType, body) =>

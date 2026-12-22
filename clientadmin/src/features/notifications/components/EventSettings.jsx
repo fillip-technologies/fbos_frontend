@@ -68,7 +68,7 @@ export default function EventSettings({ orgId, settings, channels, templates, on
 
   return (
     <div>
-      <div className="ns-toolbar">
+      <div className="toolbar ns-toolbar">
         <SearchBox value={query} onChange={setQuery} placeholder="Search events" immediate />
         {undo && (
           <div className="ns-undo" role="status">

@@ -128,3 +128,16 @@ describe('wiring', () => {
     assert.match(app, /<Route path="\/settings\/notifications" element=\{<RequireAccess rule=\{ACCESS\.manageNotifications\}><NotificationSettings \/><\/RequireAccess>\} \/>/)
   })
 })
+
+describe('channel setup words', () => {
+  it('reads a country code as typed', async () => {
+    const { countryCodeOf, providerLabel, credentialLabel } = await import('../src/features/notifications/settingsUtils.js')
+    assert.equal(countryCodeOf('+91'), '91')
+    assert.equal(countryCodeOf(' 971 '), '971')
+    assert.equal(countryCodeOf('0'), null)
+    assert.equal(countryCodeOf('1234'), null)
+    assert.equal(countryCodeOf('ab'), null)
+    assert.equal(providerLabel('waalfa'), 'Waalfa')
+    assert.equal(credentialLabel('api_token'), 'API token')
+  })
+})

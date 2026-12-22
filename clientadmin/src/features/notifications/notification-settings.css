@@ -53,3 +53,15 @@
   .ns-event-head { grid-template-columns: auto 1fr; }
   .ns-event-head > button { grid-column: 2; justify-self: start; }
 }
+
+/* Channels: settings for every channel, under the table. */
+.ns-defaults { margin-top: 24px; padding: 20px 24px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; }
+.ns-defaults h2 { margin: 0 0 6px; font-size: 17px; font-weight: 600; letter-spacing: -0.2px; color: var(--ink); }
+.ns-sending { margin: 0 0 16px; font-size: 13px; color: var(--ink-2); max-width: 70ch; }
+.ns-sending.off { color: var(--amber-fg); }
+.ns-defaults-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.ns-defaults-form .field { margin: 0; }
+.ns-code { display: flex; align-items: center; gap: 6px; }
+.ns-code > span { color: var(--muted); font-size: 14px; }
+.ns-code input { width: 72px; }
+.ns-warn { margin: 8px 0 0; color: var(--red-fg); }

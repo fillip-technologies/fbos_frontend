@@ -8,6 +8,18 @@ export const CHANNEL_LABELS = {
   webhook: 'Webhook',
 }
 
+// Provider codes and credential names as people read them.
+export const PROVIDER_LABELS = { fake: 'Test only (sends nothing)', waalfa: 'Waalfa' }
+export const providerLabel = (code) => PROVIDER_LABELS[code] || code.replace(/_/g, ' ')
+export const CREDENTIAL_LABELS = { api_token: 'API token', phone_number_id: 'WhatsApp phone number ID' }
+export const credentialLabel = (name) => CREDENTIAL_LABELS[name] || name.replace(/_/g, ' ')
+
+// A country code as typed ("+91", " 971 "): its digits, or null when it isn't one (1 to 3 digits, no leading 0).
+export function countryCodeOf(text) {
+  const code = String(text ?? '').trim().replace(/^\+/, '')
+  return /^[1-9][0-9]{0,2}$/.test(code) ? code : null
+}
+
 export const channelLabel = (type) => CHANNEL_LABELS[type] || type.replace(/_/g, ' ')
 
 export const RECIPIENT_LABELS = {
