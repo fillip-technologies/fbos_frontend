@@ -141,3 +141,18 @@ describe('channel setup words', () => {
     assert.equal(credentialLabel('api_token'), 'API token')
   })
 })
+
+describe('provider templates', () => {
+  it('names the template ID per provider and knows Twilio takes none', async () => {
+    const u = await import('../src/features/notifications/settingsUtils.js')
+    assert.equal(u.templateIdHelp('msg91').label, 'MSG91 flow ID')
+    assert.equal(u.templateIdHelp('fast2sms').label, 'Fast2SMS message ID')
+    assert.equal(u.templateIdHelp('twilio'), null)
+    assert.equal(u.templateIdHelp('someone_new').label, 'Template ID')
+    assert.equal(u.usesProviderTemplate('sms'), true)
+    assert.equal(u.usesProviderTemplate('email'), false)
+    assert.deepEqual(u.cleanValues([' {{task_code}} ', '', '  ']), ['{{task_code}}'])
+    assert.equal(u.providerLabel('fast2sms'), 'Fast2SMS')
+    assert.equal(u.credentialLabel('account_sid'), 'Account SID')
+  })
+})
