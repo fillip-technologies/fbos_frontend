@@ -95,7 +95,15 @@ export default function SubscriptionDetail() {
             <button type="button" className="btn secondary" disabled={busy} onClick={() => runAction(() => subscriptionsApi.pause(orgId, sub.id))}>Pause</button>
           )}
           {canEdit && sub.status === 'paused' && (
-            <button type="button" className="btn secondary" disabled={busy} onClick={() => runAction(() => subscriptionsApi.resume(orgId, sub.id))}>Resume</button>
+            <button
+              type="button"
+              className="btn secondary"
+              disabled={busy}
+              title="Paused periods are not billed. Resuming restarts billing from the current period."
+              onClick={() => runAction(() => subscriptionsApi.resume(orgId, sub.id))}
+            >
+              Resume
+            </button>
           )}
           {canEdit && sub.status !== 'cancelled' && ['month', 'quarter', 'half_year', 'year'].includes(sub.period) && (
             <button type="button" className="btn secondary" disabled={busy} onClick={() => runAction(() => subscriptionsApi.renew(orgId, sub.id, { apply_uplift: true }))}>Renew</button>
@@ -119,6 +127,11 @@ export default function SubscriptionDetail() {
       {readOnly && (
         <div className="panel" style={{ borderLeft: '3px solid var(--accent)' }}>
           This subscription is mirrored from a contract. To change its fee, dates or status, change it on the contract.
+        </div>
+      )}
+      {canEdit && sub.status === 'paused' && sub.billing === 'invoice' && (
+        <div className="panel" style={{ borderLeft: '3px solid var(--accent)' }}>
+          This subscription is paused. Paused periods are not billed — resuming restarts billing from the current period.
         </div>
       )}
       {warnings.length > 0 && (
