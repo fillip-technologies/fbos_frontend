@@ -1,0 +1,27 @@
+import { api } from '@/shared/api/http.js'
+import { FINANCE } from '@/shared/api/paths.js'
+import { inOrg } from '@/shared/api/query.js'
+
+export const moneyApi = {
+  dashboard: (orgId, asOf, { signal } = {}) => {
+    const qs = asOf ? `?as_of=${encodeURIComponent(asOf)}` : ''
+    return api.get(`${FINANCE}/dashboard${qs}`, { headers: inOrg(orgId), signal })
+  },
+  profitAndLoss: (orgId, { from, to, compare = 'none', work_unit_id, org_unit_id } = {}, { signal } = {}) => {
+    const qs = new URLSearchParams()
+    if (from) qs.set('from', from)
+    if (to) qs.set('to', to)
+    if (compare) qs.set('compare', compare)
+    if (work_unit_id) qs.set('work_unit_id', work_unit_id)
+    if (org_unit_id) qs.set('org_unit_id', org_unit_id)
+    const suffix = qs.toString() ? `?${qs}` : ''
+    return api.get(`${FINANCE}/reports/profit-and-loss${suffix}`, { headers: inOrg(orgId), signal })
+  },
+  balanceSheet: (orgId, { as_of, compare_as_of } = {}, { signal } = {}) => {
+    const qs = new URLSearchParams()
+    if (as_of) qs.set('as_of', as_of)
+    if (compare_as_of) qs.set('compare_as_of', compare_as_of)
+    const suffix = qs.toString() ? `?${qs}` : ''
+    return api.get(`${FINANCE}/reports/balance-sheet${suffix}`, { headers: inOrg(orgId), signal })
+  },
+}
