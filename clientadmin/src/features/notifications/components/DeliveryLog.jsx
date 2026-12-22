@@ -1,26 +1,29 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { notificationDeliveriesApi } from '../settingsApi.js'
 import { channelLabel } from '../settingsUtils.js'
 import { useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
+import Pager from '@/shared/components/Pager.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import { formatDateTime } from '@/shared/utils/format.js'
 
 const STATUSES = ['pending', 'sending', 'sent', 'delivered', 'failed', 'skipped']
-const PAGE = 50
 
 // Who got what, on which channel, and how it went. A customer's email and phone are masked by the server.
+// The event opens the record the notice is about, where it has one.
 export default function DeliveryLog({ orgId, events, channels }) {
   const [filters, setFilters] = useState({ eventType: '', channelType: '', status: '' })
-  const [offset, setOffset] = useState(0)
+  const [paging, setPaging] = useState({ page: 1, size: 25 })
+  const offset = (paging.page - 1) * paging.size
   const log = useQuery(
-    ['notification-deliveries', orgId, filters, offset],
-    (o) => notificationDeliveriesApi.list(orgId, { ...filters, limit: PAGE, offset }, o),
+    ['notification-deliveries', orgId, filters, paging],
+    (o) => notificationDeliveriesApi.list(orgId, { ...filters, limit: paging.size, offset }, o),
     { enabled: Boolean(orgId), keepPrevious: true },
   )
   const rows = log.data?.data ?? []
-  const set = (key) => (e) => { setFilters({ ...filters, [key]: e.target.value }); setOffset(0) }
+  const set = (key) => (e) => { setFilters({ ...filters, [key]: e.target.value }); setPaging((p) => ({ ...p, page: 1 })) }
 
   return (
     <div>
@@ -62,7 +65,10 @@ export default function DeliveryLog({ orgId, events, channels }) {
               rows.map((d) => (
                 <tr key={d.id}>
                   <td className="small">{formatDateTime(d.created_at)}</td>
-                  <td className="small">{d.title || d.event_type}</td>
+                  <td className="small">
+                    {/* The record the notice is about (a task, a meeting, a lead...), in the company picked above. */}
+                    {d.action_url ? <Link to={d.action_url}>{d.title || d.event_type}</Link> : (d.title || d.event_type)}
+                  </td>
                   <td className="small">
                     {d.recipient_type === 'customer' ? 'Customer' : 'Staff'}
                     <div className="muted">{d.address && d.channel_type !== 'in_app' ? d.address : ''}</div>
@@ -79,10 +85,16 @@ export default function DeliveryLog({ orgId, events, channels }) {
           </tbody>
         </table>
       </div>
-      <div className="row-actions" style={{ marginTop: 12 }}>
-        <button type="button" className="btn secondary" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - PAGE))}>Newer</button>
-        <button type="button" className="btn secondary" disabled={!log.data?.has_more} onClick={() => setOffset(offset + PAGE)}>Older</button>
-      </div>
+      <Pager
+        page={paging.page}
+        pageSize={paging.size}
+        total={log.data?.total ?? null}
+        hasMore={Boolean(log.data?.has_more)}
+        count={rows.length}
+        disabled={log.refreshing}
+        onPage={(page) => setPaging((p) => ({ ...p, page }))}
+        onPageSize={(size) => setPaging({ page: 1, size })}
+      />
     </div>
   )
 }

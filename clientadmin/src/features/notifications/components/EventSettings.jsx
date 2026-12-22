@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { notificationSettingsApi } from '../settingsApi.js'
 import {
-  channelLabel, draftOf, filterModules, hasMessage, reachesNobody, recipientLabel, recipientOptions, sameDraft, summaryOf, toggled, usableChannels,
+  channelLabel, draftOf, filterModules, hasMessage, reachesNobody, recipientLabel, recipientOptions, sameDraft, reachOf, toggled, usableChannels,
   withValidFallback,
 } from '../settingsUtils.js'
 import { invalidate } from '@/shared/api/useQuery.js'
@@ -86,7 +86,12 @@ export default function EventSettings({ orgId, settings, channels, templates, on
       ) : (
         modules.map((module) => (
           <section key={module.module} className="ns-module" aria-labelledby={`ns-${module.module}`}>
-            <h2 id={`ns-${module.module}`}>{module.label}</h2>
+            <header className="ns-module-head">
+              <h2 id={`ns-${module.module}`}>{module.label}</h2>
+              <span className="ns-module-count">
+                {module.events.filter((e) => e.raised && e.setting.enabled).length} of {module.events.length} on
+              </span>
+            </header>
             <ul className="ns-events">
               {module.events.map((event) => (
                 <EventRow
@@ -120,32 +125,34 @@ function EventRow({ event, channels, draft, isOpen, busy, asking, needsMessage, 
   const setting = event.setting
   const current = draft ?? draftOf(setting)
   const changed = draft ? !sameDraft(draft, draftOf(setting)) : false
-  const names = (type) => channelLabel(type)
   const staffChoices = usableChannels(channels, current.staff_channels)
   const customerChoices = usableChannels(channels, current.customer_channels)
     .filter((c) => c.channel_type !== 'in_app' && !event.blocked_customer_channels.includes(c.channel_type))
   const talksToCustomer = event.audience !== 'staff'
   const notRaised = !event.raised
   const options = recipientOptions(event)
+  const reach = reachOf(setting)
 
   return (
     <li className={`ns-event${setting.enabled && !notRaised ? '' : ' off'}`}>
       <div className="ns-event-head">
         <label className="ns-switch" title={setting.enabled ? 'Turn this event off' : 'Turn this event on'}>
-          <input type="checkbox" checked={setting.enabled && !notRaised} disabled={busy || notRaised} onChange={onSwitch} aria-label={`${event.label}: on`} />
+          <input
+            type="checkbox" role="switch" checked={setting.enabled && !notRaised} disabled={busy || notRaised}
+            onChange={onSwitch} aria-label={`${event.label}: on`}
+          />
+          <span className="ns-switch-track" aria-hidden="true" />
         </label>
         <div className="ns-event-text">
-          <div className="ns-event-title">
-            {event.label}
-            {notRaised && <span className="ns-note">Not available yet</span>}
-            {setting.locked && !notRaised && <span className="ns-note">Locked: people cannot switch it off</span>}
-            {setting.is_default && <span className="ns-note">Default</span>}
-          </div>
-          <div className="muted small">{event.description}</div>
-          <div className="muted small">{notRaised ? 'Nothing in FBOS raises this event yet.' : summaryOf(setting, names)}</div>
+          <div className="ns-event-title">{event.label}</div>
+          <div className="ns-event-desc">{event.description}</div>
+          {setting.locked && !notRaised && <div className="ns-event-flag">Locked: people can’t switch it off for themselves</div>}
         </div>
+        <p className={`ns-reach${reach.warn ? ' warn' : ''}`}>
+          {notRaised ? 'Not available yet. Nothing in FBOS sends this event so far.' : reach.text}
+        </p>
         {!notRaised && (
-          <button type="button" className="btn ghost small-btn" aria-expanded={isOpen} onClick={onToggleOpen}>
+          <button type="button" className="btn ghost small-btn ns-change" aria-expanded={isOpen} onClick={onToggleOpen}>
             {isOpen ? 'Close' : 'Change'}
           </button>
         )}

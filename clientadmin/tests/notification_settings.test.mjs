@@ -3,7 +3,7 @@ import assert from 'node:assert'
 import { readFileSync } from 'node:fs'
 
 import {
-  draftOf, filterModules, offSwitches, preferencesFrom, renderPreview, sameDraft, summaryOf, toggled, unknownVariables,
+  draftOf, filterModules, offSwitches, preferencesFrom, renderPreview, sameDraft, summaryOf, reachOf, joinWords, toggled, unknownVariables,
   usableChannels, withValidFallback, recipientOptions, reachesNobody, hasMessage,
 } from '../src/features/notifications/settingsUtils.js'
 
@@ -35,8 +35,19 @@ describe('notification settings drafts', () => {
 
   it('reads as a sentence', () => {
     assert.equal(summaryOf({ ...setting, enabled: false }), 'Off')
-    assert.match(summaryOf(setting), /Staff: In the app, Email/)
-    assert.equal(summaryOf({ ...setting, staff_channels: [] }), 'On, no channel chosen')
+    assert.equal(summaryOf({ ...setting, staff_channels: [] }), 'On, but nobody gets it. Choose a channel.')
+    assert.equal(reachOf({ ...setting, staff_channels: [], customer_channels: [] }).warn, true)
+    assert.equal(
+      summaryOf({ ...setting, recipients: ['admins', 'affected_user'], staff_channels: ['in_app', 'email'], customer_channels: [] }),
+      'Admins and the person it is about get it in the app and by email.',
+    )
+    assert.equal(
+      summaryOf({ ...setting, recipients: ['assignee'], staff_channels: ['in_app'], customer_channels: ['whatsapp'] }),
+      'The assignee gets it in the app. The customer gets it on WhatsApp.',
+    )
+    assert.equal(summaryOf({ ...setting, recipients: [], staff_channels: ['sms'], customer_channels: [] }),
+      'The people the notice names get it by SMS.')
+    assert.equal(joinWords(['a', 'b', 'c']), 'a, b and c')
   })
 })
 
