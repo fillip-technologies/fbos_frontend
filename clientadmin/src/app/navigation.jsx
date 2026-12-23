@@ -18,7 +18,7 @@ const ALL_NAV_ITEMS = [
     to: '/',
     label: 'Dashboard',
     end: true,
-    access: ACCESS.dashboard,
+    access: ACCESS.dashboardInMenu,
     icon: icon(<><rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" /></>),
   },
   {
@@ -795,7 +795,7 @@ const DESCRIPTIONS = {
   '/qa': 'QA test cases, execution runs, defects and release QA signoffs.',
   '/it-infra': 'Domains, SSL certificates, cloud services with expiry tracking, and internal IT helpdesk tickets.',
   '/vault': 'Team-shared passwords, API keys, SSH keys and recovery notes for company systems, customers and projects — encrypted with reveal and sharing audit logs.',
-  '/ceo': 'Every company on one screen: revenue, money owed, projects, people, costs and what needs a decision.',
+  '/ceo': 'Management Information System. Every company on one screen: revenue, money owed, projects, people, costs and what needs a decision.',
   '/organizations': 'The companies in your account, and switching between them.',
   '/org-units': 'Branches, departments and teams, and who belongs to each.',
   '/assets': 'Company equipment and software: who has what, servicing and disposal.',

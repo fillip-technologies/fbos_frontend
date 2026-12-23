@@ -560,6 +560,9 @@ a.cc-ratio:hover { border-color: var(--line-strong); border-left-color: var(--br
 
 /* ---------- MIS: the right-hand rail, Filters and the latest notifications ---------- */
 .cc-head h1 { font-weight: 600; }
+/* MIS spelt out beside the heading. */
+.cc-head h1 .cc-full { margin-left: 6px; font-size: 18px; font-weight: 500; letter-spacing: -0.01em; color: var(--muted); }
+@media (max-width: 600px) { .cc-head h1 .cc-full { display: block; margin: 2px 0 0; font-size: 15px; } }
 .mis-layout { display: grid; grid-template-columns: minmax(0, 1fr) 304px; gap: 20px; align-items: start; }
 /* The cards measure the column they sit in, not the window, now that the rail takes the right.
    Every row fills its line evenly at any width: no card left alone, no empty slot. These rules are
@@ -635,6 +638,20 @@ a.cc-ratio:hover { border-color: var(--line-strong); border-left-color: var(--br
 }
 .mis-reset, .mis-latest-head .link-btn { margin-left: auto; padding: 4px 2px; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 500; color: var(--brand); cursor: pointer; }
 .mis-reset:hover { text-decoration: underline; }
+/* Folded, the Filters are their heading, the applied chips and the period; the heading opens them. */
+.mis-filters.is-folded { gap: 12px; }
+.mis-filters-head h2 { flex: 1; min-width: 0; }
+.mis-filters-toggle {
+  display: flex; align-items: center; gap: 8px; width: 100%; margin: -6px; padding: 6px; border: 0; border-radius: 12px;
+  background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.mis-filters-toggle:hover { background: var(--surface-2); }
+.mis-filters-toggle:focus-visible { outline: 2px solid var(--brand-ring); outline-offset: 0; }
+.mis-toggle-text { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; font-size: 13px; font-weight: 500; color: var(--brand); }
+.mis-chevron { transition: transform 0.2s var(--ease); }
+.mis-filters-toggle[aria-expanded="true"] .mis-chevron { transform: rotate(180deg); }
+.mis-filters-body { display: flex; flex-direction: column; gap: 18px; }
+@media (prefers-reduced-motion: reduce) { .mis-chevron { transition: none; } }
 
 /* What is applied, each with its own remove. */
 .mis-applied { list-style: none; margin: -6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
@@ -782,3 +799,51 @@ a.cc-ratio:hover { border-color: var(--line-strong); border-left-color: var(--br
 .mis-editbar > .mis-reset { margin-left: 0; align-self: center; }
 @media (prefers-reduced-motion: reduce) { .mis-grid.is-editing .mis-cell { transition: none; } }
 @media print { .mis-editbar, .mis-tools { display: none !important; } .mis-grid.is-editing .mis-cell { outline: 0; } }
+
+/* ---------- A client admin's own parts: the MIS is their only home (no Dashboard) ---------- */
+/* What needs them, at the top of the page above the cards: the home page's list in the MIS's card. */
+.mis-needs { min-width: 0; margin-bottom: 16px; padding: 22px; background: var(--surface); border-radius: 24px; }
+.mis-needs .home-section { margin: 0; }
+.mis-needs .home-section-head { margin: 0 0 12px; padding: 0; border: 0; }
+.mis-needs .home-section-head h2 { font-family: inherit; font-size: 17px; font-weight: 600; letter-spacing: -0.015em; }
+.mis-needs .needs-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 8px; }
+.mis-needs .needs-item a, .mis-needs .needs-item button {
+  gap: 10px; padding: 10px 12px; background: var(--surface-2); border-color: transparent; border-radius: 14px; box-shadow: none;
+}
+.mis-needs .needs-item a:hover, .mis-needs .needs-item button:hover { border-color: var(--line-strong); transform: none; box-shadow: none; }
+.mis-needs .needs-figure { min-width: 36px; height: 36px; padding: 0 6px; border-radius: 10px; font-size: 13.5px; }
+.mis-needs .needs-text strong { font-size: 13px; }
+.mis-needs .needs-text small { font-size: 12px; }
+.mis-needs .needs-clear { padding: 0; border: 0; background: none; box-shadow: none; font-size: 13px; line-height: 1.5; color: var(--muted); }
+
+/* Check-in, leave and claims, on the rail: the buttons two to a row, check-in across the card. */
+.mis-self:empty { display: none; }
+.mis-self > .panel { margin: 0 !important; padding: 22px; background: var(--surface); border: 0; border-radius: 24px; box-shadow: none; }
+.mis-self .section-head { flex-direction: column; align-items: stretch; gap: 12px; margin: 0; }
+.mis-self .section-head h2 { font-size: 17px; font-weight: 600; letter-spacing: -0.015em; }
+.mis-self .row-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.mis-self .row-actions > select, .mis-self .row-actions > button.btn { grid-column: 1 / -1; width: 100%; }
+.mis-self .row-actions > .btn { justify-content: center; min-width: 0; padding: 7px 8px; font-size: 12.5px; line-height: 1.25; text-align: center; white-space: normal; }
+.mis-self .alert { margin: 12px 0 0; }
+
+/* Your plan: the service period and the account's limits, side by side. */
+.mis-plan-wait { min-height: 64px; }
+.mis-plan-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.mis-plan-item { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 4px 20px; }
+.mis-plan-item:first-child { padding-left: 0; }
+.mis-plan-item + .mis-plan-item { border-left: 1px solid var(--line); }
+.mis-plan-label { font-size: 11.5px; font-weight: 650; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.mis-plan-figure { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.mis-plan-value { display: block; font-size: 22px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.15; }
+.mis-plan-value .muted { font-size: 15px; font-weight: 600; letter-spacing: 0; }
+.mis-plan-sub { display: block; margin-top: 3px; font-size: 12px; color: var(--muted); }
+.mis-plan-link { display: inline-block; margin-top: 4px; font-size: 12.5px; }
+@container (max-width: 699px) {
+  .mis-plan-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .mis-plan-item, .mis-plan-item:first-child { padding: 0; }
+  .mis-plan-item + .mis-plan-item { padding-top: 12px; border-left: 0; border-top: 1px solid var(--line); }
+}
+
+/* The weekly report reminder (Fridays) above the cards. */
+.mis-main > .wr-due { margin-bottom: 16px; }
+@media print { .mis-main > .wr-due, .mis-main > .mis-needs { display: none !important; } }

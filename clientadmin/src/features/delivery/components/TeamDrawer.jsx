@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { tasksApi } from '@/features/delivery/api.js'
 import TaskActions from '@/features/delivery/components/TaskActions.jsx'
@@ -36,7 +37,9 @@ export default function TeamDrawer({
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
 
-  return (
+  // Drawn on the page itself, so it covers the whole window from wherever it is opened: from the MIS's
+  // sticky rail it would otherwise sit under the top bar.
+  return createPortal(
     <div className="td-drawer-wrap" role="dialog" aria-modal="true" aria-label={title}>
       <button type="button" className="td-drawer-shade" aria-label="Close" onClick={onClose} />
       <aside className="td-drawer">
@@ -92,7 +95,8 @@ export default function TeamDrawer({
           {!taskId && isTruncated && <p className="muted small">The team has more open tasks than shown here. See them all on the Tasks page.</p>}
         </div>
       </aside>
-    </div>
+    </div>,
+    document.body,
   )
 }
 

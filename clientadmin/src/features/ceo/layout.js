@@ -26,6 +26,9 @@ export const MIS_CARDS = [
   { id: 'decisions', n: 15, label: 'Decision Matrix' },
   { id: 'scorecard', label: 'Balanced scorecard', full: true },
   { id: 'watchlist', label: 'Company watchlist', full: true },
+  // A client admin's own account (service period and limits): they have no Dashboard, so it is here.
+  // Nobody else gets this card; CardGrid leaves out an id the page has no card for.
+  { id: 'plan', label: 'Your plan', full: true },
 ]
 
 const BY_ID = new Map(MIS_CARDS.map((card) => [card.id, card]))

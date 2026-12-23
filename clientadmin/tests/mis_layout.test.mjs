@@ -45,3 +45,10 @@ test('every row is filled: three to a row, a short row shares the line, full car
   assert.equal(spans(['a', 'b', 'c'], 2), 'a:6 b:6 c:12')
   assert.equal(spans(['a', 'b', 'c', 'd', 'e'], 4), 'a:3 b:3 c:3 d:3 e:12')
 })
+
+test('a layout saved before the plan card gets it after the watchlist', () => {
+  const before = MIS_CARDS.map((card) => card.id).filter((id) => id !== 'plan')
+  const layout = normalizeLayout({ order: ['watchlist', ...before.filter((id) => id !== 'watchlist')], hidden: [] })
+  assert.equal(layout.order.indexOf('plan'), layout.order.indexOf('watchlist') + 1)
+  assert.equal(layout.order.filter((id) => id === 'plan').length, 1)
+})

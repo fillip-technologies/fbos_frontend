@@ -19,6 +19,10 @@ import { VERTICALS, VerticalCard } from '@/features/ceo/components/BusinessVerti
 import CardGrid from '@/features/ceo/components/CardGrid.jsx'
 import { Delta } from '@/features/ceo/components/Parts.jsx'
 import Watchlist from '@/features/ceo/components/Watchlist.jsx'
+import { PlanEndingAlert, YourPlanCard } from '@/features/ceo/components/YourPlan.jsx'
+import NeedsYou from '@/features/dashboard/components/NeedsYou.jsx'
+import WorkReportCard from '@/features/delivery/components/WorkReportCard.jsx'
+import SelfService from '@/features/people/components/SelfService.jsx'
 import { CEO_TABS } from '@/features/ceo/departments.js'
 import { CUSTOM_RANGE, EMPTY_FILTERS, filterDepartments, followCompany, narrowsRows } from '@/features/ceo/filters.js'
 import { isDefaultLayout } from '@/features/ceo/layout.js'
@@ -49,6 +53,9 @@ export default function CommandCenter() {
   const [params, setParams] = useSearchParams()
   // The delivery log is the notification settings' own, for whoever may manage notifications.
   const mayLog = hasAccess(user, ACCESS.manageNotifications)
+  // A client admin has no Dashboard (the user's decision, 2026-12-23): what it gave them is here too —
+  // what needs them and their check-in on the rail, the weekly report on Fridays, their plan as a card.
+  const isClientAdmin = hasAccess(user, ACCESS.subscription)
   const tabs = mayLog ? [...CEO_TABS, LOG_TAB] : CEO_TABS
   const tab = tabs.some((t) => t.key === params.get('tab')) ? params.get('tab') : 'overview'
   const [applied, setApplied] = useState(() => ({ ...EMPTY_FILTERS, ...periodFor(EMPTY_FILTERS.range) }))
@@ -105,7 +112,7 @@ export default function CommandCenter() {
     <div className={`ceo cc${busy ? ' is-refetching' : ''}`}>
       <div className="cc-head">
         <div>
-          <h1>MIS</h1>
+          <h1>MIS <span className="cc-full">Management Information System</span></h1>
           <p>Complete overview of all businesses, segments, companies, associates and enterprise performance</p>
         </div>
         <div className="cc-filters">
@@ -124,6 +131,8 @@ export default function CommandCenter() {
           <button type="button" className="btn secondary small-btn" onClick={() => window.print()} disabled={Boolean(activeQuery) && !activeData}>Print / PDF</button>
         </div>
       </div>
+
+      {isClientAdmin && <PlanEndingAlert />}
 
       <div className="cc-page-tabs" role="tablist" aria-label="MIS view">
         <div className="cc-tabs">
@@ -145,10 +154,13 @@ export default function CommandCenter() {
       <div className="mis-layout">
         <div className="mis-main">
           {activeQuery?.error && !activeData && <ErrorBanner error={activeQuery.error} onRetry={activeQuery.reload} />}
+          {/* What waits for the admin comes first, above the figures; the Filters keep the top of the rail. */}
+          {isClientAdmin && tab === 'overview' && <div className="mis-needs"><NeedsYou /></div>}
+          {isClientAdmin && tab === 'overview' && <WorkReportCard />}
           {activeQuery?.loading && !activeData && <PanelSkeleton panels={4} />}
           {tab === 'overview' && screen && (
             <Screen
-              screen={screen} names={names} compare={compare} rangeLabel={rangeLabel} approvals={approvals}
+              screen={screen} names={names} compare={compare} rangeLabel={rangeLabel} approvals={approvals} showPlan={isClientAdmin}
               layout={layout} editing={editing} onLayout={setLayout}
               matches={narrowsRows(filters) && (
                 <FilterResults filters={filters} departments={departmentsQuery} orgId={orgId} companyName={activeOrg?.name} />
@@ -180,6 +192,7 @@ export default function CommandCenter() {
             departments={departmentRows ?? null} departmentsFailed={Boolean(departmentsQuery.error && !departmentRows)}
             organizations={organizations} events={events} channels={channelsQuery.data ?? []} oneCompanyName={activeOrg?.name}
           />
+          {isClientAdmin && tab === 'overview' && <div className="mis-self"><SelfService quietWithoutRecord /></div>}
           {mayLog && tab !== 'log' && <LatestNotices orgId={orgId} companyName={activeOrg?.name} onOpenLog={() => selectTab('log')} />}
         </div>
       </div>
@@ -198,7 +211,7 @@ function useNames(orgId) {
 // The cards of the reference screen, each one laid out by CardGrid in the person's order (Customize).
 // Numbers follow the reference only while the layout is the standard one; moved about they would mislead.
 // `matches` (the rows the Filters panel picked) sits above the cards when filters are set.
-function Screen({ screen, names, compare, rangeLabel, approvals, matches, layout, editing, onLayout }) {
+function Screen({ screen, names, compare, rangeLabel, approvals, showPlan, matches, layout, editing, onLayout }) {
   const fmt = (v) => moneyIN(v, screen.currency)
   const n = (number) => (isDefaultLayout(layout) ? number : undefined)
   const cards = new Map([
@@ -222,6 +235,7 @@ function Screen({ screen, names, compare, rangeLabel, approvals, matches, layout
     ['decisions', <NextSteps key="decisions" n={n(15)} screen={screen} fmt={fmt} approvals={approvals} />],
     ['scorecard', <BalancedScorecardCard key="scorecard" />],
     ['watchlist', <Watchlist key="watchlist" />],
+    ...(showPlan ? [['plan', <YourPlanCard key="plan" />]] : []),
   ])
   return (
     <>
