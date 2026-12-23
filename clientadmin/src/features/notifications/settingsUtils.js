@@ -22,6 +22,9 @@ export function countryCodeOf(text) {
 
 export const channelLabel = (type) => CHANNEL_LABELS[type] || type.replace(/_/g, ' ')
 
+// Where a notice stands in the delivery log, as the server names it.
+export const DELIVERY_STATUSES = ['pending', 'sending', 'sent', 'delivered', 'failed', 'skipped']
+
 export const RECIPIENT_LABELS = {
   assignee: 'The assignee',
   reviewer: 'The reviewer',

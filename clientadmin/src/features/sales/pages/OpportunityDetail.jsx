@@ -815,7 +815,7 @@ export default function OpportunityDetail() {
             <div>
               <h2 style={{ fontSize: 17 }}>Proposal</h2>
               <p className="muted small" style={{ margin: '4px 0 0' }}>
-                What you will do for the customer: written here (FBOS makes the PDF) or your own PDF or Word file. Once they accept it, the quotation is made from it.
+                What you will do for the customer: written here (Growth Management makes the PDF) or your own PDF or Word file. Once they accept it, the quotation is made from it.
               </p>
             </div>
           </div>

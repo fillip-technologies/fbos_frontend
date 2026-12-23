@@ -31,7 +31,7 @@ function cellTone(colKey, value, unavailable) {
   return ''
 }
 
-export default function DepartmentsTab({ data }) {
+export default function DepartmentsTab({ data, filtered = false }) {
   const { orgId } = useActiveOrg()
   const [sort, setSort] = useState({ key: 'worst', dir: 'desc' })
   const orgNames = useMemo(
@@ -119,7 +119,7 @@ export default function DepartmentsTab({ data }) {
             {sorted.length === 0 ? (
               <tr>
                 <td colSpan={DEPARTMENT_COLUMNS.length} className="cc-dept-empty">
-                  No top-level departments found.
+                  {filtered ? 'No department matches these filters.' : 'No top-level departments found.'}
                 </td>
               </tr>
             ) : (

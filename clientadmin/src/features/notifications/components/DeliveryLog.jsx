@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { notificationDeliveriesApi } from '../settingsApi.js'
-import { channelLabel } from '../settingsUtils.js'
+import { channelLabel, DELIVERY_STATUSES } from '../settingsUtils.js'
 import { useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import Pager from '@/shared/components/Pager.jsx'
@@ -9,12 +9,13 @@ import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import { formatDateTime } from '@/shared/utils/format.js'
 
-const STATUSES = ['pending', 'sending', 'sent', 'delivered', 'failed', 'skipped']
-
 // Who got what, on which channel, and how it went. A customer's email and phone are masked by the server.
 // The event opens the record the notice is about, where it has one.
-export default function DeliveryLog({ orgId, events, channels }) {
-  const [filters, setFilters] = useState({ eventType: '', channelType: '', status: '' })
+// `filters` ({ eventType, channelType, status }) is given by a page that keeps the filters elsewhere (the
+// MIS's Filters panel); that page remounts the log when they change, so paging starts again.
+export default function DeliveryLog({ orgId, events, channels, filters: given = null }) {
+  const [own, setFilters] = useState({ eventType: '', channelType: '', status: '' })
+  const filters = given ?? own
   const [paging, setPaging] = useState({ page: 1, size: 25 })
   const offset = (paging.page - 1) * paging.size
   const log = useQuery(
@@ -27,7 +28,7 @@ export default function DeliveryLog({ orgId, events, channels }) {
 
   return (
     <div>
-      <div className="ns-toolbar">
+      {!given && <div className="ns-toolbar">
         <label className="field">
           <span>Event</span>
           <select value={filters.eventType} onChange={set('eventType')}>
@@ -46,10 +47,10 @@ export default function DeliveryLog({ orgId, events, channels }) {
           <span>Status</span>
           <select value={filters.status} onChange={set('status')}>
             <option value="">Any status</option>
-            {STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
+            {DELIVERY_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
           </select>
         </label>
-      </div>
+      </div>}
       <ErrorBanner error={log.error} onRetry={log.reload} />
       <div className="panel" style={{ padding: 0, overflowX: 'auto', opacity: log.refreshing ? 0.6 : 1 }}>
         <table>

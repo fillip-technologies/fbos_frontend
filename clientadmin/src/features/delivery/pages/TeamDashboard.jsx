@@ -664,7 +664,7 @@ export default function TeamDashboard() {
                       ) : teamActivity.data?.data?.length ? (
                         <ul className="td-feed">
                           {teamActivity.data.data.map((item, i) => {
-                            const who = item.actor ? item.actor.name || names.personName(item.actor) : 'FBOS'
+                            const who = item.actor ? item.actor.name || names.personName(item.actor) : 'Growth Management'
                             return (
                               <li key={item.id}>
                                 <Link to={`/tasks/${item.task?.id}`}>

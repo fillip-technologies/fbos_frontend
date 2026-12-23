@@ -6,6 +6,7 @@ import ChecklistsCard from '@/features/dashboard/components/ChecklistsCard.jsx'
 import MyTargetsCard from '@/features/management/components/MyTargetsCard.jsx'
 import ToAcknowledgeCard from '@/features/policies/components/ToAcknowledgeCard.jsx'
 import NeedsYou from '@/features/dashboard/components/NeedsYou.jsx'
+import WorkReportCard from '@/features/delivery/components/WorkReportCard.jsx'
 import SelfService from '@/features/people/components/SelfService.jsx'
 import HomeBanner from '@/features/dashboard/components/HomeBanner.jsx'
 import { WelcomeCard, Workspace } from '@/features/dashboard/components/HomeParts.jsx'
@@ -19,6 +20,8 @@ export default function MyHome() {
   return (
     <div className="home-v2 dash-page">
       <HomeBanner />
+
+      <WorkReportCard />
 
       <NeedsYou />
 

@@ -298,7 +298,7 @@ function Wizard({ spec, embedded = false }) {
           {job && (
             <div className="kpi-row csv-counts">
               <CheckCount label="New" value={job.to_create} sub="To add" />
-              <CheckCount label="To update" value={job.to_update} sub={(job.update_existing ?? updateExisting) ? 'Already in FBOS' : 'Updating is off'} />
+              <CheckCount label="To update" value={job.to_update} sub={(job.update_existing ?? updateExisting) ? 'Already in Growth Management' : 'Updating is off'} />
               <CheckCount label="Already imported" value={job.to_skip} sub="Skipped" />
               <CheckCount label="With errors" value={job.error_rows} sub="Fix them, or leave them out" bad />
             </div>

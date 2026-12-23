@@ -4,6 +4,7 @@ import { clientApi } from '@/features/dashboard/api.js'
 import Overview from '@/features/dashboard/components/Overview.jsx'
 import { HomeHero, WelcomeCard, Workspace } from '@/features/dashboard/components/HomeParts.jsx'
 import NeedsYou from '@/features/dashboard/components/NeedsYou.jsx'
+import WorkReportCard from '@/features/delivery/components/WorkReportCard.jsx'
 import SelfService from '@/features/people/components/SelfService.jsx'
 import { CREATE_ACTIONS } from '@/app/navigation.jsx'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
@@ -77,7 +78,7 @@ export default function SubscriptionOverview() {
         sub="What needs you first, then how things are going."
       >
         <div className="row-actions home-actions">
-          {hasAccess(user, ACCESS.ceoDashboard) && <Link className="btn" to="/ceo">CEO Command Center</Link>}
+          {hasAccess(user, ACCESS.ceoDashboard) && <Link className="btn" to="/ceo">MIS</Link>}
           <Link className="btn secondary" to="/profile">My profile</Link>
         </div>
       </HomeHero>
@@ -88,6 +89,8 @@ export default function SubscriptionOverview() {
           Contact your administrator to extend it — all users are locked out once it ends.
         </div>
       )}
+
+      <WorkReportCard />
 
       <div className="home-bento-top">
         <NeedsYou />

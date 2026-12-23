@@ -30,7 +30,7 @@ function Appearance() {
   return (
     <div className="panel form-section">
       <h2>Appearance</h2>
-      <p className="muted small" style={{ marginTop: 0 }}>How FBOS looks in this browser.</p>
+      <p className="muted small" style={{ marginTop: 0 }}>How Growth Management looks in this browser.</p>
       <div className="segmented" role="radiogroup" aria-label="Theme">
         {THEME_OPTIONS.map(([value, label]) => (
           <button
@@ -270,7 +270,7 @@ function ScanStep({ enrollment, onCancel, onRestart, onConfirmed }) {
 function RecoveryCodes({ codes, email, onDone }) {
   const [saved, setSaved] = useState(false)
   const [copied, setCopied] = useState(false)
-  const text = `FBOS recovery codes for ${email}\n\n${codes.join('\n')}\n`
+  const text = `Growth Management recovery codes for ${email}\n\n${codes.join('\n')}\n`
 
   async function copy() {
     try {
@@ -285,7 +285,7 @@ function RecoveryCodes({ codes, email, onDone }) {
     const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }))
     const a = document.createElement('a')
     a.href = url
-    a.download = 'fbos-recovery-codes.txt'
+    a.download = 'growth-management-recovery-codes.txt'
     a.click()
     URL.revokeObjectURL(url)
   }

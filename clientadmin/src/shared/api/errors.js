@@ -4,7 +4,7 @@ import { ApiError } from '@/shared/api/http.js'
 // service's error catalog (exceptions.py) plus gateway/network codes. Anything
 // not listed falls back to the backend's own message.
 // One message for anything on our side that didn't answer, whichever part of FBOS it was.
-const BUSY = 'FBOS is busy right now and couldn\'t do that. Please try again in a moment.'
+const BUSY = 'Growth Management is busy right now and couldn\'t do that. Please try again in a moment.'
 
 const FRIENDLY = {
   // ---- Auth / login (identity) ----
@@ -165,7 +165,7 @@ const FRIENDLY = {
   PROPOSAL_NOT_EMAILABLE: 'This proposal can’t be emailed any more.',
   PROPOSAL_FILE_REQUIRED: 'Upload the proposal file before sending it.',
   PROPOSAL_FILE_TYPE_NOT_ALLOWED: 'The proposal file must be a PDF or a Word document.',
-  PROPOSAL_NOT_UPLOADED: 'This proposal is written in FBOS. Switch it to an uploaded file first.',
+  PROPOSAL_NOT_UPLOADED: 'This proposal is written in Growth Management. Switch it to an uploaded file first.',
   PROPOSAL_SERVICES_REQUIRED: 'Add the services and their prices before sending the proposal. They give the opportunity’s value and the quotation’s lines.',
   PROPOSAL_EMPTY: 'Add the scope of work or at least one service before sending the proposal.',
   PROPOSAL_REQUIRED: 'This deal came from a lead: the customer accepts a proposal first, and the quotation is made from it.',
@@ -557,7 +557,7 @@ const FRIENDLY = {
   // People see one product; only a developer's own build names the services to start.
   NETWORK_ERROR: import.meta.env?.DEV
     ? 'Unable to reach the server. Make sure the backend is running (identity on :8001, revenue on :8002 and documents on :8005, or the gateway on :8000).'
-    : 'FBOS can\'t be reached. Check your internet connection and try again.',
+    : 'Growth Management can\'t be reached. Check your internet connection and try again.',
 }
 
 // Best human message for any thrown error: friendly copy by code, else the

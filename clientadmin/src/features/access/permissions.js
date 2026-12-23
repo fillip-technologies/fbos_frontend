@@ -98,8 +98,8 @@ export const ENTITY_LABELS = {
   maintenance_plan: 'Maintenance plans',
   report: 'Inventory reports',
   // Each service's company-wide totals, read by the CEO Command Center.
-  summary: 'Company-wide totals (CEO Command Center)',
-  ceo_dashboard: 'CEO Command Center',
+  summary: 'Company-wide totals (MIS)',
+  ceo_dashboard: 'MIS',
   retainers: 'Recurring revenue page',
   project_profit: 'Project profit',
   // Insight: the audit trail and analytics.
@@ -358,8 +358,8 @@ export const ABILITIES = [
   { key: 'documents', label: 'Upload and share documents', codes: ['document.upload', 'document.share'] },
   { key: 'mailAccounts', label: 'Set up mail accounts and choose who sends from them', codes: ['communication.mail_account.manage'] },
   { key: 'users', label: 'Invite people and manage roles', codes: ['identity.user.create', 'identity.user.update', 'identity.role.create', 'identity.role.update'] },
-  { key: 'ceo', label: 'See the CEO dashboard', codes: ['insight.ceo_dashboard.read'] },
-  { key: 'ceoMoney', label: 'See money figures on the CEO dashboard', codes: ['insight.ceo_dashboard.financials'] },
+  { key: 'ceo', label: 'See the MIS', codes: ['insight.ceo_dashboard.read'] },
+  { key: 'ceoMoney', label: 'See money figures on the MIS', codes: ['insight.ceo_dashboard.financials'] },
   { key: 'retainers', label: 'See every recurring customer, monthly recurring revenue and its billing', codes: ['insight.retainers.read'] },
   { key: 'projectProfit', label: "See projects' costs and profit month by month", codes: ['insight.project_profit.read'] },
 ]

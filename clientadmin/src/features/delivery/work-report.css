@@ -1,0 +1,161 @@
+/* Weekly work report (pages/WorkReport.jsx): a toolbar, then the report as a sheet of paper that prints
+   on A4. The sheet stays white in both themes, like paper, so it reads the same on screen and printed. */
+.wr { display: flex; flex-direction: column; gap: 20px; max-width: 940px; margin: 0 auto; }
+
+.wr-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; }
+.wr-bar h1 { margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; }
+.wr-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.wr-controls select { width: auto; max-width: 220px; min-height: 38px; }
+
+.wr-switch { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--sunken); }
+.wr-switch button {
+  border: 0; border-radius: 999px; padding: 7px 14px; background: transparent; color: var(--muted);
+  font: inherit; font-size: 13px; font-weight: 500; cursor: pointer;
+}
+.wr-switch button[aria-pressed='true'] { background: var(--surface); color: var(--ink); font-weight: 600; }
+
+.wr-week { display: inline-flex; align-items: center; gap: 6px; }
+.wr-week-label { min-width: 156px; text-align: center; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.wr-arrow {
+  display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0;
+  border: 0; border-radius: 999px; background: var(--sunken); color: var(--ink); cursor: pointer;
+}
+.wr-arrow:hover:not(:disabled) { background: var(--line); }
+.wr-arrow:disabled { opacity: 0.4; cursor: default; }
+.wr-switch button:focus-visible, .wr-arrow:focus-visible {
+  outline: 2px solid var(--brand-ring); outline-offset: 2px;
+}
+.wr-empty-page { margin: 0; padding: 40px 0; color: var(--muted); text-align: center; }
+
+/* The sheet. Its own light colours, whatever the theme. */
+.wr-sheet {
+  --surface: #ffffff; --ink: #0f172a; --ink-2: #1e293b; --muted: #64748b; --line: #e2e8f0;
+  --line-strong: #94a3b8; --red-fg: #b42318; --brand: #0242a2; --paper-fill: #f4f6f9;
+  page: work-report;
+  display: flex; flex-direction: column; gap: 28px;
+  padding: 40px 44px 32px; border-radius: 28px; background: #ffffff; color: var(--ink);
+}
+.wr-sheet a { color: var(--brand); }
+
+.wr-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
+.wr-logo { order: 2; height: 32px; width: auto; flex: none; }
+.wr-title h2 { margin: 0 0 10px; font-size: 28px; font-weight: 600; letter-spacing: -0.025em; line-height: 1.1; color: var(--ink); }
+.wr-facts { margin: 0; display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
+.wr-facts > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.wr-facts dt { color: var(--muted); }
+.wr-facts dd { margin: 0; font-weight: 500; color: var(--ink); }
+
+.wr-summary { max-width: 64ch; }
+.wr-summary p { margin: 0; font-size: 17px; line-height: 1.5; letter-spacing: -0.01em; }
+.wr-note { margin: -14px 0 0; font-size: 13px; color: var(--muted); }
+
+/* The day-by-day log: each day numbered, its work grouped by project, each task as its title and what the
+   person wrote about it. */
+.wr-days { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 26px; }
+.wr-day { display: flex; flex-direction: column; gap: 12px; }
+.wr-day > h2 {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 0;
+  font-size: 19px; font-weight: 600; letter-spacing: -0.015em; color: var(--ink);
+}
+.wr-day-time { font-size: 13px; font-weight: 400; letter-spacing: 0; color: var(--muted); font-variant-numeric: tabular-nums; }
+.wr-work { display: flex; flex-direction: column; gap: 6px; }
+.wr-work > h3 { margin: 0; font-size: 15px; font-weight: 600; color: var(--ink-2); }
+.wr-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.wr-item { display: flex; flex-direction: column; gap: 4px; font-size: 14px; line-height: 1.55; color: var(--ink-2); }
+.wr-item p { margin: 0; max-width: 80ch; }
+.wr-item-title { font-weight: 600; color: var(--ink) !important; }
+.wr-item-title:hover { color: var(--brand) !important; }
+.wr-item-state { color: var(--muted); }
+.wr-item-desc { white-space: pre-line; }
+.wr-steps { margin: 2px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 2px; }
+
+/* Sections: the PDF's words (work completed, pending work, plan, time spent, challenges). */
+.wr-section { display: flex; flex-direction: column; gap: 12px; }
+.wr-section > h2 { margin: 0; font-size: 19px; font-weight: 600; letter-spacing: -0.015em; color: var(--ink); }
+.wr-short h3 { margin: 0; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.wr-short h3 span { margin-left: 4px; font-weight: 400; color: var(--muted); }
+
+.wr-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.wr-line { padding: 6px 0; }
+.wr-line-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.wr-line-main > a { color: var(--ink); font-size: 14px; font-weight: 500; }
+.wr-line-main > a:hover { color: var(--brand); }
+.wr-meta { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 12.5px; color: var(--muted); }
+.wr-late { color: var(--red-fg); font-weight: 500; }
+.wr-empty, .wr-more { margin: 0; font-size: 14px; color: var(--muted); }
+.wr-more { font-size: 13px; }
+
+.wr-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.wr-table th, .wr-table td { padding: 8px 10px; text-align: left; }
+.wr-table th:first-child, .wr-table td:first-child { padding-left: 0; }
+.wr-table th:last-child, .wr-table td:last-child { padding-right: 0; }
+.wr-table thead th { font-size: 12px; font-weight: 500; color: var(--muted); border-bottom: 1px solid var(--line); }
+.wr-table tfoot th, .wr-table tfoot td { border-top: 1px solid var(--line); font-weight: 600; }
+.wr-table .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.wr-table td:first-child a { color: var(--ink); font-weight: 500; }
+.wr-table td:first-child a:hover { color: var(--brand); }
+
+/* A team's report: each person's week in three short lists. */
+.wr-person > h2 a { color: inherit; }
+.wr-columns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.wr-short ul { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 5px; font-size: 13px; }
+.wr-short li a { color: var(--ink); }
+.wr-short li a:hover { color: var(--brand); }
+.wr-short .wr-empty { margin-top: 6px; font-size: 13px; }
+.wr-more-link { display: inline-block; margin-top: 6px; font-size: 12.5px; }
+
+/* The person's own notes: kept on this computer, printed as text. */
+.wr-notes { display: flex; flex-direction: column; gap: 6px; }
+.wr-notes label { font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.wr-notes textarea {
+  width: 100%; min-height: 84px; resize: vertical; padding: 12px 14px;
+  border: 1px solid transparent; border-radius: 16px; background: var(--paper-fill); color: var(--ink);
+  font: inherit; font-size: 14px; line-height: 1.5;
+}
+.wr-notes textarea:focus { outline: 2px solid var(--brand-ring); outline-offset: 1px; border-color: var(--line); background: #ffffff; }
+.wr-hint { margin: 0; font-size: 12px; color: var(--muted); }
+.wr-print-text { display: none; white-space: pre-wrap; font-size: 14px; line-height: 1.5; }
+
+.wr-foot { display: flex; flex-direction: column; gap: 20px; padding-top: 4px; font-size: 12px; color: var(--muted); }
+.wr-foot p { margin: 0; max-width: 72ch; }
+.wr-sign { display: none; grid-template-columns: 1fr 1fr; gap: 48px; }
+.wr-sign span { margin-top: 36px; padding-top: 6px; border-top: 1px solid var(--line-strong); color: var(--ink-2); }
+
+@media (max-width: 760px) {
+  .wr-sheet { padding: 24px 18px; border-radius: 20px; gap: 22px; }
+  .wr-title h2 { font-size: 24px; }
+  .wr-columns { grid-template-columns: minmax(0, 1fr); }
+  .wr-head { flex-direction: column-reverse; }
+  .wr-logo { order: 0; }
+}
+
+/* The home page's Friday card (components/WorkReportCard.jsx). */
+.wr-due {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 28px;
+  padding: 22px 26px; border-radius: 28px; background: var(--surface);
+}
+.wr-due-text { flex: 1 1 360px; min-width: 0; }
+.wr-due h2 { margin: 0 0 4px; font-size: 18px; font-weight: 600; letter-spacing: -0.015em; color: var(--ink); }
+.wr-due p { margin: 0; max-width: 70ch; font-size: 14px; line-height: 1.5; color: var(--muted); }
+.wr-due-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+
+/* Printing, or saving as PDF: only the sheet, on A4. */
+@page work-report { size: A4 portrait; margin: 14mm; }
+@media print {
+  .app-shell:has(.wr) .sidebar, .app-shell:has(.wr) .pagebar, .app-shell:has(.wr) .sidebar-backdrop,
+  .wr-bar, .wr-hint, .wr-notes textarea, .wr-due { display: none !important; }
+  .app-shell:has(.wr) .content { margin-left: 0; }
+  .container:has(.wr) { padding: 0; max-width: none; }
+  body { background: #ffffff; }
+  .wr { max-width: none; }
+  .wr-sheet { padding: 0; border-radius: 0; gap: 20px; }
+  .wr-sheet a { color: inherit; text-decoration: none; }
+  .wr-print-text { display: block; }
+  .wr-notes.is-empty .wr-print-text::before { content: 'None noted.'; color: var(--muted); }
+  .wr-sign { display: grid; }
+  .wr-line, .wr-item, .wr-table tr, .wr-short, .wr-notes, .wr-foot { break-inside: avoid; }
+  .wr-section > h2, .wr-day > h2, .wr-work > h3 { break-after: avoid; }
+  .wr-item-title { color: var(--ink) !important; }
+  .wr-sheet, .wr-sheet * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
