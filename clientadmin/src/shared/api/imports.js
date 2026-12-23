@@ -13,6 +13,9 @@ function makeImportApi(base, path, kind = null) {
     listAllKinds: (orgId, { signal } = {}) => api.get(`${base}${path}?limit=20`, { headers: inOrg(orgId), signal }),
     start: (orgId, body) => api.post(`${base}${path}`, kind ? { kind, ...body } : body, { headers: inOrg(orgId) }),
     check: (orgId, id, rows) => api.post(`${base}${path}/${id}/rows`, { rows }, { headers: inOrg(orgId) }),
+    // params: { after_row, limit (at most 500), problems_only }; answers { data, next_after_row }.
+    rows: (orgId, id, params = {}, { signal } = {}) =>
+      api.get(`${base}${path}/${id}/rows?${new URLSearchParams(params)}`, { headers: inOrg(orgId), signal }),
     run: (orgId, id, skipErrors) => api.post(`${base}${path}/${id}/run`, { skip_errors: skipErrors }, { headers: inOrg(orgId) }),
   }
 }
@@ -256,15 +259,18 @@ export const IMPORT_SPECS = [
 export const IMPORT_SPEC_BY_KEY = Object.fromEntries(IMPORT_SPECS.map((s) => [s.key, s]))
 
 // Distinct recent-jobs feed endpoints (project-imports & worker-imports accept no kind param to list all kinds).
+// `rows` opens one job's rows; `rowKind` says which kind of record a job's rows are about (see utils/importRows.js).
 export const HISTORY_SOURCES = [
-  { key: 'org_units', area: 'Company structure', access: ACCESS.importOrgUnits, fetch: (orgId, o) => orgUnitsImportApi.listAllKinds(orgId, o), kindLabel: () => 'Org units' },
-  { key: 'leads', area: 'Leads', access: ACCESS.importLeads, fetch: (orgId, o) => leadImportsApi.list(orgId, o), kindLabel: () => 'Leads' },
-  { key: 'clients', area: 'Customers', access: ACCESS.importCustomers, fetch: (orgId, o) => clientImportsApi.listAllKinds(orgId, o), kindLabel: () => 'Customers' },
+  { key: 'org_units', area: 'Company structure', access: ACCESS.importOrgUnits, fetch: (orgId, o) => orgUnitsImportApi.listAllKinds(orgId, o), rows: (orgId, id, p, o) => orgUnitsImportApi.rows(orgId, id, p, o), rowKind: () => 'org_units', kindLabel: () => 'Org units' },
+  { key: 'leads', area: 'Leads', access: ACCESS.importLeads, fetch: (orgId, o) => leadImportsApi.list(orgId, o), rows: (orgId, id, p, o) => leadImportsApi.rows(orgId, id, p, o), rowKind: () => 'leads', kindLabel: () => 'Leads' },
+  { key: 'clients', area: 'Customers', access: ACCESS.importCustomers, fetch: (orgId, o) => clientImportsApi.listAllKinds(orgId, o), rows: (orgId, id, p, o) => clientImportsApi.rows(orgId, id, p, o), rowKind: () => 'clients', kindLabel: () => 'Customers' },
   {
     key: 'projects',
     area: 'Projects & Delivery',
     access: ACCESS.importProjects,
     fetch: (orgId, o) => projectImportsApi.listAllKinds(orgId, o),
+    rows: (orgId, id, p, o) => projectImportsApi.rows(orgId, id, p, o),
+    rowKind: (j) => (j.kind === 'milestones' ? 'milestones' : 'projects'),
     kindLabel: (j) => (j.kind === 'milestones' ? 'Milestones' : 'Projects'),
   },
   {
@@ -272,6 +278,8 @@ export const HISTORY_SOURCES = [
     area: 'People & Payroll',
     access: ACCESS.importWorkers,
     fetch: (orgId, o) => peopleImportsApi.listAllKinds(orgId, o),
+    rows: (orgId, id, p, o) => peopleImportsApi.rows(orgId, id, p, o),
+    rowKind: (j) => j.kind || 'people',
     kindLabel: (j) => IMPORT_SPEC_BY_KEY[j.kind]?.label || j.kind || 'Employees',
   },
 ]
