@@ -657,3 +657,13 @@ Phase 7 of `../FBOS_MONEY_PLAN.md` (`../FBOS_MONEY_PHASE7_PLAN.md`) on branch `f
 - **Customer page:** `?tab=payments` (`features/customers/components/CustomerPayments.jsx`): the customer's link, reminder switch and emails sent.
 - **Import exceptions (accepted in review):** Billing and `money/CustomerStatement` import `sales/components/CustomerEmailForm.jsx`; the public page imports `sales/components/PdfButton.jsx`.
 - **Pure rules & tests:** `features/billing/onlinePayments.js` and `features/portal/portal.js` (no `@/` imports) in `tests/online_payments.test.mjs` and `tests/portal.test.mjs`.
+
+## Accountant and filing (2026-12-23)
+
+Phase 8 of `../FBOS_MONEY_PLAN.md` on branch `feat/money`. Deploy steps are in `../FBOS_OPEN_ITEMS.md` §8.
+
+- **Books** (`/books`): tabs "Waiting for approval", "Months and lock" (`BooksLock.jsx`: lock date, `finance.period.lock`; advance billing to income) and "Export" (`Exports.jsx`: Tally zip, Zoho CSV).
+- **Fixed assets** (`/fixed-assets`, `features/money/pages/FixedAssets.jsx`): register, depreciation run, sell or scrap. A bill line becomes an asset from the bill (`MakeFixedAsset.jsx`); such a bill cannot be voided or edited until the asset is removed or disposed of.
+- **Tax filing** (`/tax-filing`, `features/tax/pages/TaxFiling.jsx`): GSTR-1, GSTR-3B with set-off (paid under Statutory payments as GST), quarterly TDS sheet. 26AS import is not built (waits for a real TRACES file).
+- **Cash flow** (`/money/reports/cash-flow`). Accounting switches (journal approval, deferred income, automatic depreciation) are in Finance setup.
+- Project profit and retainers read costs from the books; the gateway shows them only to someone with `finance.expense.read`. Budgets still use their own actuals.
