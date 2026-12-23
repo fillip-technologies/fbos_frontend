@@ -698,6 +698,12 @@ const ALL_NAV_ITEMS = [
     icon: icon(<><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 10h18M7 15h4" /></>),
   },
   {
+    to: '/accountant-access',
+    label: 'Accountant access',
+    access: ACCESS.accountantAccess,
+    icon: icon(<><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><path d="M16 11l2 2 4-4" /></>),
+  },
+  {
     to: '/tax-setup',
     label: 'Tax setup',
     access: ACCESS.taxSetup,
@@ -864,6 +870,7 @@ const DESCRIPTIONS = {
   '/service-providers': "The companies behind your customers' subscriptions, and their categories.",
   '/offerings': 'What you sell, with prices and how each is delivered.',
   '/tax-setup': 'Tax registrations, rates, rules and invoice numbering.',
+  '/accountant-access': 'Who can do your books, and inviting your accountant.',
   '/online-payments': 'How customers pay you online, and the reminders they get.',
   '/documents': 'Every file attached to a record, in one place.',
   '/inventory/catalog': 'Product models and the vendors you buy them from.',

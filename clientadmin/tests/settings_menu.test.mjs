@@ -32,7 +32,7 @@ describe('grouped sections', () => {
       '/invoices', '/billing-schedules', '/payments', '/collections', '/subscriptions', '/retainers',
       '/bills', '/recurring-bills', '/pay-bills', '/vendor-credits', '/expenses', '/vendors', '/service-providers',
       '/banking', '/books', '/investments', '/statutory-payments',
-      '/subscriptions/reports', '/tax-reports', '/finance-setup', '/tax-setup',
+      '/subscriptions/reports', '/tax-reports', '/finance-setup', '/tax-setup', '/accountant-access',
     ]) {
       assert.ok(moneyPaths.includes(expected), `missing ${expected}`)
     }

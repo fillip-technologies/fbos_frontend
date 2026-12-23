@@ -291,6 +291,10 @@ export const ACCESS = {
   // The setup page combines Finance expense settings/categories and Revenue billing settings.
   financeSetupPage: { anyPermissions: ['finance.expense.read', 'finance.setup.manage', 'revenue.tax.read', 'revenue.tax.manage'] },
   financeSetup: { permissions: ['finance.setup.manage'] },
+  // Who holds the Accountant role (Money phase 8), and giving or taking it.
+  accountantAccess: { permissions: ['identity.user.read', 'identity.role.read', 'identity.role_assignment.read'] },
+  assignRoles: { permissions: ['identity.role_assignment.create'] },
+  revokeRoles: { permissions: ['identity.role_assignment.delete'] },
   // The books (Money phase 1): accounts, journal entries, trial balance, months, opening balances.
   books: { permissions: ['finance.ledger.read'] },
   manageBooks: { permissions: ['finance.ledger.manage'] },
