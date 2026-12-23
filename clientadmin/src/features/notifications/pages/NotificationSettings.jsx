@@ -55,7 +55,7 @@ export default function NotificationSettings() {
           onEditMessage={(event, options = {}) => setEditing({ event, ...options })}
         />
       )}
-      {tab === 'channels' && <ChannelsPanel orgId={orgId} channels={channels} />}
+      {tab === 'channels' && <ChannelsPanel orgId={orgId} channels={channels} templates={templates.data ?? []} />}
       {tab === 'log' && <DeliveryLog orgId={orgId} events={events} channels={channels.data ?? []} />}
 
       {editing && (
