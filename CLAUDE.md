@@ -647,3 +647,13 @@ Phase 3 of `../FBOS_MONEY_PLAN.md` (`../FBOS_MONEY_PHASE3_PLAN.md`) on branch `f
 - **Detail-page links:** `StatementMatchNote.jsx` (`GET /banking/matches?record_type=&record_id=`) renders `"Seen on statement: <account>, <date>"` (plus `Reconciled` badge when locked) on `PaymentDetail.jsx`, `ExpenseDetail.jsx`, `InvestmentDetail.jsx`, and `IncomeTable.jsx`. Expense, investment, and income forms' `MoneyAccountSelect` reads `/money-accounts`, which already returns `card` and `gateway` accounts.
 - **Permissions & errors:** `ACCESS.banking` (`finance.bank.read`, sensitive), `ACCESS.writeBanking` (`finance.bank.write`), `ACCESS.reconcileBanking` (`finance.bank.reconcile`) in `features/auth/access.js`; `ENTITY_LABELS.bank` (`Banking & reconciliation`) in `features/access/permissions.js`; `FRIENDLY` copy for banking error codes in `shared/api/errors.js`.
 - **Pure rules & tests:** `features/banking/banking.js` (integer paise math, zero React, no `@/` aliases) tested in `tests/banking.test.mjs`; `statementImport.js` + `statementPresets.js` tested in `tests/statement_import.test.mjs` (incl. `xlsx` and `biff8`).
+
+## Get paid faster (2026-12-23)
+
+Phase 7 of `../FBOS_MONEY_PLAN.md` (`../FBOS_MONEY_PHASE7_PLAN.md`) on branch `feat/money`: Razorpay payment links, UPI QR, invoice and statement emails, payment reminders and a public customer page. Auto-charge (step 7.9) is not built. Deploy steps are in `../FBOS_OPEN_ITEMS.md` §8.
+
+- **Routes:** `/online-payments` (`features/billing/pages/OnlinePayments.jsx`, Money → Settings): Razorpay keys, webhook address and test and the failed payment notices (`ACCESS.manageGateway`, `finance.gateway.manage`); UPI ID and reminders (`revenue.tax.read` / `manage`). `/pay/:token` (`features/portal/`) is public: every call is `{ auth: false }`, and the page sets `no-referrer` and `noindex` because the address is the customer's key.
+- **Invoice and statement:** `Email…` opens the shared email form with one `Idempotency-Key` per opening. `PayLink.jsx` shows the active link, or says online payments are off (`GET /billing-settings/online-payments`, `revenue.invoice.read`).
+- **Customer page:** `?tab=payments` (`features/customers/components/CustomerPayments.jsx`): the customer's link, reminder switch and emails sent.
+- **Import exceptions (accepted in review):** Billing and `money/CustomerStatement` import `sales/components/CustomerEmailForm.jsx`; the public page imports `sales/components/PdfButton.jsx`.
+- **Pure rules & tests:** `features/billing/onlinePayments.js` and `features/portal/portal.js` (no `@/` imports) in `tests/online_payments.test.mjs` and `tests/portal.test.mjs`.
