@@ -1,16 +1,21 @@
 import { useSearchParams } from 'react-router-dom'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
+import { ledgerApi } from '@/features/finance/api.js'
+import Approvals from '@/features/finance/components/books/Approvals.jsx'
 import ChartOfAccounts from '@/features/finance/components/books/ChartOfAccounts.jsx'
 import JournalList from '@/features/finance/components/books/JournalList.jsx'
 import Months from '@/features/finance/components/books/Months.jsx'
 import OpeningBalances from '@/features/finance/components/books/OpeningBalances.jsx'
 import TrialBalance from '@/features/finance/components/books/TrialBalance.jsx'
+import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
+import { useQuery } from '@/shared/api/useQuery.js'
 
 const TABS = [
   { key: 'accounts', label: 'Chart of accounts' },
   { key: 'journal', label: 'Journal entries' },
+  { key: 'approvals', label: 'Waiting for approval' },
   { key: 'trial', label: 'Trial balance' },
   { key: 'opening', label: 'Opening balances' },
   { key: 'months', label: 'Months' },
@@ -32,6 +37,10 @@ export default function Books() {
     journal: hasAccess(user, ACCESS.writeJournals),
     close: hasAccess(user, ACCESS.closePeriods),
   }
+  const { orgId } = useActiveOrg()
+  const waiting = { status: 'pending', page: 1, limit: 1 }
+  const pending = useQuery(['finance-journal', orgId, waiting], ({ signal }) => ledgerApi.entries(orgId, waiting, { signal }), { enabled: Boolean(orgId) })
+  const waitingCount = pending.data?.page?.total ?? 0
 
   return (
     <div>
@@ -50,6 +59,7 @@ export default function Books() {
           <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} className={tab === t.key ? 'active' : ''}
             onClick={() => setParams(t.key === 'accounts' ? {} : { tab: t.key }, { replace: true })}>
             {t.label}
+            {t.key === 'approvals' && waitingCount > 0 && <span className="badge pending" style={{ marginLeft: 6 }}>{waitingCount}</span>}
           </button>
         ))}
       </div>
@@ -70,6 +80,7 @@ export default function Books() {
           }}
         />
       )}
+      {tab === 'approvals' && <Approvals />}
       {tab === 'trial' && <TrialBalance />}
       {tab === 'opening' && <OpeningBalances canManage={can.manage} />}
       {tab === 'months' && <Months canClose={can.close} />}

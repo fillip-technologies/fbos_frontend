@@ -299,6 +299,7 @@ export const ACCESS = {
   books: { permissions: ['finance.ledger.read'] },
   manageBooks: { permissions: ['finance.ledger.manage'] },
   writeJournals: { permissions: ['finance.journal.write'] },
+  approveJournals: { permissions: ['finance.journal.approve'] },
   closePeriods: { permissions: ['finance.period.close'] },
   // Banking (Money phase 3): accounts, statement imports, transactions, transfers, rules, reconciliation.
   banking: { permissions: ['finance.bank.read'] },

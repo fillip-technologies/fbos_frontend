@@ -90,6 +90,7 @@ const FRIENDLY = {
   SYSTEM_ACCOUNT_LOCKED: 'This account is used by automatic entries, so only its name and description can change.',
   ENTRY_NOT_BALANCED: 'Debits and credits must add up to the same amount.',
   PERIOD_CLOSED: 'The books for that month are closed, so nothing dated in it can be recorded or changed. An accountant can reopen the month.',
+  ENTRY_NOT_PENDING: 'This entry isn\'t waiting for approval any more. Reload to see where it stands.',
   PERIOD_STATE: 'That month has already changed. Reload to see where it stands.',
   ENTRY_NOT_REVERSIBLE: 'This entry follows the record that made it. Change or delete that record instead.',
   JOURNAL_ENTRY_NOT_FOUND: 'That journal entry is no longer there. Reload and try again.',

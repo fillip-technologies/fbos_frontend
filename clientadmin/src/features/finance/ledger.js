@@ -152,3 +152,19 @@ export function monthLabel(period) {
   const name = new Date(Date.UTC(y, m - 1, d)).toLocaleString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' })
   return d === 1 ? name : `${period.starts_on} to ${period.ends_on}`
 }
+
+// ---------- Manual entries waiting for approval ----------
+
+// Who may decide a waiting entry: an approver, and never its maker for an approval.
+export function decisionRights(entry, userId, canApprove) {
+  const waiting = entry?.status === 'pending' && canApprove
+  return { approve: waiting && entry.created_by !== userId, reject: waiting, own: waiting && entry.created_by === userId }
+}
+
+// The entry's day can no longer be posted to: approving will keep failing until it is opened again.
+export const isDayShut = (errorCode) => errorCode === 'BOOKS_LOCKED' || errorCode === 'PERIOD_CLOSED'
+
+export function entryTitle(entry) {
+  if (entry.entry_no) return entry.entry_no
+  return entry.status === 'rejected' ? 'Rejected entry' : 'Entry waiting for approval'
+}

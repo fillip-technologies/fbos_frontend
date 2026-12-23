@@ -74,6 +74,8 @@ export const ledgerApi = {
   // { entry_date, memo, lines: [{ account_id, debit | credit, memo }] }
   createEntry: (orgId, body) => api.post(`${FINANCE}/journal-entries`, body, { headers: inOrg(orgId) }),
   reverseEntry: (orgId, id, body = {}) => api.post(`${FINANCE}/journal-entries/${id}/reversals`, body, { headers: inOrg(orgId) }),
+  approveEntry: (orgId, id) => api.post(`${FINANCE}/journal-entries/${id}/approve`, undefined, { headers: inOrg(orgId) }),
+  rejectEntry: (orgId, id, reason) => api.post(`${FINANCE}/journal-entries/${id}/reject`, { reason }, { headers: inOrg(orgId) }),
   trialBalance: (orgId, asOf, { signal } = {}) =>
     api.get(`${FINANCE}/trial-balance${asOf ? `?as_of=${asOf}` : ''}`, { headers: inOrg(orgId), signal }),
   periods: (orgId, on, { signal } = {}) =>

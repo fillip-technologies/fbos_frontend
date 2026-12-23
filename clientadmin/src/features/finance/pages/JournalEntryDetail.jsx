@@ -3,9 +3,10 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { ledgerApi } from '@/features/finance/api.js'
+import EntryDecision from '@/features/finance/components/books/EntryDecision.jsx'
 import Detail from '@/features/finance/components/Detail.jsx'
 import { invalidateBooks } from '@/features/finance/components/LedgerBits.jsx'
-import { sourceLabel, sourcePath } from '@/features/finance/ledger.js'
+import { entryTitle, sourceLabel, sourcePath } from '@/features/finance/ledger.js'
 import { money } from '@/features/finance/utils.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import { useQuery } from '@/shared/api/useQuery.js'
@@ -53,11 +54,14 @@ export default function JournalEntryDetail() {
     <div>
       <div className="page-head">
         <div>
-          <h1 className="mono">{e.entry_no}</h1>
+          <h1 className={e.entry_no ? 'mono' : undefined}>{entryTitle(e)}</h1>
           <p className="muted small" style={{ margin: '4px 0 0' }}>{formatDate(e.entry_date)}{e.memo ? `: ${e.memo}` : ''}</p>
         </div>
         <div className="row-actions">
           {e.status === 'reversed' && <StatusBadge status="closed" label="Reversed" />}
+          {e.status === 'pending' && <StatusBadge status="pending" label="Not in the books yet" />}
+          {e.status === 'rejected' && <StatusBadge status="rejected" label="Rejected" />}
+          <EntryDecision orgId={orgId} entry={e} onDone={entry.reload} />
           {canReverse && <button className="btn secondary" onClick={reverse} disabled={reversing} aria-busy={reversing}>Reverse</button>}
         </div>
       </div>
@@ -72,6 +76,7 @@ export default function JournalEntryDetail() {
           {e.reversal_of_id && <Detail label="Takes back"><Link to={`/books/entries/${e.reversal_of_id}`}>The original entry</Link></Detail>}
           {e.reversed_by_id && <Detail label="Taken back by"><Link to={`/books/entries/${e.reversed_by_id}`}>Its reversal</Link></Detail>}
           <Detail label="Recorded">{formatDateTime(e.created_at)}</Detail>
+          {e.status === 'rejected' && <Detail label="Why it was rejected">{e.reject_reason}</Detail>}
         </div>
       </div>
 
