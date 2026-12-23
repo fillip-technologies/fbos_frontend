@@ -246,10 +246,12 @@ function Form({ draft, files, canSeeFiles, filesError, clientId, primaryAttachme
       )}
 
       {options.map((o) => (
-        <label key={o.key} className="inline-check" style={{ marginBottom: 8 }}>
-          <input type="checkbox" checked={ticked[o.key]} onChange={(e) => setTicked({ ...ticked, [o.key]: e.target.checked })} />
-          {o.label}
-        </label>
+        <div key={o.key} style={{ marginBottom: 8 }}>
+          <label className="inline-check">
+            <input type="checkbox" checked={ticked[o.key]} onChange={(e) => setTicked({ ...ticked, [o.key]: e.target.checked })} />
+            {o.label}
+          </label>
+        </div>
       ))}
 
       <div className="email-receipt" aria-live="polite">
