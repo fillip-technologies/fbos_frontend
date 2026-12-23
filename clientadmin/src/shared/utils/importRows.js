@@ -62,14 +62,18 @@ export function rowTitle(row, kind) {
     case 'salary_structures':
       return { title: row.display_name || '', ref: row.worker_code || row.external_ref || '' }
     case 'payments':
+    case 'expenses':
       return { title: row.project_name || row.project_code || '', ref: row.reference || '' }
+    // A team cost line shows who and which project; never an amount (the service sends none).
+    case 'team':
+      return { title: row.employee_name || row.employee_code || '', ref: row.project_code || '' }
     default:
       return { title: '', ref: '' }
   }
 }
 
 // The page of the record a row made or matched, or null when the row has none or no such page exists.
-// A milestone has no page of its own: it opens its project.
+// A milestone or a team cost line has no page of its own: it opens its project.
 export function recordPath(kind, row) {
   if (!row || row.action === 'error') return null
   const to = (base, id) => (id ? `${base}/${id}` : null)
@@ -86,6 +90,10 @@ export function recordPath(kind, row) {
       return to('/projects', row.work_unit_id)
     case 'payments':
       return to('/payments', row.payment_id)
+    case 'expenses':
+      return to('/expenses', row.expense_id)
+    case 'team':
+      return to('/projects', row.work_unit_id)
     case 'people':
     case 'leave_balances':
     case 'salary_structures':
@@ -96,7 +104,7 @@ export function recordPath(kind, row) {
   }
 }
 
-export const recordLinkLabel = (kind) => (kind === 'milestones' ? 'Open project' : 'Open')
+export const recordLinkLabel = (kind) => (kind === 'milestones' || kind === 'team' ? 'Open project' : 'Open')
 
 // Every message about a row, errors first, as one sentence-style text.
 export function rowReason(row) {
