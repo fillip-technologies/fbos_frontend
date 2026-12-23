@@ -4,3 +4,4 @@
 .import-kind-group-name { font-size: 13px; font-weight: 600; color: var(--muted); }
 .import-kind-group .filter-chips { margin: 0; }
 @media (max-width: 720px) { .import-kind-group { grid-template-columns: 1fr; gap: 6px; } }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

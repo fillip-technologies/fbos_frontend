@@ -4,16 +4,23 @@ import assert from 'node:assert'
 import { PROJECT_PHASES, projectTabs } from '../src/features/delivery/projectTabs.js'
 
 describe('project tabs by phase', () => {
-  it('keeps all fourteen tabs, each in one phase', () => {
+  it('keeps all fifteen tabs, each in one phase', () => {
     const keys = PROJECT_PHASES.flatMap(([, tabs]) => tabs.map(([key]) => key))
-    assert.equal(keys.length, 14)
-    assert.equal(new Set(keys).size, 14)
+    assert.equal(keys.length, 15)
+    assert.equal(new Set(keys).size, 15)
   })
 
   it('shows the Months tab only for ongoing work', () => {
     assert.equal(projectTabs('months').tab, 'overview')
     const shown = projectTabs('months', { ongoing: true })
     assert.equal(shown.tab, 'months')
+    assert.equal(shown.phase.label, 'Monitoring')
+  })
+
+  it('shows the Money tab only to who may see project money, on any project', () => {
+    assert.equal(projectTabs('money').tab, 'overview')
+    const shown = projectTabs('money', { money: true })
+    assert.equal(shown.tab, 'money')
     assert.equal(shown.phase.label, 'Monitoring')
   })
 

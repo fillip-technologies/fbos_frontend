@@ -45,7 +45,20 @@ const toForm = (p) => ({
   priority: p.priority,
   planned_end: p.planned_end || '',
   partner_organization_id: p.partner_organization_id || '',
+  // Empty for someone who may not see the price: it is then never sent, so saving the form leaves it alone.
+  agreed_price: p.agreed_price ?? '',
+  agreed_gst_pct: p.agreed_gst_pct ?? '',
 })
+
+// The price before GST, the GST on it and the total, in the project's currency (null when none is set).
+function priceSummary(project) {
+  if (project.agreed_price == null || project.agreed_price === '') return null
+  const price = Number(project.agreed_price)
+  const pct = Number(project.agreed_gst_pct || 0)
+  const gst = Math.round(price * pct) / 100
+  const money = (n) => formatMoney({ amount: n, currency: project.currency || 'INR' })
+  return pct > 0 ? `${money(price)} + ${pct}% GST = ${money(price + gst)}` : `${money(price)} (no GST)`
+}
 
 // The account's other companies, one of which may do a project's work as an associate.
 function usePartnerOptions(orgId) {
@@ -244,6 +257,7 @@ export default function ProjectOverview({ orgId, project, setProject, names }) {
               </Detail>
               <Detail label="Billable">{project.billable ? 'Yes' : 'No'}</Detail>
               <Detail label="Approved budget">{project.budget?.approved && formatMoney(project.budget.approved)}</Detail>
+              {hasAccess(me, ACCESS.projectProfit) && <Detail label="Agreed price">{priceSummary(project)}</Detail>}
             </div>
 
             {project.partner_organization_id && (
@@ -659,6 +673,10 @@ function EditProject({ orgId, project, setProject, names, onSaved, onCancel }) {
     if ('objective' in changes) changes.objective = changes.objective.trim() // "" clears it; null would be ignored
     if ('partner_organization_id' in changes) changes.partner_organization_id = changes.partner_organization_id || null
     if ('planned_end' in changes) changes.planned_end = changes.planned_end || null // null: no due date (ongoing work only)
+    // A blank price takes the price away; only someone who may see it ever has these in `changes`.
+    for (const key of ['agreed_price', 'agreed_gst_pct']) {
+      if (key in changes) changes[key] = String(changes[key]).trim() === '' ? null : String(changes[key]).trim()
+    }
     setError(null)
     setBusy(true)
     try {
@@ -737,6 +755,24 @@ function EditProject({ orgId, project, setProject, names, onSaved, onCancel }) {
           </div>
         )}
       </div>
+      {hasAccess(me, ACCESS.projectProfit) && (
+        <div className="grid-3">
+          <div className="field">
+            <label htmlFor="edit_price">Agreed price, before GST ({project.currency || 'INR'})</label>
+            <input id="edit_price" type="number" min="0" step="0.01" value={form.agreed_price} onChange={(e) => set('agreed_price', e.target.value)} />
+            {fieldErrors.agreed_price && <div className="field-error">{fieldErrors.agreed_price}</div>}
+          </div>
+          <div className="field">
+            <label htmlFor="edit_gst">GST on the price (%)</label>
+            <input id="edit_gst" type="number" min="0" max="100" step="0.01" value={form.agreed_gst_pct} onChange={(e) => set('agreed_gst_pct', e.target.value)} />
+            {fieldErrors.agreed_gst_pct && <div className="field-error">{fieldErrors.agreed_gst_pct}</div>}
+          </div>
+          <div className="field">
+            <div className="detail-label">Total with GST</div>
+            <div className="detail-value">{priceSummary({ ...project, agreed_price: form.agreed_price, agreed_gst_pct: form.agreed_gst_pct }) || <span className="muted">—</span>}</div>
+          </div>
+        </div>
+      )}
       {(partners.length > 0 || form.partner_organization_id) && (
         <div className="field">
           <label htmlFor="edit_partner">Associate doing the work</label>

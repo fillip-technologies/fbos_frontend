@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import RecordLink from '@/shared/components/RecordLink.jsx'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { paymentsApi } from '@/features/billing/api.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
@@ -21,7 +21,9 @@ export default function Payments() {
   const { user: me } = useAuth()
   const { orgId, activeOrg } = useActiveOrg()
   const [unallocatedOnly, setUnallocatedOnly] = useState(false)
-  const [filters, setFilters] = useState(EMPTY_FILTERS)
+  // A link from a customer's page opens the list already narrowed to that customer.
+  const [params] = useSearchParams()
+  const [filters, setFilters] = useState({ ...EMPTY_FILTERS, customer: params.get('customer') || EMPTY_FILTERS.customer })
   const dates = rangeDates(filters.range, filters.from, filters.to)
   const paging = useNumberedPaging()
   const { page: pageNo, limit: pageLimit } = paging
@@ -80,6 +82,7 @@ export default function Payments() {
               <th>Receipt</th>
               <th>Customer</th>
               <th>Received</th>
+              <th>Project</th>
               <th>Method</th>
               <th style={{ textAlign: 'right' }}>Amount</th>
               <th style={{ textAlign: 'right' }}>Unallocated</th>
@@ -87,15 +90,19 @@ export default function Payments() {
           </thead>
           <tbody>
             {loading ? (
-              <TableSkeleton cols={6} />
+              <TableSkeleton cols={7} />
             ) : payments.length === 0 ? (
-              <tr><td colSpan={6} className="center-note">{hasAccess(me, ACCESS.recordPayments) ? 'No payments found. Use “+ Record payment” when money comes in.' : 'No payments found.'}</td></tr>
+              <tr><td colSpan={7} className="center-note">{hasAccess(me, ACCESS.recordPayments) ? 'No payments found. Use “+ Record payment” when money comes in.' : 'No payments found.'}</td></tr>
             ) : (
               payments.map((p) => (
                 <tr key={p.id} onClick={() => navigate(`/payments/${p.id}`)}>
                   <td className="mono">{p.code}</td>
                   <td><RecordLink kind="customer" id={p.client.id}>{p.client.name}</RecordLink></td>
-                  <td>{formatDate(p.received_on)}</td>
+                  <td>
+                    {formatDate(p.received_on)}
+                    {p.history_only && <div className="muted small">Before books start</div>}
+                  </td>
+                  <td>{p.work_unit_id ? <RecordLink kind="project" id={p.work_unit_id}>{p.project_name || 'Project'}</RecordLink> : <span className="muted">—</span>}</td>
                   <td>{PAYMENT_METHODS[p.method] || p.method}</td>
                   <td style={{ textAlign: 'right' }}>{formatMoney(p.amount)}</td>
                   <td style={{ textAlign: 'right' }}>

@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { invoicesApi, paymentsApi } from '@/features/billing/api.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import { customersApi } from '@/features/customers/api.js'
+import { projectsApi } from '@/features/delivery/api.js'
 import { uuidv4 } from '@/shared/api/http.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import SearchableSelect from '@/shared/components/SearchableSelect.jsx'
@@ -27,7 +28,9 @@ export default function PaymentCreate() {
     amount: '',
     method: 'bank_transfer',
     bank_reference: '',
+    work_unit_id: '',
   })
+  const [projects, setProjects] = useState([])
   const [rows, setRows] = useState({})
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
@@ -58,6 +61,20 @@ export default function PaymentCreate() {
       .catch(setError)
   }, [orgId, form.client_id, preselected])
 
+  // The customer's own projects, to say which one the money is for; cleared when the customer changes.
+  useEffect(() => {
+    setForm((f) => (f.work_unit_id ? { ...f, work_unit_id: '' } : f))
+    if (!orgId || !form.client_id) {
+      setProjects([])
+      return undefined
+    }
+    const controller = new AbortController()
+    projectsApi.allFor(orgId, { client_id: form.client_id }, { signal: controller.signal }).then(setProjects).catch((err) => {
+      if (!controller.signal.aborted) setProjects([])
+    })
+    return () => controller.abort()
+  }, [orgId, form.client_id])
+
   // Cash only: TDS withheld is entered per invoice and never came through the bank.
   const available = Number(form.amount || 0)
 
@@ -73,6 +90,7 @@ export default function PaymentCreate() {
         method: form.method,
       }
       if (form.bank_reference.trim()) body.bank_reference = form.bank_reference.trim()
+      if (form.work_unit_id) body.work_unit_id = form.work_unit_id
       const allocations = toAllocations(rows, currency)
       if (allocations.length) body.allocations = allocations
       const payment = await paymentsApi.record(orgId, body, idempotencyKey)
@@ -145,6 +163,20 @@ export default function PaymentCreate() {
             <input id="pay-ref" value={form.bank_reference} onChange={(e) => set('bank_reference', e.target.value)} />
           </div>
         </div>
+
+        {form.client_id && projects.length > 0 && (
+          <div className="grid-2">
+            <div className="field">
+              <label htmlFor="pay-project">Project</label>
+              <SearchableSelect id="pay-project" searchPlaceholder="Search this customer's projects…" value={form.work_unit_id} onChange={(e) => set('work_unit_id', e.target.value)}>
+                <option value="">— None —</option>
+                {projects.map((pr) => (
+                  <option key={pr.id} value={pr.id}>{pr.name} ({pr.code})</option>
+                ))}
+              </SearchableSelect>
+            </div>
+          </div>
+        )}
 
         {form.client_id && (
           <div className="inline-panel" style={{ marginTop: 0, marginBottom: 14 }}>

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
-import { booksLockApi, deferredIncomeApi } from '@/features/money/accountingApi.js'
+import { booksLockApi, booksStartApi, deferredIncomeApi } from '@/features/money/accountingApi.js'
 import { lastMonth } from '@/features/money/filing.js'
 import { invalidateBooks } from '@/features/finance/components/books/ChartOfAccounts.jsx'
 import { money } from '@/features/finance/utils.js'
@@ -70,6 +70,65 @@ export default function BooksLock() {
             </li>
           ))}
         </ul>
+      )}
+    </div>
+  )
+}
+
+// The day the books begin in Growth Management, beside the lock. Records before it are kept as history, not in the books.
+export function BooksStart() {
+  const { user } = useAuth()
+  const { orgId } = useActiveOrg()
+  const canSet = hasAccess(user, ACCESS.lockBooks)
+  const query = useQuery(['finance-books-start', orgId], ({ signal }) => booksStartApi.get(orgId, { signal }), { enabled: Boolean(orgId) })
+  const [day, setDay] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(null)
+  if (!query.data) return <ErrorBanner error={query.error} onRetry={query.reload} />
+  const current = query.data.start_date
+
+  async function save(startDate) {
+    setBusy(true)
+    setError(null)
+    try {
+      query.setData(await booksStartApi.set(orgId, { start_date: startDate }))
+      setDay('')
+      invalidateBooks(orgId)
+    } catch (err) {
+      setError(err)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="panel">
+      <h2 style={{ marginTop: 0, fontSize: 16 }}>Books start date</h2>
+      <p className="muted small">
+        {current
+          ? `The books start on ${current}. Payments and expenses before that day are kept as history on their customers and projects, and are not in the accounts.`
+          : 'Not set. Set the day your accounts begin in Growth Management; anything dated before it is kept as history only.'}
+      </p>
+      {current && (query.data.history_payments > 0 || query.data.history_expenses > 0) && (
+        <p className="muted small">
+          {query.data.history_payments} {query.data.history_payments === 1 ? 'payment' : 'payments'} and {query.data.history_expenses}{' '}
+          {query.data.history_expenses === 1 ? 'expense' : 'expenses'} are history.
+        </p>
+      )}
+      <p className="small" role="note">
+        Confirm this date with your accountant first. Once old payments have been imported, the date can’t be moved
+        earlier or removed.
+      </p>
+      <ErrorBanner error={error} />
+      {canSet && (
+        <form className="toolbar" onSubmit={(e) => { e.preventDefault(); save(day) }}>
+          <label className="small muted" htmlFor="bs-day">Start on</label>
+          <input id="bs-day" type="date" value={day} max={todayIso()} onChange={(e) => setDay(e.target.value)} required />
+          <button className="btn secondary" disabled={busy || !day}>Save</button>
+          {current && (
+            <button type="button" className="btn secondary" disabled={busy} onClick={() => save(null)}>Remove the date</button>
+          )}
+        </form>
       )}
     </div>
   )
