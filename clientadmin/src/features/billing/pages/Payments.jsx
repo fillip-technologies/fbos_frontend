@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import RecordLink from '@/shared/components/RecordLink.jsx'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { paymentsApi } from '@/features/billing/api.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
@@ -21,7 +21,9 @@ export default function Payments() {
   const { user: me } = useAuth()
   const { orgId, activeOrg } = useActiveOrg()
   const [unallocatedOnly, setUnallocatedOnly] = useState(false)
-  const [filters, setFilters] = useState(EMPTY_FILTERS)
+  // A link from a customer's page opens the list already narrowed to that customer.
+  const [params] = useSearchParams()
+  const [filters, setFilters] = useState({ ...EMPTY_FILTERS, customer: params.get('customer') || EMPTY_FILTERS.customer })
   const dates = rangeDates(filters.range, filters.from, filters.to)
   const paging = useNumberedPaging()
   const { page: pageNo, limit: pageLimit } = paging

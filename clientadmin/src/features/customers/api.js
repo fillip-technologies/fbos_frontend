@@ -1,5 +1,5 @@
 import { api } from '@/shared/api/http.js'
-import { FINANCE, IDENTITY, REVENUE } from '@/shared/api/paths.js'
+import { BFF, FINANCE, IDENTITY, REVENUE } from '@/shared/api/paths.js'
 import { inOrg, listAll, pageQuery } from '@/shared/api/query.js'
 
 const ifMatch = (orgId, version) => inOrg(orgId, { 'If-Match': `"${version}"` })
@@ -25,6 +25,12 @@ export const customersApi = {
   taxProfile: (orgId, id, { signal } = {}) => api.get(`${FINANCE}/clients/${id}/tax-profile`, { headers: inOrg(orgId), signal }),
   saveTaxProfile: (orgId, id, version, body) =>
     api.put(`${FINANCE}/clients/${id}/tax-profile`, body, { headers: ifMatch(orgId, version) }),
+  // The customer's projects the caller may see (200 at most) with the same figures as a project's money, a total only when
+  // every project is fully known, and the customer's payments that belong to no project:
+  // { projects: [money], project_count, truncated, total: null | { currency, income, gst, received, due, costs, profit,
+  // margin_pct }, left_out: [{ project_id, name, message }], unassigned_payments: null | { count, amounts: { INR: n } } }.
+  projectMoney: (orgId, id, { signal } = {}) =>
+    api.get(`${BFF}/screens/customers/${id}/project-money`, { headers: inOrg(orgId), signal }),
   // The company's active users, to pick a customer's owner. Needs identity.user.read.
   ownerOptions: (orgId, { signal } = {}) => listAll(`${IDENTITY}/users`, orgId, { status: 'active' }, { signal }),
 }
