@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { notificationChannelsApi, notificationDefaultsApi } from '../settingsApi.js'
-import { countryCodeOf, credentialLabel, providerLabel } from '../settingsUtils.js'
+import { DEFAULT_TEMPLATE_EVENT, countryCodeOf, credentialLabel, providerLabel, usesProviderTemplate } from '../settingsUtils.js'
+import MessageEditor from './MessageEditor.jsx'
 import { invalidate, useQuery } from '@/shared/api/useQuery.js'
 import Dialog from '@/shared/components/Dialog.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
@@ -11,8 +12,9 @@ const STATUS_TEXT = { active: 'Connected', disabled: 'Switched off', not_set_up:
 
 // What a message can go out on. The built-in channels need nothing; the rest are connected here with
 // the provider's details, which are kept encrypted and never shown again.
-export default function ChannelsPanel({ orgId, channels }) {
+export default function ChannelsPanel({ orgId, channels, templates = [] }) {
   const [connecting, setConnecting] = useState(null)
+  const [writingDefault, setWritingDefault] = useState(null)
   const [testing, setTesting] = useState(null)
   const [busyId, setBusyId] = useState(null)
   const [error, setError] = useState(null)
@@ -62,6 +64,11 @@ export default function ChannelsPanel({ orgId, channels }) {
                     )}
                     {c.id && (
                       <>
+                        {usesProviderTemplate(c.channel_type) && (
+                          <button type="button" className="btn secondary small-btn" onClick={() => setWritingDefault(c)}>
+                            {templates.some((t) => t.event_type === 'default' && t.channel_type === c.channel_type) ? 'Default message' : 'Set default message'}
+                          </button>
+                        )}
                         <button type="button" className="btn secondary small-btn" onClick={() => setTesting(c)}>Send a test</button>
                         <button type="button" className="btn ghost small-btn" disabled={busyId === c.channel_type} onClick={() => toggle(c)}>
                           {c.status === 'active' ? 'Switch off' : 'Switch on'}
@@ -76,6 +83,12 @@ export default function ChannelsPanel({ orgId, channels }) {
         </table>
       </div>
       <DefaultsCard orgId={orgId} />
+      {writingDefault && (
+        <MessageEditor
+          orgId={orgId} event={DEFAULT_TEMPLATE_EVENT} templates={templates} channels={channels.data ?? []}
+          onlyChannels={[writingDefault.channel_type]} onClose={() => setWritingDefault(null)}
+        />
+      )}
       {connecting && <ConnectDialog orgId={orgId} channel={connecting} onClose={() => setConnecting(null)} />}
       {testing && <TestDialog orgId={orgId} channel={testing} onClose={() => setTesting(null)} onResult={setResult} />}
     </div>
@@ -84,6 +97,15 @@ export default function ChannelsPanel({ orgId, channels }) {
 
 // What to have ready before connecting a provider.
 const PROVIDER_HELP = {
+  msg91:
+    'Copy the auth key from MSG91 (API, then Auth key). Your DLT sender ID goes in Sender ID. Map each approved DLT ' +
+    'template to a flow in MSG91, then put the flow’s ID on the message (or on the default message) here.',
+  fast2sms:
+    'Copy the API key from Fast2SMS (Settings, then API key). Add your sender ID and approved templates in Fast2SMS’s ' +
+    'DLT Manager first; the message ID it shows goes on the message here. Indian numbers only.',
+  twilio:
+    'Copy the Account SID and Auth token from Twilio’s console. For India, register your DLT sender ID and templates ' +
+    'with Twilio first. Twilio takes no template ID: each message must read exactly as its registered template.',
   waalfa:
     'Make an API token in Waalfa under Settings, API tokens, and copy your WhatsApp phone number ID from Waalfa (or Meta’s WhatsApp Manager). Give the name of a template Meta has approved with one ' +
     'variable, which takes the message. Or type "text" to send plain messages: WhatsApp only delivers those to someone ' +
