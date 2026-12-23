@@ -1,6 +1,7 @@
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { projectsApi } from '@/features/delivery/api.js'
 import ProjectChangeRequests from '@/features/delivery/components/ProjectChangeRequests.jsx'
+import ProjectMoney from '@/features/delivery/components/ProjectMoney.jsx'
 import ProjectMonths from '@/features/delivery/components/ProjectMonths.jsx'
 import ProjectOverview from '@/features/delivery/components/ProjectOverview.jsx'
 import ProjectWork from '@/features/delivery/components/ProjectWork.jsx'
@@ -78,6 +79,7 @@ export default function ProjectDetail() {
     services: showServices,
     credentials: showCredentials,
     ongoing: Boolean(project.ongoing),
+    money: hasAccess(me, ACCESS.projectProfit),
   })
   const open = (key) => setParams(key === 'overview' ? {} : { tab: key }, { replace: true })
   const tabButton = (key, label, selected, to) => (
@@ -156,6 +158,7 @@ export default function ProjectDetail() {
       {tab === 'work' && <ProjectWork {...tabProps} />}
       {tab === 'workstreams' && <ProjectWorkstreams {...tabProps} />}
       {tab === 'months' && <ProjectMonths {...tabProps} />}
+      {tab === 'money' && <ProjectMoney {...tabProps} />}
       {tab === 'insights' && <ProjectInsights project={project} />}
       {tab === 'team' && <ProjectTeam {...tabProps} />}
       {tab === 'risks' && <ProjectRisks {...tabProps} />}

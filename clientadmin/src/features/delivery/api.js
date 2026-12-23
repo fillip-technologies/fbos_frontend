@@ -74,6 +74,13 @@ export const projectsApi = {
   // What each month of the project's contract includes: [{ label, quantity, task_key }] (revenue's contract read).
   contractInclusions: async (orgId, contractId, { signal } = {}) =>
     (await api.get(`${REVENUE}/contracts/${contractId}`, { headers: inOrg(orgId), signal })).inclusions ?? [],
+  // A project's money over its whole life (gateway): { project, currency, income_source: contract | agreed_price |
+  // not_set, contract_overrides_price, income, gst, total_with_gst, received, due, costs: { books, history_expenses,
+  // ad_spend, team, total }, profit, margin_pct, fee_share, projects_on_contract, sources, other_currencies,
+  // problems: [{ part, message }], notes: [string], team: { total, people_count, lines_unknown, people: null | [{
+  // worker_id, name, code, from_date, to_date, share_pct, cost, amount_given }] } }. Income, costs and profit are before
+  // GST; received and due include it. A figure is null when it could not be read, and profit is then null too.
+  money: (orgId, id, { signal } = {}) => api.get(`${BFF}/screens/projects/${id}/money`, { headers: inOrg(orgId), signal }),
   profit: (orgId, id, { from, to } = {}, { signal } = {}) =>
     api.get(`${BFF}/screens/projects/${id}/profit?${new URLSearchParams({ from, to })}`, { headers: inOrg(orgId), signal }),
   // A task card to a stage of its milestone's board: { column_id, after_task_id? | before_task_id? }.

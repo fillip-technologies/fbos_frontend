@@ -182,6 +182,10 @@ export const ACCESS = {
   performance: { permissions: ['delivery.performance.read'] },
   manageProjects: { permissions: ['delivery.work_unit.write'] },
   importProjects: { permissions: ['delivery.work_unit.import'] },
+  importPayments: { permissions: ['finance.payment.import'] },
+  importExpenses: { permissions: ['finance.expense.import'] },
+  // Team cost files carry pay (amounts) and ask about salaries: for those who may also see project profit.
+  importTeamCost: { permissions: ['delivery.work_unit.import', 'insight.project_profit.read'] },
   // Set a project up from its team's template (the backend also wants the team's head or the project's manager).
   setUpProjects: { permissions: ['delivery.work_unit.install_template', 'delivery.work_unit.read'] },
   decideChangeRequests: { permissions: ['delivery.change_request.approve'] },
@@ -268,7 +272,7 @@ export const ACCESS = {
   // The Designations page: HR tool (Q-J11).
   designations: { anyPermissions: ['people.job_description.write', 'people.job_description.manage', 'people.employee.manage'] },
   importWorkers: { permissions: ['people.worker.import'] },
-  dataImport: { anyPermissions: ['identity.org_unit.import', 'revenue.lead.import', 'revenue.client.import', 'delivery.work_unit.import', 'people.worker.import'] },
+  dataImport: { anyPermissions: ['identity.org_unit.import', 'revenue.lead.import', 'revenue.client.import', 'delivery.work_unit.import', 'people.worker.import', 'finance.payment.import', 'finance.expense.import'] },
   recruitment: { permissions: ['people.recruitment.read'] },
   manageRecruitment: { permissions: ['people.recruitment.manage'] },
   interviews: { anyPermissions: ['people.recruitment.interview', 'people.recruitment.manage'] },

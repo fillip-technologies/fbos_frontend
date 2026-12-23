@@ -16,6 +16,7 @@ import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import { formatDate } from '@/shared/utils/format.js'
 import CustomerAccountPlans from '@/features/customers/components/CustomerAccountPlans.jsx'
 import CustomerContacts from '@/features/customers/components/CustomerContacts.jsx'
+import CustomerProjectMoney from '@/features/customers/components/CustomerProjectMoney.jsx'
 import CustomerPayments from '@/features/customers/components/CustomerPayments.jsx'
 import CustomerFields from '@/features/customers/components/CustomerFields.jsx'
 import CustomerServices from '@/features/customers/components/CustomerServices.jsx'
@@ -121,6 +122,7 @@ export default function CustomerDetail() {
   const canManageKeyAccounts = hasAccess(me, ACCESS.manageKeyAccounts)
   const canSeeServices = hasAccess(me, ACCESS.clientServices)
   const canSeeVault = hasAccess(me, ACCESS.vault)
+  const canSeeProjectMoney = hasAccess(me, ACCESS.projectProfit)
   const canSeeHistory = hasAccess(me, ACCESS.activities)
   const payments = {
     invoices: hasAccess(me, ACCESS.invoices),
@@ -140,6 +142,7 @@ export default function CustomerDetail() {
     ['contacts', 'Contacts'],
     ...(canSeeHistory ? [['history', 'History']] : []),
     ...(canSeeServices ? [['services', 'Subscriptions']] : []),
+    ...(canSeeProjectMoney ? [['project-money', 'Projects & money']] : []),
     ...(payments.invoices || payments.collections ? [['payments', 'Payments & reminders']] : []),
     ...(canSeeVault ? [['credentials', 'Credentials']] : []),
     ['tax', 'Tax'],
@@ -417,6 +420,10 @@ export default function CustomerDetail() {
           clientId={customer.id}
           recordName={customer.name || customer.code || ''}
         />
+      )}
+
+      {tab === 'project-money' && canSeeProjectMoney && (
+        <CustomerProjectMoney key={`${orgId}-${customer.id}`} orgId={orgId} customerId={customer.id} />
       )}
 
       {tab === 'payments' && (payments.invoices || payments.collections) && (

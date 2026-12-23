@@ -1,7 +1,7 @@
 import { ACCESS } from '@/features/auth/access.js'
 import { leadImportsApi } from '@/features/sales/api.js'
 import { api } from '@/shared/api/http.js'
-import { DELIVERY, IDENTITY, PEOPLE, REVENUE } from '@/shared/api/paths.js'
+import { DELIVERY, FINANCE, IDENTITY, PEOPLE, REVENUE } from '@/shared/api/paths.js'
 import { inOrg } from '@/shared/api/query.js'
 
 function makeImportApi(base, path, kind = null) {
@@ -13,6 +13,9 @@ function makeImportApi(base, path, kind = null) {
     listAllKinds: (orgId, { signal } = {}) => api.get(`${base}${path}?limit=20`, { headers: inOrg(orgId), signal }),
     start: (orgId, body) => api.post(`${base}${path}`, kind ? { kind, ...body } : body, { headers: inOrg(orgId) }),
     check: (orgId, id, rows) => api.post(`${base}${path}/${id}/rows`, { rows }, { headers: inOrg(orgId) }),
+    // params: { after_row, limit (at most 500), problems_only }; answers { data, next_after_row }.
+    rows: (orgId, id, params = {}, { signal } = {}) =>
+      api.get(`${base}${path}/${id}/rows?${new URLSearchParams(params)}`, { headers: inOrg(orgId), signal }),
     run: (orgId, id, skipErrors) => api.post(`${base}${path}/${id}/run`, { skip_errors: skipErrors }, { headers: inOrg(orgId) }),
   }
 }
@@ -34,6 +37,9 @@ const orgUnitsImportApi = makeImportApi(IDENTITY, '/org-unit-imports')
 const clientImportsApi = makeImportApi(REVENUE, '/client-imports')
 const projectImportsApi = makeImportApi(DELIVERY, '/project-imports', 'projects')
 const milestoneImportsApi = makeImportApi(DELIVERY, '/project-imports', 'milestones')
+const teamImportsApi = makeImportApi(DELIVERY, '/project-imports', 'team')
+const paymentImportsApi = makeImportApi(FINANCE, '/payment-imports')
+const expenseImportsApi = makeImportApi(FINANCE, '/expense-imports')
 const peopleImportsApi = makeImportApi(PEOPLE, '/worker-imports', 'people')
 const leaveBalanceImportsApi = makeImportApi(PEOPLE, '/worker-imports', 'leave_balances')
 const salaryImportsApi = makeImportApi(PEOPLE, '/worker-imports', 'salary_structures')
@@ -161,6 +167,74 @@ export const IMPORT_SPECS = [
     labelOf: refLabel,
   },
   {
+    key: 'team',
+    group: 'Project & Delivery',
+    label: 'Project team cost',
+    plural: 'team cost lines',
+    singular: 'team cost line',
+    access: ACCESS.importTeamCost,
+    sourceKey: 'delivery.work_unit',
+    templateFileName: 'project-team-cost-import-template.csv',
+    backTo: '/projects',
+    backLabel: 'Back to projects',
+    doneTo: '/projects',
+    doneLabel: 'See the projects',
+    responseJobKey: 'project_import',
+    failedCode: 'PROJECT_IMPORT_FAILED',
+    allowExtra: false,
+    updateLabel: 'Update lines already recorded for the same project, employee and from date instead of leaving them out.',
+    doneNote: 'The cost is worked out from each person\'s salary records when it is read, so a corrected salary corrects it. These lines do not add anyone to a project\'s team.',
+    api: teamImportsApi,
+    invalidateKeys: (orgId) => [['projects', orgId], ['import-history', orgId]],
+    labelOf: (row) => ({ title: row.employee_name || row.employee_code || '', ref: row.project_code || '' }),
+  },
+  {
+    key: 'payments',
+    group: 'Commercial & Revenue',
+    label: 'Payments',
+    plural: 'payments',
+    singular: 'payment',
+    access: ACCESS.importPayments,
+    sourceKey: 'finance.payment',
+    templateFileName: 'payments-import-template.csv',
+    backTo: '/payments',
+    backLabel: 'Back to payments',
+    doneTo: '/payments',
+    doneLabel: 'See the payments',
+    responseJobKey: 'payment_import',
+    failedCode: 'PAYMENT_IMPORT_FAILED',
+    allowExtra: false,
+    // A payment is added once: a reference already imported is left out, never updated.
+    noUpdate: true,
+    doneNote: 'Payments before the books start date are kept as history on their customer and project. The others are posted to the accounts. Nobody was notified.',
+    api: paymentImportsApi,
+    invalidateKeys: (orgId) => [['payments', orgId], ['payment', orgId], ['import-history', orgId]],
+    labelOf: (row) => ({ title: row.project_name || row.project_code || '', ref: row.reference || '' }),
+  },
+  {
+    key: 'expenses',
+    group: 'Project & Delivery',
+    label: 'Other project costs',
+    plural: 'costs',
+    singular: 'cost',
+    access: ACCESS.importExpenses,
+    sourceKey: 'finance.expense',
+    templateFileName: 'project-costs-import-template.csv',
+    backTo: '/expenses',
+    backLabel: 'Back to expenses',
+    doneTo: '/expenses',
+    doneLabel: 'See the expenses',
+    responseJobKey: 'expense_import',
+    failedCode: 'EXPENSE_IMPORT_FAILED',
+    allowExtra: false,
+    // A cost is added once: a reference already imported is left out, never updated.
+    noUpdate: true,
+    doneNote: 'Every cost is recorded as approved and paid on its date. Costs before the books start date are kept as history on their project; the others are posted to the accounts. Nobody was asked to approve them and nobody was notified.',
+    api: expenseImportsApi,
+    invalidateKeys: (orgId) => [['expenses', orgId], ['expense', orgId], ['import-history', orgId]],
+    labelOf: (row) => ({ title: row.project_name || row.project_code || '', ref: row.reference || '' }),
+  },
+  {
     key: 'people',
     group: 'Corporate Management',
     label: 'Employees',
@@ -256,22 +330,29 @@ export const IMPORT_SPECS = [
 export const IMPORT_SPEC_BY_KEY = Object.fromEntries(IMPORT_SPECS.map((s) => [s.key, s]))
 
 // Distinct recent-jobs feed endpoints (project-imports & worker-imports accept no kind param to list all kinds).
+// `rows` opens one job's rows; `rowKind` says which kind of record a job's rows are about (see utils/importRows.js).
 export const HISTORY_SOURCES = [
-  { key: 'org_units', area: 'Company structure', access: ACCESS.importOrgUnits, fetch: (orgId, o) => orgUnitsImportApi.listAllKinds(orgId, o), kindLabel: () => 'Org units' },
-  { key: 'leads', area: 'Leads', access: ACCESS.importLeads, fetch: (orgId, o) => leadImportsApi.list(orgId, o), kindLabel: () => 'Leads' },
-  { key: 'clients', area: 'Customers', access: ACCESS.importCustomers, fetch: (orgId, o) => clientImportsApi.listAllKinds(orgId, o), kindLabel: () => 'Customers' },
+  { key: 'org_units', area: 'Company structure', access: ACCESS.importOrgUnits, fetch: (orgId, o) => orgUnitsImportApi.listAllKinds(orgId, o), rows: (orgId, id, p, o) => orgUnitsImportApi.rows(orgId, id, p, o), rowKind: () => 'org_units', kindLabel: () => 'Org units' },
+  { key: 'leads', area: 'Leads', access: ACCESS.importLeads, fetch: (orgId, o) => leadImportsApi.list(orgId, o), rows: (orgId, id, p, o) => leadImportsApi.rows(orgId, id, p, o), rowKind: () => 'leads', kindLabel: () => 'Leads' },
+  { key: 'clients', area: 'Customers', access: ACCESS.importCustomers, fetch: (orgId, o) => clientImportsApi.listAllKinds(orgId, o), rows: (orgId, id, p, o) => clientImportsApi.rows(orgId, id, p, o), rowKind: () => 'clients', kindLabel: () => 'Customers' },
   {
     key: 'projects',
     area: 'Projects & Delivery',
     access: ACCESS.importProjects,
     fetch: (orgId, o) => projectImportsApi.listAllKinds(orgId, o),
-    kindLabel: (j) => (j.kind === 'milestones' ? 'Milestones' : 'Projects'),
+    rows: (orgId, id, p, o) => projectImportsApi.rows(orgId, id, p, o),
+    rowKind: (j) => (j.kind === 'milestones' || j.kind === 'team' ? j.kind : 'projects'),
+    kindLabel: (j) => (j.kind === 'milestones' ? 'Milestones' : j.kind === 'team' ? 'Project team cost' : 'Projects'),
   },
+  { key: 'payments', area: 'Payments', access: ACCESS.importPayments, fetch: (orgId, o) => paymentImportsApi.list(orgId, o), rows: (orgId, id, p, o) => paymentImportsApi.rows(orgId, id, p, o), rowKind: () => 'payments', kindLabel: () => 'Payments' },
+  { key: 'expenses', area: 'Other project costs', access: ACCESS.importExpenses, fetch: (orgId, o) => expenseImportsApi.list(orgId, o), rows: (orgId, id, p, o) => expenseImportsApi.rows(orgId, id, p, o), rowKind: () => 'expenses', kindLabel: () => 'Other project costs' },
   {
     key: 'workers',
     area: 'People & Payroll',
     access: ACCESS.importWorkers,
     fetch: (orgId, o) => peopleImportsApi.listAllKinds(orgId, o),
+    rows: (orgId, id, p, o) => peopleImportsApi.rows(orgId, id, p, o),
+    rowKind: (j) => j.kind || 'people',
     kindLabel: (j) => IMPORT_SPEC_BY_KEY[j.kind]?.label || j.kind || 'Employees',
   },
 ]

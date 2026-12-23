@@ -1,6 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { invoicesApi, paymentsApi } from '@/features/billing/api.js'
+import { projectsApi } from '@/features/delivery/api.js'
+import SearchableSelect from '@/shared/components/SearchableSelect.jsx'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
@@ -49,6 +51,33 @@ export default function PaymentDetail() {
   const [allocating, setAllocating] = useState(null) // idempotency key while the form is open
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
+  const [projects, setProjects] = useState(null) // the customer's projects, once the project is being changed
+  const [pickedProject, setPickedProject] = useState('')
+  const clientId = payment?.client?.id
+
+  useEffect(() => {
+    if (projects === null || !orgId || !clientId) return undefined
+    const controller = new AbortController()
+    projectsApi.allFor(orgId, { client_id: clientId }, { signal: controller.signal }).then(setProjects).catch((err) => {
+      if (!controller.signal.aborted) setError(err)
+    })
+    return () => controller.abort()
+  }, [orgId, clientId, projects === null])
+
+  async function saveProject(e) {
+    e.preventDefault()
+    setError(null)
+    setBusy(true)
+    try {
+      setPayment(await paymentsApi.setProject(orgId, payment, pickedProject))
+      invalidate(['projects', orgId])
+      setProjects(null)
+    } catch (err) {
+      setError(err)
+    } finally {
+      setBusy(false)
+    }
+  }
 
   function openAllocation() {
     setRows({})
@@ -120,10 +149,43 @@ export default function PaymentDetail() {
           <Detail label="Unallocated">
             <strong>{formatMoney(payment.unallocated_amount)}</strong>
           </Detail>
+          <Detail label="Project">
+            {payment.work_unit_id && <Link to={`/projects/${payment.work_unit_id}`}>{payment.project_name || 'Open project'}</Link>}
+            {hasAccess(me, ACCESS.recordPayments) && projects === null && (
+              <div>
+                <button
+                  type="button"
+                  className="btn secondary"
+                  onClick={() => { setPickedProject(payment.work_unit_id || ''); setProjects([]) }}
+                >
+                  {payment.work_unit_id ? 'Change project' : 'Choose project'}
+                </button>
+              </div>
+            )}
+          </Detail>
+          {payment.history_only && <Detail label="Books">Before the books start date: kept as history, not in the accounts.</Detail>}
           <Detail label="Posted to accounts"><LedgerEntriesLink entries={payment.ledger_entries} /></Detail>
           <Detail label="Bank statement"><StatementMatchNote orgId={orgId} recordType="payment" recordId={payment.id} /></Detail>
         </div>
       </div>
+
+      {projects !== null && (
+        <form className="inline-panel" onSubmit={saveProject} style={{ marginTop: 0, marginBottom: 16 }}>
+          <div className="field">
+            <label htmlFor="pay-project">Project this money was received for</label>
+            <SearchableSelect id="pay-project" searchPlaceholder="Search this customer's projects…" value={pickedProject} onChange={(e) => setPickedProject(e.target.value)}>
+              <option value="">— None —</option>
+              {projects.map((pr) => (
+                <option key={pr.id} value={pr.id}>{pr.name} ({pr.code})</option>
+              ))}
+            </SearchableSelect>
+          </div>
+          <div className="row-actions">
+            <button className="btn" type="submit" disabled={busy || pickedProject === (payment.work_unit_id || '')}>{busy ? 'Saving…' : 'Save'}</button>
+            <button type="button" className="btn secondary" onClick={() => setProjects(null)} disabled={busy}>Cancel</button>
+          </div>
+        </form>
+      )}
 
       {allocating && (
         <form className="inline-panel" onSubmit={allocate} style={{ marginTop: 0, marginBottom: 16 }}>

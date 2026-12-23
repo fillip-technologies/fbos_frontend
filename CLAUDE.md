@@ -657,7 +657,7 @@ SB1–SB5 of `../FBOS_SMALL_ITEMS_PLAN.md` on branch `FBOS_FTML` across Manageme
 
 ## Banking (2026-12-21)
 
-Phase 3 of `../FBOS_MONEY_PLAN.md` (`../FBOS_MONEY_PHASE3_PLAN.md`) on branch `feat/money` (Money service banking: bank/cash/card/gateway accounts, statement imports, categorization, matching, transfers, rules, Razorpay gateway routing, and Indian BRS reconciliation). Deploy Identity (restart for `finance.bank.*` codes), Money migration `a3c7e1b9d2f4` + Money, then the website.
+Phase 3 of `../FBOS_MONEY_PLAN.md` on branch `feat/money` (Money service banking: bank/cash/card/gateway accounts, statement imports, categorization, matching, transfers, rules, Razorpay gateway routing, and Indian BRS reconciliation). Deploy Identity (restart for `finance.bank.*` codes), Money migration `a3c7e1b9d2f4` + Money, then the website.
 
 - **Routes & navigation:** `/banking` (`features/banking/pages/Banking.jsx`, next to Books in navigation) with `?tab=` tabs: **Accounts** (`AccountsTab.jsx`: cards with books balance, last statement, unreviewed count, last reconciled; add/edit/switch off; **Import statement**), **Transactions** (`TransactionsTab.jsx`: numbered paging via `useNumberedPaging`, filters, inline expand panel to match/categorize with splits + 18% GST fee helper/transfer/create payment, expense, or income/exclude/reset, bulk categorize for lines sharing a suggested rule), **Reconcile** (`ReconcileTab.jsx`: Indian BRS with `bank_only` incl. `in_books_after_statement_date` timing items, `books_only`, adjusted books balance, difference, finish lock, history, undo latest with reason), and **Rules** (`RulesTab.jsx`: priority-ordered suggest/auto-apply rules and manual run).
 - **Statement import wizard (`StatementImport.jsx` + `statementImport.js` + `statementPresets.js`):** Standalone CSV/XLS/XLSX import with header-row picker, date-format selection, and per-account saved mapping pre-fill. Excel files are read by value (`cellNF: true`, `XLSX.SSF.is_date` → `dd/mm/yyyy`, numbers → `String(cell.v)`). `STATEMENT_PRESETS = []` until anonymized bank/Razorpay sample files are supplied; fee/tax column splitting is deferred until the Razorpay sample arrives.
@@ -667,7 +667,7 @@ Phase 3 of `../FBOS_MONEY_PLAN.md` (`../FBOS_MONEY_PHASE3_PLAN.md`) on branch `f
 
 ## Get paid faster (2026-12-23)
 
-Phase 7 of `../FBOS_MONEY_PLAN.md` (`../FBOS_MONEY_PHASE7_PLAN.md`) on branch `feat/money`: Razorpay payment links, UPI QR, invoice and statement emails, payment reminders and a public customer page. Auto-charge (step 7.9) is not built. Deploy steps are in `../FBOS_OPEN_ITEMS.md` §8.
+Phase 7 of `../FBOS_MONEY_PLAN.md` on branch `feat/money`: Razorpay payment links, UPI QR, invoice and statement emails, payment reminders and a public customer page. Auto-charge (step 7.9) is not built. Deploy steps are in `../FBOS_OPEN_ITEMS.md` §8.
 
 - **Routes:** `/online-payments` (`features/billing/pages/OnlinePayments.jsx`, Money → Settings): Razorpay keys, webhook address and test and the failed payment notices (`ACCESS.manageGateway`, `finance.gateway.manage`); UPI ID and reminders (`revenue.tax.read` / `manage`). `/pay/:token` (`features/portal/`) is public: every call is `{ auth: false }`, and the page sets `no-referrer` and `noindex` because the address is the customer's key.
 - **Invoice and statement:** `Email…` opens the shared email form with one `Idempotency-Key` per opening. `PayLink.jsx` shows the active link, or says online payments are off (`GET /billing-settings/online-payments`, `revenue.invoice.read`).
