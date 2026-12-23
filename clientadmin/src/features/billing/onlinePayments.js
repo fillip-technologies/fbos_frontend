@@ -55,3 +55,7 @@ export function describeReminderDays(days) {
 
 // An invoice more overdue than this is never reminded.
 export const reminderCutoffDays = (days) => Math.max(...days) + REMINDER_CATCH_UP_DAYS
+
+// Issued tax invoices, debit and credit notes are the documents emailed to the customer.
+export const isEmailable = (inv) =>
+  ['tax_invoice', 'debit_note', 'credit_note'].includes(inv.doc_type) && !['draft', 'pending_approval', 'cancelled'].includes(inv.status)

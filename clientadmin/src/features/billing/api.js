@@ -26,7 +26,16 @@ export const invoicesApi = {
   cancel: (orgId, invoice) => api.post(`${FINANCE}/invoices/${invoice.id}/cancel`, undefined, { headers: ifMatch(orgId, invoice.version) }),
   convert: (orgId, invoice, key) =>
     api.post(`${FINANCE}/invoices/${invoice.id}/convert`, undefined, { headers: ifMatch(orgId, invoice.version, once(key)) }),
-  // A proforma's PDF (a "DRAFT" watermark until sent).
+  // What the send-by-email form starts from, sending (one key per opening of the form, so a repeat
+  // never sends twice) and what was sent: tax invoices, debit and credit notes.
+  emailDraft: (orgId, id, { signal } = {}) => api.get(`${FINANCE}/invoices/${id}/email-draft`, { headers: inOrg(orgId), signal }),
+  email: (orgId, id, body, key) => api.post(`${FINANCE}/invoices/${id}/emails`, body, { headers: inOrg(orgId, once(key)) }),
+  emails: (orgId, id, { signal } = {}) => api.get(`${FINANCE}/invoices/${id}/emails`, { headers: inOrg(orgId), signal }),
+  // The invoice's online payment link: null when none is active.
+  payLink: (orgId, id, { signal } = {}) => api.get(`${FINANCE}/invoices/${id}/payment-link`, { headers: inOrg(orgId), signal }),
+  createPayLink: (orgId, id) => api.post(`${FINANCE}/invoices/${id}/payment-link`, undefined, { headers: inOrg(orgId) }),
+  cancelPayLink: (orgId, id) => api.del(`${FINANCE}/invoices/${id}/payment-link`, { headers: inOrg(orgId) }),
+  // The document's PDF (a "DRAFT" watermark until it is issued or sent).
   pdf: (orgId, id) => api.getBlob(`${FINANCE}/invoices/${id}/pdf`, { headers: inOrg(orgId) }),
   // Assigns the next invoice number. body: { issue_date? }
   issue: (orgId, invoice, body, key) =>

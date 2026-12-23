@@ -3,6 +3,7 @@ import assert from 'node:assert'
 
 import {
   describeReminderDays,
+  isEmailable,
   parseReminderDays,
   razorpayChanges,
   razorpayForm,
@@ -45,5 +46,14 @@ describe('reminder days', () => {
   it('describes the days and the point after which nothing goes', () => {
     assert.strictEqual(describeReminderDays([-1, 0, 3]), '1 day before the due date, on the due date, 3 days after it')
     assert.strictEqual(reminderCutoffDays([-3, 0, 14]), 21)
+  })
+})
+
+describe('emailable documents', () => {
+  it('is an issued invoice or note, never a draft or proforma', () => {
+    assert.ok(isEmailable({ doc_type: 'tax_invoice', status: 'paid' }))
+    assert.ok(isEmailable({ doc_type: 'credit_note', status: 'issued' }))
+    for (const status of ['draft', 'pending_approval', 'cancelled']) assert.ok(!isEmailable({ doc_type: 'tax_invoice', status }))
+    assert.ok(!isEmailable({ doc_type: 'proforma', status: 'sent' }))
   })
 })

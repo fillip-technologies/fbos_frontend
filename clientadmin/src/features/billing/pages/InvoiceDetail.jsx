@@ -1,6 +1,10 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { invoicesApi } from '@/features/billing/api.js'
+import PayLink from '@/features/billing/components/PayLink.jsx'
+import SentEmails from '@/features/billing/components/SentEmails.jsx'
+import { isEmailable } from '@/features/billing/onlinePayments.js'
+import CustomerEmailForm from '@/features/sales/components/CustomerEmailForm.jsx'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
@@ -14,7 +18,7 @@ import { invalidate, useQuery } from '@/shared/api/useQuery.js'
 import AddressNeeded from '@/features/customers/components/AddressNeeded.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import JourneyPath from '@/features/journey/components/JourneyPath.jsx'
-import { DetailSkeleton } from '@/shared/components/Skeleton.jsx'
+import { DetailSkeleton, PanelSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import { todayIso } from '@/shared/utils/dates.js'
 import { formatDate } from '@/shared/utils/format.js'
@@ -102,7 +106,31 @@ function DebitLines({ rows, setRows, categories }) {
   )
 }
 
-// A proforma's PDF in a new tab: the tab opens on the click itself, so the browser doesn't block it.
+// The send-by-email form's props for an invoice or a note. `key` is one per opening of the form.
+function emailProps(orgId, invoice, key) {
+  const kind = DOC_TYPES[invoice.doc_type].toLowerCase()
+  return {
+    title: `Email ${kind} · ${invoice.invoice_no}`,
+    clientId: invoice.client.id,
+    // The version keeps a draft made before the last change from being reused.
+    subject: { type: 'invoice', id: `${invoice.id}@${invoice.version}` },
+    draftFn: ({ signal }) => invoicesApi.emailDraft(orgId, invoice.id, { signal }),
+    sendFn: (body) => invoicesApi.email(orgId, invoice.id, body, key),
+    notEmailable: `This ${kind} can't be emailed while it is ${invoice.status.replaceAll('_', ' ')}.`,
+    primaryAttachment: (draft) => ({
+      fileName: draft.attachment_name,
+      hint: 'The PDF goes with the email',
+      previewLabel: 'View PDF',
+      previewPdf: () => invoicesApi.pdf(orgId, invoice.id),
+    }),
+    optionsFor: (draft) => [
+      { key: 'include_portal_link', label: 'Include a link where the customer sees their invoices and statement' },
+      ...(draft.can_pay_online ? [{ key: 'include_pay_link', label: 'Include a link to pay this invoice online' }] : []),
+    ],
+  }
+}
+
+// A document's PDF in a new tab: the tab opens on the click itself, so the browser doesn't block it.
 function PdfLink({ load }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
@@ -149,6 +177,13 @@ export default function InvoiceDetail() {
   const [error, setError] = useState(null)
   // null | { kind: 'issue' | 'credit' | 'debit' | 'write_off' | 'convert' | 'cancel', key, ...fields }
   const [panel, setPanel] = useState(null)
+  const [emailedTo, setEmailedTo] = useState(null)
+  const emailable = Boolean(invoice) && isEmailable(invoice)
+  const emails = useQuery(
+    ['invoice-emails', orgId, id],
+    ({ signal }) => invoicesApi.emails(orgId, id, { signal }),
+    { enabled: Boolean(orgId) && emailable },
+  )
 
   const open = (kind, fields) => {
     setError(null)
@@ -299,7 +334,10 @@ export default function InvoiceDetail() {
               <button className="btn secondary" onClick={() => open('cancel')}>Cancel proforma…</button>
             </>
           )}
-          {isProforma && <PdfLink load={() => invoicesApi.pdf(orgId, invoice.id)} />}
+          <PdfLink load={() => invoicesApi.pdf(orgId, invoice.id)} />
+          {canManage && emailable && !panel && (
+            <button className="btn secondary" onClick={() => { setEmailedTo(null); open('email') }}>Email…</button>
+          )}
           {canManage && !isProforma && invoice.status === 'draft' && !panel && (
             <button className="btn" onClick={() => open('issue', { issue_date: todayIso() })}>Issue…</button>
           )}
@@ -336,6 +374,23 @@ export default function InvoiceDetail() {
           {invoice.status === 'sent' && invoice.sent_at && ` Marked as sent on ${formatDate(invoice.sent_at.slice(0, 10))}.`}
           {invoice.status === 'draft' && ' “Mark as sent” records that the customer has it; it sends no email.'}
         </div>
+      )}
+
+      {emailedTo && <div className="alert success" role="status">Emailed to {emailedTo}.</div>}
+      {panel?.kind === 'email' && (
+        <CustomerEmailForm
+          key={panel.key}
+          orgId={orgId}
+          {...emailProps(orgId, invoice, panel.key)}
+          onCancel={() => setPanel(null)}
+          onSent={(sent) => {
+            setPanel(null)
+            setEmailedTo(sent.to.join(', '))
+            invalidate(['invoice-emails', orgId, invoice.id])
+            invalidate(['pay-link', orgId, invoice.id])
+            invalidate(['portal-links', orgId, invoice.client.id])
+          }}
+        />
       )}
 
       {panel?.kind === 'convert' && (
@@ -619,6 +674,15 @@ export default function InvoiceDetail() {
           <p className="muted small" style={{ marginBottom: 0 }}>Taxes are worked out again at the rates in effect on the issue date.</p>
         )}
       </div>
+
+      {payable && <PayLink key={invoice.id} orgId={orgId} invoice={invoice} canManage={canManage} />}
+      {emailable && (
+        <div className="panel">
+          <h2 style={{ fontSize: 17, marginTop: 0 }}>Emails to the customer</h2>
+          <ErrorBanner error={emails.error} onRetry={emails.reload} />
+          {emails.loading ? <PanelSkeleton /> : !emails.error && <SentEmails items={emails.data?.items} />}
+        </div>
+      )}
     </div>
   )
 }
