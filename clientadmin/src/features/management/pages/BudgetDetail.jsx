@@ -2,7 +2,10 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
+import { ledgerApi } from '@/features/finance/api.js'
 import { budgetsApi } from '@/features/management/api.js'
+import { actualSourceNote } from '@/features/management/budgetLines.js'
+import LineAccountsDialog from '@/features/management/components/LineAccountsDialog.jsx'
 import { BUDGET_STATUS_LABELS, money, percent } from '@/features/management/utils.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import { getFieldErrors } from '@/shared/api/errors.js'
@@ -18,6 +21,9 @@ export default function BudgetDetail() {
   const { user } = useAuth()
   const { orgId } = useActiveOrg()
   const canManage = hasAccess(user, ACCESS.manageBudgets)
+  // Choosing accounts needs the chart of accounts, which only people who may read the books see.
+  const canSeeBooks = hasAccess(user, ACCESS.books)
+  const [editing, setEditing] = useState(null)
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
   const [category, setCategory] = useState('')
@@ -31,6 +37,10 @@ export default function BudgetDetail() {
   const actuals = useQuery(['mgmt-budget-actuals', orgId, id], ({ signal }) => budgetsApi.actuals(orgId, id, { signal }), {
     enabled: Boolean(orgId && budget.data),
   })
+  const chart = useQuery(['finance-ledger-accounts', orgId, 'budget'], ({ signal }) => ledgerApi.accounts(orgId, { activeOnly: true }, { signal }), {
+    enabled: Boolean(orgId && canSeeBooks),
+  })
+  const accounts = chart.data?.data ?? []
   const b = budget.data
 
   async function run(action) {
@@ -84,26 +94,58 @@ export default function BudgetDetail() {
         <div className="alert">Waiting for approval. The approver decides it on the <Link to="/approvals?kind=budgets">Approval Dashboard</Link>.</div>
       )}
       <ErrorBanner error={error} />
+      {b.books_unavailable && (
+        <div className="alert">The books can't be read right now, so lines that take their actual from the books show 0. Try again shortly.</div>
+      )}
 
       <div className="panel" style={{ padding: 0, overflowX: 'auto' }}>
         <table>
-          <thead><tr><th>Category</th><th>Planned</th><th>Approved</th><th>Allocated</th><th>Spent</th></tr></thead>
+          <thead><tr><th>Category</th><th>Planned</th><th>Approved</th><th>Allocated</th><th>Spent</th><th aria-label="Actions" /></tr></thead>
           <tbody>
-            {b.lines.length === 0 ? <tr><td colSpan={5} className="center-note">No lines yet.</td></tr> : b.lines.map((l) => (
+            {b.lines.length === 0 ? <tr><td colSpan={6} className="center-note">No lines yet.</td></tr> : b.lines.map((l) => (
               <tr key={l.id}>
-                <td>{l.category}{l.description && <div className="muted small">{l.description}</div>}</td>
+                <td>
+                  {l.category}{l.description && <div className="muted small">{l.description}</div>}
+                  <div className="muted small">{actualSourceNote(l, accounts)}</div>
+                </td>
                 <td>{money(l.planned_amount, b.currency)}</td>
                 <td>{money(l.approved_amount, b.currency)}</td>
                 <td>{money(l.allocated_amount, b.currency)}</td>
                 <td>{money(l.actual_amount, b.currency)}</td>
+                <td>
+                  {canManage && canSeeBooks && (
+                    <button type="button" className="btn secondary small-btn" onClick={() => setEditing(l)}>Accounts</button>
+                  )}
+                </td>
               </tr>
             ))}
             <tr style={{ fontWeight: 600 }}>
-              <td>Total</td><td>{money(b.totals.planned, b.currency)}</td><td>{money(b.totals.approved, b.currency)}</td><td /><td>{money(b.totals.actual, b.currency)}</td>
+              <td>Total</td><td>{money(b.totals.planned, b.currency)}</td><td>{money(b.totals.approved, b.currency)}</td><td /><td>{money(b.totals.actual, b.currency)}</td><td />
             </tr>
           </tbody>
         </table>
       </div>
+
+      {canManage && !canSeeBooks && (
+        <p className="muted small" style={{ marginTop: 8 }}>
+          A line's Spent figure comes from the ledger accounts chosen for it. Someone who can read the books chooses them.
+        </p>
+      )}
+
+      {editing && (
+        <LineAccountsDialog
+          orgId={orgId}
+          line={editing}
+          accounts={accounts}
+          onClose={() => setEditing(null)}
+          onSaved={() => {
+            setEditing(null)
+            invalidate(['mgmt-budget', orgId, id])
+            invalidate(['mgmt-variance', orgId, id])
+            invalidate(['mgmt-budgets', orgId])
+          }}
+        />
+      )}
 
       {canManage && isDraft && (
         <form className="panel" onSubmit={addLine} style={{ marginTop: 16, display: 'flex', gap: 12, alignItems: 'end', flexWrap: 'wrap' }}>
@@ -147,7 +189,10 @@ export default function BudgetDetail() {
         </>
       )}
 
-      <h2 style={{ marginTop: 24 }}>Posted actuals</h2>
+      <h2 style={{ marginTop: 24 }}>Actuals recorded before the books</h2>
+      <p className="muted small" style={{ marginTop: 0 }}>
+        Kept for history. They count only on lines with no accounts chosen; nothing adds to them any more.
+      </p>
       <ErrorBanner error={actuals.error} onRetry={actuals.reload} />
       <div className="panel" style={{ padding: 0, overflowX: 'auto' }}>
         <table>
@@ -156,7 +201,7 @@ export default function BudgetDetail() {
             {actuals.loading ? (
               <TableSkeleton cols={4} rows={3} />
             ) : (actuals.data?.data ?? []).length === 0 ? (
-              <tr><td colSpan={4} className="center-note">No actual spend entries posted against this budget yet.</td></tr>
+              <tr><td colSpan={4} className="center-note">None.</td></tr>
             ) : (
               actuals.data.data.map((a) => {
                 const line = b.lines.find((l) => l.id === a.budget_line_id)
