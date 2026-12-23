@@ -75,6 +75,9 @@ export default function ExpenseDetail() {
             <StatusBadge status={expense.approval_status} label={APPROVAL_LABELS[expense.approval_status]} />{' '}
             <StatusBadge status={PAYMENT_BADGE[expense.payment_status]} label={PAYMENT_LABELS[expense.payment_status]} />
           </p>
+          {expense.history_only && (
+            <p className="muted small" style={{ margin: '4px 0 0' }}>Before the books start date: kept as history, not in the accounts.</p>
+          )}
         </div>
         <div className="row-actions">
           {canDecide && <button className="btn" onClick={() => setDialog('approve')}>Approve</button>}

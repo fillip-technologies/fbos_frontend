@@ -113,7 +113,7 @@ function Wizard({ spec, embedded = false }) {
         started = await spec.api.start(orgId, {
           file_name: file.name,
           total_rows: file.rows.length,
-          update_existing: updateExisting,
+          ...(spec.noUpdate ? {} : { update_existing: updateExisting }),
         })
         setJob(started)
       }
@@ -170,7 +170,7 @@ function Wizard({ spec, embedded = false }) {
     show === 'errors' ? errorsOf(r).length : show === 'warnings' ? warningsOf(r).length && !errorsOf(r).length : true,
   )
   const fullyChecked = job && job.checked_rows === job.total_rows && checkedBatches === allBatches.length
-  const toImport = job ? job.to_create + job.to_update : 0
+  const toImport = job ? job.to_create + (job.to_update ?? 0) : 0
 
   return (
     <div>
@@ -270,10 +270,12 @@ function Wizard({ spec, embedded = false }) {
               {matchProblems.map((p) => <div key={p}>{p}</div>)}
             </div>
           )}
-          <label className="inline-check" style={{ marginTop: 12 }}>
-            <input type="checkbox" checked={updateExisting} onChange={(e) => setUpdateExisting(e.target.checked)} />
-            {spec.updateLabel}
-          </label>
+          {!spec.noUpdate && (
+            <label className="inline-check" style={{ marginTop: 12 }}>
+              <input type="checkbox" checked={updateExisting} onChange={(e) => setUpdateExisting(e.target.checked)} />
+              {spec.updateLabel}
+            </label>
+          )}
           <div className="row-actions" style={{ marginTop: 12 }}>
             <button type="button" className="btn" disabled={matchProblems.length > 0} onClick={startCheck}>Check the file</button>
             <button type="button" className="btn secondary" onClick={reset}>Choose another file</button>
@@ -298,7 +300,9 @@ function Wizard({ spec, embedded = false }) {
           {job && (
             <div className="kpi-row csv-counts">
               <CheckCount label="New" value={job.to_create} sub="To add" />
-              <CheckCount label="To update" value={job.to_update} sub={(job.update_existing ?? updateExisting) ? 'Already in FBOS' : 'Updating is off'} />
+              {!spec.noUpdate && (
+                <CheckCount label="To update" value={job.to_update} sub={(job.update_existing ?? updateExisting) ? 'Already in FBOS' : 'Updating is off'} />
+              )}
               <CheckCount label="Already imported" value={job.to_skip} sub="Skipped" />
               <CheckCount label="With errors" value={job.error_rows} sub="Fix them, or leave them out" bad />
             </div>

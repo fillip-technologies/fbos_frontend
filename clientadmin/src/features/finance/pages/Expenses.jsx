@@ -106,7 +106,10 @@ export default function Expenses() {
             ) : (
               rows.map((x) => (
                 <tr key={x.id} style={{ cursor: 'pointer' }} onClick={() => navigate(`/expenses/${x.id}`)} onMouseEnter={() => warm(x.id)}>
-                  <td>{formatDate(x.expense_date)}</td>
+                  <td>
+                    {formatDate(x.expense_date)}
+                    {x.history_only && <div className="muted small">Before books start</div>}
+                  </td>
                   <td>
                     <div style={{ fontWeight: 600 }}>{x.description}</div>
                     {x.vendor_name && <div className="muted small">{x.vendor_name}</div>}

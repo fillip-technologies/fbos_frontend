@@ -23,6 +23,12 @@ export const booksLockApi = {
   set: (orgId, body) => api.put(`${FINANCE}/books-lock`, body, { headers: inOrg(orgId) }),
 }
 
+// The day the company's books begin in FBOS: payments and expenses before it are history only.
+export const booksStartApi = {
+  get: (orgId, { signal } = {}) => api.get(`${FINANCE}/books-start`, { headers: inOrg(orgId), signal }),
+  set: (orgId, body) => api.put(`${FINANCE}/books-start`, body, { headers: inOrg(orgId) }),
+}
+
 export const taxFilingApi = {
   // kind: 'gstr1' | 'gstr3b'
   summary: (orgId, kind, params, { signal } = {}) => api.get(`${FINANCE}/tax-filing/${kind}?${query(params)}`, { headers: inOrg(orgId), signal }),

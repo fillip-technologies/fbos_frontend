@@ -77,6 +77,10 @@ export const paymentsApi = {
   list: (orgId, opts, { signal } = {}) => api.get(`${FINANCE}/payments?${pageQuery(opts)}`, { headers: inOrg(orgId), signal }),
   get: (orgId, id, { signal } = {}) => api.get(`${FINANCE}/payments/${id}`, { headers: inOrg(orgId), signal }),
   record: (orgId, body, key) => api.post(`${FINANCE}/payments`, body, { headers: inOrg(orgId, once(key)) }),
+  // Set, change or clear the project the payment was received for (one of its customer's): { work_unit_id }.
+  // Answers the payment; 409 when its month is closed or locked.
+  setProject: (orgId, payment, workUnitId) =>
+    api.patch(`${FINANCE}/payments/${payment.id}`, { work_unit_id: workUnitId || null }, { headers: ifMatch(orgId, payment.version) }),
   allocate: (orgId, payment, allocations, key) =>
     api.post(`${FINANCE}/payments/${payment.id}/allocations`, { allocations }, {
       headers: ifMatch(orgId, payment.version, once(key)),

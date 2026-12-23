@@ -61,6 +61,8 @@ export function rowTitle(row, kind) {
       return { title: row.display_name || row.summary || '', ref: row.worker_code || row.external_ref || '' }
     case 'salary_structures':
       return { title: row.display_name || '', ref: row.worker_code || row.external_ref || '' }
+    case 'payments':
+      return { title: row.project_name || row.project_code || '', ref: row.reference || '' }
     default:
       return { title: '', ref: '' }
   }
@@ -82,6 +84,8 @@ export function recordPath(kind, row) {
       return to('/projects', row.work_unit_id)
     case 'milestones':
       return to('/projects', row.work_unit_id)
+    case 'payments':
+      return to('/payments', row.payment_id)
     case 'people':
     case 'leave_balances':
     case 'salary_structures':

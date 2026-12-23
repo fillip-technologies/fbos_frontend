@@ -62,6 +62,8 @@ export default function ProjectCreate() {
     priority: 'medium',
     billable: parentId ? customerGiven : true,
     partner_organization_id: '',
+    agreed_price: '',
+    agreed_gst_pct: '',
   })
   const [customAttributes, setCustomAttributes] = useState({})
   const [problems, setProblems] = useState({})
@@ -141,6 +143,11 @@ export default function ProjectCreate() {
         ...(form.template_code ? { template_code: form.template_code } : { work_unit_type_code: form.work_unit_type_code }),
       }
       if (form.objective.trim()) body.objective = form.objective.trim()
+      // Only someone who may see project profit can set a price; without it the fields are not asked or sent.
+      if (hasAccess(me, ACCESS.projectProfit) && form.agreed_price !== '') {
+        body.agreed_price = String(form.agreed_price)
+        if (form.agreed_gst_pct !== '') body.agreed_gst_pct = String(form.agreed_gst_pct)
+      }
       if (form.client_id) body.client_id = form.client_id
       if (contractId) body.contract_id = contractId
       if (dealId) body.deal_id = dealId
@@ -359,6 +366,21 @@ export default function ProjectCreate() {
           <input type="checkbox" checked={form.billable} onChange={(e) => set('billable', e.target.checked)} />
           Billable to the customer
         </label>
+
+        {hasAccess(me, ACCESS.projectProfit) && forCustomer && (
+          <div className="grid-2" style={{ marginTop: 16 }}>
+            <div className="field">
+              <label htmlFor="agreed_price">Agreed price, before GST ({activeOrg?.base_currency || 'INR'})</label>
+              <input id="agreed_price" type="number" min="0" step="0.01" value={form.agreed_price} onChange={(e) => set('agreed_price', e.target.value)} />
+              {fieldErrors.agreed_price && <div className="field-error">{fieldErrors.agreed_price}</div>}
+            </div>
+            <div className="field">
+              <label htmlFor="agreed_gst_pct">GST on the price (%)</label>
+              <input id="agreed_gst_pct" type="number" min="0" max="100" step="0.01" value={form.agreed_gst_pct} onChange={(e) => set('agreed_gst_pct', e.target.value)} />
+              {fieldErrors.agreed_gst_pct && <div className="field-error">{fieldErrors.agreed_gst_pct}</div>}
+            </div>
+          </div>
+        )}
 
         {!parentId && (
           <div className="field" style={{ marginTop: 16 }}>

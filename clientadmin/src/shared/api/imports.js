@@ -1,7 +1,7 @@
 import { ACCESS } from '@/features/auth/access.js'
 import { leadImportsApi } from '@/features/sales/api.js'
 import { api } from '@/shared/api/http.js'
-import { DELIVERY, IDENTITY, PEOPLE, REVENUE } from '@/shared/api/paths.js'
+import { DELIVERY, FINANCE, IDENTITY, PEOPLE, REVENUE } from '@/shared/api/paths.js'
 import { inOrg } from '@/shared/api/query.js'
 
 function makeImportApi(base, path, kind = null) {
@@ -37,6 +37,7 @@ const orgUnitsImportApi = makeImportApi(IDENTITY, '/org-unit-imports')
 const clientImportsApi = makeImportApi(REVENUE, '/client-imports')
 const projectImportsApi = makeImportApi(DELIVERY, '/project-imports', 'projects')
 const milestoneImportsApi = makeImportApi(DELIVERY, '/project-imports', 'milestones')
+const paymentImportsApi = makeImportApi(FINANCE, '/payment-imports')
 const peopleImportsApi = makeImportApi(PEOPLE, '/worker-imports', 'people')
 const leaveBalanceImportsApi = makeImportApi(PEOPLE, '/worker-imports', 'leave_balances')
 const salaryImportsApi = makeImportApi(PEOPLE, '/worker-imports', 'salary_structures')
@@ -164,6 +165,29 @@ export const IMPORT_SPECS = [
     labelOf: refLabel,
   },
   {
+    key: 'payments',
+    group: 'Commercial & Revenue',
+    label: 'Payments',
+    plural: 'payments',
+    singular: 'payment',
+    access: ACCESS.importPayments,
+    sourceKey: 'finance.payment',
+    templateFileName: 'payments-import-template.csv',
+    backTo: '/payments',
+    backLabel: 'Back to payments',
+    doneTo: '/payments',
+    doneLabel: 'See the payments',
+    responseJobKey: 'payment_import',
+    failedCode: 'PAYMENT_IMPORT_FAILED',
+    allowExtra: false,
+    // A payment is added once: a reference already imported is left out, never updated.
+    noUpdate: true,
+    doneNote: 'Payments before the books start date are kept as history on their customer and project. The others are posted to the accounts. Nobody was notified.',
+    api: paymentImportsApi,
+    invalidateKeys: (orgId) => [['payments', orgId], ['payment', orgId], ['import-history', orgId]],
+    labelOf: (row) => ({ title: row.project_name || row.project_code || '', ref: row.reference || '' }),
+  },
+  {
     key: 'people',
     group: 'Corporate Management',
     label: 'Employees',
@@ -273,6 +297,7 @@ export const HISTORY_SOURCES = [
     rowKind: (j) => (j.kind === 'milestones' ? 'milestones' : 'projects'),
     kindLabel: (j) => (j.kind === 'milestones' ? 'Milestones' : 'Projects'),
   },
+  { key: 'payments', area: 'Payments', access: ACCESS.importPayments, fetch: (orgId, o) => paymentImportsApi.list(orgId, o), rows: (orgId, id, p, o) => paymentImportsApi.rows(orgId, id, p, o), rowKind: () => 'payments', kindLabel: () => 'Payments' },
   {
     key: 'workers',
     area: 'People & Payroll',

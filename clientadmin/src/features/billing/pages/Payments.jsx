@@ -80,6 +80,7 @@ export default function Payments() {
               <th>Receipt</th>
               <th>Customer</th>
               <th>Received</th>
+              <th>Project</th>
               <th>Method</th>
               <th style={{ textAlign: 'right' }}>Amount</th>
               <th style={{ textAlign: 'right' }}>Unallocated</th>
@@ -87,15 +88,19 @@ export default function Payments() {
           </thead>
           <tbody>
             {loading ? (
-              <TableSkeleton cols={6} />
+              <TableSkeleton cols={7} />
             ) : payments.length === 0 ? (
-              <tr><td colSpan={6} className="center-note">{hasAccess(me, ACCESS.recordPayments) ? 'No payments found. Use “+ Record payment” when money comes in.' : 'No payments found.'}</td></tr>
+              <tr><td colSpan={7} className="center-note">{hasAccess(me, ACCESS.recordPayments) ? 'No payments found. Use “+ Record payment” when money comes in.' : 'No payments found.'}</td></tr>
             ) : (
               payments.map((p) => (
                 <tr key={p.id} onClick={() => navigate(`/payments/${p.id}`)}>
                   <td className="mono">{p.code}</td>
                   <td><RecordLink kind="customer" id={p.client.id}>{p.client.name}</RecordLink></td>
-                  <td>{formatDate(p.received_on)}</td>
+                  <td>
+                    {formatDate(p.received_on)}
+                    {p.history_only && <div className="muted small">Before books start</div>}
+                  </td>
+                  <td>{p.work_unit_id ? <RecordLink kind="project" id={p.work_unit_id}>{p.project_name || 'Project'}</RecordLink> : <span className="muted">—</span>}</td>
                   <td>{PAYMENT_METHODS[p.method] || p.method}</td>
                   <td style={{ textAlign: 'right' }}>{formatMoney(p.amount)}</td>
                   <td style={{ textAlign: 'right' }}>

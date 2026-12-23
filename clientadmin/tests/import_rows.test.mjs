@@ -187,3 +187,19 @@ describe('import rows: CSV', () => {
     assert.match(checked, /Would be added/)
   })
 })
+
+describe('import rows: payments', () => {
+  it('names a payment row by its project and reference and opens the payment', () => {
+    const row = { row_no: 2, action: 'create', outcome: 'created', project_name: 'Acme site', project_code: 'PRJ-1', reference: 'R-1', payment_id: ID }
+    assert.deepStrictEqual(rowTitle(row, 'payments'), { title: 'Acme site', ref: 'R-1' })
+    assert.deepStrictEqual(rowTitle({ project_code: 'PRJ-1' }, 'payments'), { title: 'PRJ-1', ref: '' })
+    assert.strictEqual(recordPath('payments', row), `/payments/${ID}`)
+    assert.strictEqual(recordPath('payments', { ...row, payment_id: null }), null)
+    assert.strictEqual(recordPath('payments', { ...row, action: 'error' }), null)
+  })
+
+  it('reports a skipped reference as left out', () => {
+    assert.strictEqual(rowResult({ action: 'skip', outcome: 'skipped' }, true), 'left_out')
+    assert.strictEqual(rowResult({ action: 'create' }, false), 'added')
+  })
+})

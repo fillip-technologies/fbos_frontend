@@ -3,7 +3,7 @@ import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { ledgerApi } from '@/features/finance/api.js'
 import Approvals from '@/features/finance/components/books/Approvals.jsx'
-import BooksLock, { DeferredIncomeRun } from '@/features/finance/components/books/BooksLock.jsx'
+import BooksLock, { BooksStart, DeferredIncomeRun } from '@/features/finance/components/books/BooksLock.jsx'
 import Exports from '@/features/finance/components/books/Exports.jsx'
 import ChartOfAccounts from '@/features/finance/components/books/ChartOfAccounts.jsx'
 import JournalList from '@/features/finance/components/books/JournalList.jsx'
@@ -89,6 +89,7 @@ export default function Books() {
       {tab === 'months' && (
         <>
           <BooksLock />
+          <BooksStart />
           <Months canClose={can.close} />
           <DeferredIncomeRun />
         </>
