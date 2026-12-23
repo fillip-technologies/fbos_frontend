@@ -39,7 +39,7 @@ export default function AddressNeeded({ error, clientId = null, onSaved = null }
       <div className="alert info" role="status" style={{ marginBottom: editing ? 8 : 0 }}>
         <div>
           {error.code === 'PLACE_OF_SUPPLY_UNKNOWN'
-            ? 'Give this customer a billing state or a tax profile so FBOS can calculate tax.'
+            ? 'Give this customer a billing state or a tax profile so Growth Management can calculate tax.'
             : 'This customer needs a billing address before you can continue.'}
         </div>
         <div className="row-actions" style={{ marginTop: 10, flexWrap: 'wrap' }}>

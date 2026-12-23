@@ -35,6 +35,7 @@ export function hasAccess(user, rule) {
   if (!user) return false
   if (!rule) return true
   if (rule.userTypes && !rule.userTypes.includes(user.user_type)) return false
+  if (rule.notUserTypes && rule.notUserTypes.includes(user.user_type)) return false
   if (isClientAdmin(user)) return true
   if (rule.permissions && !rule.permissions.every((p) => can(user, p))) return false
   if (rule.anyPermissions && !rule.anyPermissions.some((p) => can(user, p))) return false
@@ -45,6 +46,9 @@ export function hasAccess(user, rule) {
 // One entry per page or action; reference these from navigation.jsx, App.jsx and pages.
 export const ACCESS = {
   dashboard: null,
+  // A client admin has no Dashboard in the menu: their home is the MIS, and "/" sends them there
+  // (the user's decision, 2026-12-23).
+  dashboardInMenu: { notUserTypes: ['client_admin'] },
   profile: null,
   // Organizations and the client subscription are client-admin only on the backend too.
   organizations: { userTypes: ['client_admin'] },

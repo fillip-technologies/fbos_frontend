@@ -75,7 +75,7 @@ export default function BooksLock() {
   )
 }
 
-// The day the books begin in FBOS, beside the lock. Records before it are kept as history, not in the books.
+// The day the books begin in Growth Management, beside the lock. Records before it are kept as history, not in the books.
 export function BooksStart() {
   const { user } = useAuth()
   const { orgId } = useActiveOrg()
@@ -107,7 +107,7 @@ export function BooksStart() {
       <p className="muted small">
         {current
           ? `The books start on ${current}. Payments and expenses before that day are kept as history on their customers and projects, and are not in the accounts.`
-          : 'Not set. Set the day your accounts begin in FBOS; anything dated before it is kept as history only.'}
+          : 'Not set. Set the day your accounts begin in Growth Management; anything dated before it is kept as history only.'}
       </p>
       {current && (query.data.history_payments > 0 || query.data.history_expenses > 0) && (
         <p className="muted small">

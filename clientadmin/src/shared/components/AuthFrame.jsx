@@ -19,7 +19,7 @@ export default function AuthFrame({ children }) {
         <div className="auth-copy">
           <p className="auth-product">
             <span className="auth-pulse" />
-            FBOS business operating system
+            Growth Management
           </p>
           <p className="auth-headline">
             <TextReveal text="The whole business," delay={150} />{' '}

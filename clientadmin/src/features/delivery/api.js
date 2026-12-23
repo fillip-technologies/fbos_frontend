@@ -246,6 +246,10 @@ export const timeApi = {
   log: (orgId, taskId, body) => api.post(`${DELIVERY}/tasks/${taskId}/time-entries`, body, { headers: inOrg(orgId) }),
   // { date_from, date_to, user_id? } — another user's time needs delivery.time_entry.read.
   timesheet: (orgId, params, { signal } = {}) => listAll(`${DELIVERY}/time-entries`, orgId, params, { signal }),
+  // Minutes between two days, per person (by_user), per team and per week; needs delivery.time_entry.read
+  // (someone who may read only their own time gets just theirs). { date_from, date_to, user_id?, unit_id? }
+  summary: (orgId, params, { signal } = {}) =>
+    api.get(`${DELIVERY}/time-entries/summary?${new URLSearchParams(params)}`, { headers: inOrg(orgId), signal }),
   remove: (orgId, id) => api.del(`${DELIVERY}/time-entries/${id}`, { headers: inOrg(orgId) }),
 }
 

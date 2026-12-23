@@ -111,7 +111,7 @@ export default function CustomerBillingForm({
         <div>
           <h3>Billing details · {customer.name}</h3>
           <p className="form-panel-sub">
-            Adding the billing state lets FBOS calculate tax and place of supply cleanly.
+            Adding the billing state lets Growth Management calculate tax and place of supply cleanly.
           </p>
         </div>
         {onCancel && (

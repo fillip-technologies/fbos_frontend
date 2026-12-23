@@ -9,9 +9,41 @@ export const CHANNEL_LABELS = {
 }
 
 // Provider codes and credential names as people read them.
-export const PROVIDER_LABELS = { fake: 'Test only (sends nothing)', waalfa: 'Waalfa' }
+export const PROVIDER_LABELS = { fake: 'Test only (sends nothing)', waalfa: 'Waalfa', msg91: 'MSG91', fast2sms: 'Fast2SMS', twilio: 'Twilio' }
 export const providerLabel = (code) => PROVIDER_LABELS[code] || code.replace(/_/g, ' ')
-export const CREDENTIAL_LABELS = { api_token: 'API token', phone_number_id: 'WhatsApp phone number ID' }
+export const CREDENTIAL_LABELS = {
+  api_token: 'API token', phone_number_id: 'WhatsApp phone number ID',
+  authkey: 'Auth key', api_key: 'API key', account_sid: 'Account SID', auth_token: 'Auth token',
+}
+
+// ---- Templates registered with the provider (Indian SMS under DLT, WhatsApp) ----
+
+// Channels whose messages go through a template the provider holds.
+export const TEMPLATE_CHANNELS = ['sms', 'whatsapp']
+export const usesProviderTemplate = (channelType) => TEMPLATE_CHANNELS.includes(channelType)
+
+// The channel's default message: used by every event that has none of its own.
+export const DEFAULT_TEMPLATE_EVENT = {
+  code: 'default',
+  label: 'Every event',
+  variables: ['title', 'body', 'customer_name'],
+}
+
+// What the template ID is called at each provider, and where to find it. null: the provider takes none.
+const TEMPLATE_ID_HELP = {
+  msg91: { label: 'MSG91 flow ID', help: 'The flow’s ID in MSG91, with your DLT template mapped to it. Name its variables VAR1, VAR2… in the order below.' },
+  fast2sms: { label: 'Fast2SMS message ID', help: 'The message ID Fast2SMS’s DLT Manager shows for the approved template.' },
+  twilio: null,
+  waalfa: { label: 'WhatsApp template name', help: 'A template Meta has approved. Its variables {{1}}, {{2}}… take the values below, in order.' },
+  fake: { label: 'Template ID', help: 'The test provider sends nothing, so any ID works.' },
+}
+export function templateIdHelp(provider) {
+  if (provider in TEMPLATE_ID_HELP) return TEMPLATE_ID_HELP[provider]
+  return { label: 'Template ID', help: 'The ID your provider gave the registered template.' }
+}
+
+// Values as typed: trimmed, empty rows dropped.
+export const cleanValues = (values) => (values || []).map((v) => v.trim()).filter(Boolean)
 export const credentialLabel = (name) => CREDENTIAL_LABELS[name] || name.replace(/_/g, ' ')
 
 // A country code as typed ("+91", " 971 "): its digits, or null when it isn't one (1 to 3 digits, no leading 0).
@@ -21,6 +53,9 @@ export function countryCodeOf(text) {
 }
 
 export const channelLabel = (type) => CHANNEL_LABELS[type] || type.replace(/_/g, ' ')
+
+// Where a notice stands in the delivery log, as the server names it.
+export const DELIVERY_STATUSES = ['pending', 'sending', 'sent', 'delivered', 'failed', 'skipped']
 
 export const RECIPIENT_LABELS = {
   assignee: 'The assignee',

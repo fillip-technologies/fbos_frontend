@@ -48,7 +48,7 @@ function Brand() {
     <div className="sidebar-brand">
       <img className="brand-mark" src={fillipMark} alt="" />
       <span className="brand-word">
-        FBOS
+        Growth Management
         <small>by Fillip Technologies</small>
       </span>
     </div>
@@ -315,7 +315,7 @@ export default function Layout() {
               </>
             ) : (
               <span className="crumb-page" aria-current="page">
-                {current?.label || (location.pathname.startsWith('/profile') ? 'My profile' : location.pathname.startsWith('/notifications') ? 'Notifications' : 'FBOS')}
+                {current?.label || (location.pathname.startsWith('/profile') ? 'My profile' : location.pathname.startsWith('/notifications') ? 'Notifications' : 'Growth Management')}
               </span>
             )}
           </nav>
@@ -324,7 +324,7 @@ export default function Layout() {
           {/* Only on the dashboard. */}
           {location.pathname === '/' && <HeaderCheckIn />}
           <NewMenu actions={creates} />
-          <button type="button" className="pagebar-search" onClick={() => setPalette(true)} aria-label="Search FBOS">
+          <button type="button" className="pagebar-search" onClick={() => setPalette(true)} aria-label="Search Growth Management">
             {ICONS.search}
             <span>Search</span>
             <kbd>{shortcutLabel}</kbd>

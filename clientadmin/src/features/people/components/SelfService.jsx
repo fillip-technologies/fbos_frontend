@@ -15,7 +15,8 @@ const time = (value) => new Date(asUtc(value)).toLocaleTimeString([], { hour: '2
 
 // Today's check-in and check-out, and the two things people ask for most. On the Dashboard it
 // carries the links; the Attendance page shows only the check-in (`links={false}`).
-export default function SelfService({ links = true, onChecked }) {
+// `quietWithoutRecord`: show nothing, rather than the note, for a login without an employee record (the MIS).
+export default function SelfService({ links = true, onChecked, quietWithoutRecord = false }) {
   const { user } = useAuth()
   const { orgId } = useActiveOrg()
   const { worker, missing, error: workerError } = useMyWorker()
@@ -39,6 +40,7 @@ export default function SelfService({ links = true, onChecked }) {
   const [error, setError] = useState(null)
 
   if (!canCheck && !canLeave && !canClaim) return null
+  if (missing && quietWithoutRecord) return null
   if (missing) {
     return (
       <div className="panel" style={{ margin: '16px 0' }}>

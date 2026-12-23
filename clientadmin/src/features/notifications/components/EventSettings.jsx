@@ -149,7 +149,7 @@ function EventRow({ event, channels, draft, isOpen, busy, asking, needsMessage, 
           {setting.locked && !notRaised && <div className="ns-event-flag">Locked: people can’t switch it off for themselves</div>}
         </div>
         <p className={`ns-reach${reach.warn ? ' warn' : ''}`}>
-          {notRaised ? 'Not available yet. Nothing in FBOS sends this event so far.' : reach.text}
+          {notRaised ? 'Not available yet. Nothing in Growth Management sends this event so far.' : reach.text}
         </p>
         {!notRaised && (
           <button type="button" className="btn ghost small-btn ns-change" aria-expanded={isOpen} onClick={onToggleOpen}>

@@ -170,7 +170,7 @@ const DID = {
   commented: 'commented on',
 }
 export function activityText(item, nameOf = (ref) => ref?.name, statusLabel = (s) => s) {
-  const who = item.actor ? nameOf(item.actor) || 'Someone' : 'FBOS'
+  const who = item.actor ? nameOf(item.actor) || 'Someone' : 'Growth Management'
   const title = item.task?.title ? `“${item.task.title}”` : 'a task'
   if (item.kind === 'assigned' && item.assignee) return `${who} assigned ${title} to ${nameOf(item.assignee) || 'someone'}`
   if (item.kind === 'status_changed') return `${who} moved ${title} to ${String(statusLabel(item.to_status) ?? item.to_status).toLowerCase()}`

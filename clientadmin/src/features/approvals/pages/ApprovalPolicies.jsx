@@ -128,7 +128,7 @@ export default function ApprovalPolicies() {
         <div>
           <h1>Approval Policies</h1>
           <p className="muted small" style={{ margin: '4px 0 0' }}>
-            Routing steps, limits and approver pools enforced across FBOS services.
+            Routing steps, limits and approver pools enforced across Growth Management.
           </p>
         </div>
         <div className="row-actions" style={{ margin: 0 }}>

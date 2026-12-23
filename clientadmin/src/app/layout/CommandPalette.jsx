@@ -177,7 +177,7 @@ export default function CommandPalette({ sections, extras, createActions = [], o
     <dialog
       ref={ref}
       className="cmdk"
-      aria-label="Search FBOS"
+      aria-label="Search Growth Management"
       onCancel={(e) => {
         e.preventDefault()
         onClose()
@@ -195,7 +195,7 @@ export default function CommandPalette({ sections, extras, createActions = [], o
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={onKeyDown}
           placeholder="Search pages, customers, invoices, projects, people…"
-          aria-label="Search FBOS"
+          aria-label="Search Growth Management"
           role="combobox"
           aria-expanded="true"
           aria-controls="cmdk-list"

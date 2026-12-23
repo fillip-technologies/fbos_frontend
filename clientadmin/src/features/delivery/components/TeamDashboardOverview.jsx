@@ -395,7 +395,7 @@ export default function TeamDashboardOverview({ orgId, me, names, units, unitId,
                 teamActivity.data.data.length === 0 ? <p className="center-note">Nothing yet.</p> : (
                   <ul className="td-feed">
                     {teamActivity.data.data.map((item, i) => {
-                      const who = item.actor ? item.actor.name || names.personName(item.actor) : 'FBOS'
+                      const who = item.actor ? item.actor.name || names.personName(item.actor) : 'Growth Management'
                       return (
                         <li key={item.id}>
                           <Link className="td-feed-row" to={item.task?.id ? `/tasks/${item.task.id}` : tasksOf({})}>

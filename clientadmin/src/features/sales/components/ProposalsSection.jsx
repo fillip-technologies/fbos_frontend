@@ -41,7 +41,7 @@ const SECTIONS = [
 ]
 
 const SOURCE_MODES = [
-  ['online', 'Build PDF in FBOS'],
+  ['online', 'Build PDF in Growth Management'],
   ['uploaded', 'Upload your own file'],
 ]
 
@@ -135,7 +135,7 @@ function Editor({ orgId, proposal, onSaved, onCancel }) {
       {uploaded && sections.length > 0 && (
         <div className="form-subsection form-narrow">
           <div className="form-subsection-title">Internal notes &amp; terms (optional)</div>
-          <p className="form-subsection-hint">Kept inside FBOS for context and carried into the quotation — not added to your uploaded file.</p>
+          <p className="form-subsection-hint">Kept inside Growth Management for context and carried into the quotation — not added to your uploaded file.</p>
           {sectionsBlock}
         </div>
       )}
@@ -325,11 +325,11 @@ function ProposalDeliverable({ orgId, proposal, uploaded, status, canChange, can
           <div className="proposal-deliverable-file">
             <span className="chip subtle">PDF</span>
             <strong>{proposalLabel(proposal)}.pdf</strong>
-            <span className="muted small">Built automatically from FBOS</span>
+            <span className="muted small">Built automatically from Growth Management</span>
           </div>
           <p className="proposal-deliverable-hint">
             {missingContent
-              ? 'Add a scope of work or priced services below so FBOS can build this PDF with your company letterhead.'
+              ? 'Add a scope of work or priced services below so Growth Management can build this PDF with your company letterhead.'
               : status === 'draft'
                 ? 'Generated from your scope and priced services below using your company letterhead.'
                 : 'Final proposal PDF copy kept for this version.'}
@@ -452,7 +452,7 @@ function ProposalCard({ orgId, proposal, canManage, canSeeFiles, canUploadFiles,
   const currentSource = uploaded ? 'uploaded' : 'online'
   async function switchSource(next) {
     if (next === currentSource) return
-    if (next === 'online' && proposal.file && !window.confirm('Build the PDF in FBOS instead? The uploaded file stays under Supporting attachments below, and the generated PDF will go to the customer.')) return
+    if (next === 'online' && proposal.file && !window.confirm('Build the PDF in Growth Management instead? The uploaded file stays under Supporting attachments below, and the generated PDF will go to the customer.')) return
     await act(() => proposalsApi.update(orgId, proposal, { source: next }))
   }
 
@@ -547,7 +547,7 @@ function ProposalCard({ orgId, proposal, canManage, canSeeFiles, canUploadFiles,
               })}
             </div>
             <span className="proposal-format-caption">
-              {uploaded ? 'Sending your uploaded file' : 'FBOS builds the PDF for you'}
+              {uploaded ? 'Sending your uploaded file' : 'Growth Management builds the PDF for you'}
             </span>
           </div>
         )}
@@ -630,7 +630,7 @@ function ProposalCard({ orgId, proposal, canManage, canSeeFiles, canUploadFiles,
             <h4>Proposal brief</h4>
             <p className="proposal-card-sub">
               {uploaded
-                ? 'Internal notes kept in FBOS — scope and timeline come from your uploaded file.'
+                ? 'Internal notes kept in Growth Management — scope and timeline come from your uploaded file.'
                 : 'Sections included in the generated proposal PDF.'}
             </p>
           </div>

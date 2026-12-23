@@ -65,3 +65,13 @@
 .ns-code > span { color: var(--muted); font-size: 14px; }
 .ns-code input { width: 72px; }
 .ns-warn { margin: 8px 0 0; color: var(--red-fg); }
+
+/* SMS and WhatsApp: the provider's template and its values. */
+.ns-template { display: grid; gap: 12px; padding: 16px; background: var(--surface-2); border-radius: 14px; }
+.ns-template .field small { display: block; margin-top: 4px; font-size: 12px; }
+.ns-values { margin: 0; padding: 0; border: 0; display: grid; gap: 8px; }
+.ns-values legend { font-size: 13px; font-weight: 600; color: var(--ink); padding: 0; margin-bottom: 2px; }
+.ns-values p { margin: 0; }
+.ns-value-row { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.ns-value-row input { font: inherit; font-size: 13.5px; padding: 7px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); }
+.ns-value-row input:focus-visible { outline: 2px solid var(--brand-ring); outline-offset: 1px; }

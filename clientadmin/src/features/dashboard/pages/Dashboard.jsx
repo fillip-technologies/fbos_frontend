@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate } from 'react-router-dom'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import MyHome from '@/features/dashboard/components/MyHome.jsx'
-import SubscriptionOverview from '@/features/dashboard/components/SubscriptionOverview.jsx'
 
 const LANDED_KEY = 'fbos_landed'
 
@@ -15,13 +14,16 @@ function alreadyLanded() {
   }
 }
 
-// "/" — client admins see the client's subscription and quotas; everyone else a home
-// page built from their own access. Whoever may open the CEO Command Center lands on it
-// the first time they open FBOS in a tab; the Dashboard stays one click away in the sidebar.
+// "/" — a client admin has no Dashboard: their home is the MIS, which carries what the Dashboard gave
+// them (what needs them, check-in, their plan and service period), so "/" always sends them there
+// (the user's decision, 2026-12-23). Anyone else gets a home page built from their own access; whoever
+// may also open the MIS lands on it the first time they open the app in a tab, the Dashboard staying
+// one click away in the sidebar.
 export default function Dashboard() {
   const { user } = useAuth()
   const navigate = useNavigate()
-  const [landOnCeo] = useState(() => hasAccess(user, ACCESS.ceoDashboard) && !alreadyLanded())
+  const isClientAdmin = hasAccess(user, ACCESS.subscription)
+  const [landOnCeo] = useState(() => !isClientAdmin && hasAccess(user, ACCESS.ceoDashboard) && !alreadyLanded())
   useEffect(() => {
     if (!landOnCeo) return
     try {
@@ -31,6 +33,7 @@ export default function Dashboard() {
     }
     navigate('/ceo', { replace: true })
   }, [landOnCeo, navigate])
+  if (isClientAdmin) return <Navigate to="/ceo" replace />
   if (landOnCeo) return null
-  return hasAccess(user, ACCESS.subscription) ? <SubscriptionOverview /> : <MyHome />
+  return <MyHome />
 }

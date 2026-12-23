@@ -65,7 +65,7 @@ test('activity reads as a sentence', () => {
   const name = (ref) => ref?.name
   assert.equal(activityText({ kind: 'sent_back', actor: { name: 'Priya' }, task: { title: 'Fix login' } }, name), 'Priya sent back “Fix login”')
   assert.equal(activityText({ kind: 'assigned', actor: { name: 'Priya' }, assignee: { name: 'Ravi' }, task: { title: 'X' } }, name), 'Priya assigned “X” to Ravi')
-  assert.equal(activityText({ kind: 'status_changed', actor: null, to_status: 'blocked', task: { title: 'X' } }, name, () => 'Blocked'), 'FBOS moved “X” to blocked')
+  assert.equal(activityText({ kind: 'status_changed', actor: null, to_status: 'blocked', task: { title: 'X' } }, name, () => 'Blocked'), 'Growth Management moved “X” to blocked')
 })
 
 test('each card opens the finished tasks behind it, newest first', () => {

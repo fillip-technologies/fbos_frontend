@@ -557,3 +557,293 @@ a.cc-ratio:hover { border-color: var(--line-strong); border-left-color: var(--br
 .cc-dept-warn { color: #d97706; font-weight: 600; }
 .cc-dept-good { color: #16a34a; font-weight: 600; }
 .cc-dept-empty { text-align: center; color: var(--muted); padding: 20px 8px; }
+
+/* ---------- MIS: the right-hand rail, Filters and the latest notifications ---------- */
+.cc-head h1 { font-weight: 600; }
+/* MIS spelt out beside the heading. */
+.cc-head h1 .cc-full { margin-left: 6px; font-size: 18px; font-weight: 500; letter-spacing: -0.01em; color: var(--muted); }
+@media (max-width: 600px) { .cc-head h1 .cc-full { display: block; margin: 2px 0 0; font-size: 15px; } }
+.mis-layout { display: grid; grid-template-columns: minmax(0, 1fr) 304px; gap: 20px; align-items: start; }
+/* The cards measure the column they sit in, not the window, now that the rail takes the right.
+   Every row fills its line evenly at any width: no card left alone, no empty slot. These rules are
+   stronger than the window-width ones above, which go on serving the segment pages. */
+.mis-main { min-width: 0; container-type: inline-size; }
+.mis-main .cc-kpis, .mis-main .cc-ratios, .mis-main .cc-row.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.mis-main .cc-row.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.mis-main .cc-row.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.mis-main .cc-row.cols-3.wide-mid { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.2fr) minmax(0, 0.95fr); }
+.mis-main .cc-row.cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+/* A row a person sees part of (cards they may not read are left out) shares its line among the rest. */
+@container (min-width: 600px) {
+  .mis-main .cc-row.cols-3:has(> :nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.mis-main .cc-row:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }
+
+/* Five cards: three over two, the two wider. */
+@container (max-width: 1239px) {
+  .mis-main .cc-row.cols-5 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .mis-main .cc-row.cols-5 > :nth-child(n) { grid-column: span 2; }
+  .mis-main .cc-row.cols-5 > :nth-child(n + 4) { grid-column: span 3; }
+}
+@container (max-width: 1023px) {
+  .mis-main .cc-row.cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* Two side by side; an odd last card takes the whole line under them. */
+@container (max-width: 879px) {
+  .mis-main .cc-kpis, .mis-main .cc-ratios, .mis-main .cc-row.cols-3, .mis-main .cc-row.cols-3.wide-mid, .mis-main .cc-row.cols-5 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mis-main .cc-row.cols-5 > :nth-child(n) { grid-column: auto; }
+  .mis-main .cc-row.cols-3 > :nth-child(3), .mis-main .cc-row.cols-5 > :nth-child(5) { grid-column: 1 / -1; }
+}
+@container (max-width: 599px) {
+  .mis-main .cc-kpis, .mis-main .cc-ratios, .mis-main .cc-row.cols-2, .mis-main .cc-row.cols-3, .mis-main .cc-row.cols-3.wide-mid,
+  .mis-main .cc-row.cols-4, .mis-main .cc-row.cols-5 { grid-template-columns: minmax(0, 1fr); }
+  .mis-main .cc-row > :nth-child(n) { grid-column: auto; }
+}
+
+/* The segment cards' two links, side by side. */
+.cc-links { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: auto; padding-top: 10px; font-size: 12.5px; }
+
+/* Approvals inbox, on top of the rail. */
+.mis-approvals {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 22px;
+  border-radius: 24px; background: var(--surface); color: var(--ink); text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+.mis-approvals:hover { background: var(--brand-tint); text-decoration: none; }
+.mis-approvals:focus-visible { outline: 2px solid var(--brand-ring); outline-offset: 2px; }
+.mis-approvals-text { display: flex; flex-direction: column; gap: 2px; }
+.mis-approvals-title { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+.mis-approvals strong { font-size: 30px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+
+/* Flat white cards on the grey canvas: no border, no shadow. */
+.mis-rail { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.mis-rail > * { flex: none; }
+.mis-filters, .mis-latest { display: flex; flex-direction: column; gap: 18px; min-width: 0; padding: 22px; background: var(--surface); border-radius: 24px; }
+/* The rail stays in view while the cards scroll: it sticks just under the page bar (58px high) and
+   scrolls on its own only when it is taller than the window. Below 1200px it sits above the page. */
+@media (min-width: 1201px) {
+  .mis-rail {
+    position: sticky; top: 74px; max-height: calc(100vh - 90px); max-height: calc(100dvh - 90px);
+    overflow-y: auto; overscroll-behavior: contain; margin: -4px; padding: 4px;
+    scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent;
+  }
+}
+.mis-filters-head, .mis-latest-head { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+.mis-filters-head h2, .mis-latest-head h2 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.015em; }
+.mis-count {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px;
+  border-radius: 999px; background: var(--ink); color: var(--surface); font-size: 11.5px; font-weight: 600;
+}
+.mis-reset, .mis-latest-head .link-btn { margin-left: auto; padding: 4px 2px; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 500; color: var(--brand); cursor: pointer; }
+.mis-reset:hover { text-decoration: underline; }
+/* Folded, the Filters are their heading, the applied chips and the period; the heading opens them. */
+.mis-filters.is-folded { gap: 12px; }
+.mis-filters-head h2 { flex: 1; min-width: 0; }
+.mis-filters-toggle {
+  display: flex; align-items: center; gap: 8px; width: 100%; margin: -6px; padding: 6px; border: 0; border-radius: 12px;
+  background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.mis-filters-toggle:hover { background: var(--surface-2); }
+.mis-filters-toggle:focus-visible { outline: 2px solid var(--brand-ring); outline-offset: 0; }
+.mis-toggle-text { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; font-size: 13px; font-weight: 500; color: var(--brand); }
+.mis-chevron { transition: transform 0.2s var(--ease); }
+.mis-filters-toggle[aria-expanded="true"] .mis-chevron { transform: rotate(180deg); }
+.mis-filters-body { display: flex; flex-direction: column; gap: 18px; }
+@media (prefers-reduced-motion: reduce) { .mis-chevron { transition: none; } }
+
+/* What is applied, each with its own remove. */
+.mis-applied { list-style: none; margin: -6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.mis-applied li {
+  display: inline-flex; align-items: center; gap: 2px; max-width: 100%; height: 28px; padding: 0 4px 0 11px;
+  border-radius: 999px; background: var(--brand-tint); color: var(--brand); font-size: 12.5px; font-weight: 500;
+}
+.mis-applied li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mis-applied button { display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; border: 0; border-radius: 999px; background: transparent; color: inherit; cursor: pointer; }
+.mis-applied button:hover { background: rgba(2, 66, 162, 0.12); }
+
+.mis-filters-form { display: flex; flex-direction: column; gap: 20px; }
+.mis-search {
+  display: flex; align-items: center; gap: 9px; height: 42px; padding: 0 16px; border: 1px solid transparent; border-radius: 999px;
+  background: var(--surface-2); color: var(--muted); transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.mis-search:focus-within { border-color: var(--brand-ring); background: var(--surface); }
+.mis-search input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: transparent; font: inherit; font-size: 14px; color: var(--ink); outline: none; }
+.mis-search input::placeholder { color: var(--faint); }
+
+.mis-group { display: flex; flex-direction: column; gap: 9px; min-width: 0; margin: 0; }
+.mis-label { font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+.mis-caption { margin: 0; font-size: 12px; line-height: 1.45; color: var(--muted); }
+.mis-error { font-size: 12.5px; color: var(--danger); }
+
+.mis-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.mis-chip {
+  display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 13px; border: 0; border-radius: 999px;
+  background: var(--surface-2); color: var(--ink-2); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.mis-chip:hover { background: var(--sunken); }
+.mis-chip[aria-pressed='true'] { background: var(--ink); color: var(--surface); }
+.mis-chip i { flex: none; width: 8px; height: 8px; border-radius: 999px; }
+.mis-chip-at_risk i { background: #fab219; }
+.mis-chip-delayed i { background: #d03b3b; }
+
+.mis-daterange { display: flex; flex-direction: column; border-radius: 14px; background: var(--surface-2); overflow: hidden; }
+.mis-daterange label { display: flex; align-items: center; gap: 10px; height: 42px; padding: 0 12px 0 16px; }
+.mis-daterange label + label { border-top: 1px solid var(--surface); }
+.mis-daterange span { flex: none; width: 38px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.mis-daterange input { flex: 1; min-width: 0; padding: 0; border: 0; background: transparent; font: inherit; font-size: 14px; color: var(--ink); }
+
+.mis-select {
+  width: 100%; height: 42px; padding: 0 40px 0 16px; border: 1px solid transparent; border-radius: 14px;
+  background: var(--surface-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 15px center;
+  color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; appearance: none; -webkit-appearance: none;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.mis-select:focus-visible { outline: none; border-color: var(--brand-ring); background-color: var(--surface); }
+.mis-select:disabled { color: var(--muted); cursor: default; }
+
+.mis-apply { width: 100%; height: 44px; border-radius: 999px; font-weight: 600; }
+.mis-chip:focus-visible, .mis-reset:focus-visible, .mis-applied button:focus-visible, .mis-daterange input:focus-visible {
+  outline: 2px solid var(--brand-ring); outline-offset: 2px;
+}
+
+/* The newest lines of the delivery log. */
+.mis-latest { gap: 4px; }
+.mis-latest-head { margin-bottom: 6px; }
+.mis-latest-list { list-style: none; margin: 0; padding: 0; }
+.mis-latest-list li { display: flex; flex-direction: column; gap: 5px; padding: 12px 0; border-top: 1px solid var(--surface-2); }
+.mis-latest-list li:first-child { border-top: 0; padding-top: 4px; }
+.mis-latest-title { overflow: hidden; font-size: 13.5px; font-weight: 500; color: var(--ink); text-overflow: ellipsis; white-space: nowrap; }
+.mis-latest-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 12px; color: var(--muted); }
+.mis-state { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; color: var(--ink-2); }
+.mis-state i { width: 7px; height: 7px; border-radius: 999px; background: var(--line-strong); }
+.mis-state.is-good i { background: #0ca30c; }
+.mis-state.is-wait i { background: #fab219; }
+.mis-state.is-bad { color: var(--danger); }
+.mis-state.is-bad i { background: #d03b3b; }
+
+/* Below this width the rail sits above the page: the filters side by side, the notifications under them. */
+@media (max-width: 1200px) {
+  .mis-layout { grid-template-columns: minmax(0, 1fr); }
+  .mis-rail { order: -1; }
+  .mis-filters-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); align-items: start; }
+  .mis-apply { align-self: end; }
+}
+
+/* ---------- MIS: Matching your filters (FilterResults.jsx) ---------- */
+.mis-results { margin-bottom: 14px; }
+.mis-results-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 20px; }
+.mis-results-grid h4 { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+@container (max-width: 760px) { .mis-results-grid { grid-template-columns: minmax(0, 1fr); } }
+.mis-projects { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+.mis-projects li { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.mis-projects li:last-child { border-bottom: 0; }
+.mis-late { color: var(--danger); }
+.mis-log { display: flex; flex-direction: column; gap: 12px; }
+
+/* The page's tabs: one quiet track, the open tab lifted onto white. */
+.cc-page-tabs .cc-tabs { padding: 3px; gap: 2px; border: 0; border-radius: 999px; background: var(--sunken); overflow: visible; }
+.cc-page-tabs .cc-tabs button { border-radius: 999px; background: transparent; color: var(--muted); }
+.cc-page-tabs .cc-tabs button.active { background: var(--surface); color: var(--ink); font-weight: 600; }
+.cc-page-tabs .cc-tabs button:focus-visible, .mis-check input:focus-visible { outline: 2px solid var(--brand-ring); outline-offset: 2px; }
+
+@media print {
+  .mis-rail { display: none !important; }
+  .mis-layout { display: block; }
+}
+
+/* ---------- MIS: the cards, in each person's order (CardGrid.jsx, layout.js) ---------- */
+/* Twelve columns; each card's span comes from rowSpans for three to a row, or two on a narrower column,
+   so every row is filled whatever was moved or hidden. */
+.mis-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 12px; }
+.mis-cell { position: relative; display: grid; min-width: 0; grid-column: span var(--span-3, 12); }
+.mis-cell:empty { display: none; }
+.mis-cell > .cc-kpis, .mis-cell > .cc-ratios, .mis-cell > .cc-watch { margin: 0; }
+@container (max-width: 879px) { .mis-cell { grid-column: span var(--span-2, 12); } }
+@container (max-width: 599px) { .mis-cell { grid-column: 1 / -1; } }
+
+/* Customizing: each card can be picked up; its own links and buttons rest meanwhile. */
+.mis-grid.is-editing .mis-cell { cursor: grab; outline: 2px dashed var(--line-strong); outline-offset: 4px; border-radius: var(--r-lg); }
+.mis-grid.is-editing .mis-cell > :not(.mis-tools) { pointer-events: none; user-select: none; }
+.mis-grid.is-editing .mis-cell.is-dragging { opacity: 0.4; cursor: grabbing; }
+.mis-cell.is-drop-side::after, .mis-cell.is-drop-row::after { content: ''; position: absolute; z-index: 3; border-radius: 999px; background: var(--brand); }
+.mis-cell.is-drop-side::after { top: 0; bottom: 0; width: 4px; }
+.mis-cell.is-drop-side.is-drop-before::after { left: -8px; }
+.mis-cell.is-drop-side.is-drop-after::after { right: -8px; }
+.mis-cell.is-drop-row::after { left: 0; right: 0; height: 4px; }
+.mis-cell.is-drop-row.is-drop-before::after { top: -8px; }
+.mis-cell.is-drop-row.is-drop-after::after { bottom: -8px; }
+
+.mis-tools {
+  position: absolute; top: 10px; right: 10px; z-index: 4; display: flex; align-items: center; gap: 2px;
+  padding: 3px; border-radius: 999px; background: var(--ink); color: var(--surface);
+}
+.mis-tools button, .mis-tool-grip { display: inline-grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 999px; background: transparent; color: inherit; }
+.mis-tools button { cursor: pointer; }
+.mis-tools button:hover:not(:disabled) { background: rgba(255, 255, 255, 0.16); }
+.mis-tools button:disabled { opacity: 0.35; cursor: default; }
+.mis-tools button:focus-visible { outline: 2px solid var(--brand-ring); outline-offset: 1px; }
+.mis-tool-grip { cursor: grab; opacity: 0.8; }
+
+.mis-editbar {
+  display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px 24px; margin-bottom: 16px; padding: 18px 22px;
+  border-radius: 24px; background: var(--brand-tint);
+}
+.mis-editbar-text { display: flex; flex-direction: column; gap: 3px; flex: 1 1 280px; font-size: 13px; color: var(--ink-2); }
+.mis-editbar-text strong { font-size: 15px; font-weight: 600; color: var(--ink); }
+.mis-editbar-hidden { display: flex; flex-direction: column; gap: 8px; flex: 1 1 320px; }
+.mis-editbar-hidden .mis-chip { background: var(--surface); }
+.mis-editbar-hidden .mis-chip:hover { background: var(--surface-2); }
+.mis-editbar > .mis-reset { margin-left: 0; align-self: center; }
+@media (prefers-reduced-motion: reduce) { .mis-grid.is-editing .mis-cell { transition: none; } }
+@media print { .mis-editbar, .mis-tools { display: none !important; } .mis-grid.is-editing .mis-cell { outline: 0; } }
+
+/* ---------- A client admin's own parts: the MIS is their only home (no Dashboard) ---------- */
+/* What needs them, at the top of the page above the cards: the home page's list in the MIS's card. */
+.mis-needs { min-width: 0; margin-bottom: 16px; padding: 22px; background: var(--surface); border-radius: 24px; }
+.mis-needs .home-section { margin: 0; }
+.mis-needs .home-section-head { margin: 0 0 12px; padding: 0; border: 0; }
+.mis-needs .home-section-head h2 { font-family: inherit; font-size: 17px; font-weight: 600; letter-spacing: -0.015em; }
+.mis-needs .needs-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 8px; }
+.mis-needs .needs-item a, .mis-needs .needs-item button {
+  gap: 10px; padding: 10px 12px; background: var(--surface-2); border-color: transparent; border-radius: 14px; box-shadow: none;
+}
+.mis-needs .needs-item a:hover, .mis-needs .needs-item button:hover { border-color: var(--line-strong); transform: none; box-shadow: none; }
+.mis-needs .needs-figure { min-width: 36px; height: 36px; padding: 0 6px; border-radius: 10px; font-size: 13.5px; }
+.mis-needs .needs-text strong { font-size: 13px; }
+.mis-needs .needs-text small { font-size: 12px; }
+.mis-needs .needs-clear { padding: 0; border: 0; background: none; box-shadow: none; font-size: 13px; line-height: 1.5; color: var(--muted); }
+
+/* Check-in, leave and claims, on the rail: the buttons two to a row, check-in across the card. */
+.mis-self:empty { display: none; }
+.mis-self > .panel { margin: 0 !important; padding: 22px; background: var(--surface); border: 0; border-radius: 24px; box-shadow: none; }
+.mis-self .section-head { flex-direction: column; align-items: stretch; gap: 12px; margin: 0; }
+.mis-self .section-head h2 { font-size: 17px; font-weight: 600; letter-spacing: -0.015em; }
+.mis-self .row-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.mis-self .row-actions > select, .mis-self .row-actions > button.btn { grid-column: 1 / -1; width: 100%; }
+.mis-self .row-actions > .btn { justify-content: center; min-width: 0; padding: 7px 8px; font-size: 12.5px; line-height: 1.25; text-align: center; white-space: normal; }
+.mis-self .alert { margin: 12px 0 0; }
+
+/* Your plan: the service period and the account's limits, side by side. */
+.mis-plan-wait { min-height: 64px; }
+.mis-plan-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.mis-plan-item { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 4px 20px; }
+.mis-plan-item:first-child { padding-left: 0; }
+.mis-plan-item + .mis-plan-item { border-left: 1px solid var(--line); }
+.mis-plan-label { font-size: 11.5px; font-weight: 650; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.mis-plan-figure { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.mis-plan-value { display: block; font-size: 22px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.15; }
+.mis-plan-value .muted { font-size: 15px; font-weight: 600; letter-spacing: 0; }
+.mis-plan-sub { display: block; margin-top: 3px; font-size: 12px; color: var(--muted); }
+.mis-plan-link { display: inline-block; margin-top: 4px; font-size: 12.5px; }
+@container (max-width: 699px) {
+  .mis-plan-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .mis-plan-item, .mis-plan-item:first-child { padding: 0; }
+  .mis-plan-item + .mis-plan-item { padding-top: 12px; border-left: 0; border-top: 1px solid var(--line); }
+}
+
+/* The weekly report reminder (Fridays) above the cards. */
+.mis-main > .wr-due { margin-bottom: 16px; }
+@media print { .mis-main > .wr-due, .mis-main > .mis-needs { display: none !important; } }

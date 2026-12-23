@@ -21,7 +21,7 @@ export default class ErrorBoundary extends Component {
       <div className="panel" role="alert" style={{ maxWidth: 560, margin: '40px auto', textAlign: 'center' }}>
         <h2 style={{ marginTop: 0 }}>This page hit a problem</h2>
         <p className="muted">
-          Something on this page could not be shown. The rest of FBOS still works: pick another page from the menu, or try this one again.
+          Something on this page could not be shown. The rest of Growth Management still works: pick another page from the menu, or try this one again.
         </p>
         <div className="row-actions" style={{ justifyContent: 'center' }}>
           <button type="button" className="btn" onClick={() => this.setState({ failed: false })}>Try again</button>
