@@ -95,6 +95,21 @@ export function pnlToCsv(report) {
   return lines.join('\n')
 }
 
+export function cashFlowToCsv(report) {
+  if (!report) return ''
+  const hasCompare = report.compare !== 'none'
+  const cells = (section, name, amount, compare) => (hasCompare ? [section, name, amount, compare ?? ''] : [section, name, amount])
+  const rows = [cells('Section', 'Item', `Amount (${report.currency})`, `Compare (${report.currency})`)]
+  rows.push(cells('Summary', 'Cash at the start', report.opening_cash, report.compare_opening_cash))
+  for (const section of [report.operating, report.investing, report.financing]) {
+    for (const row of section.rows) rows.push(cells(section.label, row.name, row.amount, row.compare_amount))
+    rows.push(cells(section.label, `Total ${section.label.toLowerCase()}`, section.total, section.compare_total))
+  }
+  rows.push(cells('Summary', 'Change in cash', report.net_change, report.compare_net_change))
+  rows.push(cells('Summary', 'Cash at the end', report.closing_cash, report.compare_closing_cash))
+  return rows.map((row) => row.map(csvCell).join(',')).join('\n')
+}
+
 export function balanceSheetToCsv(report) {
   if (!report) return ''
   const hasCompare = Boolean(report.compare_as_of)

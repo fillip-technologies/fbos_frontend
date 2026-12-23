@@ -29,7 +29,7 @@ export const MONEY_GROUPS = [
   { label: 'Sales', paths: ['/invoices', '/billing-schedules', '/payments', '/collections', '/subscriptions', '/retainers'] },
   { label: 'Purchases', paths: ['/bills', '/recurring-bills', '/pay-bills', '/vendor-credits', '/expenses', '/vendors', '/service-providers'] },
   { label: 'Banking', paths: ['/banking'] },
-  { label: 'Accounting', paths: ['/books', '/investments', '/statutory-payments'] },
+  { label: 'Accounting', paths: ['/books', '/fixed-assets', '/investments', '/statutory-payments', '/tax-filing'] },
   { label: 'Reports', paths: ['/subscriptions/reports', '/tax-reports'] },
   { label: 'Settings', paths: ['/finance-setup', '/tax-setup', '/online-payments', '/accountant-access'] },
 ]

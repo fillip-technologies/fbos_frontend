@@ -4,6 +4,7 @@ import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { DOCUMENT_SUBJECTS } from '@/features/documents/api.js'
 import DocumentPanel from '@/features/documents/components/DocumentPanel.jsx'
+import MakeFixedAsset from '@/features/money/components/MakeFixedAsset.jsx'
 import { LedgerEntriesLink, invalidateBooks } from '@/features/finance/components/LedgerBits.jsx'
 import { money } from '@/features/finance/utils.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
@@ -27,6 +28,7 @@ export default function BillDetail() {
   const [creditId, setCreditId] = useState('')
   const [creditAmount, setCreditAmount] = useState('')
   const [creditDate, setCreditDate] = useState(todayIso())
+  const [capitalising, setCapitalising] = useState(null)
 
   const query = useQuery(['bill', orgId, id], ({ signal }) => billsApi.get(orgId, id, { signal }), { enabled: Boolean(orgId && id) })
   const billVendorId = query.data?.vendor_id
@@ -41,6 +43,8 @@ export default function BillDetail() {
   if (query.error && !query.data) return <ErrorBanner error={query.error} onRetry={query.reload} />
   if (!query.data) return <DetailSkeleton />
   const b = query.data
+  const canCapitalise = ['open', 'partially_paid', 'paid'].includes(b.status)
+    && hasAccess(user, ACCESS.manageBooks) && hasAccess(user, ACCESS.writeJournals)
   const availableCredits = (creditsQ.data?.data ?? []).filter((c) => toPaise(c.unapplied_amount) > 0)
   const selectedCredit = availableCredits.find((c) => c.id === creditId) || null
   const creditCheck = selectedCredit
@@ -159,7 +163,7 @@ export default function BillDetail() {
       <div className="panel">
         <h2 style={{ marginTop: 0, fontSize: 16 }}>Lines</h2>
         <table className="table">
-          <thead><tr><th>#</th><th>Kind</th><th>Description</th><th>Qty</th><th style={{ textAlign: 'right' }}>Rate</th><th style={{ textAlign: 'right' }}>Taxable</th><th style={{ textAlign: 'right' }}>GST</th><th>ITC</th></tr></thead>
+          <thead><tr><th>#</th><th>Kind</th><th>Description</th><th>Qty</th><th style={{ textAlign: 'right' }}>Rate</th><th style={{ textAlign: 'right' }}>Taxable</th><th style={{ textAlign: 'right' }}>GST</th><th>ITC</th>{canCapitalise && <th />}</tr></thead>
           <tbody>
             {b.lines.map((l) => (
               <tr key={l.id}>
@@ -171,11 +175,19 @@ export default function BillDetail() {
                 <td className="mono" style={{ textAlign: 'right' }}>{money(l.taxable_amount, b.currency)}</td>
                 <td className="mono" style={{ textAlign: 'right' }}>{money(l.tax_amount, b.currency)}</td>
                 <td>{l.itc_claimable ? 'Claimable' : 'Blocked'}</td>
+                {canCapitalise && (
+                  <td><button type="button" className="link-btn" onClick={() => setCapitalising(l)}>Make fixed asset</button></td>
+                )}
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+
+      {capitalising && (
+        <MakeFixedAsset orgId={orgId} line={capitalising} billDate={b.bill_date} onClose={() => setCapitalising(null)}
+          onDone={() => { setCapitalising(null); invalidateBooks(orgId); query.reload() }} />
+      )}
 
       {canApplyCredit && availableCredits.length > 0 && (
         <form className="panel" onSubmit={applyCredit}>

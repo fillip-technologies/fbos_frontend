@@ -151,6 +151,9 @@ const Books = lazy(pages.Books)
 const Banking = lazy(pages.Banking)
 const MoneyDashboard = lazy(pages.MoneyDashboard)
 const MoneyReports = lazy(pages.MoneyReports)
+const CashFlow = lazy(pages.CashFlow)
+const FixedAssets = lazy(pages.FixedAssets)
+const TaxFiling = lazy(pages.TaxFiling)
 const ProfitAndLoss = lazy(pages.ProfitAndLoss)
 const BalanceSheet = lazy(pages.BalanceSheet)
 const CustomerStatement = lazy(pages.CustomerStatement)
@@ -287,6 +290,9 @@ export default function App() {
           <Route path="/money" element={<RequireAccess rule={ACCESS.moneyDashboard}><MoneyDashboard /></RequireAccess>} />
           <Route path="/money/reports" element={<RequireAccess rule={ACCESS.moneyReports}><MoneyReports /></RequireAccess>} />
           <Route path="/money/reports/profit-and-loss" element={<RequireAccess rule={ACCESS.books}><ProfitAndLoss /></RequireAccess>} />
+          <Route path="/money/reports/cash-flow" element={<RequireAccess rule={ACCESS.books}><CashFlow /></RequireAccess>} />
+          <Route path="/fixed-assets" element={<RequireAccess rule={ACCESS.books}><FixedAssets /></RequireAccess>} />
+          <Route path="/tax-filing" element={<RequireAccess rule={ACCESS.taxFiling}><TaxFiling /></RequireAccess>} />
           <Route path="/money/reports/balance-sheet" element={<RequireAccess rule={ACCESS.books}><BalanceSheet /></RequireAccess>} />
           <Route path="/books" element={<RequireAccess rule={ACCESS.books}><Books /></RequireAccess>} />
           <Route path="/books/entries/:id" element={<RequireAccess rule={ACCESS.books}><JournalEntryDetail /></RequireAccess>} />

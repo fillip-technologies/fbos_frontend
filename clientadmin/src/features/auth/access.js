@@ -301,6 +301,9 @@ export const ACCESS = {
   writeJournals: { permissions: ['finance.journal.write'] },
   approveJournals: { permissions: ['finance.journal.approve'] },
   closePeriods: { permissions: ['finance.period.close'] },
+  lockBooks: { permissions: ['finance.period.lock'] },
+  // Returns and their files (Money phase 8); setting GST off needs manageStatutoryPayments.
+  taxFiling: { permissions: ['revenue.tax.read'] },
   // Banking (Money phase 3): accounts, statement imports, transactions, transfers, rules, reconciliation.
   banking: { permissions: ['finance.bank.read'] },
   writeBanking: { permissions: ['finance.bank.write'] },

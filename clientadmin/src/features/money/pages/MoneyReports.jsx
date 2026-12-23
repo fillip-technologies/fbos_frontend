@@ -19,6 +19,12 @@ const REPORT_GROUPS = [
         access: ACCESS.books,
       },
       {
+        title: 'Cash flow',
+        description: 'Where cash came from and went: running the business, investing and financing.',
+        to: '/money/reports/cash-flow',
+        access: ACCESS.books,
+      },
+      {
         title: 'Trial balance',
         description: 'Every account balance as debits and credits to verify the books balance.',
         to: '/books?tab=trial',
@@ -68,6 +74,12 @@ const REPORT_GROUPS = [
   {
     label: 'Tax',
     cards: [
+      {
+        title: 'Tax filing',
+        description: 'GSTR-1, GSTR-3B and the quarterly TDS sheet.',
+        to: '/tax-filing',
+        access: ACCESS.taxFiling,
+      },
       {
         title: 'Tax reports',
         description: 'GST charged against cash received and TDS customers withheld.',

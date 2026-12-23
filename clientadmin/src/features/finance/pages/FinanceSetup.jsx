@@ -35,6 +35,7 @@ export default function FinanceSetup() {
       </div>
       {canReadExpenses && <SettingsPanel key={`s-${orgId}`} orgId={orgId} canManage={canManageExpense} />}
       {canReadBilling && <BillingSettings key={`b-${orgId}`} orgId={orgId} canManage={canManageBilling} />}
+      {canReadExpenses && <AccountingPanel key={`a-${orgId}`} orgId={orgId} />}
       {canReadExpenses && <CategoriesPanel orgId={orgId} canManage={canManageExpense} />}
     </div>
   )
@@ -118,6 +119,64 @@ function SettingsPanel({ orgId, canManage }) {
         </div>
       )}
     </form>
+  )
+}
+
+const ACCOUNTING_SWITCHES = [
+  {
+    key: 'journal_approval_required',
+    label: 'Manual journal entries wait for approval',
+    hint: 'An entry by someone who cannot approve journals is held until someone else approves it.',
+    access: ACCESS.approveJournals,
+  },
+  {
+    key: 'recognise_advance_billing_monthly',
+    label: 'Count advance billing as income month by month',
+    hint: 'A subscription billed in advance for more than a month is held back and moved to income as each month ends. New invoices only.',
+    access: ACCESS.financeSetup,
+  },
+  {
+    key: 'auto_depreciation',
+    label: 'Post depreciation automatically',
+    hint: 'Last month’s depreciation is posted without anyone asking.',
+    access: ACCESS.financeSetup,
+  },
+]
+
+function AccountingPanel({ orgId }) {
+  const { user } = useAuth()
+  const query = useQuery(['finance-settings', orgId], ({ signal }) => financeSettingsApi.get(orgId, { signal }), { enabled: Boolean(orgId) })
+  const [error, setError] = useState(null)
+  const [busy, setBusy] = useState(false)
+  if (!query.data) return null // the panel above shows loading and errors
+
+  async function change(key, value) {
+    setBusy(true)
+    setError(null)
+    try {
+      query.setData(await financeSettingsApi.update(orgId, { [key]: value }))
+      invalidate(['finance-settings', orgId])
+    } catch (err) {
+      setError(err)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="panel">
+      <h2 style={{ marginTop: 0, fontSize: 16 }}>Accounting</h2>
+      <ErrorBanner error={error} />
+      {ACCOUNTING_SWITCHES.map((s) => (
+        <div className="field" key={s.key}>
+          <label>
+            <input type="checkbox" checked={Boolean(query.data[s.key])} disabled={busy || !hasAccess(user, s.access)}
+              onChange={(e) => change(s.key, e.target.checked)} /> {s.label}
+          </label>
+          <div className="hint">{s.hint}</div>
+        </div>
+      ))}
+    </div>
   )
 }
 

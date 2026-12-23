@@ -17,6 +17,8 @@ export const moneyApi = {
     const suffix = qs.toString() ? `?${qs}` : ''
     return api.get(`${FINANCE}/reports/profit-and-loss${suffix}`, { headers: inOrg(orgId), signal })
   },
+  cashFlow: (orgId, { from, to, compare = 'none' } = {}, { signal } = {}) =>
+    api.get(`${FINANCE}/reports/cash-flow?${new URLSearchParams({ from, to, compare })}`, { headers: inOrg(orgId), signal }),
   balanceSheet: (orgId, { as_of, compare_as_of } = {}, { signal } = {}) => {
     const qs = new URLSearchParams()
     if (as_of) qs.set('as_of', as_of)

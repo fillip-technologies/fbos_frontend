@@ -3,6 +3,8 @@ import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { ledgerApi } from '@/features/finance/api.js'
 import Approvals from '@/features/finance/components/books/Approvals.jsx'
+import BooksLock, { DeferredIncomeRun } from '@/features/finance/components/books/BooksLock.jsx'
+import Exports from '@/features/finance/components/books/Exports.jsx'
 import ChartOfAccounts from '@/features/finance/components/books/ChartOfAccounts.jsx'
 import JournalList from '@/features/finance/components/books/JournalList.jsx'
 import Months from '@/features/finance/components/books/Months.jsx'
@@ -18,7 +20,8 @@ const TABS = [
   { key: 'approvals', label: 'Waiting for approval' },
   { key: 'trial', label: 'Trial balance' },
   { key: 'opening', label: 'Opening balances' },
-  { key: 'months', label: 'Months' },
+  { key: 'months', label: 'Months and lock' },
+  { key: 'export', label: 'Export' },
 ]
 
 // The company's books: every account, every entry, and whether they add up.
@@ -83,7 +86,14 @@ export default function Books() {
       {tab === 'approvals' && <Approvals />}
       {tab === 'trial' && <TrialBalance />}
       {tab === 'opening' && <OpeningBalances canManage={can.manage} />}
-      {tab === 'months' && <Months canClose={can.close} />}
+      {tab === 'months' && (
+        <>
+          <BooksLock />
+          <Months canClose={can.close} />
+          <DeferredIncomeRun />
+        </>
+      )}
+      {tab === 'export' && <Exports />}
     </div>
   )
 }

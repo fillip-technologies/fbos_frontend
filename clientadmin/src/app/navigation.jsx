@@ -126,6 +126,18 @@ const ALL_NAV_ITEMS = [
     icon: icon(<><path d="M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4z" /><path d="M20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z" /></>),
   },
   {
+    to: '/fixed-assets',
+    label: 'Fixed assets',
+    access: ACCESS.books,
+    icon: icon(<><path d="M3 21h18M5 21V7l7-4 7 4v14" /><path d="M9 21v-6h6v6" /></>),
+  },
+  {
+    to: '/tax-filing',
+    label: 'Tax filing',
+    access: ACCESS.taxFiling,
+    icon: icon(<><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6M9 15l2 2 4-4" /></>),
+  },
+  {
     to: '/banking',
     label: 'Banking',
     access: ACCESS.banking,
@@ -790,6 +802,8 @@ const DESCRIPTIONS = {
   '/investments': 'Fixed deposits, funds, shares and property, and income such as interest, dividends and rent.',
   '/books': 'The company’s accounts: chart of accounts, journal entries, trial balance, opening balances and closing months.',
   '/money': 'At-a-glance cash, receivables, payables, profit, recurring revenue and transactions to review.',
+  '/fixed-assets': 'What the company keeps and uses for years, its value today and its monthly depreciation.',
+  '/tax-filing': 'GST and TDS returns worked out from your books, ready to check and upload.',
   '/money/reports': 'Profit and loss, balance sheet, trial balance, ageing, recurring revenue and tax reports in one place.',
   '/banking': 'The company’s bank, cash, card and Razorpay accounts: import statements, explain each line and reconcile to the bank.',
   '/vendors': 'One list of every supplier and service provider, with balances owed, advances and tax details.',

@@ -15,6 +15,7 @@ export const STATUTORY_KINDS = [
   { value: 'pf', label: 'Provident fund (PF)' },
   { value: 'esi', label: 'ESI' },
   { value: 'pt', label: 'Professional tax (PT)' },
+  { value: 'gst', label: 'GST (after set-off)' },
 ]
 
 export const TDS_SECTIONS = [

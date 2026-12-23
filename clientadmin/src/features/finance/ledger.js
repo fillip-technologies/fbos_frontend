@@ -31,6 +31,11 @@ export const SOURCE_LABELS = {
   payroll_run: 'Payroll run',
   manual_journal: 'Manual entry',
   opening_balance: 'Opening balances',
+  gst_setoff: 'GST set-off',
+  depreciation: 'Depreciation',
+  fixed_asset: 'Moved to fixed assets',
+  asset_disposal: 'Asset sold or scrapped',
+  deferred_income: 'Advance billing earned',
 }
 
 export function sourceLabel(sourceType) {
@@ -55,6 +60,9 @@ export function sourcePath(entry) {
     case 'vendor_payment': return '/pay-bills'
     case 'vendor_credit': return '/vendor-credits'
     case 'statutory_payment': return '/statutory-payments'
+    case 'gst_setoff': return '/tax-filing?tab=gstr3b'
+    case 'fixed_asset':
+    case 'asset_disposal': return '/fixed-assets'
     default: return null
   }
 }
