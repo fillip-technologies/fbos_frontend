@@ -182,7 +182,10 @@ function AddAsset({ orgId, onClose, onDone }) {
           </div>
         </div>
         <AssetTermsFields form={form} set={set} fields={fields} />
-        <p className="muted small">For an asset you already had: how much was written down before, and up to which month.</p>
+        <p className="muted small">
+          For an asset you already had: how much was written down before, and up to which month. With written-down value,
+          give the figure at the end of a fiscal year (for example up to March), so the next year's charge starts from the right base.
+        </p>
         <div className="grid-2">
           <div className="field">
             <label htmlFor="fa-opening">Depreciation so far (optional)</label>
