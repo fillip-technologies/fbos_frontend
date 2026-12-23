@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { leadsApi } from '@/features/sales/api.js'
 import { leadDetailsBody, leadDetailsForm } from '@/features/sales/leadDetails.js'
-import { LEAD_SOURCES } from '@/features/sales/utils.js'
+import { LEAD_SOURCES, leadSourceLabel } from '@/features/sales/utils.js'
 import { getFieldErrors } from '@/shared/api/errors.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 
@@ -66,7 +66,7 @@ export default function EditLeadDetails({ orgId, lead, verticals, segments = [],
         <div className="field">
           <label htmlFor="ld-source">Source *</label>
           <select id="ld-source" required value={form.source} onChange={(e) => set('source', e.target.value)}>
-            {!LEAD_SOURCES[form.source] && form.source && <option value={form.source}>{form.source}</option>}
+            {!LEAD_SOURCES[form.source] && form.source && <option value={form.source}>{leadSourceLabel(form.source)}</option>}
             {Object.entries(LEAD_SOURCES).map(([value, label]) => (
               <option key={value} value={value}>{label}</option>
             ))}

@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import Layout, { LayoutSkeleton } from '@/app/layout/Layout.jsx'
 import RequireAccess from '@/features/auth/components/RequireAccess.jsx'
+import ProspectingGate from '@/features/prospects/components/ProspectingGate.jsx'
 import { ACCESS } from '@/features/auth/access.js'
 import Login from '@/features/auth/pages/Login.jsx'
 import ForgotPassword from '@/features/auth/pages/ForgotPassword.jsx'
@@ -48,6 +49,12 @@ const CampaignDetail = lazy(pages.CampaignDetail)
 const LeadCreate = lazy(pages.LeadCreate)
 const LeadDetail = lazy(pages.LeadDetail)
 const LeadImport = lazy(pages.LeadImport)
+const Prospects = lazy(pages.Prospects)
+const ProspectDetail = lazy(pages.ProspectDetail)
+const FindPeople = lazy(pages.FindPeople)
+const ProspectingSettings = lazy(pages.ProspectingSettings)
+const ProspectRuns = lazy(pages.ProspectRuns)
+const ProspectResults = lazy(pages.ProspectResults)
 const Opportunities = lazy(pages.Opportunities)
 const OpportunityDetail = lazy(pages.OpportunityDetail)
 const OpportunityCreate = lazy(pages.OpportunityCreate)
@@ -329,6 +336,12 @@ export default function App() {
           <Route path="/leads/new" element={<RequireAccess rule={ACCESS.manageLeads}><LeadCreate /></RequireAccess>} />
           <Route path="/leads/import" element={<RequireAccess rule={ACCESS.importLeads}><LeadImport /></RequireAccess>} />
           <Route path="/leads/:id" element={<RequireAccess rule={ACCESS.leads}><LeadDetail /></RequireAccess>} />
+          <Route path="/prospects" element={<RequireAccess rule={ACCESS.prospects}><ProspectingGate><Prospects /></ProspectingGate></RequireAccess>} />
+          <Route path="/prospects/find" element={<RequireAccess rule={ACCESS.manageProspects}><ProspectingGate><FindPeople /></ProspectingGate></RequireAccess>} />
+          <Route path="/prospects/runs" element={<RequireAccess rule={ACCESS.prospects}><ProspectingGate><ProspectRuns /></ProspectingGate></RequireAccess>} />
+          <Route path="/prospects/results" element={<RequireAccess rule={ACCESS.prospects}><ProspectingGate><ProspectResults /></ProspectingGate></RequireAccess>} />
+          <Route path="/prospects/:id" element={<RequireAccess rule={ACCESS.prospects}><ProspectingGate><ProspectDetail /></ProspectingGate></RequireAccess>} />
+          <Route path="/settings/prospecting" element={<RequireAccess rule={ACCESS.prospects}><ProspectingGate><ProspectingSettings /></ProspectingGate></RequireAccess>} />
           <Route path="/opportunities" element={<RequireAccess rule={ACCESS.opportunities}><Opportunities /></RequireAccess>} />
           <Route path="/opportunities/new" element={<RequireAccess rule={ACCESS.manageOpportunities}><OpportunityCreate /></RequireAccess>} />
           <Route path="/opportunities/:id" element={<RequireAccess rule={ACCESS.opportunities}><OpportunityDetail /></RequireAccess>} />

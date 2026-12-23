@@ -23,12 +23,13 @@ import EditLeadDetails from '@/features/sales/components/EditLeadDetails.jsx'
 import { LEAD_DETAILS_FROZEN } from '@/features/sales/leadDetails.js'
 import RecordTasks from '@/features/sales/components/RecordTasks.jsx'
 import LogCall from '@/features/sales/components/LogCall.jsx'
+import FindContactButton from '@/features/prospects/components/FindContactButton.jsx'
 import ProposalsSection from '@/features/sales/components/ProposalsSection.jsx'
 import QualifyLead from '@/features/sales/components/QualifyLead.jsx'
 import TransferLead from '@/features/sales/components/TransferLead.jsx'
 import useLeadPeople from '@/features/sales/useLeadPeople.js'
 import useVerticals from '@/features/sales/useVerticals.js'
-import { DISQUALIFY_REASONS, LEAD_SOURCES, OPEN_LEAD_STATUSES, OUTREACH_LABEL, SUBJECTS } from '@/features/sales/utils.js'
+import { DISQUALIFY_REASONS, OPEN_LEAD_STATUSES, OUTREACH_LABEL, SUBJECTS, leadSourceLabel } from '@/features/sales/utils.js'
 
 function Detail({ label, children }) {
   return (
@@ -117,6 +118,8 @@ export default function LeadDetail() {
   const [opportunity, setOpportunity] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
+  // What "Find contact" did, in words.
+  const [foundContact, setFoundContact] = useState(null)
   const [editingCampaign, setEditingCampaign] = useState(false)
   const [campaignDraft, setCampaignDraft] = useState('')
   const { data: campaignPage } = useLookup(
@@ -203,6 +206,11 @@ export default function LeadDetail() {
       </div>
 
       <ErrorBanner error={error || loadError} onRetry={error ? undefined : reload} />
+      {foundContact && (
+        <div className={`alert ${foundContact.tone === 'warning' ? 'warning' : foundContact.tone === 'success' ? 'success' : 'info'}`} role="status">
+          {foundContact.text}
+        </div>
+      )}
       <JourneyPath subject="lead" id={lead.id} version={lead.version} />
 
       {lead.client_id && lead.status !== 'disqualified' && (
@@ -238,7 +246,7 @@ export default function LeadDetail() {
           <Detail label="Business line">{lead.vertical && (verticalName(lead.vertical.id) || 'Unknown business line')}</Detail>
           <Detail label="Market segment">{lead.market_segment_name}</Detail>
           <Detail label="Source">
-            {LEAD_SOURCES[lead.source] || lead.source}
+            {leadSourceLabel(lead.source)}
             {lead.campaign_ref && ` · ${lead.campaign_ref}`}
           </Detail>
           <Detail label="Campaign">
@@ -326,6 +334,19 @@ export default function LeadDetail() {
             {canEditDetails && (
               <button className="btn secondary" onClick={() => { setError(null); setPanel('edit') }}>Edit details</button>
             )}
+            <FindContactButton
+              lead={lead}
+              canEditDetails={canEditDetails}
+              onFound={(next, outcome) => {
+                setLead(next)
+                setFoundContact(outcome)
+                setTimelineKey((k) => k + 1)
+              }}
+              onStale={() => {
+                reload()
+                setTimelineKey((k) => k + 1)
+              }}
+            />
           </div>
         )}
         {!panel && open && owner && !canWork && canWorkLeads && (

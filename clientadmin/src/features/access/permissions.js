@@ -48,6 +48,7 @@ export const ENTITY_LABELS = {
   market_segment: 'Market segments',
   client_service: 'Client subscriptions',
   lead: 'Leads',
+  prospect: 'Prospects (new businesses to approach)',
   opportunity: 'Opportunities',
   quotation: 'Quotations',
   contract: 'Contracts',

@@ -16,7 +16,7 @@ import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import { todayIso } from '@/shared/utils/dates.js'
 import { formatDate } from '@/shared/utils/format.js'
 import useLeadPeople from '@/features/sales/useLeadPeople.js'
-import { LEAD_SOURCES, LEAD_STATUSES, OPEN_LEAD_STATUSES, OUTREACH_LABEL, humanize } from '@/features/sales/utils.js'
+import { LEAD_SOURCE_LABELS, LEAD_STATUSES, OPEN_LEAD_STATUSES, OUTREACH_LABEL, humanize, leadSourceLabel } from '@/features/sales/utils.js'
 
 // `q`: code, contact name, email, phone or company (the API matches it from 2 characters).
 const NO_FILTERS = { q: '', status: '', source: '', market_segment_id: '' }
@@ -206,7 +206,7 @@ export default function Leads() {
         </select>
         <select value={filters.source} onChange={(e) => setFilter('source', e.target.value)}>
           <option value="">Any source</option>
-          {Object.entries(LEAD_SOURCES).map(([value, label]) => (
+          {Object.entries(LEAD_SOURCE_LABELS).map(([value, label]) => (
             <option key={value} value={value}>{label}</option>
           ))}
         </select>
@@ -286,7 +286,7 @@ export default function Leads() {
                       {l.market_segment_name && <div className="muted small">Segment: {l.market_segment_name}</div>}
                     </td>
                     <td>{l.company_name || <span className="muted">—</span>}</td>
-                    <td>{LEAD_SOURCES[l.source] || l.source || '—'}</td>
+                    <td>{leadSourceLabel(l.source)}</td>
                     <td>
                       {l.owner ? (
                         personName(l.owner.id) || <span className="muted">Someone</span>

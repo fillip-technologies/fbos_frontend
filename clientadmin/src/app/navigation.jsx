@@ -426,6 +426,21 @@ const ALL_NAV_ITEMS = [
     icon: icon(<><path d="M3 4h18l-7 8v6l-4 2v-8L3 4z" /></>),
   },
   {
+    to: '/prospects',
+    label: 'Prospects',
+    access: ACCESS.prospects,
+    // Shown only once the server says this company may prospect (features/prospects/useProspecting.js).
+    needs: 'prospecting',
+    icon: icon(<><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" /></>),
+  },
+  {
+    to: '/settings/prospecting',
+    label: 'Prospecting setup',
+    access: ACCESS.prospects,
+    needs: 'prospecting',
+    icon: icon(<><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12" /><circle cx="16" cy="6" r="2" /><circle cx="10" cy="12" r="2" /><circle cx="18" cy="18" r="2" /></>),
+  },
+  {
     to: '/opportunities',
     label: 'Opportunities',
     access: ACCESS.opportunities,
@@ -843,6 +858,8 @@ const DESCRIPTIONS = {
   '/mail-controller': 'Company SMTP mail accounts, sender permissions and sent email log.',
   '/mail': 'Compose and send email from your assigned company mail accounts, and view what you have sent.',
   '/leads': 'New enquiries. Claim one, log your calls, then qualify the good ones into opportunities.',
+  '/prospects': 'New businesses to approach, found through Apollo and company registers. Shortlist the good ones, find their contact, then add them as leads.',
+  '/settings/prospecting': 'Which countries you may contact and how, people never to contact, and this month’s Apollo credits.',
   '/opportunities': 'Sales you are working on: quotations, negotiation, won or lost.',
   '/customers': 'Everyone you sell to: contacts, contracts, invoices and subscriptions in one place.',
   '/market-segments': 'Group customers and leads by market segment and compare pipeline and wins.',
