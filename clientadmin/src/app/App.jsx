@@ -76,6 +76,7 @@ const OnlinePayments = lazy(pages.OnlinePayments)
 const DocumentLibrary = lazy(pages.DocumentLibrary)
 const DocumentCategories = lazy(pages.DocumentCategories)
 const PublicShare = lazy(pages.PublicShare)
+const PublicPay = lazy(pages.PublicPay)
 const Devices = lazy(pages.Devices)
 const DeviceDetail = lazy(pages.DeviceDetail)
 const StockLocations = lazy(pages.StockLocations)
@@ -220,6 +221,8 @@ export default function App() {
         <Route path="/accept-invitation" element={<SetPassword mode="invite" />} />
         <Route path="/reset-password" element={<SetPassword mode="reset" />} />
         <Route path="/share/:token" element={<PublicShare />} />
+        {/* The customer's page: the token is the access (no sign-in) */}
+        <Route path="/pay/:token" element={<PublicPay />} />
         <Route
           element={
             <RequireAuth>

@@ -1,0 +1,92 @@
+/* The customer's page: a plain white column, one blue for the things to do. */
+.portal {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 32px 16px 64px;
+}
+
+.portal h1 {
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+.portal h2 {
+  font-size: 17px;
+  margin: 0 0 12px;
+}
+
+.portal-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 32px;
+}
+
+.portal-amount {
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.portal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.portal-qr {
+  text-align: center;
+}
+
+.portal-statement {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+}
+
+.portal-statement .field {
+  margin-bottom: 0;
+}
+
+/* On a phone each invoice is its own block, so Pay is never off the side of the screen. */
+@media (max-width: 640px) {
+  .portal-table thead {
+    display: none;
+  }
+
+  .portal-table,
+  .portal-table tbody,
+  .portal-table tr,
+  .portal-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .portal .portal-table tr {
+    border-bottom: 1px solid var(--border, #e2e8f0);
+    padding: 12px 0;
+  }
+
+  .portal .portal-table td {
+    border: 0;
+    padding: 2px 0;
+    text-align: left !important;
+  }
+
+  .portal-table td[data-label]::before {
+    content: attr(data-label) ': ';
+    color: var(--muted, #64748b);
+  }
+
+  .portal-table td[data-label] div {
+    display: inline;
+    margin-left: 8px;
+  }
+
+  .portal-actions {
+    justify-content: flex-start;
+    margin-top: 8px;
+  }
+}

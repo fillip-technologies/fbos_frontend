@@ -66,6 +66,7 @@ export const pages = {
   DocumentLibrary: () => import('@/features/documents/pages/DocumentLibrary.jsx'),
   DocumentCategories: () => import('@/features/documents/pages/DocumentCategories.jsx'),
   PublicShare: () => import('@/features/documents/pages/PublicShare.jsx'),
+  PublicPay: () => import('@/features/portal/pages/PublicPay.jsx'),
   Insights: () => import('@/features/insights/pages/Insights.jsx'),
   Reports: () => import('@/features/insights/pages/Reports.jsx'),
   Forecasting: () => import('@/features/insights/pages/Forecasting.jsx'),
