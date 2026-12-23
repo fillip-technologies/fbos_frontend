@@ -1,5 +1,5 @@
 import { api } from '@/shared/api/http.js'
-import { BFF, DELIVERY, IDENTITY, REVENUE } from '@/shared/api/paths.js'
+import { BFF, DELIVERY, FINANCE, IDENTITY, REVENUE } from '@/shared/api/paths.js'
 import { inOrg, listAll, pageQuery } from '@/shared/api/query.js'
 import { TASK_SUBJECTS } from '@/features/sales/utils.js'
 
@@ -173,7 +173,7 @@ export const contractsApi = {
   get: (orgId, id, { signal } = {}) => api.get(`${REVENUE}/contracts/${id}`, { headers: inOrg(orgId), signal }),
   // The invoices raised on it (onboarding's "first invoice" step): one page is enough to know.
   invoices: (orgId, id, { signal } = {}) =>
-    api.get(`${REVENUE}/invoices?${pageQuery({ limit: 5, contract_id: id })}`, { headers: inOrg(orgId), signal }),
+    api.get(`${FINANCE}/invoices?${pageQuery({ limit: 5, contract_id: id })}`, { headers: inOrg(orgId), signal }),
   create: (orgId, body) => api.post(`${REVENUE}/contracts`, body, { headers: inOrg(orgId) }),
   // The signed copy is uploaded to the contract through the documents service first.
   setSignedDocument: (orgId, contract, documentId) =>

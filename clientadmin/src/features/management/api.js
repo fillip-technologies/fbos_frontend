@@ -74,6 +74,8 @@ export const budgetsApi = {
   get: (orgId, id, { signal } = {}) => get(orgId, `/budgets/${id}`, { signal }),
   create: (orgId, body) => post(orgId, '/budgets', body),
   addLine: (orgId, id, body) => post(orgId, `/budgets/${id}/lines`, body),
+  // Changes the plan only in a draft; `ledger_account_ids` alone may change at any time.
+  updateLine: (orgId, lineId, body) => api.patch(`${MANAGEMENT}/budget-lines/${lineId}`, body, { headers: inOrg(orgId) }),
   submit: (orgId, id) => post(orgId, `/budgets/${id}/submit`),
   revise: (orgId, id) => post(orgId, `/budgets/${id}/revisions`),
   variance: (orgId, id, { signal } = {}) => get(orgId, `/budgets/${id}/variance`, { signal }),

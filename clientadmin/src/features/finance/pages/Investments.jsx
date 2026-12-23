@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { incomeApi, investmentsApi } from '@/features/finance/api.js'
+import { invalidateBooks } from '@/features/finance/components/LedgerBits.jsx'
 import IncomeTable from '@/features/finance/components/IncomeTable.jsx'
 import { IncomeForm, InvestmentForm } from '@/features/finance/components/InvestmentForms.jsx'
 import { INVESTMENT_STATUS_BADGE, INVESTMENT_STATUS_LABELS, INVESTMENT_TYPES, money } from '@/features/finance/utils.js'
@@ -60,11 +61,11 @@ function CreateDialogs({ kind, onClose }) {
   const active = useQuery(['finance-investments', orgId, { status: 'active', all: true }],
     ({ signal }) => investmentsApi.list(orgId, { limit: 100, status: 'active' }, { signal }), { enabled: Boolean(orgId) && kind === 'income' })
   if (kind === 'investment') {
-    return <InvestmentForm orgId={orgId} onClose={onClose} onSaved={(saved) => { invalidate(['finance-investments', orgId]); navigate(`/investments/${saved.id}`) }} />
+    return <InvestmentForm orgId={orgId} onClose={onClose} onSaved={(saved) => { invalidate(['finance-investments', orgId]); invalidateBooks(orgId); navigate(`/investments/${saved.id}`) }} />
   }
   return (
     <IncomeForm orgId={orgId} investments={active.data?.data ?? []} onClose={onClose}
-      onSaved={() => { invalidate(['finance-income', orgId]); invalidate(['finance-investments', orgId]); setParams({ tab: 'income' }, { replace: true }); onClose() }} />
+      onSaved={() => { invalidate(['finance-income', orgId]); invalidate(['finance-investments', orgId]); invalidateBooks(orgId); setParams({ tab: 'income' }, { replace: true }); onClose() }} />
   )
 }
 
@@ -131,7 +132,7 @@ function IncomeList({ canWrite }) {
     setError(null)
     try {
       await incomeApi.remove(orgId, entry.id)
-      invalidate(['finance-income', orgId])
+      invalidate(['finance-income', orgId]); invalidateBooks(orgId)
       invalidate(['finance-investments', orgId])
     } catch (err) {
       setError(err)

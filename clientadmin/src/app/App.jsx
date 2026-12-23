@@ -35,7 +35,12 @@ const Customers = lazy(pages.Customers)
 const CustomerCreate = lazy(pages.CustomerCreate)
 const CustomerDetail = lazy(pages.CustomerDetail)
 const MarketSegments = lazy(pages.MarketSegments)
-const ClientServices = lazy(pages.ClientServices)
+const Subscriptions = lazy(pages.Subscriptions)
+const SubscriptionDetail = lazy(pages.SubscriptionDetail)
+const SubscriptionForm = lazy(pages.SubscriptionForm)
+const RecurringBills = lazy(pages.RecurringBills)
+const RecurringBillForm = lazy(pages.RecurringBillForm)
+const MrrAndRenewals = lazy(pages.MrrAndRenewals)
 const ServiceProviders = lazy(pages.ServiceProviders)
 const Leads = lazy(pages.Leads)
 const Campaigns = lazy(pages.Campaigns)
@@ -67,9 +72,12 @@ const Collections = lazy(pages.Collections)
 const BillingSchedules = lazy(pages.BillingSchedules)
 const TaxSettings = lazy(pages.TaxSettings)
 const TaxReports = lazy(pages.TaxReports)
+const OnlinePayments = lazy(pages.OnlinePayments)
+const AccountantAccess = lazy(pages.AccountantAccess)
 const DocumentLibrary = lazy(pages.DocumentLibrary)
 const DocumentCategories = lazy(pages.DocumentCategories)
 const PublicShare = lazy(pages.PublicShare)
+const PublicPay = lazy(pages.PublicPay)
 const Devices = lazy(pages.Devices)
 const DeviceDetail = lazy(pages.DeviceDetail)
 const StockLocations = lazy(pages.StockLocations)
@@ -140,6 +148,25 @@ const Expenses = lazy(pages.Expenses)
 const ExpenseDetail = lazy(pages.ExpenseDetail)
 const Investments = lazy(pages.Investments)
 const InvestmentDetail = lazy(pages.InvestmentDetail)
+const Books = lazy(pages.Books)
+const Banking = lazy(pages.Banking)
+const MoneyDashboard = lazy(pages.MoneyDashboard)
+const MoneyReports = lazy(pages.MoneyReports)
+const CashFlow = lazy(pages.CashFlow)
+const FixedAssets = lazy(pages.FixedAssets)
+const TaxFiling = lazy(pages.TaxFiling)
+const ProfitAndLoss = lazy(pages.ProfitAndLoss)
+const BalanceSheet = lazy(pages.BalanceSheet)
+const CustomerStatement = lazy(pages.CustomerStatement)
+const Vendors = lazy(pages.Vendors)
+const VendorDetail = lazy(pages.VendorDetail)
+const Bills = lazy(pages.Bills)
+const BillForm = lazy(pages.BillForm)
+const BillDetail = lazy(pages.BillDetail)
+const PayBills = lazy(pages.PayBills)
+const VendorCredits = lazy(pages.VendorCredits)
+const StatutoryPayments = lazy(pages.StatutoryPayments)
+const JournalEntryDetail = lazy(pages.JournalEntryDetail)
 const FinanceSetup = lazy(pages.FinanceSetup)
 const BudgetDetail = lazy(pages.BudgetDetail)
 const Capacity = lazy(pages.Capacity)
@@ -200,6 +227,8 @@ export default function App() {
         <Route path="/accept-invitation" element={<SetPassword mode="invite" />} />
         <Route path="/reset-password" element={<SetPassword mode="reset" />} />
         <Route path="/share/:token" element={<PublicShare />} />
+        {/* The customer's page: the token is the access (no sign-in) */}
+        <Route path="/pay/:token" element={<PublicPay />} />
         <Route
           element={
             <RequireAuth>
@@ -259,6 +288,28 @@ export default function App() {
           <Route path="/expenses/:id" element={<RequireAccess rule={ACCESS.expenses}><ExpenseDetail /></RequireAccess>} />
           <Route path="/investments" element={<RequireAccess rule={ACCESS.investments}><Investments /></RequireAccess>} />
           <Route path="/investments/:id" element={<RequireAccess rule={ACCESS.investments}><InvestmentDetail /></RequireAccess>} />
+          <Route path="/money" element={<RequireAccess rule={ACCESS.moneyDashboard}><MoneyDashboard /></RequireAccess>} />
+          <Route path="/money/reports" element={<RequireAccess rule={ACCESS.moneyReports}><MoneyReports /></RequireAccess>} />
+          <Route path="/money/reports/profit-and-loss" element={<RequireAccess rule={ACCESS.books}><ProfitAndLoss /></RequireAccess>} />
+          <Route path="/money/reports/cash-flow" element={<RequireAccess rule={ACCESS.books}><CashFlow /></RequireAccess>} />
+          <Route path="/fixed-assets" element={<RequireAccess rule={ACCESS.books}><FixedAssets /></RequireAccess>} />
+          <Route path="/tax-filing" element={<RequireAccess rule={ACCESS.taxFiling}><TaxFiling /></RequireAccess>} />
+          <Route path="/money/reports/balance-sheet" element={<RequireAccess rule={ACCESS.books}><BalanceSheet /></RequireAccess>} />
+          <Route path="/books" element={<RequireAccess rule={ACCESS.books}><Books /></RequireAccess>} />
+          <Route path="/books/entries/:id" element={<RequireAccess rule={ACCESS.books}><JournalEntryDetail /></RequireAccess>} />
+          <Route path="/banking" element={<RequireAccess rule={ACCESS.banking}><Banking /></RequireAccess>} />
+          <Route path="/vendors" element={<RequireAccess rule={ACCESS.vendors}><Vendors /></RequireAccess>} />
+          <Route path="/vendors/:id" element={<RequireAccess rule={ACCESS.vendors}><VendorDetail /></RequireAccess>} />
+          <Route path="/bills" element={<RequireAccess rule={ACCESS.bills}><Bills /></RequireAccess>} />
+          <Route path="/bills/new" element={<RequireAccess rule={ACCESS.manageBills}><BillForm /></RequireAccess>} />
+          <Route path="/bills/:id" element={<RequireAccess rule={ACCESS.bills}><BillDetail /></RequireAccess>} />
+          <Route path="/bills/:id/edit" element={<RequireAccess rule={ACCESS.manageBills}><BillForm /></RequireAccess>} />
+          <Route path="/recurring-bills" element={<RequireAccess rule={ACCESS.bills}><RecurringBills /></RequireAccess>} />
+          <Route path="/recurring-bills/new" element={<RequireAccess rule={ACCESS.manageBills}><RecurringBillForm /></RequireAccess>} />
+          <Route path="/recurring-bills/:id/edit" element={<RequireAccess rule={ACCESS.manageBills}><RecurringBillForm /></RequireAccess>} />
+          <Route path="/pay-bills" element={<RequireAccess rule={ACCESS.payBills}><PayBills /></RequireAccess>} />
+          <Route path="/vendor-credits" element={<RequireAccess rule={ACCESS.bills}><VendorCredits /></RequireAccess>} />
+          <Route path="/statutory-payments" element={<RequireAccess rule={ACCESS.statutoryPayments}><StatutoryPayments /></RequireAccess>} />
           <Route path="/finance-setup" element={<RequireAccess rule={ACCESS.financeSetupPage}><FinanceSetup /></RequireAccess>} />
           <Route path="/capacity" element={<RequireAccess rule={ACCESS.capacity}><Capacity /></RequireAccess>} />
           <Route path="/calendars" element={<RequireAccess rule={ACCESS.calendars}><Calendars /></RequireAccess>} />
@@ -295,6 +346,8 @@ export default function App() {
           <Route path="/collections" element={<RequireAccess rule={ACCESS.collections}><Collections /></RequireAccess>} />
           <Route path="/billing-schedules" element={<RequireAccess rule={ACCESS.billingSchedules}><BillingSchedules /></RequireAccess>} />
           <Route path="/tax-setup" element={<RequireAccess rule={ACCESS.taxSetup}><TaxSettings /></RequireAccess>} />
+          <Route path="/online-payments" element={<RequireAccess rule={ACCESS.onlinePayments}><OnlinePayments /></RequireAccess>} />
+          <Route path="/accountant-access" element={<RequireAccess rule={ACCESS.accountantAccess}><AccountantAccess /></RequireAccess>} />
           <Route path="/tax-reports" element={<RequireAccess rule={ACCESS.taxReports}><TaxReports /></RequireAccess>} />
           {inventoryPageOn('devices') && (
             <>
@@ -358,8 +411,14 @@ export default function App() {
           <Route path="/customers" element={<RequireAccess rule={ACCESS.customers}><Customers /></RequireAccess>} />
           <Route path="/customers/new" element={<RequireAccess rule={ACCESS.manageCustomers}><CustomerCreate /></RequireAccess>} />
           <Route path="/customers/:id" element={<RequireAccess rule={ACCESS.customers}><CustomerDetail /></RequireAccess>} />
+          <Route path="/customers/:id/statement" element={<RequireAccess rule={ACCESS.invoices}><CustomerStatement /></RequireAccess>} />
           <Route path="/market-segments" element={<RequireAccess rule={ACCESS.marketSegments}><MarketSegments /></RequireAccess>} />
-          <Route path="/client-services" element={<RequireAccess rule={ACCESS.clientServices}><ClientServices /></RequireAccess>} />
+          <Route path="/client-services" element={<Navigate to="/subscriptions?source=client_service" replace />} />
+          <Route path="/subscriptions" element={<RequireAccess rule={ACCESS.subscriptions}><Subscriptions /></RequireAccess>} />
+          <Route path="/subscriptions/new" element={<RequireAccess rule={ACCESS.manageSubscriptions}><SubscriptionForm /></RequireAccess>} />
+          <Route path="/subscriptions/reports" element={<RequireAccess rule={ACCESS.subscriptions}><MrrAndRenewals /></RequireAccess>} />
+          <Route path="/subscriptions/:id" element={<RequireAccess rule={ACCESS.subscriptions}><SubscriptionDetail /></RequireAccess>} />
+          <Route path="/subscriptions/:id/edit" element={<RequireAccess rule={ACCESS.manageSubscriptions}><SubscriptionForm /></RequireAccess>} />
           <Route path="/service-providers" element={<RequireAccess rule={ACCESS.clientServices}><ServiceProviders /></RequireAccess>} />
           <Route path="/documents" element={<RequireAccess rule={ACCESS.documents}><DocumentLibrary /></RequireAccess>} />
           <Route path="/document-categories" element={<RequireAccess rule={ACCESS.documentCategories}><DocumentCategories /></RequireAccess>} />

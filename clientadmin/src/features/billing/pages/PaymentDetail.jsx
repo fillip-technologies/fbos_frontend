@@ -13,6 +13,8 @@ import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import { formatDate } from '@/shared/utils/format.js'
 import AllocationEditor, { allocatedTotal, rowsFit, toAllocations } from '@/features/billing/components/AllocationEditor.jsx'
 import { PAYMENT_METHODS, amountOf, isPayable } from '@/features/billing/utils.js'
+import { LedgerEntriesLink } from '@/features/finance/components/LedgerBits.jsx'
+import StatementMatchNote from '@/features/banking/components/StatementMatchNote.jsx'
 
 function Detail({ label, children }) {
   return (
@@ -118,6 +120,8 @@ export default function PaymentDetail() {
           <Detail label="Unallocated">
             <strong>{formatMoney(payment.unallocated_amount)}</strong>
           </Detail>
+          <Detail label="Posted to accounts"><LedgerEntriesLink entries={payment.ledger_entries} /></Detail>
+          <Detail label="Bank statement"><StatementMatchNote orgId={orgId} recordType="payment" recordId={payment.id} /></Detail>
         </div>
       </div>
 

@@ -21,7 +21,17 @@ export const COMMERCIAL_GROUPS = [
   { label: 'Marketing', paths: ['/marketing/campaigns'] },
   { label: 'CRM & Leads', paths: ['/leads'] },
   { label: 'Sales & Revenue', paths: ['/opportunities', '/offerings', '/tenders'] },
-  { label: 'Customers & Accounts', paths: ['/customers', '/market-segments', '/contracts', '/retainers'] },
+  { label: 'Customers & Accounts', paths: ['/customers', '/market-segments', '/contracts'] },
+]
+
+export const MONEY_GROUPS = [
+  { label: 'Overview', paths: ['/money', '/money/reports'] },
+  { label: 'Sales', paths: ['/invoices', '/billing-schedules', '/payments', '/collections', '/subscriptions', '/retainers'] },
+  { label: 'Purchases', paths: ['/bills', '/recurring-bills', '/pay-bills', '/vendor-credits', '/expenses', '/vendors', '/service-providers'] },
+  { label: 'Banking', paths: ['/banking'] },
+  { label: 'Accounting', paths: ['/books', '/fixed-assets', '/investments', '/statutory-payments', '/tax-filing'] },
+  { label: 'Reports', paths: ['/subscriptions/reports', '/tax-reports'] },
+  { label: 'Settings', paths: ['/finance-setup', '/tax-setup', '/online-payments', '/accountant-access'] },
 ]
 
 export const PROJECT_GROUPS = [
@@ -46,9 +56,7 @@ export const CORPORATE_GROUPS = [
   { label: '4. Time & leave', paths: ['/people/attendance', '/people/leaves', '/people/shifts', '/calendars', '/capacity'] },
   { label: '5. Pay', paths: ['/people/payroll'] },
   { label: '6. Exit', paths: ['/people/offboarding'] },
-  { label: 'Finance & Accounts', paths: ['/billing-schedules', '/invoices', '/payments', '/collections', '/expenses', '/investments', '/tax-reports', '/tax-setup', '/finance-setup'] },
   { label: 'Procurement & Vendors', paths: ['/inventory/purchase-orders', '/inventory/catalog'] },
-  { label: 'Suppliers & subscriptions', paths: ['/service-providers', '/client-services'] },
 ]
 
 export const TECHNOLOGY_GROUPS = [

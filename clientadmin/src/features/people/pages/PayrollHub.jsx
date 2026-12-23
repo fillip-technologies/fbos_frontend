@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { getPayrollRuns, createPayrollRun, disbursePayrollRun, getReimbursements, approveReimbursement } from '../api.js'
@@ -27,10 +27,19 @@ const MONTHS = [
 
 const newForm = () => ({ year: new Date().getFullYear(), month: new Date().getMonth() + 1 })
 
+function payrollPostingMessage(rawError) {
+  const text = String(rawError || '')
+  if (text.includes('PERIOD_CLOSED')) return 'The month is closed in the books; reopen it or ask the accountant.'
+  if (text.includes('ENTRY_NOT_BALANCED')) return 'The payroll totals did not balance; check deductions and try again.'
+  if (text.includes('PERMISSION_DENIED') || text.includes('HTTP 403')) return 'Missing access to post payroll to the books.'
+  return 'The books refused this payroll posting.'
+}
+
 export default function PayrollHub() {
   const { user } = useAuth()
   const canReadComp = hasAccess(user, ACCESS.compensation)
   const canManage = hasAccess(user, ACCESS.manageCompensation)
+  const canBooks = hasAccess(user, ACCESS.books)
   const { worker: me, missing } = useMyWorker()
   const [params, setParams] = useSearchParams()
   // Only payroll managers/readers load company pay runs; every employee still sees their own claims.
@@ -190,11 +199,28 @@ export default function PayrollHub() {
                     <td>{formatCurrency(r.total_gross)}</td>
                     <td className="amount-neg">-{formatCurrency(r.total_deductions)}</td>
                     <td><strong>{formatCurrency(r.total_net)}</strong></td>
-                    <td><StatusBadge status={r.status} label={statusLabel(r.status)} /></td>
+                    <td>
+                      <StatusBadge status={r.status} label={statusLabel(r.status)} />
+                      {r.status === 'disbursed' && r.posting_status === 'failed' && (
+                        <div className="field-error" style={{ marginTop: 4 }} title={r.posting_error || ''}>
+                          Not posted to accounts: {payrollPostingMessage(r.posting_error)}
+                        </div>
+                      )}
+                      {r.status === 'disbursed' && r.posting_status === 'pending' && (
+                        <div className="muted small" style={{ marginTop: 4 }}>Posting pending…</div>
+                      )}
+                    </td>
                     <td className="right">
                       <button type="button" className="btn secondary small-btn" onClick={() => setPayslipsOf(r)}>
                         Payslips
                       </button>{' '}
+                      {r.status === 'disbursed' && canBooks && r.posting_status === 'posted' && (
+                        <>
+                          <Link className="btn secondary small-btn" to={`/books?tab=journal&source_type=payroll_run&source_id=${r.id}`}>
+                            Posted to accounts
+                          </Link>{' '}
+                        </>
+                      )}
                       {r.status === 'calculated' && canManage && (
                         <button type="button" className="btn small-btn" onClick={() => handleDisburse(r.id)}>
                           Disburse

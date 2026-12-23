@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { assetsApi } from '@/features/assets/api.js'
+import { billsApi } from '@/features/payables/api.js'
 import AssetActions from '@/features/assets/components/AssetActions.jsx'
 import { AssetStatusBadge, CriticalityBadge } from '@/features/assets/components/AssetBadge.jsx'
 import {
@@ -45,6 +46,12 @@ export default function AssetDetail() {
   )
 
   const canManage = hasAccess(me, ACCESS.manageAssets)
+  const canBills = hasAccess(me, ACCESS.bills)
+  const assetBillsQ = useQuery(
+    ['bills', orgId, { asset_id: id }],
+    ({ signal }) => billsApi.list(orgId, { asset_id: id, limit: 20 }, { signal }),
+    { enabled: Boolean(orgId && id && canBills) },
+  )
 
   if (loading) return <DetailSkeleton />
   if (!asset) {
@@ -104,6 +111,18 @@ export default function AssetDetail() {
             invalidate(['assets', orgId])
           }}
         />
+      )}
+
+      {(assetBillsQ.data?.data ?? []).length > 0 && (
+        <div className="panel" style={{ padding: '10px 14px', marginBottom: 12 }}>
+          <span className="muted small">Bought on bill: </span>
+          {assetBillsQ.data.data.map((b, idx) => (
+            <span key={b.id}>
+              {idx > 0 && ', '}
+              <Link to={`/bills/${b.id}`} className="mono">{b.bill_no}</Link>
+            </span>
+          ))}
+        </div>
       )}
 
       <div className="version-tabs" role="tablist">

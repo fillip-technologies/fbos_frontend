@@ -19,7 +19,7 @@ import { RECIPIENT_LISTS as LISTS } from '@/shared/utils/recipients.js'
 import { MAIL_FROM_HINT, defaultMailAccountId, mailAccountLabel } from '@/shared/utils/mailAccounts.js'
 import { PanelSkeleton } from '@/shared/components/Skeleton.jsx'
 
-function Form({ draft, files, canSeeFiles, filesError, clientId, primaryAttachment, marksSentNote, sendFn, onSent, onCancel }) {
+function Form({ draft, files, canSeeFiles, filesError, clientId, primaryAttachment, marksSentNote, options, sendFn, onSent, onCancel, onSending }) {
   const accounts = draft.sender?.accounts || []
   const hasAccounts = accounts.length > 0
   const [mailAccountId, setMailAccountId] = useState(() => defaultMailAccountId(accounts, draft.sender?.default_account_id))
@@ -31,6 +31,7 @@ function Form({ draft, files, canSeeFiles, filesError, clientId, primaryAttachme
   // Extra files go only when picked, so an old or large file never rides along unnoticed.
   const [chosen, setChosen] = useState(() => new Set())
   const [sending, setSending] = useState(false)
+  const [ticked, setTicked] = useState(() => Object.fromEntries(options.map((o) => [o.key, true])))
   const [error, setError] = useState(null)
   const fieldErrors = getFieldErrors(error)
   const visibleLists = new Set(['to'])
@@ -59,18 +60,22 @@ function Form({ draft, files, canSeeFiles, filesError, clientId, primaryAttachme
     }
     setError(null)
     setSending(true)
+    onSending(true)
     try {
       const sent = await sendFn({
         ...recipients,
         subject: subject.trim(),
         message,
-        document_ids: chosenFiles.map((d) => d.id),
+        // Only records with files of their own take `document_ids`.
+        ...(canSeeFiles ? { document_ids: chosenFiles.map((d) => d.id) } : {}),
+        ...ticked,
         ...(hasAccounts && mailAccountId ? { mail_account_id: mailAccountId } : {}),
       })
       onSent(sent)
     } catch (err) {
       setError(err)
       setSending(false)
+      onSending(false)
     }
   }
 
@@ -85,7 +90,7 @@ function Form({ draft, files, canSeeFiles, filesError, clientId, primaryAttachme
     <form onSubmit={handleSubmit}>
       {!draft.sender.enabled && (
         <div className="alert warn">
-          No mail account is available for your user yet. Ask an administrator to open <strong>Mail accounts</strong> (under Communication in the sidebar), assign an account to you, or set a company default.
+          No mail account is available for your user yet. Ask an administrator to open <strong>Mail accounts</strong> (under Settings in the sidebar), assign an account to you, or set a company default.
         </div>
       )}
 
@@ -240,6 +245,15 @@ function Form({ draft, files, canSeeFiles, filesError, clientId, primaryAttachme
         </div>
       )}
 
+      {options.map((o) => (
+        <div key={o.key} style={{ marginBottom: 8 }}>
+          <label className="inline-check">
+            <input type="checkbox" checked={ticked[o.key]} onChange={(e) => setTicked({ ...ticked, [o.key]: e.target.checked })} />
+            {o.label}
+          </label>
+        </div>
+      ))}
+
       <div className="email-receipt" aria-live="polite">
         <div>
           <strong>Sending:</strong> {attachmentsSummary}
@@ -279,8 +293,9 @@ function Form({ draft, files, canSeeFiles, filesError, clientId, primaryAttachme
  */
 export default function CustomerEmailForm({
   orgId, title, subject, draftFn, sendFn, notEmailable, canSeeFiles = false, onSent, onCancel, note, excludeIds = [],
-  excludeFile, clientId = null, primaryAttachment = null, marksSentNote,
+  excludeFile, clientId = null, primaryAttachment = null, marksSentNote, optionsFor,
 }) {
+  const [sending, setSending] = useState(false)
   const draftQuery = useQuery(['customer-email-draft', orgId, subject.type, subject.id], draftFn, { staleTime: 0 })
   // Same key as the record's DocumentPanel, so both share one request.
   const filesQuery = useQuery(
@@ -289,6 +304,8 @@ export default function CustomerEmailForm({
     { enabled: canSeeFiles },
   )
   const draft = draftQuery.data
+  // Both may depend on what the draft says (its file's name, whether it can be paid online).
+  const attachment = typeof primaryAttachment === 'function' ? draft && primaryAttachment(draft) : primaryAttachment
   // The record's own PDF goes with the email anyway: it isn't offered again.
   const files = (filesQuery.data?.data ?? []).filter(
     (d) => d.current_version && !excludeIds.includes(d.id) && !excludeFile?.(d),
@@ -304,7 +321,7 @@ export default function CustomerEmailForm({
           {note && <p className="form-panel-sub">{note}</p>}
         </div>
         {(loading || !draft || draft.emailable) && (
-          <button type="button" className="btn secondary small-btn" onClick={onCancel}>Close</button>
+          <button type="button" className="btn secondary small-btn" onClick={onCancel} disabled={sending}>Close</button>
         )}
       </div>
       <ErrorBanner error={draftQuery.error} onRetry={draftQuery.reload} />
@@ -323,8 +340,10 @@ export default function CustomerEmailForm({
             canSeeFiles={canSeeFiles}
             filesError={Boolean(filesQuery.error)}
             clientId={clientId}
-            primaryAttachment={primaryAttachment}
+            primaryAttachment={attachment}
             marksSentNote={marksSentNote}
+            options={optionsFor?.(draft) ?? []}
+            onSending={setSending}
             sendFn={sendFn}
             onSent={onSent}
             onCancel={onCancel}

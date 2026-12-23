@@ -127,6 +127,9 @@ export const ACCESS = {
   // Tax setup: registrations, rates and rules, packs, numbering, billing settings.
   taxSetup: { permissions: ['revenue.tax.read'] },
   manageTax: { permissions: ['revenue.tax.manage'] },
+  // Online payments settings: the Razorpay keys (their own permission), UPI ID and reminders (tax setup's).
+  onlinePayments: { anyPermissions: ['finance.gateway.manage', 'revenue.tax.read'] },
+  manageGateway: { permissions: ['finance.gateway.manage'] },
   // TDS customers withheld, until it shows in 26AS and is claimed.
   tdsReceivables: { permissions: ['revenue.tds_receivable.read'] },
   manageTdsReceivables: { permissions: ['revenue.tds_receivable.write'] },
@@ -288,6 +291,38 @@ export const ACCESS = {
   // The setup page combines Finance expense settings/categories and Revenue billing settings.
   financeSetupPage: { anyPermissions: ['finance.expense.read', 'finance.setup.manage', 'revenue.tax.read', 'revenue.tax.manage'] },
   financeSetup: { permissions: ['finance.setup.manage'] },
+  // Who holds the Accountant role (Money phase 8), and giving or taking it.
+  accountantAccess: { permissions: ['identity.user.read', 'identity.role.read', 'identity.role_assignment.read'] },
+  assignRoles: { permissions: ['identity.role_assignment.create'] },
+  revokeRoles: { permissions: ['identity.role_assignment.delete'] },
+  // The books (Money phase 1): accounts, journal entries, trial balance, months, opening balances.
+  books: { permissions: ['finance.ledger.read'] },
+  manageBooks: { permissions: ['finance.ledger.manage'] },
+  writeJournals: { permissions: ['finance.journal.write'] },
+  approveJournals: { permissions: ['finance.journal.approve'] },
+  closePeriods: { permissions: ['finance.period.close'] },
+  lockBooks: { permissions: ['finance.period.lock'] },
+  // Returns and their files (Money phase 8); setting GST off needs manageStatutoryPayments.
+  taxFiling: { permissions: ['revenue.tax.read'] },
+  // Banking (Money phase 3): accounts, statement imports, transactions, transfers, rules, reconciliation.
+  banking: { permissions: ['finance.bank.read'] },
+  writeBanking: { permissions: ['finance.bank.write'] },
+  reconcileBanking: { permissions: ['finance.bank.reconcile'] },
+  // Payables (Money phase 4): vendors, bills, bill payments, vendor credits and statutory payments.
+  vendors: { permissions: ['finance.vendor.read'] },
+  manageVendors: { permissions: ['finance.vendor.write'] },
+  bills: { permissions: ['finance.bill.read'] },
+  manageBills: { permissions: ['finance.bill.write'] },
+  approveBills: { permissions: ['finance.bill.approve'] },
+  payBills: { permissions: ['finance.bill.pay'] },
+  statutoryPayments: { permissions: ['finance.ledger.read'] },
+  manageStatutoryPayments: { permissions: ['finance.statutory.write'] },
+  // Recurring engine (Money phase 5): subscriptions, renewals, MRR and margin.
+  subscriptions: { permissions: ['finance.subscription.read'] },
+  manageSubscriptions: { permissions: ['finance.subscription.write'] },
+  // Money overview & reports hub (Money phase 6): each tile/card honours its own permission.
+  moneyDashboard: { anyPermissions: ['finance.bank.read', 'revenue.invoice.read', 'finance.bill.read', 'finance.ledger.read', 'finance.subscription.read'] },
+  moneyReports: { anyPermissions: ['finance.ledger.read', 'revenue.invoice.read', 'finance.bill.read', 'finance.subscription.read', 'revenue.tax.read', 'revenue.tds_receivable.read'] },
   // Management: planning (fiscal years, goals), the scorecard, budgets and capacity. Each reads and
   // manages with its own pair of codes; the sensitive reads (cost rates, targets) are not for members.
   planning: { anyPermissions: ['management.fiscal_year.read', 'management.goal.read', 'management.corrective_action.read'] },

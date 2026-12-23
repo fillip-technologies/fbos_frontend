@@ -1,6 +1,6 @@
 ﻿import { ACCESS } from '@/features/auth/access.js'
 import { inventoryPageOn } from '@/features/inventory/flags.js'
-import { BUSINESS_GROUPS, COMMERCIAL_GROUPS, CORPORATE_GROUPS, CUSTOMER_GROUPS, GOVERNANCE_GROUPS, PROJECT_GROUPS, TECHNOLOGY_GROUPS, pathsOf, sectionsFor } from '@/app/settingsMenu.js'
+import { BUSINESS_GROUPS, COMMERCIAL_GROUPS, CORPORATE_GROUPS, CUSTOMER_GROUPS, GOVERNANCE_GROUPS, MONEY_GROUPS, PROJECT_GROUPS, TECHNOLOGY_GROUPS, pathsOf, sectionsFor } from '@/app/settingsMenu.js'
 
 const icon = (d) => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -94,6 +94,20 @@ const ALL_NAV_ITEMS = [
     icon: icon(<><rect x="2" y="3" width="20" height="14" rx="2" /><line x1="8" y1="21" x2="16" y2="21" /><line x1="12" y1="17" x2="12" y2="21" /></>),
   },
   {
+    to: '/money',
+    label: 'Money overview',
+    end: true,
+    access: ACCESS.moneyDashboard,
+    icon: icon(<><rect x="2" y="5" width="20" height="14" rx="2" /><circle cx="12" cy="12" r="3" /><path d="M6 12h.01M18 12h.01" /></>),
+  },
+  {
+    to: '/money/reports',
+    label: 'Money reports',
+    end: true,
+    access: ACCESS.moneyReports,
+    icon: icon(<><path d="M3 3v18h18" /><path d="M7 15l4-4 3 3 5-6" /></>),
+  },
+  {
     to: '/expenses',
     label: 'Expenses',
     access: ACCESS.expenses,
@@ -104,6 +118,66 @@ const ALL_NAV_ITEMS = [
     label: 'Investments & income',
     access: ACCESS.investments,
     icon: icon(<><path d="M3 17l6-6 4 4 8-8" /><path d="M15 7h6v6" /></>),
+  },
+  {
+    to: '/books',
+    label: 'Books',
+    access: ACCESS.books,
+    icon: icon(<><path d="M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4z" /><path d="M20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z" /></>),
+  },
+  {
+    to: '/fixed-assets',
+    label: 'Fixed assets',
+    access: ACCESS.books,
+    icon: icon(<><path d="M3 21h18M5 21V7l7-4 7 4v14" /><path d="M9 21v-6h6v6" /></>),
+  },
+  {
+    to: '/tax-filing',
+    label: 'Tax filing',
+    access: ACCESS.taxFiling,
+    icon: icon(<><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6M9 15l2 2 4-4" /></>),
+  },
+  {
+    to: '/banking',
+    label: 'Banking',
+    access: ACCESS.banking,
+    icon: icon(<><rect x="2" y="6" width="20" height="12" rx="2" /><circle cx="12" cy="12" r="2.5" /><path d="M6 12h.01M18 12h.01" /></>),
+  },
+  {
+    to: '/vendors',
+    label: 'Vendors',
+    access: ACCESS.vendors,
+    icon: icon(<><path d="M3 21h18M5 21V7l7-4 7 4v14" /><path d="M9 11h6M9 15h6" /></>),
+  },
+  {
+    to: '/bills',
+    label: 'Bills',
+    access: ACCESS.bills,
+    icon: icon(<><path d="M5 3h14v18l-2.5-1.5L14 21l-2-1.5L10 21l-2.5-1.5L5 21V3z" /><path d="M8 8h8M8 12h8M8 16h5" /></>),
+  },
+  {
+    to: '/recurring-bills',
+    label: 'Recurring bills',
+    access: ACCESS.bills,
+    icon: icon(<><path d="M17 2l4 4-4 4" /><path d="M3 11V9a4 4 0 0 1 4-4h14" /><path d="M7 22l-4-4 4-4" /><path d="M21 13v2a4 4 0 0 1-4 4H3" /></>),
+  },
+  {
+    to: '/pay-bills',
+    label: 'Pay bills',
+    access: ACCESS.payBills,
+    icon: icon(<><rect x="2" y="5" width="20" height="14" rx="2" /><path d="M2 10h20M16 14h2" /></>),
+  },
+  {
+    to: '/vendor-credits',
+    label: 'Vendor credits',
+    access: ACCESS.bills,
+    icon: icon(<><path d="M9 14l-4-4 4-4" /><path d="M5 10h11a4 4 0 0 1 0 8h-1" /></>),
+  },
+  {
+    to: '/statutory-payments',
+    label: 'Statutory payments',
+    access: ACCESS.statutoryPayments,
+    icon: icon(<><path d="M12 3l8 4v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7l8-4z" /><path d="M9 12l2 2 4-4" /></>),
   },
   {
     to: '/finance-setup',
@@ -612,10 +686,16 @@ const ALL_NAV_ITEMS = [
     icon: icon(<><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></>),
   },
   {
-    to: '/client-services',
-    label: 'Client subscriptions',
-    access: ACCESS.clientServices,
+    to: '/subscriptions',
+    label: 'Subscriptions',
+    access: ACCESS.subscriptions,
     icon: icon(<><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8M12 16v4" /><path d="M7 9h4M7 12h7" /></>),
+  },
+  {
+    to: '/subscriptions/reports',
+    label: 'MRR & renewals',
+    access: ACCESS.subscriptions,
+    icon: icon(<><path d="M4 19h16M7 16v-5M12 16V7M17 16v-3" /></>),
   },
   {
     to: '/service-providers',
@@ -628,6 +708,18 @@ const ALL_NAV_ITEMS = [
     label: 'Offerings',
     access: ACCESS.offerings,
     icon: icon(<><path d="M20 12l-8 8-9-9V3h8l9 9z" /><circle cx="7.5" cy="7.5" r="1.5" /></>),
+  },
+  {
+    to: '/online-payments',
+    label: 'Online payments',
+    access: ACCESS.onlinePayments,
+    icon: icon(<><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 10h18M7 15h4" /></>),
+  },
+  {
+    to: '/accountant-access',
+    label: 'Accountant access',
+    access: ACCESS.accountantAccess,
+    icon: icon(<><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><path d="M16 11l2 2 4-4" /></>),
   },
   {
     to: '/tax-setup',
@@ -714,6 +806,17 @@ const DESCRIPTIONS = {
   '/capacity': 'Who is busy and who is free: hours available against hours booked.',
   '/expenses': 'Running costs such as rent, travel and marketing, with bills attached and approval above a limit.',
   '/investments': 'Fixed deposits, funds, shares and property, and income such as interest, dividends and rent.',
+  '/books': 'The company’s accounts: chart of accounts, journal entries, trial balance, opening balances and closing months.',
+  '/money': 'At-a-glance cash, receivables, payables, profit, recurring revenue and transactions to review.',
+  '/fixed-assets': 'What the company keeps and uses for years, its value today and its monthly depreciation.',
+  '/tax-filing': 'GST and TDS returns worked out from your books, ready to check and upload.',
+  '/money/reports': 'Profit and loss, balance sheet, trial balance, ageing, recurring revenue and tax reports in one place.',
+  '/banking': 'The company’s bank, cash, card and Razorpay accounts: import statements, explain each line and reconcile to the bank.',
+  '/vendors': 'One list of every supplier and service provider, with balances owed, advances and tax details.',
+  '/bills': 'Vendor invoices with GST input credit, reverse charge, TDS, MSME alerts and approval before posting.',
+  '/pay-bills': 'Settle one or many bills for a vendor in one payment; any extra becomes a vendor advance.',
+  '/vendor-credits': 'Credit notes from vendors that reduce payables and reverse input GST.',
+  '/statutory-payments': 'Record TDS (Challan 281), PF, ESI and professional tax deposits to clear statutory payables.',
   '/finance-setup': 'Billing settings, quotation discount thresholds, expense approval limits and categories.',
   '/people/jobs': 'Open positions, candidates and where each one is in hiring.',
   '/people/interviews': 'Interviews you are on the panel for, and their feedback.',
@@ -781,10 +884,15 @@ const DESCRIPTIONS = {
   '/payments': 'Money received, and which invoices it pays.',
   '/collections': 'Customers who are late paying, and follow-ups with them.',
   '/tax-reports': 'GST charged against cash received, and TDS customers withheld.',
-  '/client-services': 'Outside services your customers pay for, such as domains, hosting or insurance, with their renewal dates.',
+  '/subscriptions': 'Everything recurring your customers pay for — retainers, AMCs, hosting, domains and tracked services.',
+  '/subscriptions/reports': 'Monthly recurring revenue movement, upcoming renewals and margin by subscription.',
+  '/recurring-bills': 'Repeating vendor bills that draft themselves each period for approval and posting.',
+  '/client-services': 'Everything recurring your customers pay for — retainers, AMCs, hosting, domains and tracked services.',
   '/service-providers': "The companies behind your customers' subscriptions, and their categories.",
   '/offerings': 'What you sell, with prices and how each is delivered.',
   '/tax-setup': 'Tax registrations, rates, rules and invoice numbering.',
+  '/accountant-access': 'Who can do your books, and inviting your accountant.',
+  '/online-payments': 'How customers pay you online, and the reminders they get.',
   '/documents': 'Every file attached to a record, in one place.',
   '/inventory/catalog': 'Product models and the vendors you buy them from.',
   '/document-categories': 'The kinds of document people can attach to records.',
@@ -813,8 +921,9 @@ export const SECTIONS = [
   { id: 'delivery', label: 'Project & Delivery', hint: 'The work you deliver, and how it is done', ...grouped(PROJECT_GROUPS) },
   { id: 'company', label: 'Governance & Strategy', openFor: ACCESS.deliverySetup, hint: 'How the company is organised, its goals and procedures', ...grouped(GOVERNANCE_GROUPS) },
   { id: 'sales', label: 'Commercial & Revenue', openFor: ACCESS.manageLeads, hint: 'From enquiry to customer', ...grouped(COMMERCIAL_GROUPS) },
+  { id: 'money', label: 'Money', openFor: ACCESS.books, hint: 'What comes in, what goes out, and what the company is worth', ...grouped(MONEY_GROUPS) },
   { id: 'business', label: 'Business Vertical', hint: 'Overview dashboards by client segment (not the customer list)', ...grouped(BUSINESS_GROUPS) },
-  { id: 'people', label: 'Corporate Management', hint: 'People, pay, money and purchasing', ...grouped(CORPORATE_GROUPS) },
+  { id: 'people', label: 'Corporate Management', hint: 'People, pay and purchasing', ...grouped(CORPORATE_GROUPS) },
   { id: 'assets', label: 'Technology & Assurance', openFor: ACCESS.manageAssets, hint: 'Equipment, stock and security', ...grouped(TECHNOLOGY_GROUPS) },
   { id: 'plan', label: 'Customer & Intelligence', hint: 'Support, documents and analysis', ...grouped(CUSTOMER_GROUPS) },
   { id: 'settings', label: 'Settings', openFor: ACCESS.deliverySetup, hint: 'Set once; change now and then', paths: ['/custom-fields', '/verticals', '/data-import', '/webhooks', '/mail-controller', '/settings/notifications', '/automatic-tasks'] },
@@ -876,6 +985,9 @@ export const CREATE_ACTIONS = [
   { to: '/users/new', label: 'User', hint: 'Invite someone to sign in', access: ACCESS.inviteUsers },
   { to: '/assets/new', label: 'Asset', hint: 'Equipment or software to track', access: ACCESS.manageAssets },
   { to: '/expenses?new=1', label: 'Expense', hint: 'Rent, travel, marketing or another running cost', access: ACCESS.manageExpenses },
+  { to: '/bills/new', label: 'Bill', hint: 'Record a vendor invoice with GST and TDS', access: ACCESS.manageBills },
+  { to: '/banking?new=transfer', label: 'Transfer', hint: 'Move money between bank, cash, card or gateway accounts', access: ACCESS.writeBanking },
+  { to: '/books?tab=journal&new=1', label: 'Journal', hint: 'Add a balanced manual journal entry', access: ACCESS.writeJournals },
   { to: '/meetings?new=1', label: 'Meeting', hint: 'Schedule a meeting, invite attendees and set the agenda', access: ACCESS.meetingsWrite },
   ...(inventoryPageOn('purchasing')
     ? [{ to: '/inventory/purchase-orders/new', label: 'Purchase order', hint: 'Buy from a vendor', access: ACCESS.managePurchaseOrders }]

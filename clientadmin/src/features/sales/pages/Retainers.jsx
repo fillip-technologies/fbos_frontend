@@ -60,6 +60,9 @@ export default function Retainers() {
             <div className="muted small">Monthly recurring revenue</div>
             <div style={{ fontSize: 22, fontWeight: 700 }}>{money(summary.mrr)}</div>
             <div className="muted small">Month before: {money(summary.mrr_previous)}</div>
+            <div style={{ marginTop: 6 }}>
+              <Link className="small" to="/subscriptions/reports">See all recurring revenue</Link>
+            </div>
           </div>
           <div className="panel">
             <div className="muted small">Ongoing customers</div>

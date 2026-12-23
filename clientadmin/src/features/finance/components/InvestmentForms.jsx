@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { incomeApi, investmentsApi } from '@/features/finance/api.js'
+import { MoneyAccountSelect } from '@/features/finance/components/LedgerBits.jsx'
 import { amountOrNull, changedFields, INCOME_TYPES, INVESTMENT_STATUS_LABELS, INVESTMENT_TYPES } from '@/features/finance/utils.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import Dialog from '@/shared/components/Dialog.jsx'
@@ -19,6 +20,7 @@ const investmentForm = (i) => ({
   expected_rate_pct: i?.expected_rate_pct ?? '',
   current_value: i?.current_value ?? '',
   current_value_on: i?.current_value_on ?? '',
+  paid_from_account_id: i?.paid_from_account_id ?? '',
   status: i?.status ?? 'active',
   notes: i?.notes ?? '',
 })
@@ -37,6 +39,7 @@ function investmentBody(form, editing) {
     expected_rate_pct: amountOrNull(form.expected_rate_pct),
     current_value: amountOrNull(form.current_value),
     current_value_on: form.current_value ? form.current_value_on || todayIso() : null,
+    paid_from_account_id: form.paid_from_account_id || null,
     notes: form.notes.trim() || null,
   }
   if (editing) body.status = form.status
@@ -121,6 +124,7 @@ export function InvestmentForm({ orgId, investment, onClose, onSaved }) {
             <label htmlFor="i-start">Invested on</label>
             <input id="i-start" type="date" value={form.start_date} onChange={set('start_date')} required />
           </div>
+          <MoneyAccountSelect orgId={orgId} id="i-paid-from" label="Paid from" value={form.paid_from_account_id} onChange={set('paid_from_account_id')} />
           <div className="field">
             <label htmlFor="i-maturity">Matures on</label>
             <input id="i-maturity" type="date" value={form.maturity_date} onChange={set('maturity_date')} min={form.start_date} />
@@ -157,7 +161,7 @@ export function InvestmentForm({ orgId, investment, onClose, onSaved }) {
 // Record income outside sales (interest, dividend, rent…), optionally against an investment.
 export function IncomeForm({ orgId, investments = [], investmentId = '', onClose, onSaved }) {
   const [form, setForm] = useState({
-    income_type: 'interest', amount: '', tax_deducted: '0', currency: '', received_on: todayIso(), investment_id: investmentId, description: '',
+    income_type: 'interest', amount: '', tax_deducted: '0', currency: '', received_on: todayIso(), investment_id: investmentId, description: '', received_in_account_id: '',
   })
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
@@ -176,6 +180,7 @@ export function IncomeForm({ orgId, investments = [], investmentId = '', onClose
         received_on: form.received_on,
         investment_id: form.investment_id || null,
         description: form.description.trim() || null,
+        received_in_account_id: form.received_in_account_id || null,
       }))
     } catch (err) {
       setError(err)
@@ -199,6 +204,7 @@ export function IncomeForm({ orgId, investments = [], investmentId = '', onClose
             <label htmlFor="n-date">Received on</label>
             <input id="n-date" type="date" value={form.received_on} onChange={set('received_on')} required />
           </div>
+          <MoneyAccountSelect orgId={orgId} id="n-received-in" label="Received in" value={form.received_in_account_id} onChange={set('received_in_account_id')} />
           <div className="field">
             <label htmlFor="n-amount">Amount (before tax deducted)</label>
             <input id="n-amount" type="number" min="0.01" step="0.01" inputMode="decimal" value={form.amount} onChange={set('amount')} required />

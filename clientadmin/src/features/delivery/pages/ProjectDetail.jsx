@@ -149,7 +149,7 @@ export default function ProjectDetail() {
         <CustomerServices
           orgId={orgId}
           customerId={project.client.id}
-          canManage={hasAccess(me, ACCESS.manageClientServices)}
+          canManage={hasAccess(me, ACCESS.manageSubscriptions)}
           defaultCurrency={activeOrg?.base_currency || 'INR'}
         />
       )}

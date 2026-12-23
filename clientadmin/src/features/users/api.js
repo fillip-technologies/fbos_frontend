@@ -22,5 +22,9 @@ export const usersApi = {
   permissions: (orgId, id, { signal } = {}) => api.get(`${IDENTITY}/users/${id}/permissions`, { headers: inOrg(orgId), signal }),
   replacePermissions: (orgId, id, body) =>
     api.put(`${IDENTITY}/users/${id}/permissions`, body, { headers: inOrg(orgId) }),
+  assignRole: (orgId, body) =>
+    api.post(`${IDENTITY}/role-assignments`, body, { headers: inOrg(orgId, { 'Idempotency-Key': uuidv4() }) }),
+  revokeRole: (orgId, assignmentId, reason) =>
+    api.del(`${IDENTITY}/role-assignments/${assignmentId}?${pageQuery({ reason })}`, { headers: inOrg(orgId) }),
   roleAssignments: (orgId, userId) => listAll(`${IDENTITY}/role-assignments`, orgId, { user_id: userId }),
 }

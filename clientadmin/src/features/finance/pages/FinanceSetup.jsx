@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { expenseCategoriesApi, financeSettingsApi } from '@/features/finance/api.js'
+import { MoneyAccountSelect } from '@/features/finance/components/LedgerBits.jsx'
 import { amountOrNull, money } from '@/features/finance/utils.js'
 import BillingSettings from '@/features/tax/components/BillingSettings.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
@@ -34,6 +35,7 @@ export default function FinanceSetup() {
       </div>
       {canReadExpenses && <SettingsPanel key={`s-${orgId}`} orgId={orgId} canManage={canManageExpense} />}
       {canReadBilling && <BillingSettings key={`b-${orgId}`} orgId={orgId} canManage={canManageBilling} />}
+      {canReadExpenses && <AccountingPanel key={`a-${orgId}`} orgId={orgId} />}
       {canReadExpenses && <CategoriesPanel orgId={orgId} canManage={canManageExpense} />}
     </div>
   )
@@ -48,7 +50,12 @@ function SettingsPanel({ orgId, canManage }) {
   const settings = query.data
   if (query.error && !settings) return <ErrorBanner error={query.error} onRetry={query.reload} />
   if (!settings) return <PanelSkeleton panels={1} />
-  const current = form ?? { threshold: settings.expense_approval_threshold ?? '', currency: settings.default_currency }
+  const current = form ?? {
+    threshold: settings.expense_approval_threshold ?? '',
+    billThreshold: settings.bill_approval_threshold ?? '',
+    payrollAccountId: settings.payroll_money_account_id ?? '',
+    currency: settings.default_currency,
+  }
 
   async function submit(e) {
     e.preventDefault()
@@ -58,6 +65,8 @@ function SettingsPanel({ orgId, canManage }) {
     try {
       const next = await financeSettingsApi.update(orgId, {
         expense_approval_threshold: amountOrNull(current.threshold),
+        bill_approval_threshold: amountOrNull(current.billThreshold),
+        payroll_money_account_id: current.payrollAccountId || null,
         default_currency: current.currency.trim().toUpperCase(),
       })
       query.setData(next)
@@ -90,6 +99,18 @@ function SettingsPanel({ orgId, canManage }) {
           <label htmlFor="f-currency">Company currency for expenses and investments</label>
           <input id="f-currency" value={current.currency} onChange={set('currency')} maxLength={3} minLength={3} required disabled={!canManage} />
         </div>
+        <div className="field">
+          <label htmlFor="f-bill-threshold">Bills above this total need approval</label>
+          <input id="f-bill-threshold" type="number" min="0" step="0.01" value={current.billThreshold} onChange={set('billThreshold')} disabled={!canManage} placeholder="No limit" />
+          <div className="hint">Empty: bills post immediately when saved.</div>
+        </div>
+        <MoneyAccountSelect
+          orgId={orgId}
+          id="f-payroll-acct"
+          label="Payroll bank account"
+          value={current.payrollAccountId}
+          onChange={set('payrollAccountId')}
+        />
       </div>
       {canManage && (
         <div className="row-actions">
@@ -98,6 +119,64 @@ function SettingsPanel({ orgId, canManage }) {
         </div>
       )}
     </form>
+  )
+}
+
+const ACCOUNTING_SWITCHES = [
+  {
+    key: 'journal_approval_required',
+    label: 'Manual journal entries wait for approval',
+    hint: 'An entry by someone who cannot approve journals is held until someone else approves it.',
+    access: ACCESS.approveJournals,
+  },
+  {
+    key: 'recognise_advance_billing_monthly',
+    label: 'Count advance billing as income month by month',
+    hint: 'A subscription billed in advance for more than a month is held back and moved to income as each month ends. New invoices only.',
+    access: ACCESS.financeSetup,
+  },
+  {
+    key: 'auto_depreciation',
+    label: 'Post depreciation automatically',
+    hint: 'Last month’s depreciation is posted without anyone asking.',
+    access: ACCESS.financeSetup,
+  },
+]
+
+function AccountingPanel({ orgId }) {
+  const { user } = useAuth()
+  const query = useQuery(['finance-settings', orgId], ({ signal }) => financeSettingsApi.get(orgId, { signal }), { enabled: Boolean(orgId) })
+  const [error, setError] = useState(null)
+  const [busy, setBusy] = useState(false)
+  if (!query.data) return null // the panel above shows loading and errors
+
+  async function change(key, value) {
+    setBusy(true)
+    setError(null)
+    try {
+      query.setData(await financeSettingsApi.update(orgId, { [key]: value }))
+      invalidate(['finance-settings', orgId])
+    } catch (err) {
+      setError(err)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="panel">
+      <h2 style={{ marginTop: 0, fontSize: 16 }}>Accounting</h2>
+      <ErrorBanner error={error} />
+      {ACCOUNTING_SWITCHES.map((s) => (
+        <div className="field" key={s.key}>
+          <label>
+            <input type="checkbox" checked={Boolean(query.data[s.key])} disabled={busy || !hasAccess(user, s.access)}
+              onChange={(e) => change(s.key, e.target.checked)} /> {s.label}
+          </label>
+          <div className="hint">{s.hint}</div>
+        </div>
+      ))}
+    </div>
   )
 }
 

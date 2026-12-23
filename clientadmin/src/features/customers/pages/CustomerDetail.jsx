@@ -16,6 +16,7 @@ import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import { formatDate } from '@/shared/utils/format.js'
 import CustomerAccountPlans from '@/features/customers/components/CustomerAccountPlans.jsx'
 import CustomerContacts from '@/features/customers/components/CustomerContacts.jsx'
+import CustomerPayments from '@/features/customers/components/CustomerPayments.jsx'
 import CustomerFields from '@/features/customers/components/CustomerFields.jsx'
 import CustomerServices from '@/features/customers/components/CustomerServices.jsx'
 import CustomerTaxProfile from '@/features/customers/components/CustomerTaxProfile.jsx'
@@ -121,6 +122,12 @@ export default function CustomerDetail() {
   const canSeeServices = hasAccess(me, ACCESS.clientServices)
   const canSeeVault = hasAccess(me, ACCESS.vault)
   const canSeeHistory = hasAccess(me, ACCESS.activities)
+  const payments = {
+    invoices: hasAccess(me, ACCESS.invoices),
+    manageInvoices: hasAccess(me, ACCESS.manageInvoices),
+    collections: hasAccess(me, ACCESS.collections),
+    manageCollections: hasAccess(me, ACCESS.manageCollections),
+  }
   const { data: segments } = useLookup(
     ['market-segments', orgId, false],
     ({ signal }) => marketSegmentsApi.list(orgId, {}, { signal }).catch(() => []),
@@ -133,6 +140,7 @@ export default function CustomerDetail() {
     ['contacts', 'Contacts'],
     ...(canSeeHistory ? [['history', 'History']] : []),
     ...(canSeeServices ? [['services', 'Subscriptions']] : []),
+    ...(payments.invoices || payments.collections ? [['payments', 'Payments & reminders']] : []),
     ...(canSeeVault ? [['credentials', 'Credentials']] : []),
     ['tax', 'Tax'],
   ]
@@ -255,6 +263,9 @@ export default function CustomerDetail() {
           {/* Delivery, linked by route only: the modules of this customer's projects on one board. */}
           {hasAccess(me, ACCESS.projects) && (
             <Link className="btn secondary" to={`/customer-boards/${customer.id}`}>Board</Link>
+          )}
+          {hasAccess(me, ACCESS.invoices) && (
+            <Link className="btn secondary" to={`/customers/${customer.id}/statement`}>Statement</Link>
           )}
           {hasAccess(me, ACCESS.deleteRecords) && (
             <MoreMenu>
@@ -408,13 +419,17 @@ export default function CustomerDetail() {
         />
       )}
 
+      {tab === 'payments' && (payments.invoices || payments.collections) && (
+        <CustomerPayments key={`${orgId}-${customer.id}`} orgId={orgId} customerId={customer.id} can={payments} />
+      )}
+
       {tab === 'tax' && <CustomerTaxProfile orgId={orgId} customerId={customer.id} canManage={canManage} />}
 
       {tab === 'services' && (
         <CustomerServices
           orgId={orgId}
           customerId={customer.id}
-          canManage={hasAccess(me, ACCESS.manageClientServices)}
+          canManage={hasAccess(me, ACCESS.manageSubscriptions)}
           defaultCurrency={activeOrg?.base_currency || 'INR'}
         />
       )}

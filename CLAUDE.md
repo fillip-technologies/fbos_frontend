@@ -653,3 +653,33 @@ SB1–SB5 of `../FBOS_SMALL_ITEMS_PLAN.md` on branch `FBOS_FTML` across Manageme
 
 - `shared/components/AuthFrame.jsx` (sign-in, forgot password, set password, public share) is a midnight story panel beside a bright form sheet, in Geist (`@fontsource-variable/*`, imported there). Its effects come from `shared/components/Fx.jsx` + `fx.css`: `Aurora`, `Meteors`, `TextReveal` (words out of a blur; a screen reader reads one sentence), `Marquee`. All of them stop under reduced motion.
 - `shared/components/auth-frame.css` is self-contained. Its tokens, type and form styles sit under `.auth-split`, and every rule is prefixed with `.auth-split`, because the file loads before `styles.css`. The console's design is unchanged. A console-wide redesign was tried on 2026-12-19 and dropped at the user's request: only this screen was kept.
+
+## Banking (2026-12-21)
+
+Phase 3 of `../FBOS_MONEY_PLAN.md` (`../FBOS_MONEY_PHASE3_PLAN.md`) on branch `feat/money` (Money service banking: bank/cash/card/gateway accounts, statement imports, categorization, matching, transfers, rules, Razorpay gateway routing, and Indian BRS reconciliation). Deploy Identity (restart for `finance.bank.*` codes), Money migration `a3c7e1b9d2f4` + Money, then the website.
+
+- **Routes & navigation:** `/banking` (`features/banking/pages/Banking.jsx`, next to Books in navigation) with `?tab=` tabs: **Accounts** (`AccountsTab.jsx`: cards with books balance, last statement, unreviewed count, last reconciled; add/edit/switch off; **Import statement**), **Transactions** (`TransactionsTab.jsx`: numbered paging via `useNumberedPaging`, filters, inline expand panel to match/categorize with splits + 18% GST fee helper/transfer/create payment, expense, or income/exclude/reset, bulk categorize for lines sharing a suggested rule), **Reconcile** (`ReconcileTab.jsx`: Indian BRS with `bank_only` incl. `in_books_after_statement_date` timing items, `books_only`, adjusted books balance, difference, finish lock, history, undo latest with reason), and **Rules** (`RulesTab.jsx`: priority-ordered suggest/auto-apply rules and manual run).
+- **Statement import wizard (`StatementImport.jsx` + `statementImport.js` + `statementPresets.js`):** Standalone CSV/XLS/XLSX import with header-row picker, date-format selection, and per-account saved mapping pre-fill. Excel files are read by value (`cellNF: true`, `XLSX.SSF.is_date` → `dd/mm/yyyy`, numbers → `String(cell.v)`). `STATEMENT_PRESETS = []` until anonymized bank/Razorpay sample files are supplied; fee/tax column splitting is deferred until the Razorpay sample arrives.
+- **Detail-page links:** `StatementMatchNote.jsx` (`GET /banking/matches?record_type=&record_id=`) renders `"Seen on statement: <account>, <date>"` (plus `Reconciled` badge when locked) on `PaymentDetail.jsx`, `ExpenseDetail.jsx`, `InvestmentDetail.jsx`, and `IncomeTable.jsx`. Expense, investment, and income forms' `MoneyAccountSelect` reads `/money-accounts`, which already returns `card` and `gateway` accounts.
+- **Permissions & errors:** `ACCESS.banking` (`finance.bank.read`, sensitive), `ACCESS.writeBanking` (`finance.bank.write`), `ACCESS.reconcileBanking` (`finance.bank.reconcile`) in `features/auth/access.js`; `ENTITY_LABELS.bank` (`Banking & reconciliation`) in `features/access/permissions.js`; `FRIENDLY` copy for banking error codes in `shared/api/errors.js`.
+- **Pure rules & tests:** `features/banking/banking.js` (integer paise math, zero React, no `@/` aliases) tested in `tests/banking.test.mjs`; `statementImport.js` + `statementPresets.js` tested in `tests/statement_import.test.mjs` (incl. `xlsx` and `biff8`).
+
+## Get paid faster (2026-12-23)
+
+Phase 7 of `../FBOS_MONEY_PLAN.md` (`../FBOS_MONEY_PHASE7_PLAN.md`) on branch `feat/money`: Razorpay payment links, UPI QR, invoice and statement emails, payment reminders and a public customer page. Auto-charge (step 7.9) is not built. Deploy steps are in `../FBOS_OPEN_ITEMS.md` §8.
+
+- **Routes:** `/online-payments` (`features/billing/pages/OnlinePayments.jsx`, Money → Settings): Razorpay keys, webhook address and test and the failed payment notices (`ACCESS.manageGateway`, `finance.gateway.manage`); UPI ID and reminders (`revenue.tax.read` / `manage`). `/pay/:token` (`features/portal/`) is public: every call is `{ auth: false }`, and the page sets `no-referrer` and `noindex` because the address is the customer's key.
+- **Invoice and statement:** `Email…` opens the shared email form with one `Idempotency-Key` per opening. `PayLink.jsx` shows the active link, or says online payments are off (`GET /billing-settings/online-payments`, `revenue.invoice.read`).
+- **Customer page:** `?tab=payments` (`features/customers/components/CustomerPayments.jsx`): the customer's link, reminder switch and emails sent.
+- **Import exceptions (accepted in review):** Billing and `money/CustomerStatement` import `sales/components/CustomerEmailForm.jsx`; the public page imports `sales/components/PdfButton.jsx`.
+- **Pure rules & tests:** `features/billing/onlinePayments.js` and `features/portal/portal.js` (no `@/` imports) in `tests/online_payments.test.mjs` and `tests/portal.test.mjs`.
+
+## Accountant and filing (2026-12-23)
+
+Phase 8 of `../FBOS_MONEY_PLAN.md` on branch `feat/money`. Deploy steps are in `../FBOS_OPEN_ITEMS.md` §8.
+
+- **Books** (`/books`): tabs "Waiting for approval", "Months and lock" (`BooksLock.jsx`: lock date, `finance.period.lock`; advance billing to income) and "Export" (`Exports.jsx`: Tally zip, Zoho CSV).
+- **Fixed assets** (`/fixed-assets`, `features/money/pages/FixedAssets.jsx`): register, depreciation run, sell or scrap. A bill line becomes an asset from the bill (`MakeFixedAsset.jsx`); such a bill cannot be voided or edited until the asset is removed or disposed of.
+- **Tax filing** (`/tax-filing`, `features/tax/pages/TaxFiling.jsx`): GSTR-1, GSTR-3B with set-off (paid under Statutory payments as GST), quarterly TDS sheet. 26AS import is not built (waits for a real TRACES file).
+- **Cash flow** (`/money/reports/cash-flow`). Accounting switches (journal approval, deferred income, automatic depreciation) are in Finance setup.
+- Project profit and retainers read costs from the books; the gateway shows them only to someone with `finance.expense.read`. Budgets still use their own actuals.

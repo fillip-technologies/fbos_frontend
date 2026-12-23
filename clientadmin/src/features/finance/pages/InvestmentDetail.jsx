@@ -5,6 +5,8 @@ import { useAuth } from '@/features/auth/AuthContext.jsx'
 import DocumentPanel from '@/features/documents/components/DocumentPanel.jsx'
 import { DOCUMENT_SUBJECTS } from '@/features/documents/api.js'
 import { incomeApi, investmentsApi } from '@/features/finance/api.js'
+import { invalidateBooks, LedgerEntriesLink } from '@/features/finance/components/LedgerBits.jsx'
+import StatementMatchNote from '@/features/banking/components/StatementMatchNote.jsx'
 import Detail from '@/features/finance/components/Detail.jsx'
 import IncomeTable from '@/features/finance/components/IncomeTable.jsx'
 import { IncomeForm, InvestmentForm } from '@/features/finance/components/InvestmentForms.jsx'
@@ -40,7 +42,7 @@ export default function InvestmentDetail() {
   function refresh(next) {
     if (next) query.setData(next)
     else query.reload()
-    invalidate(['finance-investments', orgId])
+    invalidate(['finance-investments', orgId]); invalidateBooks(orgId)
     setDialog(null)
   }
 
@@ -49,7 +51,7 @@ export default function InvestmentDetail() {
     setError(null)
     try {
       await incomeApi.remove(orgId, entry.id)
-      invalidate(['finance-income', orgId])
+      invalidate(['finance-income', orgId]); invalidateBooks(orgId)
       refresh()
     } catch (err) {
       setError(err)
@@ -61,7 +63,7 @@ export default function InvestmentDetail() {
     setError(null)
     try {
       await investmentsApi.remove(orgId, investment.id)
-      invalidate(['finance-investments', orgId])
+      invalidate(['finance-investments', orgId]); invalidateBooks(orgId)
       navigate('/investments')
     } catch (err) {
       setError(err)
@@ -98,6 +100,8 @@ export default function InvestmentDetail() {
           <Detail label="Income so far">{money(investment.income_to_date, cur)}</Detail>
           <Detail label="Invested on">{formatDate(investment.start_date)}</Detail>
           <Detail label="Matures on">{investment.maturity_date && formatDate(investment.maturity_date)}</Detail>
+          <Detail label="Posted to accounts"><LedgerEntriesLink entries={investment.ledger_entries} /></Detail>
+          <Detail label="Bank statement"><StatementMatchNote orgId={orgId} recordType="investment" recordId={investment.id} /></Detail>
           <Detail label="Expected return">{investment.expected_rate_pct !== null && `${num(investment.expected_rate_pct)}% a year`}</Detail>
           <Detail label="Reference">{investment.reference && <span className="mono">{investment.reference}</span>}</Detail>
           <Detail label="Company invested in">{investee?.name}</Detail>
@@ -125,7 +129,7 @@ export default function InvestmentDetail() {
       {dialog === 'edit' && <InvestmentForm orgId={orgId} investment={investment} onClose={() => setDialog(null)} onSaved={refresh} />}
       {dialog === 'income' && (
         <IncomeForm orgId={orgId} investmentId={investment.id} onClose={() => setDialog(null)}
-          onSaved={() => { invalidate(['finance-income', orgId]); refresh() }} />
+          onSaved={() => { invalidate(['finance-income', orgId]); invalidateBooks(orgId); refresh() }} />
       )}
     </div>
   )

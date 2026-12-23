@@ -1,5 +1,5 @@
 import { api } from '@/shared/api/http.js'
-import { IDENTITY, REVENUE } from '@/shared/api/paths.js'
+import { FINANCE, IDENTITY, REVENUE } from '@/shared/api/paths.js'
 import { inOrg, listAll, pageQuery } from '@/shared/api/query.js'
 
 const ifMatch = (orgId, version) => inOrg(orgId, { 'If-Match': `"${version}"` })
@@ -22,11 +22,24 @@ export const customersApi = {
   },
   addContact: (orgId, id, body) => api.post(`${REVENUE}/clients/${id}/contacts`, body, { headers: inOrg(orgId) }),
   // How tax applies to the customer; version 0 (and `effective` from GSTIN and address) until saved.
-  taxProfile: (orgId, id, { signal } = {}) => api.get(`${REVENUE}/clients/${id}/tax-profile`, { headers: inOrg(orgId), signal }),
+  taxProfile: (orgId, id, { signal } = {}) => api.get(`${FINANCE}/clients/${id}/tax-profile`, { headers: inOrg(orgId), signal }),
   saveTaxProfile: (orgId, id, version, body) =>
-    api.put(`${REVENUE}/clients/${id}/tax-profile`, body, { headers: ifMatch(orgId, version) }),
+    api.put(`${FINANCE}/clients/${id}/tax-profile`, body, { headers: ifMatch(orgId, version) }),
   // The company's active users, to pick a customer's owner. Needs identity.user.read.
   ownerOptions: (orgId, { signal } = {}) => listAll(`${IDENTITY}/users`, orgId, { status: 'active' }, { signal }),
+}
+
+// ---------- The customer's own page (portal link), payment reminders and what was emailed to them ----------
+export const customerPaymentsApi = {
+  portalLinks: (orgId, id, { signal } = {}) => api.get(`${FINANCE}/customers/${id}/portal-links`, { headers: inOrg(orgId), signal }),
+  // Making a link switches off the one before it.
+  createPortalLink: (orgId, id) => api.post(`${FINANCE}/customers/${id}/portal-links`, undefined, { headers: inOrg(orgId) }),
+  revokePortalLink: (orgId, id, linkId) => api.del(`${FINANCE}/customers/${id}/portal-links/${linkId}`, { headers: inOrg(orgId) }),
+  reminderSettings: (orgId, id, { signal } = {}) =>
+    api.get(`${FINANCE}/customers/${id}/reminder-settings`, { headers: inOrg(orgId), signal }),
+  saveReminderSettings: (orgId, id, body) =>
+    api.put(`${FINANCE}/customers/${id}/reminder-settings`, body, { headers: inOrg(orgId) }),
+  emails: (orgId, id, { signal } = {}) => api.get(`${FINANCE}/customers/${id}/emails`, { headers: inOrg(orgId), signal }),
 }
 
 // ---------- Outside services a customer uses (hosting, insurance, telecom...) ----------
@@ -46,10 +59,6 @@ export const clientServicesApi = {
 export const providersApi = {
   list: (orgId, opts, { signal } = {}) => api.get(`${REVENUE}/service-providers?${pageQuery(opts)}`, { headers: inOrg(orgId), signal }),
   listAll: (orgId, { signal } = {}) => listAll(`${REVENUE}/service-providers`, orgId, {}, { signal }),
-  create: (orgId, body) => api.post(`${REVENUE}/service-providers`, body, { headers: inOrg(orgId) }),
-  update: (orgId, id, version, body) =>
-    api.patch(`${REVENUE}/service-providers/${id}`, body, { headers: ifMatch(orgId, version) }),
-  remove: (orgId, id) => api.del(`${REVENUE}/service-providers/${id}`, { headers: inOrg(orgId) }),
 }
 
 export const categoriesApi = {

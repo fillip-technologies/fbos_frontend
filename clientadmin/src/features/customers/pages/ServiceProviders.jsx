@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { categoriesApi, providersApi } from '@/features/customers/api.js'
+import { categoriesApi } from '@/features/customers/api.js'
+import { vendorsApi } from '@/features/payables/api.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
@@ -13,8 +14,8 @@ import { changedFields, formatMoney } from '@/features/customers/utils.js'
 import { usePageSlice } from '@/shared/api/usePaging.js'
 import Pager from '@/shared/components/Pager.jsx'
 
-const PROVIDER_FIELDS = ['name', 'category_id', 'contact_name', 'phone', 'email', 'website', 'notes']
-const providerToForm = (p) => Object.fromEntries(PROVIDER_FIELDS.map((k) => [k, (k === 'category_id' ? p?.category?.id : p?.[k]) || '']))
+const PROVIDER_FIELDS = ['name', 'contact_name', 'phone', 'email', 'website', 'notes']
+const providerToForm = (p) => Object.fromEntries(PROVIDER_FIELDS.map((k) => [k, p?.[k] || '']))
 // Blank optional fields are sent as null so an edit can clear them.
 const providerFromForm = (f) =>
   Object.fromEntries(PROVIDER_FIELDS.map((k) => [k, f[k].trim() === '' && k !== 'name' ? null : f[k].trim()]))
@@ -30,7 +31,7 @@ function Amounts({ list }) {
 
 const webHref = (url) => (/^https?:\/\//i.test(url) ? url : `https://${url}`)
 
-function ProviderForm({ provider, categories, onSave, onCancel }) {
+function ProviderForm({ provider, onSave, onCancel }) {
   const [form, setForm] = useState(() => providerToForm(provider))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
@@ -62,21 +63,10 @@ function ProviderForm({ provider, categories, onSave, onCancel }) {
     <form className="inline-panel" onSubmit={handleSubmit} style={{ marginBottom: 14 }}>
       <h3>{provider ? `Edit “${provider.name}”` : 'New supplier'}</h3>
       {error && Object.keys(fieldErrors).length === 0 && <ErrorBanner error={error} />}
-      <div className="grid-2">
-        {input('name', 'Name *', { required: true, maxLength: 255, placeholder: 'e.g. Airtel, GoDaddy, LIC' })}
-        <div className="field">
-          <label htmlFor="provider-category_id">Usual category</label>
-          <select id="provider-category_id" value={form.category_id} onChange={(e) => set('category_id', e.target.value)}>
-            <option value="">—</option>
-            {categories
-              .filter((c) => c.is_active || c.id === form.category_id)
-              .map((c) => (
-                <option key={c.id} value={c.id}>{c.name}</option>
-              ))}
-          </select>
-          <div className="hint">New subscriptions from this supplier start in it.</div>
-        </div>
-      </div>
+      {input('name', 'Name *', { required: true, maxLength: 255, placeholder: 'e.g. Airtel, GoDaddy, LIC' })}
+      <p className="hint" style={{ marginTop: -4 }}>
+        Default categories are set on each customer subscription. To deactivate a supplier, manage it under Vendors.
+      </p>
       <div className="grid-3">
         {input('contact_name', 'Contact person', { maxLength: 255 })}
         {input('phone', 'Phone', { maxLength: 50 })}
@@ -191,10 +181,10 @@ export default function ServiceProviders() {
   const [params, setParams] = useSearchParams()
   const catalog = useServiceCatalog(orgId)
   const canManage = hasAccess(me, ACCESS.manageClientServices)
+  const canManageVendors = hasAccess(me, ACCESS.manageVendors)
   // null: no form; 'new': adding; a provider: editing it.
   const [editing, setEditing] = useState(null)
   const [q, setQ] = useState('')
-  const [error, setError] = useState(null)
 
   const tabs = [
     ['suppliers', 'Suppliers'],
@@ -203,21 +193,10 @@ export default function ServiceProviders() {
   const tab = tabs.some(([key]) => key === params.get('tab')) ? params.get('tab') : 'suppliers'
 
   async function save(body) {
-    if (editing === 'new') await providersApi.create(orgId, body)
-    else if (Object.keys(body).length) await providersApi.update(orgId, editing.id, editing.version, body)
+    if (editing === 'new') await vendorsApi.create(orgId, { ...body, vendor_type: 'service_provider' })
+    else if (Object.keys(body).length) await vendorsApi.update(orgId, editing.id, body, editing.version)
     setEditing(null)
     catalog.reload()
-  }
-
-  async function remove(provider) {
-    if (!window.confirm(`Delete “${provider.name}”?`)) return
-    setError(null)
-    try {
-      await providersApi.remove(orgId, provider.id)
-      catalog.reload()
-    } catch (err) {
-      setError(err)
-    }
   }
 
   const needle = q.trim().toLowerCase()
@@ -235,7 +214,7 @@ export default function ServiceProviders() {
         </div>
         <div className="row-actions">
           <OrgSwitcher onChange={() => setEditing(null)} />
-          {tab === 'suppliers' && canManage && !editing && <button className="btn" onClick={() => setEditing('new')}>+ New supplier</button>}
+          {tab === 'suppliers' && canManageVendors && !editing && <button className="btn" onClick={() => setEditing('new')}>+ New supplier</button>}
         </div>
       </div>
 
@@ -254,14 +233,18 @@ export default function ServiceProviders() {
         ))}
       </div>
 
-      <ErrorBanner error={tab === 'suppliers' ? (error || catalog.error) : catalog.error} onRetry={catalog.reload} />
+      <ErrorBanner error={catalog.error} onRetry={catalog.reload} />
       {tab === 'suppliers' && (
         <>
+          {!canManageVendors && (
+            <p className="hint" style={{ marginTop: 0 }}>
+              Need to add or edit a supplier? Ask someone who manages vendors.
+            </p>
+          )}
           {editing && (
             <ProviderForm
               key={editing === 'new' ? 'new' : editing.id}
               provider={editing === 'new' ? null : editing}
-              categories={catalog.categories}
               onSave={save}
               onCancel={() => setEditing(null)}
             />
@@ -281,7 +264,7 @@ export default function ServiceProviders() {
                   <th>Used by</th>
                   <th>Yearly cost</th>
                   <th>Yearly charged</th>
-                  {canManage && <th />}
+                  {canManageVendors && <th />}
                 </tr>
               </thead>
               <tbody>
@@ -310,7 +293,7 @@ export default function ServiceProviders() {
                       </td>
                       <td>
                         {p.usage?.active_services ? (
-                          <Link to={`/client-services?provider_id=${p.id}`}>
+                          <Link to="/subscriptions?source=client_service">
                             {plural(p.usage.clients, 'customer')} · {plural(p.usage.active_services, 'subscription')}
                           </Link>
                         ) : (
@@ -319,10 +302,9 @@ export default function ServiceProviders() {
                       </td>
                       <td><Amounts list={p.usage?.yearly_cost} /></td>
                       <td><Amounts list={p.usage?.yearly_price} /></td>
-                      {canManage && (
+                      {canManageVendors && (
                         <td style={{ whiteSpace: 'nowrap' }}>
-                          <button type="button" className="btn secondary small-btn" onClick={() => setEditing(p)}>Edit</button>{' '}
-                          <button type="button" className="btn danger-outline small-btn" onClick={() => remove(p)}>Delete</button>
+                          <button type="button" className="btn secondary small-btn" onClick={() => setEditing(p)}>Edit</button>
                         </td>
                       )}
                     </tr>
