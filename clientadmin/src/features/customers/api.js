@@ -29,6 +29,19 @@ export const customersApi = {
   ownerOptions: (orgId, { signal } = {}) => listAll(`${IDENTITY}/users`, orgId, { status: 'active' }, { signal }),
 }
 
+// ---------- The customer's own page (portal link), payment reminders and what was emailed to them ----------
+export const customerPaymentsApi = {
+  portalLinks: (orgId, id, { signal } = {}) => api.get(`${FINANCE}/customers/${id}/portal-links`, { headers: inOrg(orgId), signal }),
+  // Making a link switches off the one before it.
+  createPortalLink: (orgId, id) => api.post(`${FINANCE}/customers/${id}/portal-links`, undefined, { headers: inOrg(orgId) }),
+  revokePortalLink: (orgId, id, linkId) => api.del(`${FINANCE}/customers/${id}/portal-links/${linkId}`, { headers: inOrg(orgId) }),
+  reminderSettings: (orgId, id, { signal } = {}) =>
+    api.get(`${FINANCE}/customers/${id}/reminder-settings`, { headers: inOrg(orgId), signal }),
+  saveReminderSettings: (orgId, id, body) =>
+    api.put(`${FINANCE}/customers/${id}/reminder-settings`, body, { headers: inOrg(orgId) }),
+  emails: (orgId, id, { signal } = {}) => api.get(`${FINANCE}/customers/${id}/emails`, { headers: inOrg(orgId), signal }),
+}
+
 // ---------- Outside services a customer uses (hosting, insurance, telecom...) ----------
 export const clientServicesApi = {
   // Filters: client_id, provider_id, category_id, status, managed_by, renewal_within_days.

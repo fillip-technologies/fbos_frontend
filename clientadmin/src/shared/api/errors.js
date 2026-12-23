@@ -260,6 +260,7 @@ const FRIENDLY = {
   NOT_EMAILABLE: 'Only an issued invoice, debit note or credit note can be emailed.',
   EMAIL_ALREADY_SENDING: 'This email is already being sent. Check the emails list before sending it again.',
   IDEMPOTENCY_KEY_REUSED: 'This form was already used for another email. Close it and open it again.',
+  PORTAL_LINK_CONFLICT: 'Another link for this customer was just made. Reload and try again.',
   GATEWAY_NOT_CONFIGURED: 'Online payments aren\'t set up yet. Add and switch on the Razorpay keys under Online payments.',
   WEBHOOK_EVENT_NOT_FOUND: 'That payment notice no longer exists.',
   WEBHOOK_EVENT_NOT_FAILED: 'Only a failed payment notice can be tried again. Reload the page.',

@@ -16,6 +16,7 @@ import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import { formatDate } from '@/shared/utils/format.js'
 import CustomerAccountPlans from '@/features/customers/components/CustomerAccountPlans.jsx'
 import CustomerContacts from '@/features/customers/components/CustomerContacts.jsx'
+import CustomerPayments from '@/features/customers/components/CustomerPayments.jsx'
 import CustomerFields from '@/features/customers/components/CustomerFields.jsx'
 import CustomerServices from '@/features/customers/components/CustomerServices.jsx'
 import CustomerTaxProfile from '@/features/customers/components/CustomerTaxProfile.jsx'
@@ -121,6 +122,12 @@ export default function CustomerDetail() {
   const canSeeServices = hasAccess(me, ACCESS.clientServices)
   const canSeeVault = hasAccess(me, ACCESS.vault)
   const canSeeHistory = hasAccess(me, ACCESS.activities)
+  const payments = {
+    invoices: hasAccess(me, ACCESS.invoices),
+    manageInvoices: hasAccess(me, ACCESS.manageInvoices),
+    collections: hasAccess(me, ACCESS.collections),
+    manageCollections: hasAccess(me, ACCESS.manageCollections),
+  }
   const { data: segments } = useLookup(
     ['market-segments', orgId, false],
     ({ signal }) => marketSegmentsApi.list(orgId, {}, { signal }).catch(() => []),
@@ -133,6 +140,7 @@ export default function CustomerDetail() {
     ['contacts', 'Contacts'],
     ...(canSeeHistory ? [['history', 'History']] : []),
     ...(canSeeServices ? [['services', 'Subscriptions']] : []),
+    ...(payments.invoices || payments.collections ? [['payments', 'Payments & reminders']] : []),
     ...(canSeeVault ? [['credentials', 'Credentials']] : []),
     ['tax', 'Tax'],
   ]
@@ -409,6 +417,10 @@ export default function CustomerDetail() {
           clientId={customer.id}
           recordName={customer.name || customer.code || ''}
         />
+      )}
+
+      {tab === 'payments' && (payments.invoices || payments.collections) && (
+        <CustomerPayments key={`${orgId}-${customer.id}`} orgId={orgId} customerId={customer.id} can={payments} />
       )}
 
       {tab === 'tax' && <CustomerTaxProfile orgId={orgId} customerId={customer.id} canManage={canManage} />}
