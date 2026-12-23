@@ -31,6 +31,8 @@ export const invoicesApi = {
   emailDraft: (orgId, id, { signal } = {}) => api.get(`${FINANCE}/invoices/${id}/email-draft`, { headers: inOrg(orgId), signal }),
   email: (orgId, id, body, key) => api.post(`${FINANCE}/invoices/${id}/emails`, body, { headers: inOrg(orgId, once(key)) }),
   emails: (orgId, id, { signal } = {}) => api.get(`${FINANCE}/invoices/${id}/emails`, { headers: inOrg(orgId), signal }),
+  // Whether pay links can be made at all → { enabled }.
+  onlinePayments: (orgId, { signal } = {}) => api.get(`${FINANCE}/billing-settings/online-payments`, { headers: inOrg(orgId), signal }),
   // The invoice's online payment link: null when none is active.
   payLink: (orgId, id, { signal } = {}) => api.get(`${FINANCE}/invoices/${id}/payment-link`, { headers: inOrg(orgId), signal }),
   createPayLink: (orgId, id) => api.post(`${FINANCE}/invoices/${id}/payment-link`, undefined, { headers: inOrg(orgId) }),

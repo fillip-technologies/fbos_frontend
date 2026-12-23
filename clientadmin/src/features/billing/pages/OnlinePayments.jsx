@@ -16,7 +16,7 @@ import {
 } from '@/features/billing/onlinePayments.js'
 import { formatMoney } from '@/features/customers/utils.js'
 import { getFieldErrors } from '@/shared/api/errors.js'
-import { useQuery } from '@/shared/api/useQuery.js'
+import { invalidate, useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { PanelSkeleton } from '@/shared/components/Skeleton.jsx'
 import { formatDateTime } from '@/shared/utils/format.js'
@@ -78,6 +78,7 @@ function Razorpay({ orgId }) {
     e.preventDefault()
     save.run(async () => {
       query.setData(await razorpayApi.save(orgId, changes))
+      invalidate(['online-payments', orgId])
       setForm(null)
     })
   }

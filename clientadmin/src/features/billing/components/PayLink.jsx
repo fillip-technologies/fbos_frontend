@@ -15,6 +15,13 @@ export default function PayLink({ orgId, invoice, canManage }) {
     ({ signal }) => invoicesApi.payLink(orgId, invoice.id, { signal }),
     { enabled: Boolean(orgId) },
   )
+  // With online payments off there is no link to make, so say that instead of offering a button.
+  const online = useQuery(
+    ['online-payments', orgId],
+    ({ signal }) => invoicesApi.onlinePayments(orgId, { signal }),
+    { enabled: Boolean(orgId) && canManage },
+  )
+  const off = online.data?.enabled === false
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const link = query.data
@@ -36,7 +43,7 @@ export default function PayLink({ orgId, invoice, canManage }) {
     <div className="panel">
       <h2 style={{ fontSize: 17, marginTop: 0 }}>Online payment link</h2>
       <ErrorBanner error={error || query.error} onRetry={error ? undefined : query.reload} />
-      {query.loading ? (
+      {query.loading || (canManage && online.loading) ? (
         <PanelSkeleton />
       ) : link ? (
         <>
@@ -55,8 +62,10 @@ export default function PayLink({ orgId, invoice, canManage }) {
       ) : (
         !query.error && (
           <>
-            <p className="muted small" style={{ marginTop: 0 }}>No active link for this invoice.</p>
-            {canManage && (
+            <p className="muted small" style={{ marginTop: 0 }}>
+              {off ? 'Online payments are off. Set them up under Settings → Online payments.' : 'No active link for this invoice.'}
+            </p>
+            {canManage && !off && (
               <button type="button" className="btn secondary small-btn" disabled={busy} aria-busy={busy} onClick={() => run(() => invoicesApi.createPayLink(orgId, invoice.id))}>
                 {busy ? 'Creating…' : 'Create pay link'}
               </button>
