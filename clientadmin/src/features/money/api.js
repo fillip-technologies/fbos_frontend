@@ -32,6 +32,16 @@ export const moneyApi = {
     const suffix = qs.toString() ? `?${qs}` : ''
     return api.get(`${FINANCE}/customers/${customerId}/statement${suffix}`, { headers: inOrg(orgId), signal })
   },
+  // Emailing the statement: what the form starts from, and sending (one key per opening of the form).
+  statementEmailDraft: (orgId, customerId, { from, to, currency }, { signal } = {}) =>
+    api.get(`${FINANCE}/customers/${customerId}/statement/email-draft?${new URLSearchParams({ from, to, currency })}`, {
+      headers: inOrg(orgId),
+      signal,
+    }),
+  emailStatement: (orgId, customerId, body, key) =>
+    api.post(`${FINANCE}/customers/${customerId}/statement/emails`, body, {
+      headers: inOrg(orgId, { 'Idempotency-Key': key }),
+    }),
   customerStatementPdf: (orgId, customerId, { from, to, currency } = {}) => {
     const qs = new URLSearchParams()
     if (from) qs.set('from', from)

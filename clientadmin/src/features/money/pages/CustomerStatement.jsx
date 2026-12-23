@@ -1,9 +1,13 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { ACCESS, hasAccess } from '@/features/auth/access.js'
+import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { money } from '@/features/finance/utils.js'
 import { moneyApi } from '@/features/money/api.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
-import { useQuery } from '@/shared/api/useQuery.js'
+import CustomerEmailForm from '@/features/sales/components/CustomerEmailForm.jsx'
+import { uuidv4 } from '@/shared/api/http.js'
+import { invalidate, useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { PanelSkeleton } from '@/shared/components/Skeleton.jsx'
 import { todayIso } from '@/shared/utils/dates.js'
@@ -27,6 +31,27 @@ function lineLink(line) {
   return null
 }
 
+// The send-by-email form's props for the statement as it was on screen when the form opened.
+function emailProps(orgId, customerId, { from, to, currency, key }) {
+  const period = { from, to, currency }
+  return {
+    title: `Email statement · ${from} to ${to}`,
+    clientId: customerId,
+    subject: { type: 'statement', id: `${customerId}:${from}:${to}:${currency}` },
+    draftFn: ({ signal }) => moneyApi.statementEmailDraft(orgId, customerId, period, { signal }),
+    sendFn: (body) =>
+      moneyApi.emailStatement(orgId, customerId, { ...body, period_from: from, period_to: to, currency }, key),
+    notEmailable: 'This statement can’t be emailed.',
+    primaryAttachment: (draft) => ({
+      fileName: draft.attachment_name,
+      hint: 'The PDF goes with the email',
+      previewLabel: 'View PDF',
+      previewPdf: () => moneyApi.customerStatementPdf(orgId, customerId, period),
+    }),
+    optionsFor: () => [{ key: 'include_portal_link', label: 'Include a link where the customer sees their invoices and statement' }],
+  }
+}
+
 function defaultRange() {
   const to = todayIso()
   return { from: `${to.slice(0, 7)}-01`, to }
@@ -35,6 +60,10 @@ function defaultRange() {
 export default function CustomerStatement() {
   const { id } = useParams()
   const { orgId } = useActiveOrg()
+  const { user: me } = useAuth()
+  // The open email form: the period it was opened for and its send key.
+  const [email, setEmail] = useState(null)
+  const [emailedTo, setEmailedTo] = useState(null)
   const initial = defaultRange()
   const [from, setFrom] = useState(initial.from)
   const [to, setTo] = useState(initial.to)
@@ -110,11 +139,39 @@ export default function CustomerStatement() {
           >
             {downloading ? 'Preparing PDF…' : 'Download PDF'}
           </button>
+          {hasAccess(me, ACCESS.manageInvoices) && (
+            <button
+              type="button"
+              className="btn secondary"
+              disabled={!stmt || stmtQ.refreshing || Boolean(email)}
+              onClick={() => {
+                setEmailedTo(null)
+                setEmail({ from: stmt.from_date, to: stmt.to_date, currency: stmt.currency, key: uuidv4() })
+              }}
+            >
+              Email…
+            </button>
+          )}
           <Link className="btn secondary" to={`/customers/${id}`}>← Customer</Link>
         </div>
       </div>
 
       <ErrorBanner error={stmtQ.error || pdfError} onRetry={stmtQ.error ? stmtQ.reload : undefined} />
+      {emailedTo && <div className="alert success" role="status">Emailed to {emailedTo}.</div>}
+      {email && (
+        <CustomerEmailForm
+          key={email.key}
+          orgId={orgId}
+          {...emailProps(orgId, id, email)}
+          onCancel={() => setEmail(null)}
+          onSent={(sent) => {
+            setEmail(null)
+            setEmailedTo(sent.to.join(', '))
+            invalidate(['customer-emails', orgId, id])
+            invalidate(['portal-links', orgId, id])
+          }}
+        />
+      )}
       {stmtQ.loading && !stmt ? <PanelSkeleton /> : stmt && (
         <>
           <div className="panel" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 16, marginBottom: 16 }}>
