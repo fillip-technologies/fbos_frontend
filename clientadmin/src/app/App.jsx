@@ -72,6 +72,7 @@ const Collections = lazy(pages.Collections)
 const BillingSchedules = lazy(pages.BillingSchedules)
 const TaxSettings = lazy(pages.TaxSettings)
 const TaxReports = lazy(pages.TaxReports)
+const OnlinePayments = lazy(pages.OnlinePayments)
 const DocumentLibrary = lazy(pages.DocumentLibrary)
 const DocumentCategories = lazy(pages.DocumentCategories)
 const PublicShare = lazy(pages.PublicShare)
@@ -332,6 +333,7 @@ export default function App() {
           <Route path="/collections" element={<RequireAccess rule={ACCESS.collections}><Collections /></RequireAccess>} />
           <Route path="/billing-schedules" element={<RequireAccess rule={ACCESS.billingSchedules}><BillingSchedules /></RequireAccess>} />
           <Route path="/tax-setup" element={<RequireAccess rule={ACCESS.taxSetup}><TaxSettings /></RequireAccess>} />
+          <Route path="/online-payments" element={<RequireAccess rule={ACCESS.onlinePayments}><OnlinePayments /></RequireAccess>} />
           <Route path="/tax-reports" element={<RequireAccess rule={ACCESS.taxReports}><TaxReports /></RequireAccess>} />
           {inventoryPageOn('devices') && (
             <>

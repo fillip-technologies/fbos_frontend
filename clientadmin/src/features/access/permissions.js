@@ -56,6 +56,7 @@ export const ENTITY_LABELS = {
   amc_plan: 'AMC plans & options',
   activity: 'Calls, meetings & notes',
   invoice: 'Invoices',
+  gateway: 'Online payments (Razorpay)',
   payment: 'Payments',
   collection: 'Collections',
   tax: 'Tax setup',

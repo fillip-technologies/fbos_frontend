@@ -31,7 +31,7 @@ export const MONEY_GROUPS = [
   { label: 'Banking', paths: ['/banking'] },
   { label: 'Accounting', paths: ['/books', '/investments', '/statutory-payments'] },
   { label: 'Reports', paths: ['/subscriptions/reports', '/tax-reports'] },
-  { label: 'Settings', paths: ['/finance-setup', '/tax-setup'] },
+  { label: 'Settings', paths: ['/finance-setup', '/tax-setup', '/online-payments'] },
 ]
 
 export const PROJECT_GROUPS = [

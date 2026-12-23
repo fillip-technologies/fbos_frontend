@@ -57,6 +57,19 @@ export const moneyBillingSettingsApi = {
 }
 export const financeSettingsApi = billingSettingsApi
 
+// ---------- Online payments: the company's Razorpay keys and the payment notices Razorpay sent ----------
+export const razorpayApi = {
+  get: (orgId, { signal } = {}) => api.get(`${FINANCE}/billing-settings/razorpay`, { headers: inOrg(orgId), signal }),
+  // body: { enabled?, key_id?, key_secret?, webhook_secret? } — a secret left out is kept.
+  save: (orgId, body) => api.put(`${FINANCE}/billing-settings/razorpay`, body, { headers: inOrg(orgId) }),
+  test: (orgId) => api.post(`${FINANCE}/billing-settings/razorpay/test`, undefined, { headers: inOrg(orgId) }),
+  // Filter: status. → { data, failed_count }
+  events: (orgId, params, { signal } = {}) =>
+    api.get(`${FINANCE}/billing-settings/razorpay/events${query(params)}`, { headers: inOrg(orgId), signal }),
+  retryEvent: (orgId, id) =>
+    api.post(`${FINANCE}/billing-settings/razorpay/events/${id}/retry`, undefined, { headers: inOrg(orgId) }),
+}
+
 // ---------- Letterhead: the top (header) and bottom (footer) images on proposal, quotation and proforma PDFs ----------
 export const letterheadApi = {
   get: (orgId, { signal } = {}) => api.get(`${REVENUE}/letterhead`, { headers: inOrg(orgId), signal }),

@@ -686,6 +686,12 @@ const ALL_NAV_ITEMS = [
     icon: icon(<><path d="M20 12l-8 8-9-9V3h8l9 9z" /><circle cx="7.5" cy="7.5" r="1.5" /></>),
   },
   {
+    to: '/online-payments',
+    label: 'Online payments',
+    access: ACCESS.onlinePayments,
+    icon: icon(<><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 10h18M7 15h4" /></>),
+  },
+  {
     to: '/tax-setup',
     label: 'Tax setup',
     access: ACCESS.taxSetup,
@@ -851,6 +857,7 @@ const DESCRIPTIONS = {
   '/service-providers': "The companies behind your customers' subscriptions, and their categories.",
   '/offerings': 'What you sell, with prices and how each is delivered.',
   '/tax-setup': 'Tax registrations, rates, rules and invoice numbering.',
+  '/online-payments': 'How customers pay you online, and the reminders they get.',
   '/documents': 'Every file attached to a record, in one place.',
   '/inventory/catalog': 'Product models and the vendors you buy them from.',
   '/document-categories': 'The kinds of document people can attach to records.',

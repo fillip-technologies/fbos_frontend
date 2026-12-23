@@ -127,6 +127,9 @@ export const ACCESS = {
   // Tax setup: registrations, rates and rules, packs, numbering, billing settings.
   taxSetup: { permissions: ['revenue.tax.read'] },
   manageTax: { permissions: ['revenue.tax.manage'] },
+  // Online payments settings: the Razorpay keys (their own permission), UPI ID and reminders (tax setup's).
+  onlinePayments: { anyPermissions: ['finance.gateway.manage', 'revenue.tax.read'] },
+  manageGateway: { permissions: ['finance.gateway.manage'] },
   // TDS customers withheld, until it shows in 26AS and is claimed.
   tdsReceivables: { permissions: ['revenue.tds_receivable.read'] },
   manageTdsReceivables: { permissions: ['revenue.tds_receivable.write'] },
