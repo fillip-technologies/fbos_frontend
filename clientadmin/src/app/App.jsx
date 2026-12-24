@@ -32,6 +32,8 @@ const DataImport = lazy(pages.DataImport)
 const AuditLog = lazy(pages.AuditLog)
 const Profile = lazy(pages.Profile)
 const Notifications = lazy(pages.Notifications)
+const Announcements = lazy(pages.Announcements)
+const AnnouncementDetail = lazy(pages.AnnouncementDetail)
 const Customers = lazy(pages.Customers)
 const CustomerCreate = lazy(pages.CustomerCreate)
 const CustomerDetail = lazy(pages.CustomerDetail)
@@ -471,6 +473,8 @@ export default function App() {
           <Route path="/audit-log" element={<RequireAccess rule={ACCESS.auditLog}><AuditLog /></RequireAccess>} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/notifications" element={<Notifications />} />
+          <Route path="/announcements" element={<RequireAccess rule={ACCESS.announcements}><Announcements /></RequireAccess>} />
+          <Route path="/announcements/:id" element={<RequireAccess rule={ACCESS.announcements}><AnnouncementDetail /></RequireAccess>} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

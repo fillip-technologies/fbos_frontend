@@ -9,6 +9,7 @@ import NeedsYou from '@/features/dashboard/components/NeedsYou.jsx'
 import WorkReportCard from '@/features/delivery/components/WorkReportCard.jsx'
 import SelfService from '@/features/people/components/SelfService.jsx'
 import HomeBanner from '@/features/dashboard/components/HomeBanner.jsx'
+import NoticesCard from '@/features/announcements/components/NoticesCard.jsx'
 import { WelcomeCard, Workspace } from '@/features/dashboard/components/HomeParts.jsx'
 import { CREATE_ACTIONS, NAV_ITEMS } from '@/app/navigation.jsx'
 
@@ -20,6 +21,8 @@ export default function MyHome() {
   return (
     <div className="home-v2 dash-page">
       <HomeBanner />
+
+      <NoticesCard />
 
       <WorkReportCard />
 

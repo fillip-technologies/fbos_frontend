@@ -296,6 +296,9 @@ const FRIENDLY = {
   SIGNED_COPY_REQUIRED: 'Attach the signed copy of the contract before activating it.',
   DOCUMENT_NOT_LINKED: 'That file isn\'t attached to this contract. Upload it here first.',
   DOCUMENTS_SERVICE_UNAVAILABLE: 'Documents couldn\'t be reached right now. Please try again shortly.',
+  DOCUMENTS_UNAVAILABLE: 'File storage couldn\'t be reached right now. Please try again shortly.',
+  INVALID_STATE: (err) => err.message || 'That step isn\'t possible from the current status. Reload the page to see the latest.',
+  INVALID_FILE: (err) => err.message || 'That file can\'t be attached. Upload a PDF or image under 10 MB.',
 
   // ---- Tax and billing (revenue) ----
   SUPPLIER_REGISTRATION_REQUIRED: 'Add your company\'s GSTIN under Tax setup → Registrations before billing.',
