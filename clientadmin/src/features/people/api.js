@@ -341,3 +341,122 @@ export const getWorkerTraining = (workerId, opts) =>
 export const getTrainingSummary = (params = {}, opts) => api.get(`${PEOPLE}/training/summary${toQuery(params)}`, opts)
 export const getWorkerSkillRequirements = (params = {}, opts) =>
   api.get(`${PEOPLE}/job-description-skill-requirements${toQuery(params)}`, opts)
+
+// -------------------------------------------------------------
+// HR letters and templates
+// -------------------------------------------------------------
+export const getLetters = (params = {}, opts) => api.get(`${PEOPLE}/letters${toQuery(params)}`, opts)
+export const getLetter = (id, opts) => api.get(`${PEOPLE}/letters/${id}`, opts)
+export const createLetterDraft = (revisionId) => api.post(`${PEOPLE}/letters`, { revision_id: revisionId })
+export const updateLetterDraft = (id, data) => api.patch(`${PEOPLE}/letters/${id}`, data)
+export const previewLetterDraft = (id, opts) => api.getBlob(`${PEOPLE}/letters/${id}/preview`, opts)
+export const issueLetter = (id) => api.post(`${PEOPLE}/letters/${id}/issue`)
+export const issueManyLetters = (letterIds) => api.post(`${PEOPLE}/letters/issue-many`, { letter_ids: letterIds })
+export const cancelLetter = (id) => api.post(`${PEOPLE}/letters/${id}/cancel`)
+export const replaceLetter = (id) => api.post(`${PEOPLE}/letters/${id}/replace`)
+export const recordLetterAcknowledgement = (id, data) => api.post(`${PEOPLE}/letters/${id}/record-acknowledgement`, data)
+export const fileOldLetter = (data) => api.post(`${PEOPLE}/letters/filed`, data)
+export const getLetterFile = (id, opts) => api.get(`${PEOPLE}/letters/${id}/file`, opts)
+export const getLetterAcknowledgementFile = (letterId, ackId, opts) =>
+  api.get(`${PEOPLE}/letters/${letterId}/acknowledgements/${ackId}/file`, opts)
+
+export const getLetterTemplates = (opts) => api.get(`${PEOPLE}/letter-templates`, opts)
+export const saveLetterTemplate = (letterType, data) => api.put(`${PEOPLE}/letter-templates/${letterType}`, data)
+export const resetLetterTemplate = (letterType) => api.del(`${PEOPLE}/letter-templates/${letterType}`)
+export const previewLetterTemplate = (letterType, data, opts) =>
+  api.post(`${PEOPLE}/letter-templates/${letterType}/preview`, data, {
+    ...opts,
+    asBlob: true,
+    headers: { Accept: 'application/pdf, application/json', ...opts?.headers },
+  })
+
+// Employee self-service (no permission required)
+export const getMyLetters = (params = {}, opts) => api.get(`${PEOPLE}/workers/me/letters${toQuery(params)}`, opts)
+export const getMyLetter = (id, opts) => api.get(`${PEOPLE}/workers/me/letters/${id}`, opts)
+export const acknowledgeMyLetter = (id) => api.post(`${PEOPLE}/workers/me/letters/${id}/acknowledge`)
+export const getMyLetterFile = (id, opts) => api.get(`${PEOPLE}/workers/me/letters/${id}/file`, opts)
+
+// -------------------------------------------------------------
+// Disciplinary cases and warnings
+// -------------------------------------------------------------
+export const getDisciplinaryCases = (params = {}, opts) => api.get(`${PEOPLE}/disciplinary-cases${toQuery(params)}`, opts)
+export const getDisciplinaryCase = (id, opts) => api.get(`${PEOPLE}/disciplinary-cases/${id}`, opts)
+export const createDisciplinaryCase = (data) => api.post(`${PEOPLE}/disciplinary-cases`, data)
+export const updateDisciplinaryCase = (id, data) => api.patch(`${PEOPLE}/disciplinary-cases/${id}`, data)
+export const askCaseExplanation = (id, data) => api.post(`${PEOPLE}/disciplinary-cases/${id}/ask-explanation`, data)
+export const recordCaseReply = (id, data) => api.post(`${PEOPLE}/disciplinary-cases/${id}/record-reply`, data)
+export const decideDisciplinaryCase = (id, data) => api.post(`${PEOPLE}/disciplinary-cases/${id}/decide`, data)
+export const withdrawDisciplinaryCase = (id, data) => api.post(`${PEOPLE}/disciplinary-cases/${id}/withdraw`, data)
+
+// Employee self-service (no permission required)
+export const getMyDisciplinaryCases = (params = {}, opts) =>
+  api.get(`${PEOPLE}/workers/me/disciplinary-cases${toQuery(params)}`, opts)
+export const getMyDisciplinaryCase = (id, opts) => api.get(`${PEOPLE}/workers/me/disciplinary-cases/${id}`, opts)
+export const replyToMyDisciplinaryCase = (id, data) =>
+  api.post(`${PEOPLE}/workers/me/disciplinary-cases/${id}/reply`, data)
+
+// -------------------------------------------------------------
+// Education, certificates, and additional documents (E3)
+// -------------------------------------------------------------
+const CREDENTIAL_SEGMENTS = {
+  education: 'education',
+  certificate: 'certificates',
+  document: 'extra-documents',
+}
+const credSeg = (kind) => CREDENTIAL_SEGMENTS[kind] || kind
+
+export const myCredentialsApi = {
+  load: (opts) => api.get(`${PEOPLE}/workers/me/credentials`, opts),
+  earlierUploadFile: (opts) => api.get(`${PEOPLE}/workers/me/credentials/earlier-upload/file`, opts),
+  create: (kind, data) => api.post(`${PEOPLE}/workers/me/${credSeg(kind)}`, data),
+  update: (kind, entryId, data) => api.patch(`${PEOPLE}/workers/me/${credSeg(kind)}/${entryId}`, data),
+  remove: (kind, entryId) => api.del(`${PEOPLE}/workers/me/${credSeg(kind)}/${entryId}`),
+  uploadFile: (kind, entryId, data) => api.post(`${PEOPLE}/workers/me/${credSeg(kind)}/${entryId}/files`, data),
+  removeFile: (kind, entryId, fileId) => api.del(`${PEOPLE}/workers/me/${credSeg(kind)}/${entryId}/files/${fileId}`),
+  fileLink: (kind, entryId, fileId, opts) => api.get(`${PEOPLE}/workers/me/${credSeg(kind)}/${entryId}/files/${fileId}`, opts),
+}
+
+export const workerCredentialsApi = (workerId) => ({
+  load: (opts) => api.get(`${PEOPLE}/workers/${workerId}/credentials`, opts),
+  earlierUploadFile: (opts) => api.get(`${PEOPLE}/workers/${workerId}/credentials/earlier-upload/file`, opts),
+  create: (kind, data) => api.post(`${PEOPLE}/workers/${workerId}/${credSeg(kind)}`, data),
+  update: (kind, entryId, data) => api.patch(`${PEOPLE}/workers/${workerId}/${credSeg(kind)}/${entryId}`, data),
+  remove: (kind, entryId) => api.del(`${PEOPLE}/workers/${workerId}/${credSeg(kind)}/${entryId}`),
+  uploadFile: (kind, entryId, data) => api.post(`${PEOPLE}/workers/${workerId}/${credSeg(kind)}/${entryId}/files`, data),
+  removeFile: (kind, entryId, fileId) => api.del(`${PEOPLE}/workers/${workerId}/${credSeg(kind)}/${entryId}/files/${fileId}`),
+  fileLink: (kind, entryId, fileId, opts) => api.get(`${PEOPLE}/workers/${workerId}/${credSeg(kind)}/${entryId}/files/${fileId}`, opts),
+  verify: (kind, entryId, version) => api.post(`${PEOPLE}/workers/${workerId}/${credSeg(kind)}/${entryId}/verify`, { version }),
+  reject: (kind, entryId, version, reason) =>
+    api.post(`${PEOPLE}/workers/${workerId}/${credSeg(kind)}/${entryId}/reject`, { version, reason }),
+  history: (kind, entryId, opts) => api.get(`${PEOPLE}/workers/${workerId}/${credSeg(kind)}/${entryId}/history`, opts),
+})
+
+// -------------------------------------------------------------
+// Background verification (V2)
+// -------------------------------------------------------------
+export const getMyVerification = (opts) => api.get(`${PEOPLE}/workers/me/verification`, opts)
+export const giveMyVerificationConsent = (wordingVersion) =>
+  api.post(`${PEOPLE}/workers/me/verification/consent`, { wording_version: wordingVersion })
+export const withdrawMyVerificationConsent = () =>
+  api.del(`${PEOPLE}/workers/me/verification/consent`)
+
+export const getWorkerVerification = (workerId, opts) =>
+  api.get(`${PEOPLE}/workers/${workerId}/verification`, opts)
+export const recordVerificationCheck = (workerId, checkType, data) =>
+  api.put(`${PEOPLE}/workers/${workerId}/verification/checks/${checkType}`, data)
+export const uploadVerificationProof = (workerId, checkType, data, educationEntryId) =>
+  api.post(
+    `${PEOPLE}/workers/${workerId}/verification/checks/${checkType}/proof${toQuery({ education_entry_id: educationEntryId })}`,
+    data,
+  )
+export const getVerificationProofLink = (workerId, checkType, educationEntryId, opts) =>
+  api.get(
+    `${PEOPLE}/workers/${workerId}/verification/checks/${checkType}/proof${toQuery({ education_entry_id: educationEntryId })}`,
+    opts,
+  )
+export const recordPaperVerificationConsent = (workerId, data) =>
+  api.post(`${PEOPLE}/workers/${workerId}/verification/consent`, data)
+export const getVerificationConsentFileLink = (workerId, consentId, opts) =>
+  api.get(`${PEOPLE}/workers/${workerId}/verification/consent/file${toQuery({ consent_id: consentId })}`, opts)
+export const requestVerificationConsent = (workerId) =>
+  api.post(`${PEOPLE}/workers/${workerId}/verification/consent-requests`)

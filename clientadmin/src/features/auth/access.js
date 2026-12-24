@@ -302,6 +302,21 @@ export const ACCESS = {
   // HR / L&D holds people.training.manage for the catalogue, all sessions, rosters, completion and company summaries.
   training: { permissions: ['people.training.read'] },
   manageTraining: { permissions: ['people.training.manage'] },
+  // HR letters: pay-showing letters (increment, offer, appointment, promotion) also need compensation read/manage on the server.
+  // Everyone reads their own issued letters under /people/my-letters without any code.
+  letters: { permissions: ['people.letter.read'] },
+  manageLetters: { permissions: ['people.letter.manage'] },
+  // Disciplinary cases and warnings (granted only by an administrator).
+  warnings: { permissions: ['people.discipline.read'] },
+  manageWarnings: { permissions: ['people.discipline.manage'] },
+  // Education, certificates and additional documents (E3). Reading own needs no code.
+  employeeFiles: { permissions: ['people.employee_file.read'] },
+  manageEmployeeFiles: { permissions: ['people.employee_file.manage'] },
+  verifyEmployeeFiles: { permissions: ['people.employee_file.verify'] },
+  submitOwnFiles: { permissions: ['people.employee_file.submit_own'] },
+  // Background verification (V2). Employees give or withdraw own consent without any code.
+  verification: { permissions: ['people.verification.read'] },
+  manageVerification: { permissions: ['people.verification.manage'] },
   // Finance: operating expenses (rent, travel, marketing…), investments and income outside sales.
   // The reads are company-wide money, so they are not in the member preset.
   expenses: { permissions: ['finance.expense.read'] },

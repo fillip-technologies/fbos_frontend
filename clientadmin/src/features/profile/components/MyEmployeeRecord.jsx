@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { getMyBankAccounts, getMyOnboarding, getMyWorker } from '@/features/people/api.js'
 import { DOC_STATUS_LABELS, formatDate, statusLabel } from '@/features/people/utils.js'
+import { onboardingVerificationStage } from '@/features/people/verification.js'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import { friendlyMessage } from '@/shared/api/errors.js'
 
@@ -79,15 +81,45 @@ export default function MyEmployeeRecord() {
               <tr><th>Document</th><th>Number</th><th>Valid till</th><th>File</th><th>Status</th></tr>
             </thead>
             <tbody>
-              {items.map((item) => (
+              {items.map((item) => {
+                const isVerification = item.kind === 'verification'
+                const verStage = isVerification ? onboardingVerificationStage(item.status) : null
+                return (
                 <tr key={item.code}>
-                  <td>{item.label}</td>
-                  <td>{item.has_number ? <span className="id-number">{item.number_masked || 'Saved'}</span> : <span className="muted">—</span>}</td>
-                  <td>{item.expires_on ? formatDate(item.expires_on) : <span className="muted">—</span>}</td>
-                  <td>{item.file_name || <span className="muted">—</span>}</td>
-                  <td><StatusBadge status={item.status} label={DOC_STATUS_LABELS[item.status]} /></td>
+                  <td>
+                    {isVerification ? (
+                      <Link to="/people/my-verification">{item.label}</Link>
+                    ) : (
+                      item.label
+                    )}
+                  </td>
+                  <td>
+                    {isVerification ? (
+                      <span className="muted">—</span>
+                    ) : item.has_number ? (
+                      <span className="id-number">{item.number_masked || 'Saved'}</span>
+                    ) : (
+                      <span className="muted">—</span>
+                    )}
+                  </td>
+                  <td>{!isVerification && item.expires_on ? formatDate(item.expires_on) : <span className="muted">—</span>}</td>
+                  <td>
+                    {isVerification ? (
+                      <Link to="/people/my-verification">Open</Link>
+                    ) : (
+                      item.file_name || <span className="muted">—</span>
+                    )}
+                  </td>
+                  <td>
+                    {isVerification ? (
+                      <StatusBadge status={verStage.badgeStatus} label={verStage.label} />
+                    ) : (
+                      <StatusBadge status={item.status} label={DOC_STATUS_LABELS[item.status]} />
+                    )}
+                  </td>
                 </tr>
-              ))}
+                )
+              })}
             </tbody>
           </table>
         </div>

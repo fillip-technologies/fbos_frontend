@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useParams, useSearchParams, Link, Navigate } from 'react-router-dom'
+import { useParams, useSearchParams, useNavigate, Link, Navigate } from 'react-router-dom'
 import {
   getWorker,
   updateWorker,
@@ -19,6 +19,7 @@ import {
   getAttendance,
   getOnboarding,
   getWorkerRoleChanges,
+  createLetterDraft,
 } from '../api.js'
 import { formatCurrency, formatDate, formatDateTime, identitySyncBadge, statusLabel, toItem, toList, todayISO, workerDisplayName } from '../utils.js'
 import { getFieldErrors } from '@/shared/api/errors.js'
@@ -35,6 +36,11 @@ import PostsTab from '../components/PostsTab.jsx'
 import EmployeeJobDescriptionTab from '../components/jobDescription/EmployeeJobDescriptionTab.jsx'
 import EmployeeTrainingTab from '../components/training/EmployeeTrainingTab.jsx'
 import EmployeeSkillsTab from '../components/training/EmployeeSkillsTab.jsx'
+import EmployeeLettersTab from '../components/letters/EmployeeLettersTab.jsx'
+import EmployeeWarningsTab from '../components/warnings/EmployeeWarningsTab.jsx'
+import EmployeeEducationTab from '../components/credentials/EmployeeEducationTab.jsx'
+import EmployeeVerificationTab from '../components/verification/EmployeeVerificationTab.jsx'
+import { isRaiseRevision } from '../letters.js'
 import SeparationEditDialog from '../components/SeparationEditDialog.jsx'
 import IdentitySyncPanel from '../components/IdentitySyncPanel.jsx'
 import { invalidate } from '@/shared/api/useQuery.js'
@@ -44,11 +50,11 @@ import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import '@/features/people/people.css'
 
-const TABS = ['overview', 'posts', 'job description', 'documents', 'skills', 'bank', 'role changes', 'timeline', 'attendance', 'leaves', 'training', 'compensation', 'separation']
+const TABS = ['overview', 'posts', 'job description', 'documents', 'education', 'verification', 'letters', 'skills', 'bank', 'role changes', 'timeline', 'attendance', 'leaves', 'training', 'warnings', 'compensation', 'separation']
 // The tabs, grouped the way a person's time with the company runs.
 const TAB_GROUPS = [
-  ['Profile', ['overview', 'posts', 'job description', 'documents', 'skills', 'bank']],
-  ['Work', ['role changes', 'timeline', 'attendance', 'leaves', 'training']],
+  ['Profile', ['overview', 'posts', 'job description', 'documents', 'education', 'verification', 'letters', 'skills', 'bank']],
+  ['Work', ['role changes', 'timeline', 'attendance', 'leaves', 'training', 'warnings']],
   ['Pay', ['compensation']],
   ['Exit', ['separation']],
 ]
@@ -160,6 +166,7 @@ export default function EmployeeDetail({
   loginDeactivated = false,
 }) {
   const params = useParams()
+  const navigate = useNavigate()
   // `?employee_tab=` opens one tab (links from Training lists); it survives the move to the user page.
   const [search] = useSearchParams()
   const wantedTab = search.get('employee_tab')
@@ -171,6 +178,13 @@ export default function EmployeeDetail({
   const canReveal = hasAccess(user, ACCESS.compensation)
   const canSeePay = canReveal
   const canManagePay = hasAccess(user, ACCESS.manageCompensation)
+  const canReadLetters = hasAccess(user, ACCESS.letters)
+  const canManageLetters = hasAccess(user, ACCESS.manageLetters)
+  const canReadWarnings = hasAccess(user, ACCESS.warnings)
+  const canManageWarnings = hasAccess(user, ACCESS.manageWarnings)
+  const canReadEmployeeFiles = hasAccess(user, ACCESS.employeeFiles)
+  const canReadVerification = hasAccess(user, ACCESS.verification)
+  const [preparingLetterId, setPreparingLetterId] = useState(null)
   const [onboarding, setOnboarding] = useState(null)
   const [editOpen, setEditOpen] = useState(false)
   const [roleDialogOpen, setRoleDialogOpen] = useState(false)
@@ -408,6 +422,27 @@ export default function EmployeeDetail({
     { doneNotice: 'The bonus was awarded. Someone else approves it before it is paid.' },
   )
 
+  const handlePrepareLetter = async (revisionId) => {
+    try {
+      setPreparingLetterId(revisionId)
+      setTabError(null)
+      setNotice('')
+      const draft = await createLetterDraft(revisionId)
+      invalidate(['letters', orgId])
+      navigate(`/people/letters/${draft.id}`)
+    } catch (err) {
+      // A raise drafts its letter by itself, so the draft is usually there already: show it.
+      if (err?.code === 'LETTER_EXISTS' && canReadLetters) {
+        setActiveTab('letters')
+        setNotice('This raise already has a letter. It is in the list below.')
+      } else {
+        setTabError(err)
+      }
+    } finally {
+      setPreparingLetterId(null)
+    }
+  }
+
   // Someone other than whoever awarded a bonus approves or rejects it.
   const handleDecideBonus = async (bonus, approved) => {
     try {
@@ -481,11 +516,18 @@ export default function EmployeeDetail({
   const canReadJD = hasAccess(user, ACCESS.readJobDescriptions)
   const canReadTraining = hasAccess(user, ACCESS.training)
   const canReadSkills = hasAccess(user, ACCESS.resources)
+  const isSelfRecord = Boolean(user?.id && worker?.user_id && user.id === worker.user_id)
   const canEditPay = canManagePay && !closed
+  const canManageWorkerLetters = canManageLetters && !isSelfRecord && !closed
+  const canPrepareLetters = canManageLetters && canManagePay && !isSelfRecord
   const exitOpen = separations.some((sep) => !['exited', 'withdrawn'].includes(sep.status)) || worker.status === 'noticed'
   const syncBadge = identitySyncBadge(worker.identity_sync_status)
   const tabAllowed = (tab) =>
     (tab !== 'bank' || canSeeBank) &&
+    (tab !== 'education' || canReadEmployeeFiles) &&
+    (tab !== 'verification' || (canReadVerification && !isSelfRecord)) &&
+    (tab !== 'letters' || canReadLetters) &&
+    (tab !== 'warnings' || (canReadWarnings && !isSelfRecord)) &&
     (tab !== 'compensation' || canSeePay) &&
     (tab !== 'job description' || canReadJD) &&
     (tab !== 'training' || canReadTraining) &&
@@ -666,7 +708,55 @@ export default function EmployeeDetail({
           workerId={id}
           canManage={canManage}
           canReveal={canReveal}
+          canReadFiles={canReadEmployeeFiles}
+          canReadVerification={canReadVerification}
+          closed={closed}
+          isSelfRecord={isSelfRecord}
           onOpenBank={() => setActiveTab('bank')}
+          onOpenEducation={() => setActiveTab('education')}
+          onOpenVerification={() => setActiveTab('verification')}
+        />
+      )}
+
+      {activeTab === 'education' && canReadEmployeeFiles && (
+        <EmployeeEducationTab
+          orgId={orgId}
+          workerId={id}
+          closed={closed}
+          isSelfRecord={isSelfRecord}
+          onEducationChanged={() => {
+            loadOnboarding()
+            invalidate(['worker-verification', orgId, id])
+          }}
+        />
+      )}
+
+      {activeTab === 'verification' && canReadVerification && !isSelfRecord && (
+        <EmployeeVerificationTab
+          orgId={orgId}
+          workerId={id}
+          closed={closed}
+          onVerificationChanged={loadOnboarding}
+        />
+      )}
+
+      {activeTab === 'letters' && canReadLetters && (
+        <EmployeeLettersTab
+          orgId={orgId}
+          workerId={id}
+          workerName={displayName}
+          canManage={canManageWorkerLetters}
+          canSeePay={canManagePay}
+          canSeeDiscipline={canManageWarnings && !isSelfRecord}
+        />
+      )}
+
+      {activeTab === 'warnings' && canReadWarnings && !isSelfRecord && (
+        <EmployeeWarningsTab
+          orgId={orgId}
+          workerId={id}
+          workerName={displayName}
+          canManage={canManageWarnings && !isSelfRecord && !closed}
         />
       )}
 
@@ -786,21 +876,57 @@ export default function EmployeeDetail({
             <div className="panel" style={{ padding: 0, overflowX: 'auto' }}>
               <table className="table-plain">
                 <thead>
-                  <tr><th>Effective</th><th>Type</th><th>Previous CTC</th><th>Increment</th><th>New CTC</th></tr>
+                  <tr>
+                    <th>Effective</th>
+                    <th>Type</th>
+                    <th>Previous CTC</th>
+                    <th>Increment</th>
+                    <th>New CTC</th>
+                    {(canReadLetters || canPrepareLetters) && <th>Letter</th>}
+                  </tr>
                 </thead>
                 <tbody>
                   {revisions.length === 0 ? (
-                    <tr><td colSpan={5} className="center-note">No revisions recorded yet.</td></tr>
+                    <tr><td colSpan={(canReadLetters || canPrepareLetters) ? 6 : 5} className="center-note">No revisions recorded yet.</td></tr>
                   ) : (
-                    revisions.map((r) => (
-                      <tr key={r.id}>
-                        <td className="mono">{formatDate(r.effective_date)}</td>
-                        <td style={{ textTransform: 'capitalize' }}>{statusLabel(r.revision_type)}</td>
-                        <td>{formatCurrency(r.previous_annual_ctc, salaryStruct?.currency)}</td>
-                        <td className="amount-pos">+{r.increment_pct}%</td>
-                        <td><strong>{formatCurrency(r.new_annual_ctc, salaryStruct?.currency)}</strong></td>
-                      </tr>
-                    ))
+                    revisions.map((r) => {
+                      const showLetterCol = canReadLetters || canPrepareLetters
+                      const isRaise = isRaiseRevision(r)
+                      return (
+                        <tr key={r.id}>
+                          <td className="mono">{formatDate(r.effective_date)}</td>
+                          <td style={{ textTransform: 'capitalize' }}>{statusLabel(r.revision_type)}</td>
+                          <td>{formatCurrency(r.previous_annual_ctc, salaryStruct?.currency)}</td>
+                          <td className="amount-pos">+{r.increment_pct}%</td>
+                          <td><strong>{formatCurrency(r.new_annual_ctc, salaryStruct?.currency)}</strong></td>
+                          {showLetterCol && (
+                            <td>
+                              {r.increment_letter_doc_id ? (
+                                canReadLetters ? (
+                                  <button type="button" className="link-btn small" onClick={() => setActiveTab('letters')}>
+                                    View letters
+                                  </button>
+                                ) : (
+                                  <span className="muted small">Letter issued</span>
+                                )
+                              ) : canPrepareLetters && isRaise ? (
+                                <button
+                                  type="button"
+                                  className="btn secondary small-btn"
+                                  disabled={preparingLetterId === r.id}
+                                  aria-busy={preparingLetterId === r.id}
+                                  onClick={() => handlePrepareLetter(r.id)}
+                                >
+                                  {preparingLetterId === r.id ? 'Preparing…' : 'Prepare letter'}
+                                </button>
+                              ) : (
+                                <span className="muted">—</span>
+                              )}
+                            </td>
+                          )}
+                        </tr>
+                      )
+                    })
                   )}
                 </tbody>
               </table>
