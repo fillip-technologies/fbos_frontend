@@ -1,19 +1,26 @@
 import { PanelSkeleton } from '@/shared/components/Skeleton.jsx'
 import { useEffect, useRef, useState } from 'react'
 import {
+  getJobDescriptionSettings,
   getOnboarding,
   getOnboardingRequirements,
   rejectWorkerDocument,
   revealDocumentNumber,
   saveOnboardingRequirements,
   saveWorkerDocument,
+  updateJobDescriptionSettings,
   verifyWorkerDocument,
 } from '../api.js'
 import { DOC_STATUS_LABELS, formatDate } from '../utils.js'
+import { ACCESS, hasAccess } from '@/features/auth/access.js'
+import { useAuth } from '@/features/auth/AuthContext.jsx'
+import { invalidate } from '@/shared/api/useQuery.js'
 import { documentCategoriesApi, documentsApi, DOCUMENT_SUBJECTS, uploadDocument } from '@/features/documents/api.js'
 import { getFieldErrors } from '@/shared/api/errors.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
+import { checklistEducationUsesEntries } from '../credentials.js'
+import EmployeeExtraDocuments from './credentials/EmployeeExtraDocuments.jsx'
 import FormDialog from './FormDialog.jsx'
 import Field from './Field.jsx'
 
@@ -23,7 +30,19 @@ const PREFERRED_CATEGORY = 'employee_record'
 const FALLBACK_CATEGORY = 'attachment'
 
 // Documents tab: the onboarding checklist with each ID number, its dates, the scanned file and verification.
-export default function EmployeeDocuments({ orgId, workerId, canManage, canReveal, onOpenBank }) {
+export default function EmployeeDocuments({
+  orgId,
+  workerId,
+  canManage,
+  canReveal,
+  canReadFiles = false,
+  canReadVerification = false,
+  closed = false,
+  isSelfRecord = false,
+  onOpenBank,
+  onOpenEducation,
+  onOpenVerification,
+}) {
   const [onboarding, setOnboarding] = useState(null)
   const [loadError, setLoadError] = useState(null)
   const [actionError, setActionError] = useState(null)
@@ -78,11 +97,21 @@ export default function EmployeeDocuments({ orgId, workerId, canManage, canRevea
     }
   }
 
+  const extraDocs = canReadFiles ? (
+    <EmployeeExtraDocuments
+      orgId={orgId}
+      workerId={workerId}
+      closed={closed}
+      isSelfRecord={isSelfRecord}
+    />
+  ) : null
+
   if (!onboarding) {
     return (
       <div>
         <ErrorBanner error={loadError} onRetry={load} />
         {!loadError && <div className="panel center-note">Loading documents...</div>}
+        {extraDocs}
       </div>
     )
   }
@@ -124,7 +153,10 @@ export default function EmployeeDocuments({ orgId, workerId, canManage, canRevea
             </tr>
           </thead>
           <tbody>
-            {items.map((item) => (
+            {items.map((item) => {
+              const usesEduEntries = checklistEducationUsesEntries(item)
+              const isVerification = item.kind === 'verification'
+              return (
               <tr key={item.code}>
                 <td>
                   <strong>{item.label}</strong>
@@ -137,6 +169,8 @@ export default function EmployeeDocuments({ orgId, workerId, canManage, canRevea
                 <td>
                   {item.kind === 'bank' ? (
                     <span className="muted">See Bank tab</span>
+                  ) : isVerification ? (
+                    <span className="muted">See Verification tab</span>
                   ) : !item.number_label ? (
                     <span className="muted">—</span>
                   ) : revealed[item.code] ? (
@@ -146,15 +180,15 @@ export default function EmployeeDocuments({ orgId, workerId, canManage, canRevea
                   ) : (
                     <span className="muted">Not entered</span>
                   )}
-                  {item.has_number && canReveal && !revealed[item.code] && (
+                  {!usesEduEntries && !isVerification && item.has_number && canReveal && !revealed[item.code] && (
                     <button type="button" className="btn secondary small-btn" style={{ marginLeft: 8 }} onClick={() => reveal(item.code)}>
                       Show
                     </button>
                   )}
                 </td>
-                <td>{item.has_expiry && item.expires_on ? formatDate(item.expires_on) : <span className="muted">—</span>}</td>
+                <td>{!isVerification && item.has_expiry && item.expires_on ? formatDate(item.expires_on) : <span className="muted">—</span>}</td>
                 <td>
-                  {item.document_id ? (
+                  {!isVerification && item.document_id ? (
                     <button type="button" className="btn secondary small-btn" onClick={() => openFile(item)}>
                       View
                     </button>
@@ -174,6 +208,22 @@ export default function EmployeeDocuments({ orgId, workerId, canManage, canRevea
                       <button type="button" className="btn secondary small-btn" onClick={onOpenBank}>
                         Open bank
                       </button>
+                    ) : isVerification ? (
+                      canReadVerification && !isSelfRecord && onOpenVerification ? (
+                        <button type="button" className="btn secondary small-btn" onClick={onOpenVerification}>
+                          Open verification
+                        </button>
+                      ) : (
+                        <span className="muted small">See Verification tab</span>
+                      )
+                    ) : usesEduEntries ? (
+                      canReadFiles && onOpenEducation ? (
+                        <button type="button" className="btn secondary small-btn" onClick={onOpenEducation}>
+                          See Education tab
+                        </button>
+                      ) : (
+                        <span className="muted small">See Education tab</span>
+                      )
                     ) : (
                       canManage && (
                         <>
@@ -200,7 +250,8 @@ export default function EmployeeDocuments({ orgId, workerId, canManage, canRevea
                   </div>
                 </td>
               </tr>
-            ))}
+              )
+            })}
           </tbody>
         </table>
       </div>
@@ -230,6 +281,7 @@ export default function EmployeeDocuments({ orgId, workerId, canManage, canRevea
       )}
       {settingsOpen && (
         <RequirementsDialog
+          orgId={orgId}
           onClose={() => setSettingsOpen(false)}
           onSaved={() => {
             setSettingsOpen(false)
@@ -237,6 +289,7 @@ export default function EmployeeDocuments({ orgId, workerId, canManage, canRevea
           }}
         />
       )}
+      {extraDocs}
     </div>
   )
 }
@@ -379,13 +432,31 @@ function RejectDialog({ item, workerId, onClose, onDone }) {
   )
 }
 
-function RequirementsDialog({ onClose, onSaved }) {
+function RequirementsDialog({ orgId, onClose, onSaved }) {
+  const { user } = useAuth()
+  const canManageSettings = hasAccess(user, ACCESS.manageJobDescriptions)
   const [items, setItems] = useState(null)
+  const [verificationRequired, setVerificationRequired] = useState(false)
+  const [initialVerificationRequired, setInitialVerificationRequired] = useState(false)
+  const [settingsLoaded, setSettingsLoaded] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
 
   useEffect(() => {
-    getOnboardingRequirements().then((res) => setItems(res.items)).catch(setError)
+    Promise.all([
+      getOnboardingRequirements(),
+      getJobDescriptionSettings().catch(() => null),
+    ])
+      .then(([reqRes, settingsRes]) => {
+        setItems(reqRes.items)
+        if (settingsRes) {
+          const val = Boolean(settingsRes.verification_required)
+          setVerificationRequired(val)
+          setInitialVerificationRequired(val)
+          setSettingsLoaded(true)
+        }
+      })
+      .catch(setError)
   }, [])
 
   const toggle = (code) =>
@@ -397,6 +468,10 @@ function RequirementsDialog({ onClose, onSaved }) {
       setSaving(true)
       setError(null)
       await saveOnboardingRequirements(items.filter((i) => i.required).map((i) => i.code))
+      if (canManageSettings && settingsLoaded && verificationRequired !== initialVerificationRequired) {
+        await updateJobDescriptionSettings({ verification_required: verificationRequired })
+        invalidate(['job-description-settings', orgId])
+      }
       onSaved()
     } catch (err) {
       setError(err)
@@ -418,14 +493,34 @@ function RequirementsDialog({ onClose, onSaved }) {
       {!items ? (
         <PanelSkeleton lines={3} />
       ) : (
-        items.map((i) => (
-          <div key={i.code} className="field check-field" style={{ marginBottom: 8 }}>
-            <label htmlFor={`req-${i.code}`}>
-              <input id={`req-${i.code}`} type="checkbox" checked={i.required} onChange={() => toggle(i.code)} />
-              {i.label}
-            </label>
-          </div>
-        ))
+        <>
+          {items.map((i) => (
+            <div key={i.code} className="field check-field" style={{ marginBottom: 8 }}>
+              <label htmlFor={`req-${i.code}`}>
+                <input id={`req-${i.code}`} type="checkbox" checked={i.required} onChange={() => toggle(i.code)} />
+                {i.label}
+              </label>
+            </div>
+          ))}
+          {settingsLoaded && (
+            <div className="field check-field" style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--line)' }}>
+              <label htmlFor="req-verification-required">
+                <input
+                  id="req-verification-required"
+                  type="checkbox"
+                  checked={verificationRequired}
+                  disabled={!canManageSettings}
+                  onChange={(e) => setVerificationRequired(e.target.checked)}
+                />
+                Verification is needed before joining is complete
+              </label>
+              <p className="muted small" style={{ margin: '4px 0 0 24px' }}>
+                People already working also show as incomplete until their checks finish.
+                {!canManageSettings && ' You need job description settings access to change this.'}
+              </p>
+            </div>
+          )}
+        </>
       )}
     </FormDialog>
   )
