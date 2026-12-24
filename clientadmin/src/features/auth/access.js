@@ -309,6 +309,11 @@ export const ACCESS = {
   // Disciplinary cases and warnings (granted only by an administrator).
   warnings: { permissions: ['people.discipline.read'] },
   manageWarnings: { permissions: ['people.discipline.manage'] },
+  // Education, certificates and additional documents (E3). Reading own needs no code.
+  employeeFiles: { permissions: ['people.employee_file.read'] },
+  manageEmployeeFiles: { permissions: ['people.employee_file.manage'] },
+  verifyEmployeeFiles: { permissions: ['people.employee_file.verify'] },
+  submitOwnFiles: { permissions: ['people.employee_file.submit_own'] },
   // Finance: operating expenses (rent, travel, marketing…), investments and income outside sales.
   // The reads are company-wide money, so they are not in the member preset.
   expenses: { permissions: ['finance.expense.read'] },

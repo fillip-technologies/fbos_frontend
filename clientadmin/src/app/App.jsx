@@ -200,6 +200,8 @@ const Letters = lazy(pages.Letters)
 const LetterDetail = lazy(pages.LetterDetail)
 const LetterTemplates = lazy(pages.LetterTemplates)
 const MyLetters = lazy(pages.MyLetters)
+const MyEducation = lazy(pages.MyEducation)
+const MyDocuments = lazy(pages.MyDocuments)
 const Warnings = lazy(pages.Warnings)
 const CaseDetail = lazy(pages.CaseDetail)
 const SeparationManager = lazy(pages.SeparationManager)
@@ -459,6 +461,8 @@ export default function App() {
           <Route path="/people/my-payslips" element={<RequireAccess rule={null}><MyPayslips /></RequireAccess>} />
           <Route path="/people/my-salary" element={<RequireAccess rule={null}><MySalary /></RequireAccess>} />
           <Route path="/people/my-letters" element={<RequireAccess rule={null}><MyLetters /></RequireAccess>} />
+          <Route path="/people/my-education" element={<RequireAccess rule={null}><MyEducation /></RequireAccess>} />
+          <Route path="/people/my-documents" element={<RequireAccess rule={null}><MyDocuments /></RequireAccess>} />
           <Route path="/people/letters" element={<RequireAccess rule={ACCESS.letters}><Letters /></RequireAccess>} />
           <Route path="/people/letters/:id" element={<RequireAccess rule={ACCESS.letters}><LetterDetail /></RequireAccess>} />
           <Route path="/people/letter-templates" element={<RequireAccess rule={ACCESS.manageLetters}><LetterTemplates /></RequireAccess>} />

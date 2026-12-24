@@ -394,3 +394,39 @@ export const getMyDisciplinaryCases = (params = {}, opts) =>
 export const getMyDisciplinaryCase = (id, opts) => api.get(`${PEOPLE}/workers/me/disciplinary-cases/${id}`, opts)
 export const replyToMyDisciplinaryCase = (id, data) =>
   api.post(`${PEOPLE}/workers/me/disciplinary-cases/${id}/reply`, data)
+
+// -------------------------------------------------------------
+// Education, certificates, and additional documents (E3)
+// -------------------------------------------------------------
+const CREDENTIAL_SEGMENTS = {
+  education: 'education',
+  certificate: 'certificates',
+  document: 'extra-documents',
+}
+const credSeg = (kind) => CREDENTIAL_SEGMENTS[kind] || kind
+
+export const myCredentialsApi = {
+  load: (opts) => api.get(`${PEOPLE}/workers/me/credentials`, opts),
+  earlierUploadFile: (opts) => api.get(`${PEOPLE}/workers/me/credentials/earlier-upload/file`, opts),
+  create: (kind, data) => api.post(`${PEOPLE}/workers/me/${credSeg(kind)}`, data),
+  update: (kind, entryId, data) => api.patch(`${PEOPLE}/workers/me/${credSeg(kind)}/${entryId}`, data),
+  remove: (kind, entryId) => api.del(`${PEOPLE}/workers/me/${credSeg(kind)}/${entryId}`),
+  uploadFile: (kind, entryId, data) => api.post(`${PEOPLE}/workers/me/${credSeg(kind)}/${entryId}/files`, data),
+  removeFile: (kind, entryId, fileId) => api.del(`${PEOPLE}/workers/me/${credSeg(kind)}/${entryId}/files/${fileId}`),
+  fileLink: (kind, entryId, fileId, opts) => api.get(`${PEOPLE}/workers/me/${credSeg(kind)}/${entryId}/files/${fileId}`, opts),
+}
+
+export const workerCredentialsApi = (workerId) => ({
+  load: (opts) => api.get(`${PEOPLE}/workers/${workerId}/credentials`, opts),
+  earlierUploadFile: (opts) => api.get(`${PEOPLE}/workers/${workerId}/credentials/earlier-upload/file`, opts),
+  create: (kind, data) => api.post(`${PEOPLE}/workers/${workerId}/${credSeg(kind)}`, data),
+  update: (kind, entryId, data) => api.patch(`${PEOPLE}/workers/${workerId}/${credSeg(kind)}/${entryId}`, data),
+  remove: (kind, entryId) => api.del(`${PEOPLE}/workers/${workerId}/${credSeg(kind)}/${entryId}`),
+  uploadFile: (kind, entryId, data) => api.post(`${PEOPLE}/workers/${workerId}/${credSeg(kind)}/${entryId}/files`, data),
+  removeFile: (kind, entryId, fileId) => api.del(`${PEOPLE}/workers/${workerId}/${credSeg(kind)}/${entryId}/files/${fileId}`),
+  fileLink: (kind, entryId, fileId, opts) => api.get(`${PEOPLE}/workers/${workerId}/${credSeg(kind)}/${entryId}/files/${fileId}`, opts),
+  verify: (kind, entryId, version) => api.post(`${PEOPLE}/workers/${workerId}/${credSeg(kind)}/${entryId}/verify`, { version }),
+  reject: (kind, entryId, version, reason) =>
+    api.post(`${PEOPLE}/workers/${workerId}/${credSeg(kind)}/${entryId}/reject`, { version, reason }),
+  history: (kind, entryId, opts) => api.get(`${PEOPLE}/workers/${workerId}/${credSeg(kind)}/${entryId}/history`, opts),
+})

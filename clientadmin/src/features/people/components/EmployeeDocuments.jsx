@@ -14,6 +14,8 @@ import { documentCategoriesApi, documentsApi, DOCUMENT_SUBJECTS, uploadDocument 
 import { getFieldErrors } from '@/shared/api/errors.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
+import { checklistEducationUsesEntries } from '../credentials.js'
+import EmployeeExtraDocuments from './credentials/EmployeeExtraDocuments.jsx'
 import FormDialog from './FormDialog.jsx'
 import Field from './Field.jsx'
 
@@ -23,7 +25,17 @@ const PREFERRED_CATEGORY = 'employee_record'
 const FALLBACK_CATEGORY = 'attachment'
 
 // Documents tab: the onboarding checklist with each ID number, its dates, the scanned file and verification.
-export default function EmployeeDocuments({ orgId, workerId, canManage, canReveal, onOpenBank }) {
+export default function EmployeeDocuments({
+  orgId,
+  workerId,
+  canManage,
+  canReveal,
+  canReadFiles = false,
+  closed = false,
+  isSelfRecord = false,
+  onOpenBank,
+  onOpenEducation,
+}) {
   const [onboarding, setOnboarding] = useState(null)
   const [loadError, setLoadError] = useState(null)
   const [actionError, setActionError] = useState(null)
@@ -78,11 +90,21 @@ export default function EmployeeDocuments({ orgId, workerId, canManage, canRevea
     }
   }
 
+  const extraDocs = canReadFiles ? (
+    <EmployeeExtraDocuments
+      orgId={orgId}
+      workerId={workerId}
+      closed={closed}
+      isSelfRecord={isSelfRecord}
+    />
+  ) : null
+
   if (!onboarding) {
     return (
       <div>
         <ErrorBanner error={loadError} onRetry={load} />
         {!loadError && <div className="panel center-note">Loading documents...</div>}
+        {extraDocs}
       </div>
     )
   }
@@ -124,7 +146,9 @@ export default function EmployeeDocuments({ orgId, workerId, canManage, canRevea
             </tr>
           </thead>
           <tbody>
-            {items.map((item) => (
+            {items.map((item) => {
+              const usesEduEntries = checklistEducationUsesEntries(item)
+              return (
               <tr key={item.code}>
                 <td>
                   <strong>{item.label}</strong>
@@ -146,7 +170,7 @@ export default function EmployeeDocuments({ orgId, workerId, canManage, canRevea
                   ) : (
                     <span className="muted">Not entered</span>
                   )}
-                  {item.has_number && canReveal && !revealed[item.code] && (
+                  {!usesEduEntries && item.has_number && canReveal && !revealed[item.code] && (
                     <button type="button" className="btn secondary small-btn" style={{ marginLeft: 8 }} onClick={() => reveal(item.code)}>
                       Show
                     </button>
@@ -174,6 +198,14 @@ export default function EmployeeDocuments({ orgId, workerId, canManage, canRevea
                       <button type="button" className="btn secondary small-btn" onClick={onOpenBank}>
                         Open bank
                       </button>
+                    ) : usesEduEntries ? (
+                      canReadFiles && onOpenEducation ? (
+                        <button type="button" className="btn secondary small-btn" onClick={onOpenEducation}>
+                          See Education tab
+                        </button>
+                      ) : (
+                        <span className="muted small">See Education tab</span>
+                      )
                     ) : (
                       canManage && (
                         <>
@@ -200,7 +232,8 @@ export default function EmployeeDocuments({ orgId, workerId, canManage, canRevea
                   </div>
                 </td>
               </tr>
-            ))}
+              )
+            })}
           </tbody>
         </table>
       </div>
@@ -237,6 +270,7 @@ export default function EmployeeDocuments({ orgId, workerId, canManage, canRevea
           }}
         />
       )}
+      {extraDocs}
     </div>
   )
 }

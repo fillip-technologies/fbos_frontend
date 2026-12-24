@@ -43,6 +43,7 @@ export const ENTITY_LABELS = {
   training: 'Training',
   letter: 'HR letters',
   discipline: 'Disciplinary cases and warnings',
+  employee_file: 'Education, certificates and documents',
   skill: 'Skills',
   // Revenue, named as in the sidebar.
   client: 'Customers',
@@ -362,6 +363,9 @@ export const ABILITIES = [
   { key: 'training', label: 'Manage training courses, sessions, attendance and certificates', codes: ['people.training.manage'] },
   { key: 'letters', label: 'See, edit, issue and manage HR letters and templates', codes: ['people.letter.read', 'people.letter.manage'] },
   { key: 'warnings', label: 'See, open and decide disciplinary cases and warnings', codes: ['people.discipline.read', 'people.discipline.manage'] },
+  { key: 'employeeFiles', label: 'See, add and manage employees’ education, certificates and additional documents', codes: ['people.employee_file.read', 'people.employee_file.manage'] },
+  { key: 'verifyEmployeeFiles', label: 'Verify or reject employees’ education, certificates and additional documents', codes: ['people.employee_file.verify'] },
+  { key: 'submitOwnFiles', label: 'Add and change own education, certificates and documents', codes: ['people.employee_file.submit_own'] },
   { key: 'skills', label: 'Manage the skills catalogue and record employee skill levels', codes: ['management.skill.manage', 'management.resource.manage'] },
   { key: 'leave', label: 'Approve leave', codes: ['people.leave.approve'] },
   { key: 'expenses', label: 'Record expenses', codes: ['finance.expense.write'] },
