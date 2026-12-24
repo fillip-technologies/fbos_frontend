@@ -142,6 +142,7 @@ export const approveRegularization = (id, approved = true) => api.patch(`${PEOPL
 // -------------------------------------------------------------
 export const getLeavePlans = () => api.get(`${PEOPLE}/leave-plans`)
 export const createLeavePlan = (data) => api.post(`${PEOPLE}/leave-plans`, data)
+export const updateLeavePlan = (id, data) => api.patch(`${PEOPLE}/leave-plans/${id}`, data)
 
 export const getWorkerBalances = (workerId) => api.get(`${PEOPLE}/leaves/balances/${workerId}`)
 export const adjustLeaveBalance = (data) => api.post(`${PEOPLE}/leaves/adjust-balance`, data)
