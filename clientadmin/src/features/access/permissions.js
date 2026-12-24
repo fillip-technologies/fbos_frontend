@@ -44,6 +44,7 @@ export const ENTITY_LABELS = {
   letter: 'HR letters',
   discipline: 'Disciplinary cases and warnings',
   employee_file: 'Education, certificates and documents',
+  verification: 'Background verification',
   skill: 'Skills',
   // Revenue, named as in the sidebar.
   client: 'Customers',
@@ -366,6 +367,7 @@ export const ABILITIES = [
   { key: 'employeeFiles', label: 'See, add and manage employees’ education, certificates and additional documents', codes: ['people.employee_file.read', 'people.employee_file.manage'] },
   { key: 'verifyEmployeeFiles', label: 'Verify or reject employees’ education, certificates and additional documents', codes: ['people.employee_file.verify'] },
   { key: 'submitOwnFiles', label: 'Add and change own education, certificates and documents', codes: ['people.employee_file.submit_own'] },
+  { key: 'verification', label: 'See and manage employee background verification, consent and proof files', codes: ['people.verification.read', 'people.verification.manage'] },
   { key: 'skills', label: 'Manage the skills catalogue and record employee skill levels', codes: ['management.skill.manage', 'management.resource.manage'] },
   { key: 'leave', label: 'Approve leave', codes: ['people.leave.approve'] },
   { key: 'expenses', label: 'Record expenses', codes: ['finance.expense.write'] },

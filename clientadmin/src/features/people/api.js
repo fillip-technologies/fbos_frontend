@@ -430,3 +430,33 @@ export const workerCredentialsApi = (workerId) => ({
     api.post(`${PEOPLE}/workers/${workerId}/${credSeg(kind)}/${entryId}/reject`, { version, reason }),
   history: (kind, entryId, opts) => api.get(`${PEOPLE}/workers/${workerId}/${credSeg(kind)}/${entryId}/history`, opts),
 })
+
+// -------------------------------------------------------------
+// Background verification (V2)
+// -------------------------------------------------------------
+export const getMyVerification = (opts) => api.get(`${PEOPLE}/workers/me/verification`, opts)
+export const giveMyVerificationConsent = (wordingVersion) =>
+  api.post(`${PEOPLE}/workers/me/verification/consent`, { wording_version: wordingVersion })
+export const withdrawMyVerificationConsent = () =>
+  api.del(`${PEOPLE}/workers/me/verification/consent`)
+
+export const getWorkerVerification = (workerId, opts) =>
+  api.get(`${PEOPLE}/workers/${workerId}/verification`, opts)
+export const recordVerificationCheck = (workerId, checkType, data) =>
+  api.put(`${PEOPLE}/workers/${workerId}/verification/checks/${checkType}`, data)
+export const uploadVerificationProof = (workerId, checkType, data, educationEntryId) =>
+  api.post(
+    `${PEOPLE}/workers/${workerId}/verification/checks/${checkType}/proof${toQuery({ education_entry_id: educationEntryId })}`,
+    data,
+  )
+export const getVerificationProofLink = (workerId, checkType, educationEntryId, opts) =>
+  api.get(
+    `${PEOPLE}/workers/${workerId}/verification/checks/${checkType}/proof${toQuery({ education_entry_id: educationEntryId })}`,
+    opts,
+  )
+export const recordPaperVerificationConsent = (workerId, data) =>
+  api.post(`${PEOPLE}/workers/${workerId}/verification/consent`, data)
+export const getVerificationConsentFileLink = (workerId, consentId, opts) =>
+  api.get(`${PEOPLE}/workers/${workerId}/verification/consent/file${toQuery({ consent_id: consentId })}`, opts)
+export const requestVerificationConsent = (workerId) =>
+  api.post(`${PEOPLE}/workers/${workerId}/verification/consent-requests`)

@@ -39,6 +39,7 @@ import EmployeeSkillsTab from '../components/training/EmployeeSkillsTab.jsx'
 import EmployeeLettersTab from '../components/letters/EmployeeLettersTab.jsx'
 import EmployeeWarningsTab from '../components/warnings/EmployeeWarningsTab.jsx'
 import EmployeeEducationTab from '../components/credentials/EmployeeEducationTab.jsx'
+import EmployeeVerificationTab from '../components/verification/EmployeeVerificationTab.jsx'
 import { isRaiseRevision } from '../letters.js'
 import SeparationEditDialog from '../components/SeparationEditDialog.jsx'
 import IdentitySyncPanel from '../components/IdentitySyncPanel.jsx'
@@ -49,10 +50,10 @@ import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import '@/features/people/people.css'
 
-const TABS = ['overview', 'posts', 'job description', 'documents', 'education', 'letters', 'skills', 'bank', 'role changes', 'timeline', 'attendance', 'leaves', 'training', 'warnings', 'compensation', 'separation']
+const TABS = ['overview', 'posts', 'job description', 'documents', 'education', 'verification', 'letters', 'skills', 'bank', 'role changes', 'timeline', 'attendance', 'leaves', 'training', 'warnings', 'compensation', 'separation']
 // The tabs, grouped the way a person's time with the company runs.
 const TAB_GROUPS = [
-  ['Profile', ['overview', 'posts', 'job description', 'documents', 'education', 'letters', 'skills', 'bank']],
+  ['Profile', ['overview', 'posts', 'job description', 'documents', 'education', 'verification', 'letters', 'skills', 'bank']],
   ['Work', ['role changes', 'timeline', 'attendance', 'leaves', 'training', 'warnings']],
   ['Pay', ['compensation']],
   ['Exit', ['separation']],
@@ -182,6 +183,7 @@ export default function EmployeeDetail({
   const canReadWarnings = hasAccess(user, ACCESS.warnings)
   const canManageWarnings = hasAccess(user, ACCESS.manageWarnings)
   const canReadEmployeeFiles = hasAccess(user, ACCESS.employeeFiles)
+  const canReadVerification = hasAccess(user, ACCESS.verification)
   const [preparingLetterId, setPreparingLetterId] = useState(null)
   const [onboarding, setOnboarding] = useState(null)
   const [editOpen, setEditOpen] = useState(false)
@@ -523,6 +525,7 @@ export default function EmployeeDetail({
   const tabAllowed = (tab) =>
     (tab !== 'bank' || canSeeBank) &&
     (tab !== 'education' || canReadEmployeeFiles) &&
+    (tab !== 'verification' || (canReadVerification && !isSelfRecord)) &&
     (tab !== 'letters' || canReadLetters) &&
     (tab !== 'warnings' || (canReadWarnings && !isSelfRecord)) &&
     (tab !== 'compensation' || canSeePay) &&
@@ -706,10 +709,12 @@ export default function EmployeeDetail({
           canManage={canManage}
           canReveal={canReveal}
           canReadFiles={canReadEmployeeFiles}
+          canReadVerification={canReadVerification}
           closed={closed}
           isSelfRecord={isSelfRecord}
           onOpenBank={() => setActiveTab('bank')}
           onOpenEducation={() => setActiveTab('education')}
+          onOpenVerification={() => setActiveTab('verification')}
         />
       )}
 
@@ -719,7 +724,19 @@ export default function EmployeeDetail({
           workerId={id}
           closed={closed}
           isSelfRecord={isSelfRecord}
-          onEducationChanged={loadOnboarding}
+          onEducationChanged={() => {
+            loadOnboarding()
+            invalidate(['worker-verification', orgId, id])
+          }}
+        />
+      )}
+
+      {activeTab === 'verification' && canReadVerification && !isSelfRecord && (
+        <EmployeeVerificationTab
+          orgId={orgId}
+          workerId={id}
+          closed={closed}
+          onVerificationChanged={loadOnboarding}
         />
       )}
 

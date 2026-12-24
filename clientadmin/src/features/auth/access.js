@@ -314,6 +314,9 @@ export const ACCESS = {
   manageEmployeeFiles: { permissions: ['people.employee_file.manage'] },
   verifyEmployeeFiles: { permissions: ['people.employee_file.verify'] },
   submitOwnFiles: { permissions: ['people.employee_file.submit_own'] },
+  // Background verification (V2). Employees give or withdraw own consent without any code.
+  verification: { permissions: ['people.verification.read'] },
+  manageVerification: { permissions: ['people.verification.manage'] },
   // Finance: operating expenses (rent, travel, marketing…), investments and income outside sales.
   // The reads are company-wide money, so they are not in the member preset.
   expenses: { permissions: ['finance.expense.read'] },
