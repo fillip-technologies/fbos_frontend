@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { findContactApi } from '@/features/prospects/api.js'
 import { canFindContact, findContactOutcome, prospectCaps } from '@/features/prospects/rules.js'
+import KeyHint from '@/features/prospects/components/KeyHint.jsx'
 import SpendDialog from '@/features/prospects/components/SpendDialog.jsx'
 import useProspecting from '@/features/prospects/useProspecting.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
@@ -24,7 +25,7 @@ export default function FindContactButton({ lead, canEditDetails, onFound, onSta
       <button type="button" className="btn secondary" disabled={!action.ok} title={action.reason || undefined} onClick={() => setAsking(true)}>
         Find contact
       </button>
-      {action.reason && <span className="muted small" style={{ alignSelf: 'center' }}>{action.reason}</span>}
+      {action.reason && <span className="muted small" style={{ alignSelf: 'center' }}>{action.reason}{action.needsKey && <> <KeyHint /></>}</span>}
       {asking && (
         <SpendDialog
           title="Find contact"

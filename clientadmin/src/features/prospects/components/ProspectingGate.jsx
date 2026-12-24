@@ -13,7 +13,7 @@ export default function ProspectingGate({ children }) {
       <p className="muted">
         {failed
           ? 'We couldn’t check whether this company can use Prospects. Try again in a moment.'
-          : 'Finding new businesses is switched on for one company only. If you think this company should have it, ask your administrator.'}
+          : 'Prospects can’t be opened for this company right now. Try again later, or ask your administrator.'}
       </p>
       {failed && (
         <button type="button" className="btn secondary" onClick={reload}>
