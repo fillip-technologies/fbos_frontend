@@ -8,14 +8,24 @@ import { isAbortError } from '@/shared/api/http.js'
 // (or after a failed check) the person can press "Check again": a fresh set of attempts, never an automatic one.
 //
 // `onResult(answer)` gets every answer; `retryHint` is the server's suggested wait from the reveal that started it.
-export default function useMobilePoll({ orgId, prospectId, pending, allowed, retryHint, onResult }) {
+// Shared by prospects and leads: pass `recordId` and `poll` for a lead (defaults to `prospectId` and `pollMobile`).
+export default function useMobilePoll({
+  orgId,
+  prospectId,
+  recordId = prospectId,
+  poll = prospectsApi.pollMobile,
+  pending,
+  allowed,
+  retryHint,
+  onResult,
+}) {
   const [state, setState] = useState({ checking: false, attempt: 0, gaveUp: false, error: null })
   const [round, setRound] = useState(0)
-  const latest = useRef({ onResult, retryHint })
-  latest.current = { onResult, retryHint }
+  const latest = useRef({ onResult, retryHint, poll })
+  latest.current = { onResult, retryHint, poll }
 
   useEffect(() => {
-    if (!pending || !allowed || !orgId || !prospectId) return undefined
+    if (!pending || !allowed || !orgId || !recordId) return undefined
     let cancelled = false
     let timer = null
     const controller = new AbortController()
@@ -26,7 +36,7 @@ export default function useMobilePoll({ orgId, prospectId, pending, allowed, ret
       attempts += 1
       setState({ checking: true, attempt: attempts, gaveUp: false, error: null })
       try {
-        const answer = await prospectsApi.pollMobile(orgId, prospectId, { signal: controller.signal })
+        const answer = await latest.current.poll(orgId, recordId, { signal: controller.signal })
         if (cancelled) return
         latest.current.onResult(answer)
         const plan = pollPlan(answer.phone_status, answer.retry_after_seconds, attempts)
@@ -45,7 +55,7 @@ export default function useMobilePoll({ orgId, prospectId, pending, allowed, ret
       clearTimeout(timer)
       controller.abort()
     }
-  }, [orgId, prospectId, pending, allowed, round])
+  }, [orgId, recordId, pending, allowed, round])
 
   return {
     ...state,

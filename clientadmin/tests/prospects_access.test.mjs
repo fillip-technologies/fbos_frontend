@@ -4,7 +4,7 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert'
 
 import { navItemOpen, prospectCaps } from '../src/features/prospects/access.js'
-import { bulkSelectable, canFindContact, prospectActions, ruleAllows } from '../src/features/prospects/rules.js'
+import { bulkSelectable, prospectActions, ruleAllows } from '../src/features/prospects/rules.js'
 import { leadSourceLabel, LEAD_SOURCE_LABELS, LEAD_SOURCES } from '../src/features/sales/utils.js'
 
 const person = (...permissions) => ({ id: 'u1', user_type: 'employee', permissions })
@@ -169,26 +169,6 @@ describe('bulkSelectable', () => {
     assert.equal(bulkSelectable(prospect({ owner_user_id: 'u2' }), caps), false)
     assert.equal(bulkSelectable(prospect({ status: 'added_as_lead' }), caps), false)
     assert.equal(bulkSelectable(prospect(), prospectCaps(person(READ))), false)
-  })
-})
-
-describe('canFindContact', () => {
-  const caps = prospectCaps(person(SPEND, LEADS))
-  const base = { lead: { contact_email: null }, caps, available: true, apolloConfigured: true, canEditDetails: true }
-  it('shows the button on an editable lead with no email when prospecting is open', () => {
-    assert.deepStrictEqual(canFindContact(base), { show: true, ok: true, reason: null })
-  })
-  it('hides it unless every condition holds', () => {
-    assert.equal(canFindContact({ ...base, available: false }).show, false)
-    assert.equal(canFindContact({ ...base, caps: prospectCaps(person(LEADS)) }).show, false)
-    assert.equal(canFindContact({ ...base, canEditDetails: false }).show, false)
-    assert.equal(canFindContact({ ...base, lead: { contact_email: 'a@b.co' } }).show, false)
-  })
-  it('shows it switched off, with the reason, while Apollo has no key', () => {
-    const a = canFindContact({ ...base, apolloConfigured: false })
-    assert.equal(a.show, true)
-    assert.equal(a.ok, false)
-    assert.ok(a.reason)
   })
 })
 

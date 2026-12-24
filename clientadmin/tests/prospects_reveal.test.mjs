@@ -1,10 +1,10 @@
 // Reveals and what they cost: the question before spending, what each answer means, the polling plan,
-// the words for errors, the Find contact answer, and the links made from outside values.
+// the words for errors, and the links made from outside values.
 import { describe, it } from 'node:test'
 import assert from 'node:assert'
 
 import {
-  POLL_MAX_ATTEMPTS, creditQuestion, errorMeta, findContactOutcome, mailHref, mobileState, paidOutcomeUnknown, pollDelayMs, pollPlan,
+  POLL_MAX_ATTEMPTS, creditQuestion, errorMeta, mailHref, mobileState, paidOutcomeUnknown, pollDelayMs, pollPlan,
   prospectErrorMessage, revealOutcome, safeWebUrl, telHref, utcDate,
 } from '../src/features/prospects/rules.js'
 
@@ -31,8 +31,8 @@ describe('creditQuestion', () => {
     assert.equal(creditQuestion('email', { ...usage, remaining: 0 }).canAfford, false)
   })
   it('still states the cost when what remains could not be read', () => {
-    const q = creditQuestion('find', null)
-    assert.match(q.text, /costs 1 credit/)
+    const q = creditQuestion('enrich', null)
+    assert.match(q.text, /1 credit/)
     assert.equal(q.canAfford, true)
   })
 })
@@ -161,26 +161,13 @@ describe('prospectErrorMessage', () => {
   })
   it('never shows an internal term', () => {
     const codes = ['PROSPECT_NOT_FOUND', 'PROSPECT_NOT_OWNER', 'PROSPECT_ASSIGNEE_NOT_ALLOWED', 'PROSPECT_MATCHES_FOUND', 'PROSPECT_NOT_REVEALABLE', 'PROSPECT_REJECTED', 'REVEAL_IN_PROGRESS', 'REVEAL_STILL_PENDING',
-      'FREE_MAIL_DOMAIN', 'APOLLO_AUTH_FAILED', 'APOLLO_REJECTED_REQUEST', 'FIND_CONTACT_NEEDS_DETAILS', 'FIND_CONTACT_NOTHING_TO_FILL', 'CREDIT_USE_TOO_RECENT', 'COUNTRY_NOT_SUPPORTED']
+      'FREE_MAIL_DOMAIN', 'APOLLO_AUTH_FAILED', 'APOLLO_REJECTED_REQUEST', 'CREDIT_USE_TOO_RECENT', 'COUNTRY_NOT_SUPPORTED']
     for (const code of codes) assert.doesNotMatch(prospectErrorMessage(apiError(code)), /ETag|source_ref|provider|reservation|If-Match/i, code)
   })
   it('reads an error’s facts from either error shape', () => {
     assert.deepStrictEqual(errorMeta({ details: { detail: { meta: { a: 1 } } } }), { a: 1 })
     assert.deepStrictEqual(errorMeta({ details: { meta: { b: 2 } } }), { b: 2 })
     assert.deepStrictEqual(errorMeta({}), {})
-  })
-})
-
-describe('findContactOutcome', () => {
-  it('lists what was filled, and the cost', () => {
-    const o = findContactOutcome({ filled: ['contact_email', 'company_name'], credits_spent: 1 })
-    assert.equal(o.tone, 'success')
-    assert.match(o.text, /Filled in: email, company\. 1 credit used/)
-  })
-  it('says why nothing was filled', () => {
-    assert.match(findContactOutcome({ filled: [], credits_spent: 1, not_filled_reason: 'do_not_contact' }).text, /do-not-contact list, so it was not saved/)
-    assert.match(findContactOutcome({ filled: [], credits_spent: 1, not_filled_reason: 'nothing_found' }).text, /found nothing to add\. 1 credit used/)
-    assert.match(findContactOutcome({ filled: [], credits_spent: 0, already_searched: true }).text, /searched before.*nothing was charged/)
   })
 })
 

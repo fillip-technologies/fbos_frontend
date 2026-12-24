@@ -269,12 +269,14 @@ export function creditQuestion(kind, usage) {
   const cost =
     kind === 'mobile'
       ? 'A mobile number costs up to 9 credits: 9 are held now, and you are charged 9 only if a number is found (1 if Apollo only knows the person).'
-      : kind === 'find'
-        ? 'Finding a contact costs 1 credit.'
-        : kind === 'company'
-          ? 'Searching Apollo for the company by name costs 1 credit for each page of companies shown.'
-          : 'Revealing an email costs 1 credit.'
-  const needed = kind === 'mobile' ? MOBILE_CREDITS : EMAIL_CREDITS
+      : kind === 'enrich_mobile'
+        ? 'Enriching this lead with a mobile number costs up to 9 credits in all: 9 are held now, and you are charged 9 only if a mobile is found (1 if Apollo knows the person, 0 if not found).'
+        : kind === 'enrich'
+          ? 'Enriching this lead costs 1 credit if Apollo finds the person (0 if not).'
+          : kind === 'company'
+            ? 'Searching Apollo for the company by name costs 1 credit for each page of companies shown.'
+            : 'Revealing an email costs 1 credit.'
+  const needed = kind === 'mobile' || kind === 'enrich_mobile' ? MOBILE_CREDITS : EMAIL_CREDITS
   if (!usage) return { text: cost, canAfford: true, needed }
   const left = `${count(usage.remaining)} of ${count(usage.limit)} credits remain this month${usage.held ? ` (${count(usage.held)} on hold)` : ''}.`
   return { text: `${cost} ${left}`, canAfford: usage.remaining >= needed, needed }
@@ -400,8 +402,6 @@ const WORDS = {
   APOLLO_AUTH_FAILED: 'Apollo did not accept the company’s key or plan for that request. Nothing was charged.',
   APOLLO_OUT_OF_CREDITS: 'The company’s Apollo account has no credits left. Nothing was charged.',
   APOLLO_REJECTED_REQUEST: 'Apollo did not accept these search details. Change them and try again.',
-  FIND_CONTACT_NEEDS_DETAILS: 'Add the contact’s name and the company (or its website) to this lead first.',
-  FIND_CONTACT_NOTHING_TO_FILL: 'This lead already has an email, so nothing was searched or charged.',
   CREDIT_USE_NOT_FOUND: 'That credit use no longer exists.',
   CREDIT_USE_NOT_OPEN: 'That credit use is already settled.',
   CREDIT_USE_TOO_RECENT: 'That reveal started a moment ago and may still be running. Try again in a few minutes.',
@@ -614,7 +614,7 @@ export function isStuck(use, now = Date.now()) {
 }
 
 export function creditUseLabel(use) {
-  if (use.lead_id) return 'Find contact on a lead'
+  if (use.lead_id) return 'Lead enrichment'
   if (use.kind === 'company') return 'Company search'
   if (use.kind === 'mobile') return 'Mobile reveal'
   if (use.kind === 'email') return 'Email reveal'
@@ -622,26 +622,3 @@ export function creditUseLabel(use) {
 }
 
 export const CREDIT_STATUS_LABELS = { reserved: 'On hold', settled: 'Charged', released: 'Not charged' }
-
-// What "Find contact" did, in words. `filled` are lead field names.
-const FIELD_WORDS = { contact_email: 'email', company_name: 'company', contact_phone: 'phone', contact_name: 'name' }
-export function findContactOutcome(result) {
-  if (result.already_searched) return { tone: 'info', text: 'This lead was searched before, so nothing was asked of Apollo and nothing was charged.' }
-  const filled = (result.filled || []).map((f) => FIELD_WORDS[f] || f.replace(/_/g, ' '))
-  if (result.not_filled_reason === 'do_not_contact') {
-    return { tone: 'warning', text: `Apollo found a contact, but it is on the do-not-contact list, so it was not saved. ${spentWords(result.credits_spent)}` }
-  }
-  if (result.not_filled_reason === 'country_rule') {
-    return { tone: 'warning', text: `Apollo found a contact in a country where the rule doesn’t allow email, so it was not saved. ${spentWords(result.credits_spent)}` }
-  }
-  if (filled.length === 0) return { tone: 'info', text: `Apollo found nothing to add. ${spentWords(result.credits_spent)}` }
-  return { tone: 'success', text: `Filled in: ${filled.join(', ')}. ${spentWords(result.credits_spent)}` }
-}
-
-// The "Find contact" button on a lead page: prospecting open, may spend credits, may edit the lead, no email yet.
-export function canFindContact({ lead, caps, available, apolloConfigured, canEditDetails }) {
-  if (!available || !caps.spend || !canEditDetails) return { show: false, ok: false, reason: null }
-  if (lead.contact_email) return { show: false, ok: false, reason: null }
-  if (!apolloConfigured) return { show: true, ok: false, reason: 'Apollo isn’t set up for this company yet.', needsKey: true }
-  return { show: true, ok: true, reason: null }
-}

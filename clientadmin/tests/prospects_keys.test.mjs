@@ -3,7 +3,8 @@ import assert from 'node:assert'
 import {
   KEY_INFO, KEY_PROVIDERS, anyKeySaved, canCheckKey, checkErrorMessage, checkWords, hasLimit, keyBody, keyErrorMessage, keyFixWords, keyForm, keyProblems, keyRows, keySaved, keyState, removeWords, savedKeyMessage,
 } from '../src/features/prospects/keys.js'
-import { prospectActions, canFindContact, prospectErrorMessage } from '../src/features/prospects/rules.js'
+import { canEnrichLead } from '../src/features/prospects/enrich.js'
+import { prospectActions, prospectErrorMessage } from '../src/features/prospects/rules.js'
 
 const saved = { provider: 'apollo', configured: true, last4: '1234', monthly_limit: 1000, needs_reentry: false, updated_by: 'u1', updated_at: '2026-12-24T05:00:00' }
 
@@ -123,10 +124,10 @@ describe('provider keys', () => {
   it('no longer sends people to the server administrator for a missing key', () => {
     const caps = { write: true, writeLeads: true, manage: false }
     const reveal = prospectActions({ source: 'apollo', source_ref: 'x', status: 'shortlisted', email_revealed_at: null, country_rule: { rule: 'email_allowed' } }, caps, { apolloConfigured: false })
-    for (const a of [reveal.revealEmail, canFindContact({ lead: {}, caps: { spend: true }, available: true, apolloConfigured: false, canEditDetails: true })]) {
+    for (const a of [reveal.revealEmail, canEnrichLead({ lead: {}, caps: { spend: true }, available: true, apolloConfigured: false, canEditDetails: true })]) {
       if (a.reason) assert.doesNotMatch(a.reason, /administrator|server/i)
     }
-    assert.equal(canFindContact({ lead: {}, caps: { spend: true }, available: true, apolloConfigured: false, canEditDetails: true }).needsKey, true)
+    assert.equal(canEnrichLead({ lead: {}, caps: { spend: true }, available: true, apolloConfigured: false, canEditDetails: true }).needsKey, true)
     for (const code of ['APOLLO_NOT_CONFIGURED', 'SOURCE_NOT_CONFIGURED']) {
       const words = prospectErrorMessage({ code, status: 409, details: { detail: { code, message: code, status: 409 } } })
       assert.match(words, /Prospecting setup/)

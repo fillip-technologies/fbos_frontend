@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import '@/features/prospects/prospects.css'
 import { leadsApi } from '@/features/sales/api.js'
 import { marketSegmentsApi } from '@/features/customers/api.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
@@ -15,6 +16,11 @@ import MoreMenu from '@/shared/components/MoreMenu.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import { todayIso } from '@/shared/utils/dates.js'
 import { formatDate } from '@/shared/utils/format.js'
+import BulkEnrichDialog from '@/features/prospects/components/BulkEnrichDialog.jsx'
+import KeyHint from '@/features/prospects/components/KeyHint.jsx'
+import { bulkAssignDisabledReason, canAssignLeadRow, canEnrichLeadRow } from '@/features/prospects/enrich.js'
+import { prospectCaps } from '@/features/prospects/access.js'
+import useProspecting from '@/features/prospects/useProspecting.js'
 import useLeadPeople from '@/features/sales/useLeadPeople.js'
 import { LEAD_SOURCE_LABELS, LEAD_STATUSES, OPEN_LEAD_STATUSES, OUTREACH_LABEL, humanize, leadSourceLabel } from '@/features/sales/utils.js'
 
@@ -46,6 +52,10 @@ export default function Leads() {
   const canWork = hasAccess(me, ACCESS.manageLeads)
   // Sales managers tick unclaimed open leads and give them all to one person.
   const canAssign = hasAccess(me, ACCESS.assignLeads)
+  const { available: prospectingOpen, apolloConfigured } = useProspecting()
+  const caps = prospectCaps(me)
+  const canBulkEnrich = prospectingOpen && caps.spend
+  const showCheckboxes = canAssign || canBulkEnrich
 
   // Home's "Needs you" links straight to a tab (?tab=unclaimed, ?tab=follow_ups).
   const [searchParams] = useSearchParams()
@@ -60,13 +70,14 @@ export default function Leads() {
   const [pageSize, setPageSize] = useState(25)
   const [claiming, setClaiming] = useState(null)
   const [claimError, setClaimError] = useState(null)
-  // Ticked leads (ids), kept across pages, tabs and filters until assigned or cleared.
-  const [selected, setSelected] = useState(() => new Set())
+  // Ticked leads (id -> snapshot), kept across pages, tabs and filters until assigned, enriched or cleared.
+  const [selected, setSelected] = useState(() => new Map())
   const [assignTo, setAssignTo] = useState('')
   const [assignReason, setAssignReason] = useState('')
   const [assigning, setAssigning] = useState(false)
   const [assignError, setAssignError] = useState(null)
   const [assignedNote, setAssignedNote] = useState(null)
+  const [enrichOpen, setEnrichOpen] = useState(false)
 
   const params = { ...filters, ...tabFilters(tab, me) }
   const { data, error, loading, refreshing, reload } = useQuery(
@@ -83,53 +94,65 @@ export default function Leads() {
     if (total != null && page > 1 && (page - 1) * pageSize >= total) setPage(Math.max(1, Math.ceil(total / pageSize)))
   }, [total, page, pageSize])
 
-  const selectable = (l) => canAssign && !l.owner && OPEN_LEAD_STATUSES.includes(l.status)
+  const selectable = (l) =>
+    canAssignLeadRow(l, { canAssign, openStatuses: OPEN_LEAD_STATUSES }) ||
+    canEnrichLeadRow(l, { available: prospectingOpen, canSpend: caps.spend, canAssign, userId: me?.id })
   const selectableOnPage = leads.filter(selectable)
   const allOnPageTicked = selectableOnPage.length > 0 && selectableOnPage.every((l) => selected.has(l.id))
+  const selectedLeads = [...selected.values()]
+  const assignDisabledReason = canAssign ? bulkAssignDisabledReason(selectedLeads, MAX_ASSIGN) : null
+  const pickSummary = (l) => ({ id: l.id, contact_name: l.contact_name, code: l.code, owner: l.owner || null, status: l.status })
 
   function resetPaging() {
     setPage(1)
   }
 
-  function toggle(id) {
+  function toggle(lead) {
     setSelected((prev) => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
+      const next = new Map(prev)
+      if (next.has(lead.id)) next.delete(lead.id)
+      else next.set(lead.id, pickSummary(lead))
       return next
     })
   }
 
   function togglePage() {
     setSelected((prev) => {
-      const next = new Set(prev)
-      selectableOnPage.forEach((l) => (allOnPageTicked ? next.delete(l.id) : next.add(l.id)))
+      const next = new Map(prev)
+      selectableOnPage.forEach((l) => (allOnPageTicked ? next.delete(l.id) : next.set(l.id, pickSummary(l))))
       return next
     })
   }
 
   function clearSelection() {
-    setSelected(new Set())
+    setSelected(new Map())
     setAssignError(null)
   }
 
   async function assignSelected(e) {
     e.preventDefault()
+    if (assignDisabledReason) return
     setAssignError(null)
     setAssignedNote(null)
     setAssigning(true)
     try {
-      const body = { lead_ids: [...selected], to_user_id: assignTo, reason: assignReason.trim() || null }
+      const body = { lead_ids: [...selected.keys()], to_user_id: assignTo, reason: assignReason.trim() || null }
       const { assigned } = await leadsApi.assign(orgId, body)
       setAssignedNote(`${assigned.length} ${assigned.length === 1 ? 'lead' : 'leads'} assigned to ${personName(assignTo) || 'them'}.`)
-      setSelected(new Set())
+      setSelected(new Map())
       setAssignTo('')
       setAssignReason('')
     } catch (err) {
       setAssignError(err)
       // Untick the leads that can't be assigned any more, so trying again assigns the rest.
       const refused = new Set((err?.details?.detail?.meta?.leads ?? []).map((l) => l.id))
-      if (refused.size) setSelected((prev) => new Set([...prev].filter((id) => !refused.has(id))))
+      if (refused.size) {
+        setSelected((prev) => {
+          const next = new Map(prev)
+          for (const id of refused) next.delete(id)
+          return next
+        })
+      }
     } finally {
       invalidate(['leads', orgId])
       invalidate(['lead', orgId])
@@ -168,7 +191,7 @@ export default function Leads() {
           </p>
         </div>
         <div className="row-actions">
-          <OrgSwitcher onChange={() => { resetPaging(); setSelected(new Set()); setAssignedNote(null) }} />
+          <OrgSwitcher onChange={() => { resetPaging(); setSelected(new Map()); setAssignedNote(null); setEnrichOpen(false) }} />
           {hasAccess(me, ACCESS.importLeads) && (
             <MoreMenu>
               <Link className="more-menu-item" to="/leads/import">Import from CSV</Link>
@@ -229,12 +252,12 @@ export default function Leads() {
         <table>
           <thead>
             <tr>
-              {canAssign && (
+              {showCheckboxes && (
                 <th style={{ width: 36 }}>
                   <input
                     type="checkbox"
-                    aria-label="Select the unclaimed leads on this page"
-                    title="Only unclaimed open leads can be selected"
+                    aria-label="Select the leads you can work on this page"
+                    title={canAssign && !canBulkEnrich ? 'Only unclaimed open leads can be selected' : 'Select open leads you can work'}
                     checked={allOnPageTicked}
                     disabled={selectableOnPage.length === 0}
                     onChange={togglePage}
@@ -252,10 +275,10 @@ export default function Leads() {
           </thead>
           <tbody>
             {loading ? (
-              <TableSkeleton cols={canAssign ? 8 : 7} />
+              <TableSkeleton cols={showCheckboxes ? 8 : 7} />
             ) : leads.length === 0 ? (
               <tr>
-                <td colSpan={canAssign ? 8 : 7} className="center-note">
+                <td colSpan={showCheckboxes ? 8 : 7} className="center-note">
                   {filters.q ? `No leads match “${filters.q}”.` : tab === 'unclaimed' ? 'No leads are waiting to be claimed.' : tab === 'follow_ups' ? 'No follow-ups due.' : canWork ? 'No leads yet. Use “+ New lead”, or wait for website enquiries to arrive.' : 'No leads found.'}
                 </td>
               </tr>
@@ -265,14 +288,14 @@ export default function Leads() {
                 const overdue = open && l.next_follow_up_on && l.next_follow_up_on <= today
                 return (
                   <tr key={l.id} onClick={() => navigate(`/leads/${l.id}`)}>
-                    {canAssign && (
+                    {showCheckboxes && (
                       <td onClick={(e) => e.stopPropagation()}>
                         {selectable(l) && (
                           <input
                             type="checkbox"
                             aria-label={`Select ${l.contact_name || l.code}`}
                             checked={selected.has(l.id)}
-                            onChange={() => toggle(l.id)}
+                            onChange={() => toggle(l)}
                           />
                         )}
                       </td>
@@ -316,39 +339,86 @@ export default function Leads() {
           </tbody>
         </table>
       </div>
-      {canAssign && selected.size > 0 && (
+      {showCheckboxes && selected.size > 0 && (
         <form
-          className="panel"
+          className="bulk-bar"
           onSubmit={assignSelected}
-          aria-label="Assign selected leads"
-          // Pinned to the bottom of the screen and one line high, so ticking rows never moves them.
-          style={{ position: 'sticky', bottom: 12, zIndex: 5, marginTop: 16, padding: '10px 14px', boxShadow: '0 8px 24px rgba(0, 0, 0, 0.25)' }}
+          aria-label="Actions for selected leads"
         >
           {assignError && <ErrorBanner error={assignError} />}
-          <div className="toolbar" style={{ marginBottom: 0 }}>
+          <div className="bulk-bar-row">
             <strong>{selected.size} selected</strong>
             {selected.size > MAX_ASSIGN && <span className="overdue small">At most {MAX_ASSIGN} at a time: untick some.</span>}
-            <label htmlFor="bulk-assign-to" className="muted small">Assign to</label>
-            <select id="bulk-assign-to" required value={assignTo} onChange={(e) => setAssignTo(e.target.value)}>
-              <option value="">— Choose —</option>
-              {people.map((p) => (
-                <option key={p.id} value={p.id}>{p.name}</option>
-              ))}
-            </select>
-            <input
-              aria-label="Reason (optional)"
-              maxLength={1000}
-              placeholder="Reason (optional, goes into each lead's history)"
-              value={assignReason}
-              onChange={(e) => setAssignReason(e.target.value)}
-              style={{ flex: '1 1 220px' }}
-            />
-            <button className="btn" type="submit" disabled={assigning || !assignTo || selected.size > MAX_ASSIGN} aria-busy={assigning}>
-              Assign {selected.size === 1 ? 'lead' : `${selected.size} leads`}
-            </button>
+            {canAssign && (
+              <>
+                <label htmlFor="bulk-assign-to" className="muted small">Assign to</label>
+                <select id="bulk-assign-to" value={assignTo} disabled={Boolean(assignDisabledReason)} onChange={(e) => setAssignTo(e.target.value)}>
+                  <option value="">— Choose —</option>
+                  {people.map((p) => (
+                    <option key={p.id} value={p.id}>{p.name}</option>
+                  ))}
+                </select>
+                <input
+                  aria-label="Reason (optional)"
+                  maxLength={1000}
+                  disabled={Boolean(assignDisabledReason)}
+                  placeholder="Reason (optional, goes into each lead's history)"
+                  value={assignReason}
+                  onChange={(e) => setAssignReason(e.target.value)}
+                  style={{ flex: '1 1 200px' }}
+                />
+                <button
+                  className="btn secondary"
+                  type="submit"
+                  disabled={assigning || !assignTo || Boolean(assignDisabledReason)}
+                  title={assignDisabledReason || undefined}
+                  aria-busy={assigning}
+                >
+                  Assign
+                </button>
+              </>
+            )}
+            {canBulkEnrich && (
+              <button
+                type="button"
+                className="btn"
+                disabled={assigning || !apolloConfigured || selected.size > MAX_ASSIGN}
+                title={!apolloConfigured ? 'Apollo isn’t set up for this company yet.' : undefined}
+                onClick={() => setEnrichOpen(true)}
+              >
+                Enrich
+              </button>
+            )}
             <button type="button" className="btn secondary" onClick={clearSelection} disabled={assigning}>Clear</button>
           </div>
+          {canAssign && assignDisabledReason && (
+            <div className="muted small" style={{ marginTop: 6 }}>{assignDisabledReason}</div>
+          )}
+          {canBulkEnrich && !apolloConfigured && (
+            <div className="muted small" style={{ marginTop: 6 }}>
+              Apollo isn’t set up for this company yet. <KeyHint />
+            </div>
+          )}
         </form>
+      )}
+      {enrichOpen && (
+        <BulkEnrichDialog
+          orgId={orgId}
+          leads={selectedLeads}
+          canRevealMobile={caps.mobile}
+          apolloConfigured={apolloConfigured}
+          onFinished={() => {
+            invalidate(['leads', orgId])
+            invalidate(['prospect-credits', orgId])
+          }}
+          onClose={(result) => {
+            setEnrichOpen(false)
+            if (result) {
+              setSelected(new Map())
+              reload()
+            }
+          }}
+        />
       )}
       {assignedNote && <p className="muted small" role="status">{assignedNote}</p>}
 

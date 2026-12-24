@@ -23,7 +23,12 @@ import EditLeadDetails from '@/features/sales/components/EditLeadDetails.jsx'
 import { LEAD_DETAILS_FROZEN } from '@/features/sales/leadDetails.js'
 import RecordTasks from '@/features/sales/components/RecordTasks.jsx'
 import LogCall from '@/features/sales/components/LogCall.jsx'
-import FindContactButton from '@/features/prospects/components/FindContactButton.jsx'
+import { leadEnrichApi } from '@/features/prospects/api.js'
+import EnrichLeadButton from '@/features/prospects/components/EnrichLeadButton.jsx'
+import LeadEnrichmentPanel from '@/features/prospects/components/LeadEnrichmentPanel.jsx'
+import { enrichOutcome } from '@/features/prospects/enrich.js'
+import { prospectCaps } from '@/features/prospects/access.js'
+import useMobilePoll from '@/features/prospects/useMobilePoll.js'
 import ProposalsSection from '@/features/sales/components/ProposalsSection.jsx'
 import QualifyLead from '@/features/sales/components/QualifyLead.jsx'
 import TransferLead from '@/features/sales/components/TransferLead.jsx'
@@ -96,6 +101,21 @@ export default function LeadDetail() {
   } = useQuery(['lead', orgId, id], ({ signal }) => leadsApi.get(orgId, id, { signal }), {
     enabled: Boolean(orgId),
   })
+  const {
+    data: enrichment,
+    error: enrichmentError,
+    loading: enrichmentLoading,
+    reload: reloadEnrichment,
+    setData: setEnrichment,
+  } = useQuery(
+    ['lead-enrichment', orgId, id],
+    ({ signal }) =>
+      leadEnrichApi.get(orgId, id, { signal }).catch((err) => {
+        if (err?.status === 404) return null
+        throw err
+      }),
+    { enabled: Boolean(orgId && id) },
+  )
   // Saves a changed lead into the cache; its list is refetched on the next visit.
   const setLead = (next) => {
     setData(next)
@@ -114,12 +134,14 @@ export default function LeadDetail() {
   const canReadCampaigns = hasAccess(me, ACCESS.campaigns)
   const canAssign = canWorkLeads && hasAccess(me, ACCESS.assignLeads)
   const canMakeCustomer = hasAccess(me, ACCESS.manageCustomers) || hasAccess(me, ACCESS.customers)
+  const canRevealMobile = prospectCaps(me).mobile
 
   const [opportunity, setOpportunity] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
-  // What "Find contact" did, in words.
-  const [foundContact, setFoundContact] = useState(null)
+  // What enriching this lead did, in words.
+  const [enrichNote, setEnrichNote] = useState(null)
+  const [pollRetryHint, setPollRetryHint] = useState(null)
   const [editingCampaign, setEditingCampaign] = useState(false)
   const [campaignDraft, setCampaignDraft] = useState('')
   const { data: campaignPage } = useLookup(
@@ -159,6 +181,25 @@ export default function LeadDetail() {
       setBusy(false)
     }
   }
+
+  const mobilePoll = useMobilePoll({
+    orgId,
+    recordId: lead?.id,
+    poll: leadEnrichApi.poll,
+    pending: enrichment?.phone_status === 'pending' && !lead?.contact_phone,
+    allowed: canRevealMobile,
+    retryHint: pollRetryHint,
+    onResult: (answer) => {
+      if (answer?.lead) setLead(answer.lead)
+      if (answer?.enrichment !== undefined) setEnrichment(answer.enrichment)
+      setPollRetryHint(answer?.retry_after_seconds ?? null)
+      if (answer?.phone_status !== 'pending') {
+        setEnrichNote(enrichOutcome(answer))
+        invalidate(['prospect-credits', orgId])
+        setTimelineKey((k) => k + 1)
+      }
+    },
+  })
 
   if (loading) return <DetailSkeleton />
   if (!lead)
@@ -206,9 +247,9 @@ export default function LeadDetail() {
       </div>
 
       <ErrorBanner error={error || loadError} onRetry={error ? undefined : reload} />
-      {foundContact && (
-        <div className={`alert ${foundContact.tone === 'warning' ? 'warning' : foundContact.tone === 'success' ? 'success' : 'info'}`} role="status">
-          {foundContact.text}
+      {enrichNote && (
+        <div className={`alert ${enrichNote.tone === 'warning' ? 'warning' : enrichNote.tone === 'success' ? 'success' : 'info'}`} role="status">
+          {enrichNote.text}
         </div>
       )}
       <JourneyPath subject="lead" id={lead.id} version={lead.version} />
@@ -334,16 +375,22 @@ export default function LeadDetail() {
             {canEditDetails && (
               <button className="btn secondary" onClick={() => { setError(null); setPanel('edit') }}>Edit details</button>
             )}
-            <FindContactButton
+            <EnrichLeadButton
               lead={lead}
+              enrichment={enrichment}
+              enrichmentLoading={enrichmentLoading}
+              enrichmentError={enrichmentError}
               canEditDetails={canEditDetails}
-              onFound={(next, outcome) => {
-                setLead(next)
-                setFoundContact(outcome)
+              onEnriched={(result, outcome) => {
+                if (result?.lead) setLead(result.lead)
+                if (result?.enrichment !== undefined) setEnrichment(result.enrichment)
+                setPollRetryHint(result?.retry_after_seconds ?? null)
+                setEnrichNote(outcome)
                 setTimelineKey((k) => k + 1)
               }}
               onStale={() => {
                 reload()
+                reloadEnrichment()
                 setTimelineKey((k) => k + 1)
               }}
             />
@@ -487,6 +534,14 @@ export default function LeadDetail() {
           />
         </div>
       )}
+
+      <LeadEnrichmentPanel
+        enrichment={enrichment}
+        lead={lead}
+        personName={personName}
+        polling={mobilePoll}
+        canRevealMobile={canRevealMobile}
+      />
 
       <LeadCustomFields orgId={orgId} lead={lead} canEdit={canWorkLeads && (!owner || canWork)} onSaved={setLead} />
       {lead.attributes?.website_lead_id && <WebsiteEnquiry details={lead.attributes} />}
