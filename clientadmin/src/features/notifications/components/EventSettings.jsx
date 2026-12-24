@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { notificationSettingsApi } from '../settingsApi.js'
 import {
-  channelLabel, draftOf, filterModules, hasMessage, reachesNobody, recipientLabel, recipientOptions, sameDraft, reachOf, toggled, usableChannels,
+  allowedChannelsFor, channelLabel, draftOf, filterModules, hasMessage, joinWords, reachesNobody, recipientLabel, recipientOptions, sameDraft, reachOf, toggled,
   withValidFallback,
 } from '../settingsUtils.js'
 import { invalidate } from '@/shared/api/useQuery.js'
@@ -125,8 +125,8 @@ function EventRow({ event, channels, draft, isOpen, busy, asking, needsMessage, 
   const setting = event.setting
   const current = draft ?? draftOf(setting)
   const changed = draft ? !sameDraft(draft, draftOf(setting)) : false
-  const staffChoices = usableChannels(channels, current.staff_channels)
-  const customerChoices = usableChannels(channels, current.customer_channels)
+  const staffChoices = allowedChannelsFor(channels, event.allowed_channels, current.staff_channels)
+  const customerChoices = allowedChannelsFor(channels, event.allowed_channels, current.customer_channels)
     .filter((c) => c.channel_type !== 'in_app' && !event.blocked_customer_channels.includes(c.channel_type))
   const talksToCustomer = event.audience !== 'staff'
   const notRaised = !event.raised
@@ -185,6 +185,11 @@ function EventRow({ event, channels, draft, isOpen, busy, asking, needsMessage, 
               </label>
             ))}
             {staffChoices.length === 0 && <span className="muted small">No channel is connected yet.</span>}
+            {Array.isArray(event.allowed_channels) && event.allowed_channels.length > 0 && (
+              <span className="muted small">
+                Limited to {joinWords(event.allowed_channels.map((type) => channelLabel(type).toLowerCase()))} only.
+              </span>
+            )}
           </fieldset>
 
           {talksToCustomer && !event.customer_raised && (

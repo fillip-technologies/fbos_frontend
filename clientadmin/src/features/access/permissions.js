@@ -129,10 +129,11 @@ export const ENTITY_LABELS = {
   bill: 'Bills & vendor payments',
   statutory: 'Statutory payments (TDS, PF, ESI, PT)',
   period: 'Closing and reopening months',
-  // Communication: Mail Controller and outbound email.
+  // Communication: Mail Controller, outbound email, and company announcements.
   mail_account: 'Mail accounts (SMTP)',
   mail: 'Email',
   mail_log: 'Sent email log',
+  announcement: 'Announcements',
 }
 
 // Where two services use the same entity name for different things: `<service>.<entity>` wins.
@@ -377,6 +378,7 @@ export const ABILITIES = [
   { key: 'vault', label: 'Store and share passwords and keys', codes: ['assets.vault.write', 'assets.vault.manage'] },
   { key: 'documents', label: 'Upload and share documents', codes: ['document.upload', 'document.share'] },
   { key: 'mailAccounts', label: 'Set up mail accounts and choose who sends from them', codes: ['communication.mail_account.manage'] },
+  { key: 'announcements', label: 'Post and manage company announcements', codes: ['communication.announcement.post', 'communication.announcement.manage'] },
   { key: 'users', label: 'Invite people and manage roles', codes: ['identity.user.create', 'identity.user.update', 'identity.role.create', 'identity.role.update'] },
   { key: 'ceo', label: 'See the MIS', codes: ['insight.ceo_dashboard.read'] },
   { key: 'ceoMoney', label: 'See money figures on the MIS', codes: ['insight.ceo_dashboard.financials'] },

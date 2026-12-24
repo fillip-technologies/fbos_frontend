@@ -3,7 +3,7 @@ import assert from 'node:assert'
 import { readFileSync } from 'node:fs'
 
 import {
-  draftOf, filterModules, offSwitches, preferencesFrom, renderPreview, sameDraft, summaryOf, reachOf, joinWords, toggled, unknownVariables,
+  allowedChannelsFor, draftOf, filterModules, offSwitches, preferencesFrom, renderPreview, sameDraft, summaryOf, reachOf, joinWords, toggled, unknownVariables,
   usableChannels, withValidFallback, recipientOptions, reachesNobody, hasMessage,
 } from '../src/features/notifications/settingsUtils.js'
 
@@ -60,6 +60,17 @@ describe('channels and events', () => {
   it('offers connected channels and keeps one that is in use', () => {
     assert.deepEqual(usableChannels(channels).map((c) => c.channel_type), ['in_app'])
     assert.deepEqual(usableChannels(channels, ['email']).map((c) => c.channel_type), ['in_app', 'email'])
+  })
+
+  it('restricts choices to allowed_channels when the event specifies them', () => {
+    const active = [
+      { channel_type: 'in_app', status: 'active' },
+      { channel_type: 'email', status: 'active' },
+      { channel_type: 'whatsapp', status: 'active' },
+    ]
+    assert.deepEqual(allowedChannelsFor(active, ['in_app']).map((c) => c.channel_type), ['in_app'])
+    assert.deepEqual(allowedChannelsFor(active, ['in_app'], ['email']).map((c) => c.channel_type), ['in_app'])
+    assert.deepEqual(allowedChannelsFor(active, null).map((c) => c.channel_type), ['in_app', 'email', 'whatsapp'])
   })
 
   it('searches label, description and code by every word', () => {

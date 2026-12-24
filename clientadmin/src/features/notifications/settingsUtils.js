@@ -135,6 +135,14 @@ export function usableChannels(channels, inUse = []) {
   return channels.filter((c) => c.status === 'active' || inUse.includes(c.channel_type))
 }
 
+// Filters usable channels to an event's `allowed_channels` when the catalog restricts them.
+export function allowedChannelsFor(channels, allowedChannels, inUse = []) {
+  const usable = usableChannels(channels, inUse)
+  if (!Array.isArray(allowedChannels)) return usable
+  const allowed = new Set(allowedChannels)
+  return usable.filter((c) => allowed.has(c.channel_type))
+}
+
 // Events whose label, description or code contain every word typed.
 export function matchesSearch(event, query) {
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
