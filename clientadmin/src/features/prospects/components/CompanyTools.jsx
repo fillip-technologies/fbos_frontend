@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import '@/features/prospects/prospects.css'
 import { prospectsApi } from '@/features/prospects/api.js'
 import { PeopleTable, PickBar, SaveMessages, usePeoplePicks } from '@/features/prospects/components/PeoplePicks.jsx'
+import KeyHint from '@/features/prospects/components/KeyHint.jsx'
 import SpendDialog from '@/features/prospects/components/SpendDialog.jsx'
 import { WebsiteLink } from '@/features/prospects/components/ProspectBits.jsx'
 import { companySite, peopleSearchBody, typedDomain, websiteOutcome } from '@/features/prospects/company.js'
@@ -166,7 +167,7 @@ function FindPeopleHere({ orgId, prospect, canWork, canSpend, apolloConfigured, 
       <p className="muted small" style={{ margin: '0 0 8px' }}>
         Search Apollo for the people who work at this company. Searching is free and shows no email or phone: you only pay when you reveal a contact on a saved person.
       </p>
-      {!apolloConfigured && <div className="alert warning">Apollo isn’t set up yet, so searching is switched off. Ask your administrator.</div>}
+      {!apolloConfigured && <div className="alert warning">Apollo isn’t set up for this company yet, so searching is switched off. <KeyHint /></div>}
       {!canWork && <div className="alert info">Someone else handles this prospect, so only they or a sales manager can search from it.</div>}
       <ErrorBanner error={error} message={prospectErrorMessage(error)} />
       <div className="grid-2">

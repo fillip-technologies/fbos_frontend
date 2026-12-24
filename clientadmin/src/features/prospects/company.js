@@ -115,7 +115,7 @@ export function sourceNotes(source, form, rules, setting) {
     notes.push('Daily runs are switched off on the server, so nothing runs by itself, even when this is on.' + (source === 'domain_feed' ? '' : ' You can still run a register by hand from the Runs page.'))
   }
   if (source !== 'apollo' && setting && setting.configured === false) {
-    notes.push('This source isn’t set up on the server yet (its key is missing), so it can’t run. Ask your administrator.')
+    notes.push('This source’s key isn’t added yet, so it can’t run. Add it in Prospecting setup.')
   }
   return notes
 }
@@ -144,7 +144,7 @@ export const runTrigger = (run) => (run?.trigger === 'manual' ? 'By hand' : 'Sch
 export const RUN_REASONS = {
   skipped: {
     country_blocked: 'The country’s rule blocks contact, so nothing was fetched.',
-    not_configured: 'This source isn’t set up on the server yet.',
+    not_configured: 'The key for this source isn’t added yet, so nothing was fetched.',
     country_not_supported: 'This register doesn’t cover that country.',
     call_limit: 'No calls were left today or this month, so nothing was fetched.',
   },
@@ -154,7 +154,7 @@ export const RUN_REASONS = {
     call_limit: 'Stopped part-way because no calls were left. The next run carries on.',
   },
   failed: {
-    auth_failed: 'The source refused our key. Ask your administrator to check it.',
+    auth_failed: 'The source refused the company’s key. Check or replace it in Prospecting setup.',
     rate_limited: 'The source asked us to slow down. It will be tried again.',
     unavailable: 'The source could not be reached.',
     bad_response: 'The source sent an answer we could not read.',

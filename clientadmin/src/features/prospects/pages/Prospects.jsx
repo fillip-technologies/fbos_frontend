@@ -28,6 +28,7 @@ import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import { invalidate, useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
+import FirstSteps from '@/features/prospects/components/FirstSteps.jsx'
 import Pager from '@/shared/components/Pager.jsx'
 import SearchBox from '@/shared/components/SearchBox.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
@@ -148,6 +149,8 @@ export default function Prospects() {
           {caps.write && <Link className="btn" to="/prospects/find">Find people</Link>}
         </div>
       </div>
+
+      <FirstSteps />
 
       <div className="toolbar">
         <SearchBox value={filters.q} placeholder="Search company, person, email, website or city" onChange={(q) => setFilter('q', q)} />

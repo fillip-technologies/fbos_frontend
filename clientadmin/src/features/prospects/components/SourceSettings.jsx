@@ -13,11 +13,15 @@ import {
   sourceNotes,
   sourceProblems,
 } from '@/features/prospects/company.js'
+import KeyHint from '@/features/prospects/components/KeyHint.jsx'
 import { COUNTRY_CODES, countryName, prospectErrorMessage } from '@/features/prospects/rules.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import { invalidate, useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { PanelSkeleton } from '@/shared/components/Skeleton.jsx'
+
+// The registers that need a key the company adds itself.
+const KEYED = new Set(['opencorporates', 'companies_house'])
 
 function SourceCard({ setting, rules, canManage, orgId, open, onToggle }) {
   const source = setting.source
@@ -70,14 +74,16 @@ function SourceCard({ setting, rules, canManage, orgId, open, onToggle }) {
           <span className="muted small" style={{ display: 'block' }}>{SOURCE_HELP[source]}</span>
         </span>
         <span className="small source-state">
-          {source !== 'apollo' && setting.configured === false ? <span className="overdue">Not set up on the server</span> : null}
+          {source !== 'apollo' && setting.configured === false ? <span className="overdue">{KEYED.has(source) ? 'Key not added' : 'Not set up on the server'}</span> : null}
           <span className="muted">{summary}</span>
         </span>
       </button>
       {open && (
         <form id={id('body')} className="source-body" onSubmit={save}>
           {source !== 'apollo' && setting.configured === false && (
-            <div className="alert warning">This source isn’t set up on the server yet (its key is missing), so it can’t run even when it is on. Ask your administrator to add the key.</div>
+            <div className="alert warning">
+              {KEYED.has(source) ? <>This source’s key isn’t added yet, so it can’t run even when it is on. <KeyHint /></> : 'This source isn’t set up on the server yet, so it can’t run even when it is on. Ask whoever runs the server.'}
+            </div>
           )}
           <ErrorBanner error={error} message={prospectErrorMessage(error)} />
           <fieldset disabled={readOnly || busy} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>

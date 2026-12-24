@@ -80,7 +80,7 @@ export function ruleAllows(rule, channel) {
 const isApolloPerson = (p) => p.source === 'apollo' && p.kind === 'person'
 const phoneHandled = (p) => Boolean(p.contact_phone) || ['revealed', 'not_found', 'pending', 'failed', 'withheld'].includes(p.phone_status)
 
-const shown = (reason) => ({ show: true, ok: false, reason })
+const shown = (reason, extra = {}) => ({ show: true, ok: false, reason, ...extra })
 const allowed = { show: true, ok: true, reason: null }
 const hidden = { show: false, ok: false, reason: null }
 
@@ -106,7 +106,7 @@ export function prospectActions(p, caps, { apolloConfigured = true } = {}) {
     if (!needed || !isApolloPerson(p)) return hidden
     if (channel === 'email' && p.email_revealed_at) return hidden
     if (channel === 'phone' && phoneHandled(p)) return hidden
-    if (!apolloConfigured) return shown('Apollo isn’t set up yet, so contacts can’t be revealed.')
+    if (!apolloConfigured) return shown('Apollo isn’t set up for this company yet, so contacts can’t be revealed.', { needsKey: true })
     if (p.status === 'rejected') return shown('This prospect was rejected. Shortlist it again to reveal a contact.')
     if (do_not_contact) return shown('This person, phone number or website is on the do-not-contact list.')
     if (!ruleAllows(p.country_rule?.rule, channel)) return shown(countryReason(p, channel))
@@ -388,7 +388,7 @@ const WORDS = {
   DO_NOT_CONTACT: 'This person, phone number or website is on the do-not-contact list.',
   INVALID_COUNTRY: 'A country is two letters, like IN or GB.',
   RUN_ALREADY_RUNNING: 'A run for this source and country is already going. Wait for it to finish.',
-  SOURCE_NOT_CONFIGURED: 'This source isn’t set up on the server yet, so it can’t run. Ask your administrator.',
+  SOURCE_NOT_CONFIGURED: 'This source’s key isn’t added yet, so it can’t run. Add it in Prospecting setup, or ask someone who manages prospecting.',
   PROSPECT_HAS_NO_WEBSITE: 'This prospect has no website to check. Add one by editing it.',
   PROSPECT_NEEDS_DOMAIN: 'This company has no website yet. Type one, or search Apollo for the company by name.',
   PARENT_PROSPECT_INVALID: 'People can only be linked to a company or website prospect.',
@@ -396,7 +396,7 @@ const WORDS = {
   FREE_MAIL_DOMAIN: 'That is a free mail address, like gmail.com: listing it would block everyone who uses it. List the person’s own email address instead.',
   PROSPECT_SEARCH_NOT_FOUND: 'This saved search no longer exists.',
   DO_NOT_CONTACT_ENTRY_NOT_FOUND: 'This entry was already removed.',
-  APOLLO_NOT_CONFIGURED: 'Apollo isn’t set up yet. Ask your administrator to add the Apollo key.',
+  APOLLO_NOT_CONFIGURED: 'Apollo isn’t set up for this company yet. Add its key in Prospecting setup, or ask someone who manages prospecting.',
   APOLLO_AUTH_FAILED: 'Apollo did not accept the company’s key or plan for that request. Nothing was charged.',
   APOLLO_OUT_OF_CREDITS: 'The company’s Apollo account has no credits left. Nothing was charged.',
   APOLLO_REJECTED_REQUEST: 'Apollo did not accept these search details. Change them and try again.',
@@ -642,6 +642,6 @@ export function findContactOutcome(result) {
 export function canFindContact({ lead, caps, available, apolloConfigured, canEditDetails }) {
   if (!available || !caps.spend || !canEditDetails) return { show: false, ok: false, reason: null }
   if (lead.contact_email) return { show: false, ok: false, reason: null }
-  if (!apolloConfigured) return { show: true, ok: false, reason: 'Apollo isn’t set up yet.' }
+  if (!apolloConfigured) return { show: true, ok: false, reason: 'Apollo isn’t set up for this company yet.', needsKey: true }
   return { show: true, ok: true, reason: null }
 }

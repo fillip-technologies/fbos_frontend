@@ -19,6 +19,7 @@ import {
 import { EmailLink, PhoneLink, ProspectStatus, WebsiteLink } from '@/features/prospects/components/ProspectBits.jsx'
 import EditProspect from '@/features/prospects/components/EditProspect.jsx'
 import CompanyTools from '@/features/prospects/components/CompanyTools.jsx'
+import KeyHint from '@/features/prospects/components/KeyHint.jsx'
 import SpendDialog from '@/features/prospects/components/SpendDialog.jsx'
 import useMobilePoll from '@/features/prospects/useMobilePoll.js'
 import useProspecting from '@/features/prospects/useProspecting.js'
@@ -357,7 +358,7 @@ export default function ProspectDetail() {
           <ul className="why-not">
             {why.map(([label, a]) => (
               <li key={label}>
-                <strong>{label}:</strong> {a.reason}
+                <strong>{label}:</strong> {a.reason}{a.needsKey && <> <KeyHint /></>}
               </li>
             ))}
           </ul>

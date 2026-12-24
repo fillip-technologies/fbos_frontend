@@ -196,7 +196,7 @@ describe('source settings', () => {
   })
   it('warns when the source has no key on the server', () => {
     const notes = sourceNotes('colorado', sourceForm({ source: 'colorado' }), [], { configured: false })
-    assert.match(notes.join(' '), /key is missing/)
+    assert.match(notes.join(' '), /key isn’t added yet/)
     assert.equal(sourceNotes('apollo', sourceForm({}), [], { configured: false }).length, 0)
   })
   it('writes a cost with its currency', () => {
