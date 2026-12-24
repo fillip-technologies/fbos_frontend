@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
-import { getWorkers, getLeavePlans, createLeavePlan, getLeaveRequests, approveLeaveRequest, getWorkerBalances } from '../api.js'
+import { getWorkers, getLeavePlans, createLeavePlan, updateLeavePlan, getLeaveRequests, approveLeaveRequest, getWorkerBalances } from '../api.js'
 import { formatDate, statusLabel, toList } from '../utils.js'
 import { getFieldErrors } from '@/shared/api/errors.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
@@ -43,6 +43,7 @@ export default function LeaveManager() {
   const [loadError, setLoadError] = useState(null)
   const [actionError, setActionError] = useState(null)
   const [modalOpen, setModalOpen] = useState(false)
+  const [editingPlan, setEditingPlan] = useState(null)
   const [form, setForm] = useState(EMPTY_FORM)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
@@ -94,24 +95,49 @@ export default function LeaveManager() {
   // "Sick leave" -> "SICK_LEAVE", or "SICK_LEAVE_2" when a plan already has it.
   const planCodeFor = (name) => suggestCode(name, plans.map((p) => p.code), { style: 'upperSnake', maxLength: 32 })
   const openForm = () => {
+    setEditingPlan(null)
     setForm(EMPTY_FORM)
     setError(null)
     setModalOpen(true)
   }
 
-  const handleCreatePlan = async (e) => {
+  const openEditForm = (plan) => {
+    setEditingPlan(plan)
+    setForm({
+      code: plan.code,
+      name: plan.name,
+      annual_quota: Number(plan.annual_quota),
+      accrual_frequency: plan.accrual_frequency,
+      carryforward_max: Number(plan.carryforward_max),
+      is_encashable: Boolean(plan.is_encashable),
+    })
+    setError(null)
+    setModalOpen(true)
+  }
+
+  const closeForm = () => {
+    setModalOpen(false)
+    setEditingPlan(null)
+  }
+
+  const handleSavePlan = async (e) => {
     e.preventDefault()
     try {
       setSaving(true)
       setError(null)
-      await createLeavePlan({
-        ...form,
-        code: form.code.trim().toUpperCase(),
+      const body = {
         name: form.name.trim(),
         annual_quota: Number(form.annual_quota),
+        accrual_frequency: form.accrual_frequency,
         carryforward_max: Number(form.carryforward_max),
-      })
-      setModalOpen(false)
+        is_encashable: Boolean(form.is_encashable),
+      }
+      if (editingPlan) {
+        await updateLeavePlan(editingPlan.id, body)
+      } else {
+        await createLeavePlan({ ...body, code: form.code.trim().toUpperCase() })
+      }
+      closeForm()
       loadData()
     } catch (err) {
       setError(err)
@@ -200,7 +226,19 @@ export default function LeaveManager() {
               <div key={p.id} className="panel">
                 <div className="section-head">
                   <span className="mono">{p.code}</span>
-                  {p.is_encashable && <span className="chip">Encashable</span>}
+                  <div className="row-actions">
+                    {p.is_encashable && <span className="chip">Encashable</span>}
+                    {canApprove && (
+                      <button
+                        type="button"
+                        className="btn secondary small-btn"
+                        aria-label={`Edit ${p.name}`}
+                        onClick={() => openEditForm(p)}
+                      >
+                        Edit
+                      </button>
+                    )}
+                  </div>
                 </div>
                 <div className="stat-value">{p.name}</div>
                 <div className="stat-sub">{p.annual_quota} days a year</div>
@@ -292,12 +330,16 @@ export default function LeaveManager() {
 
       {modalOpen && (
         <FormDialog
-          title="Create a leave plan"
-          intro="A plan sets how many days of one kind of leave people get, and how much can roll over."
-          onClose={() => setModalOpen(false)}
-          onSubmit={handleCreatePlan}
-          submitLabel="Create plan"
-          savingLabel="Creating..."
+          title={editingPlan ? 'Edit leave plan' : 'Create a leave plan'}
+          intro={
+            editingPlan
+              ? "Changing a plan does not change anyone's existing balance."
+              : 'A plan sets how many days of one kind of leave people get, and how much can roll over.'
+          }
+          onClose={closeForm}
+          onSubmit={handleSavePlan}
+          submitLabel={editingPlan ? 'Save changes' : 'Create plan'}
+          savingLabel={editingPlan ? 'Saving...' : 'Creating...'}
           saving={saving}
           error={error}
         >
@@ -306,17 +348,29 @@ export default function LeaveManager() {
               <input
                 type="text"
                 value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value, code: followName(form.code, form.name, e.target.value, planCodeFor) })}
+                onChange={(e) =>
+                  setForm({
+                    ...form,
+                    name: e.target.value,
+                    code: editingPlan ? form.code : followName(form.code, form.name, e.target.value, planCodeFor),
+                  })
+                }
                 placeholder="e.g. Sick and medical leave"
                 autoFocus
               />
             </Field>
-            <Field label="Code" required error={fieldErrors.code} hint="Filled in from the name and unique. You can change it.">
+            <Field
+              label="Code"
+              required={!editingPlan}
+              error={fieldErrors.code}
+              hint={editingPlan ? 'Code cannot be changed.' : 'Filled in from the name and unique. You can change it.'}
+            >
               <input
                 type="text"
                 className="upper"
                 maxLength={32}
                 value={form.code}
+                readOnly={Boolean(editingPlan)}
                 onChange={(e) => setForm({ ...form, code: e.target.value })}
                 placeholder="SICK_LEAVE"
               />
