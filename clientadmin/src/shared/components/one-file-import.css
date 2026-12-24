@@ -1,0 +1,8 @@
+/* Everything in one file (OneFileImport.jsx). The steps, drop zone and mapping table use csv-import.css. */
+.ofi-counts { width: 100%; }
+.ofi-counts th, .ofi-counts td { text-align: left; }
+.ofi-bad { color: var(--danger); font-weight: 600; }
+.ofi-filters { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0 0 8px; }
+.ofi-filters .filter-chips { margin: 0; }
+.ofi-leftout p { color: var(--ink-2); }
+.ofi-job-meta { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 0 0 12px; }

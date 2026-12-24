@@ -516,7 +516,7 @@ function ImportSteps({ step, file, matched, job, plural }) {
 }
 
 // The file goes here: dropped on it, or chosen with the file picker it opens.
-function DropZone({ id, disabled, onFile }) {
+export function DropZone({ id, disabled, onFile }) {
   const [over, setOver] = useState(false)
   return (
     <label
