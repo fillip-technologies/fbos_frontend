@@ -14,9 +14,9 @@ import { getLetters, issueManyLetters } from '../api.js'
 import {
   ISSUE_MANY_MAX,
   LETTER_STATUS_TABS,
-  LETTER_TYPES,
   formatIssueManyResults,
   letterStatusLabel,
+  visibleLetterTypes,
 } from '../letters.js'
 import { formatDate } from '../utils.js'
 import '../letters.css'
@@ -28,6 +28,8 @@ export default function Letters() {
   const { orgId } = useActiveOrg()
   const [search, setSearch] = useSearchParams()
   const canManage = hasAccess(user, ACCESS.manageLetters)
+  const canSeeDiscipline = hasAccess(user, ACCESS.warnings)
+  const typeOptions = useMemo(() => visibleLetterTypes({ canSeePay: true, canSeeDiscipline }), [canSeeDiscipline])
 
   const rawStatus = search.get('status')
   const status = rawStatus !== null && VALID_STATUSES.has(rawStatus) ? rawStatus : 'draft'
@@ -123,6 +125,8 @@ export default function Letters() {
       setSelected([])
       invalidate(['letters', orgId])
       invalidate(['letter', orgId])
+      invalidate(['disciplinary-cases', orgId])
+      invalidate(['disciplinary-case', orgId])
     } catch (err) {
       setIssueError(err)
     } finally {
@@ -177,7 +181,7 @@ export default function Letters() {
             onChange={(e) => updateFilter({ type: e.target.value })}
           >
             <option value="">All types</option>
-            {LETTER_TYPES.map((t) => (
+            {typeOptions.map((t) => (
               <option key={t.code} value={t.code}>{t.label}</option>
             ))}
           </select>

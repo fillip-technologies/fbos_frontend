@@ -10,11 +10,13 @@ import { PanelSkeleton, TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import { acknowledgeMyLetter, getMyLetter, getMyLetterFile, getMyLetters } from '../api.js'
 import LetterFileButton from '../components/letters/LetterFileButton.jsx'
+import MyExplanationRequests from '../components/warnings/MyExplanationRequests.jsx'
 import {
   ackMethodLabel,
   canAcknowledgeMyLetter,
   countWaitingLetters,
   isWaitingForAcknowledgement,
+  isWarningLetter,
   letterStatusLabel,
 } from '../letters.js'
 import { formatDate, formatDateTime } from '../utils.js'
@@ -62,6 +64,12 @@ function MyLetterViewDialog({ orgId, letterId, onSelectLetter, onRequestAck, onC
               )}
             </div>
           </div>
+
+          {isWarningLetter(letter) && canAcknowledgeMyLetter(letter) && (
+            <div className="alert warning" role="note" style={{ marginBottom: 14 }}>
+              This confirms you received the letter, not that you agree with it.
+            </div>
+          )}
 
           {(letter.replaces_id || letter.replaced_by_id) && (
             <div className="alert" style={{ marginBottom: 14 }}>
@@ -178,6 +186,8 @@ export default function MyLetters() {
           </p>
         </div>
       </div>
+
+      <MyExplanationRequests orgId={orgId} userId={user?.id} />
 
       <ErrorBanner error={query.error || actionError} onRetry={query.reload} />
       {notice && <div className="alert success" role="status">{notice}</div>}
@@ -310,6 +320,11 @@ export default function MyLetters() {
           <p className="dialog-intro">
             Confirm that you have received <strong>{ackTarget.subject || ackTarget.type_label}</strong>. Your name, the date and time, and a fingerprint of the file will be recorded.
           </p>
+          {isWarningLetter(ackTarget) && (
+            <div className="alert warning" role="note" style={{ marginBottom: 14 }}>
+              This confirms you received the letter, not that you agree with it.
+            </div>
+          )}
           <ErrorBanner error={actionError} />
           <div className="dialog-actions">
             <button type="button" className="btn secondary" onClick={() => setAckTarget(null)} disabled={acking}>

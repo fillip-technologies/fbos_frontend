@@ -306,6 +306,9 @@ export const ACCESS = {
   // Everyone reads their own issued letters under /people/my-letters without any code.
   letters: { permissions: ['people.letter.read'] },
   manageLetters: { permissions: ['people.letter.manage'] },
+  // Disciplinary cases and warnings (granted only by an administrator).
+  warnings: { permissions: ['people.discipline.read'] },
+  manageWarnings: { permissions: ['people.discipline.manage'] },
   // Finance: operating expenses (rent, travel, marketing…), investments and income outside sales.
   // The reads are company-wide money, so they are not in the member preset.
   expenses: { permissions: ['finance.expense.read'] },

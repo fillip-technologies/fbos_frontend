@@ -13,7 +13,7 @@ import FileOldLetterDialog from './FileOldLetterDialog.jsx'
 import '../../letters.css'
 
 // Employee Profile -> Letters tab (requires people.letter.read).
-export default function EmployeeLettersTab({ orgId, workerId, workerName, canManage, canSeePay }) {
+export default function EmployeeLettersTab({ orgId, workerId, workerName, canManage, canSeePay, canSeeDiscipline = false }) {
   const paging = useCursorPaging(25)
   const [uploadOpen, setUploadOpen] = useState(false)
   const [notice, setNotice] = useState('')
@@ -102,6 +102,7 @@ export default function EmployeeLettersTab({ orgId, workerId, workerName, canMan
           workerId={workerId}
           workerName={workerName}
           canSeePay={canSeePay}
+          canSeeDiscipline={canSeeDiscipline}
           onClose={() => setUploadOpen(false)}
           onSaved={(saved) => {
             setUploadOpen(false)

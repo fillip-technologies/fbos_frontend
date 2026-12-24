@@ -342,6 +342,12 @@ const ALL_NAV_ITEMS = [
     icon: icon(<><path d="M4 4h16v16H4z" /><path d="M8 8h8M8 12h8M8 16h5" /></>),
   },
   {
+    to: '/people/warnings',
+    label: 'Warnings',
+    access: ACCESS.warnings,
+    icon: icon(<><path d="M12 3l9 16H3L12 3z" /><path d="M12 10v4M12 17h.01" /></>),
+  },
+  {
     to: '/people/my-salary',
     label: 'My salary',
     access: null,
@@ -896,6 +902,7 @@ const DESCRIPTIONS = {
   '/people/my-letters': 'Official letters issued to you: open the PDF and confirm you have received it.',
   '/people/letters': 'Letters waiting to be issued, and every letter sent.',
   '/people/letter-templates': 'Edit the wording used for new HR letters. Changes affect new letters only.',
+  '/people/warnings': 'Incidents, replies and warnings, with what to do next.',
   '/people/my-salary': 'Your active salary structure and monthly breakdown.',
   '/approvals/delegations': 'Delegate your approvals to a trusted colleague while you are away.',
   '/approvals/policies': 'Approval thresholds, steps and approver pools across Growth Management.',

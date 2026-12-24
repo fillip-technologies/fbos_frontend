@@ -8,15 +8,25 @@ export const LETTER_FILE_ACCEPT = '.pdf,.png,.jpg,.jpeg,application/pdf,image/pn
 
 // Matches 10_people/services/letter_types.py
 export const LETTER_TYPES = [
-  { code: 'increment', label: 'Increment letter', showsPay: true, isWritten: true },
-  { code: 'offer', label: 'Offer letter', showsPay: true, isWritten: false },
-  { code: 'appointment', label: 'Appointment letter', showsPay: true, isWritten: false },
-  { code: 'promotion', label: 'Promotion letter', showsPay: true, isWritten: false },
-  { code: 'confirmation', label: 'Confirmation letter', showsPay: false, isWritten: false },
-  { code: 'experience', label: 'Experience letter', showsPay: false, isWritten: false },
-  { code: 'relieving', label: 'Relieving letter', showsPay: false, isWritten: false },
-  { code: 'other', label: 'Other letter', showsPay: false, isWritten: false },
+  { code: 'increment', label: 'Increment letter', showsPay: true, showsDiscipline: false, isWritten: true },
+  { code: 'explanation_notice', label: 'Request for explanation', showsPay: false, showsDiscipline: true, isWritten: true },
+  { code: 'warning', label: 'Warning letter', showsPay: false, showsDiscipline: true, isWritten: true },
+  { code: 'offer', label: 'Offer letter', showsPay: true, showsDiscipline: false, isWritten: false },
+  { code: 'appointment', label: 'Appointment letter', showsPay: true, showsDiscipline: false, isWritten: false },
+  { code: 'promotion', label: 'Promotion letter', showsPay: true, showsDiscipline: false, isWritten: false },
+  { code: 'confirmation', label: 'Confirmation letter', showsPay: false, showsDiscipline: false, isWritten: false },
+  { code: 'experience', label: 'Experience letter', showsPay: false, showsDiscipline: false, isWritten: false },
+  { code: 'relieving', label: 'Relieving letter', showsPay: false, showsDiscipline: false, isWritten: false },
+  { code: 'other', label: 'Other letter', showsPay: false, showsDiscipline: false, isWritten: false },
 ]
+
+export function visibleLetterTypes({ canSeePay = true, canSeeDiscipline = false } = {}) {
+  return LETTER_TYPES.filter((t) => (!t.showsPay || canSeePay) && (!t.showsDiscipline || canSeeDiscipline))
+}
+
+export function isWarningLetter(letter) {
+  return letter?.letter_type === 'warning'
+}
 
 export const LETTER_TYPE_LABELS = Object.fromEntries(LETTER_TYPES.map((t) => [t.code, t.label]))
 

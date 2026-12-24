@@ -120,16 +120,22 @@ export default function LetterDetail() {
         const updated = await issueLetter(letter.id)
         query.setData(updated)
         invalidate(['letters', orgId])
+        invalidate(['disciplinary-cases', orgId])
+        invalidate(['disciplinary-case', orgId])
         setNotice(`Issued as ${updated.number || 'letter'}.`)
       } else if (confirmAction === 'cancel' || confirmAction === 'remove') {
         const updated = await cancelLetter(letter.id)
         query.setData(updated)
         invalidate(['letters', orgId])
+        invalidate(['disciplinary-cases', orgId])
+        invalidate(['disciplinary-case', orgId])
         setNotice(confirmAction === 'remove' ? 'Filed letter removed.' : 'Draft cancelled.')
       } else if (confirmAction === 'replace') {
         const replacement = await replaceLetter(letter.id)
         invalidate(['letters', orgId])
         invalidate(['letter', orgId, letter.id])
+        invalidate(['disciplinary-cases', orgId])
+        invalidate(['disciplinary-case', orgId])
         setConfirmAction(null)
         navigate(`/people/letters/${replacement.id}`)
         return

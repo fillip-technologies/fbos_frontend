@@ -42,6 +42,7 @@ export const ENTITY_LABELS = {
   appraisal: 'Appraisals',
   training: 'Training',
   letter: 'HR letters',
+  discipline: 'Disciplinary cases and warnings',
   skill: 'Skills',
   // Revenue, named as in the sidebar.
   client: 'Customers',
@@ -360,6 +361,7 @@ export const ABILITIES = [
   { key: 'appraisals', label: 'Run appraisals: cycles, HR review, calibration (and see everyone’s)', codes: ['people.appraisal.manage'] },
   { key: 'training', label: 'Manage training courses, sessions, attendance and certificates', codes: ['people.training.manage'] },
   { key: 'letters', label: 'See, edit, issue and manage HR letters and templates', codes: ['people.letter.read', 'people.letter.manage'] },
+  { key: 'warnings', label: 'See, open and decide disciplinary cases and warnings', codes: ['people.discipline.read', 'people.discipline.manage'] },
   { key: 'skills', label: 'Manage the skills catalogue and record employee skill levels', codes: ['management.skill.manage', 'management.resource.manage'] },
   { key: 'leave', label: 'Approve leave', codes: ['people.leave.approve'] },
   { key: 'expenses', label: 'Record expenses', codes: ['finance.expense.write'] },

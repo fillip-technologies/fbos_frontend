@@ -11,6 +11,7 @@ import {
   insertAtCursor,
   isRaiseRevision,
   isWaitingForAcknowledgement,
+  isWarningLetter,
   letterActions,
   letterFileError,
   letterStatusLabel,
@@ -18,6 +19,7 @@ import {
   stripDataUrlPrefix,
   validateFiledLetterInput,
   validateRefusalInput,
+  visibleLetterTypes,
 } from '../src/features/people/letters.js'
 
 describe('letterFileError', () => {
@@ -201,5 +203,21 @@ describe('validators and labels', () => {
     )
     assert.equal(letterStatusLabel('acknowledged'), 'Acknowledged')
     assert.equal(ackMethodLabel('paper'), 'Handed over on paper')
+  })
+
+  it('filters pay and discipline letter types accurately', () => {
+    const plain = visibleLetterTypes({ canSeePay: false, canSeeDiscipline: false }).map((t) => t.code)
+    assert.ok(!plain.includes('increment'))
+    assert.ok(!plain.includes('explanation_notice'))
+    assert.ok(!plain.includes('warning'))
+    assert.ok(plain.includes('confirmation'))
+
+    const withDiscipline = visibleLetterTypes({ canSeePay: false, canSeeDiscipline: true }).map((t) => t.code)
+    assert.ok(withDiscipline.includes('explanation_notice'))
+    assert.ok(withDiscipline.includes('warning'))
+    assert.ok(!withDiscipline.includes('increment'))
+
+    assert.equal(isWarningLetter({ letter_type: 'warning' }), true)
+    assert.equal(isWarningLetter({ letter_type: 'explanation_notice' }), false)
   })
 })

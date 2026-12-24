@@ -375,3 +375,22 @@ export const getMyLetters = (params = {}, opts) => api.get(`${PEOPLE}/workers/me
 export const getMyLetter = (id, opts) => api.get(`${PEOPLE}/workers/me/letters/${id}`, opts)
 export const acknowledgeMyLetter = (id) => api.post(`${PEOPLE}/workers/me/letters/${id}/acknowledge`)
 export const getMyLetterFile = (id, opts) => api.get(`${PEOPLE}/workers/me/letters/${id}/file`, opts)
+
+// -------------------------------------------------------------
+// Disciplinary cases and warnings
+// -------------------------------------------------------------
+export const getDisciplinaryCases = (params = {}, opts) => api.get(`${PEOPLE}/disciplinary-cases${toQuery(params)}`, opts)
+export const getDisciplinaryCase = (id, opts) => api.get(`${PEOPLE}/disciplinary-cases/${id}`, opts)
+export const createDisciplinaryCase = (data) => api.post(`${PEOPLE}/disciplinary-cases`, data)
+export const updateDisciplinaryCase = (id, data) => api.patch(`${PEOPLE}/disciplinary-cases/${id}`, data)
+export const askCaseExplanation = (id, data) => api.post(`${PEOPLE}/disciplinary-cases/${id}/ask-explanation`, data)
+export const recordCaseReply = (id, data) => api.post(`${PEOPLE}/disciplinary-cases/${id}/record-reply`, data)
+export const decideDisciplinaryCase = (id, data) => api.post(`${PEOPLE}/disciplinary-cases/${id}/decide`, data)
+export const withdrawDisciplinaryCase = (id, data) => api.post(`${PEOPLE}/disciplinary-cases/${id}/withdraw`, data)
+
+// Employee self-service (no permission required)
+export const getMyDisciplinaryCases = (params = {}, opts) =>
+  api.get(`${PEOPLE}/workers/me/disciplinary-cases${toQuery(params)}`, opts)
+export const getMyDisciplinaryCase = (id, opts) => api.get(`${PEOPLE}/workers/me/disciplinary-cases/${id}`, opts)
+export const replyToMyDisciplinaryCase = (id, data) =>
+  api.post(`${PEOPLE}/workers/me/disciplinary-cases/${id}/reply`, data)

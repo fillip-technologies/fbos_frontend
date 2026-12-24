@@ -3,13 +3,13 @@ import { getFieldErrors } from '@/shared/api/errors.js'
 import Field from '../Field.jsx'
 import FormDialog from '../FormDialog.jsx'
 import { fileOldLetter } from '../../api.js'
-import { LETTER_FILE_ACCEPT, LETTER_TYPES, letterFileError, validateFiledLetterInput } from '../../letters.js'
+import { LETTER_FILE_ACCEPT, letterFileError, validateFiledLetterInput, visibleLetterTypes } from '../../letters.js'
 import { todayISO } from '../../utils.js'
 import { readFileAsBase64 } from './readBase64.js'
 
 // Upload a scan of an old letter issued before FBOS (stored as `filed`, no number, no acknowledgement).
-export default function FileOldLetterDialog({ workerId, workerName, canSeePay, onClose, onSaved }) {
-  const allowedTypes = canSeePay ? LETTER_TYPES : LETTER_TYPES.filter((t) => !t.showsPay)
+export default function FileOldLetterDialog({ workerId, workerName, canSeePay, canSeeDiscipline = false, onClose, onSaved }) {
+  const allowedTypes = visibleLetterTypes({ canSeePay, canSeeDiscipline })
   const [letterType, setLetterType] = useState(allowedTypes[0]?.code || 'other')
   const [subject, setSubject] = useState('')
   const [letterDate, setLetterDate] = useState(todayISO())
