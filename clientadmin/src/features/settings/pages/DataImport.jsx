@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { hasAccess } from '@/features/auth/access.js'
+import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
+import { friendlyMessage } from '@/shared/api/errors.js'
 import { isAbortError } from '@/shared/api/http.js'
 import { HISTORY_SOURCES, IMPORT_SPECS } from '@/shared/api/imports.js'
 import { useQuery } from '@/shared/api/useQuery.js'
 import CsvImportWizard from '@/shared/components/CsvImportWizard.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
+import OneFileImport, { LEAVE_MESSAGE } from '@/shared/components/OneFileImport.jsx'
+import OneFilePastJob from '@/shared/components/OneFilePastJob.jsx'
 import { downloadText } from '@/shared/components/FileFormatPanel.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
@@ -33,8 +36,12 @@ import {
   rowTitle,
   rowsCsv,
 } from '@/shared/utils/importRows.js'
+import { fileJob, withoutAttached } from '@/shared/utils/oneFile/history.js'
+import { FILE_STATUS_BADGE, FILE_STATUS_LABEL } from '@/shared/utils/oneFile/run.js'
 import '@/shared/components/filter-chips.css'
 import '@/features/settings/pages/dataImport.css'
+
+const ONE_FILE_KEY = 'one_file'
 
 // Settings → Data import: run a check-first CSV import across any allowed domain or review past jobs.
 export default function DataImport() {
@@ -53,16 +60,32 @@ export default function DataImport() {
 
   const tab = params.get('tab') === 'history' ? 'history' : 'import'
   const requestedType = params.get('type')
-  const activeSpec = allowedSpecs.find((s) => s.key === requestedType) || allowedSpecs[0] || null
+  // "Everything in one file" is the first entry, and what opens when no other kind is asked for.
+  const oneFileAllowed = hasAccess(user, ACCESS.importOneFile)
+  const requestedSpec = allowedSpecs.find((s) => s.key === requestedType)
+  const showOneFile = oneFileAllowed && (requestedType === ONE_FILE_KEY || !requestedSpec)
+  const activeSpec = showOneFile ? null : requestedSpec || allowedSpecs[0] || null
+
+  // Moving to another tab or kind takes the wizard off the page, which stops what it is doing: ask first.
+  const oneFileBusy = useRef(false)
+  const onOneFileBusy = useCallback((busy) => {
+    oneFileBusy.current = busy
+  }, [])
+  const mayLeave = () => !oneFileBusy.current || window.confirm(LEAVE_MESSAGE)
 
   const setTab = (next) => {
+    if (next === tab || !mayLeave()) return
     const p = {}
     if (next === 'history') p.tab = 'history'
+    else if (showOneFile) p.type = ONE_FILE_KEY
     else if (activeSpec) p.type = activeSpec.key
     setParams(p, { replace: true })
   }
 
-  const selectType = (key) => setParams({ type: key }, { replace: true })
+  const selectType = (key) => {
+    if ((showOneFile && key === ONE_FILE_KEY) || !mayLeave()) return
+    setParams({ type: key }, { replace: true })
+  }
 
   return (
     <div>
@@ -91,11 +114,26 @@ export default function DataImport() {
 
       {tab === 'history' ? (
         <PastJobs orgId={orgId} sources={allowedHistory} params={params} setParams={setParams} />
-      ) : !activeSpec ? (
+      ) : !activeSpec && !showOneFile ? (
         <div className="panel">No import types are available with your current access.</div>
       ) : (
         <>
           <div className="import-kinds" aria-label="What to import">
+            {oneFileAllowed && (
+              <div className="import-kind-group" role="group" aria-label="Several kinds at once">
+                <span className="import-kind-group-name">Several kinds at once</span>
+                <div className="filter-chips">
+                  <button
+                    type="button"
+                    aria-pressed={showOneFile}
+                    className={`filter-chip${showOneFile ? ' active' : ''}`}
+                    onClick={() => selectType(ONE_FILE_KEY)}
+                  >
+                    Everything in one file
+                  </button>
+                </div>
+              </div>
+            )}
             {groups.map(([group, specs]) => (
               <div key={group} className="import-kind-group" role="group" aria-label={group}>
                 <span className="import-kind-group-name">{group}</span>
@@ -104,8 +142,8 @@ export default function DataImport() {
                     <button
                       key={spec.key}
                       type="button"
-                      aria-pressed={spec.key === activeSpec.key}
-                      className={`filter-chip${spec.key === activeSpec.key ? ' active' : ''}`}
+                      aria-pressed={!showOneFile && spec.key === activeSpec?.key}
+                      className={`filter-chip${!showOneFile && spec.key === activeSpec?.key ? ' active' : ''}`}
                       onClick={() => selectType(spec.key)}
                     >
                       {spec.label}
@@ -115,7 +153,7 @@ export default function DataImport() {
               </div>
             ))}
           </div>
-          <CsvImportWizard key={activeSpec.key} spec={activeSpec} embedded />
+          {showOneFile ? <OneFileImport onBusy={onOneFileBusy} /> : <CsvImportWizard key={activeSpec.key} spec={activeSpec} embedded />}
         </>
       )}
     </div>
@@ -148,6 +186,7 @@ function PastJobs({ orgId, sources, params, setParams }) {
       const settled = await Promise.allSettled(
         sources.map(async (src) => {
           const rows = await src.fetch(orgId, { signal })
+          if (src.key === ONE_FILE_KEY) return (rows || []).map(fileJob)
           return (rows || []).map((job) => ({
             ...job,
             _area: src.area,
@@ -156,12 +195,21 @@ function PastJobs({ orgId, sources, params, setParams }) {
           }))
         }),
       )
-      const jobs = []
+      let jobs = []
       const errors = []
+      let files = null
       settled.forEach((res, i) => {
-        if (res.status === 'fulfilled') jobs.push(...res.value)
-        else errors.push(`${sources[i].area}: ${res.reason?.message || 'Could not load'}`)
+        if (res.status === 'fulfilled') {
+          if (sources[i].key === ONE_FILE_KEY) files = res.value
+          else jobs.push(...res.value)
+        } else if (sources[i].key === ONE_FILE_KEY) {
+          // The other jobs are still listed. Without the files' list, their parts show on their own until it loads.
+          errors.push(`${sources[i].area}: ${friendlyMessage(res.reason)} Parts of those files may show on their own below until it loads.`)
+        } else {
+          errors.push(`${sources[i].area}: ${res.reason?.message || 'Could not load'}`)
+        }
       })
+      if (files) jobs = [...withoutAttached(jobs, files), ...files]
       jobs.sort((a, b) => String(b.started_at || '').localeCompare(String(a.started_at || '')))
       return { jobs, errors }
     },
@@ -171,6 +219,9 @@ function PastJobs({ orgId, sources, params, setParams }) {
   const openJob = wanted && !otherCompany ? (history.data?.jobs ?? []).find((j) => jobParam(j) === wanted) : null
   if (openJob) {
     const source = sources.find((s) => s.key === openJob._source)
+    if (openJob._source === ONE_FILE_KEY) {
+      return <OneFilePastJob key={`${orgId}-${wanted}`} orgId={orgId} job={openJob} onBack={() => setParams({ tab: 'history' })} />
+    }
     return (
       <JobRows
         key={`${orgId}-${wanted}`}
@@ -228,10 +279,14 @@ function PastJobs({ orgId, sources, params, setParams }) {
                   </td>
                   <td className="muted small">{j.started_at ? formatDate(j.started_at.slice(0, 10)) : '—'} · {j.started_by?.name || '—'}</td>
                   <td>
-                    <StatusBadge
-                      status={j.status === 'checking' ? 'draft' : j.status === 'imported' ? 'done' : 'failed'}
-                      label={j.status === 'checking' ? 'Not imported' : j.status === 'imported' ? 'Imported' : 'Failed'}
-                    />
+                    {j._source === ONE_FILE_KEY ? (
+                      <StatusBadge status={FILE_STATUS_BADGE[j.status] || 'draft'} label={FILE_STATUS_LABEL[j.status] || j.status} />
+                    ) : (
+                      <StatusBadge
+                        status={j.status === 'checking' ? 'draft' : j.status === 'imported' ? 'done' : 'failed'}
+                        label={j.status === 'checking' ? 'Not imported' : j.status === 'imported' ? 'Imported' : 'Failed'}
+                      />
+                    )}
                   </td>
                   <td>{Number(j.total_rows ?? 0).toLocaleString('en-IN')}</td>
                   <td>{Number(j.created ?? 0).toLocaleString('en-IN')}</td>

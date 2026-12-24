@@ -41,7 +41,7 @@ function Detail({ label, children }) {
 const toForm = (p) => ({
   name: p.name,
   objective: p.objective || '',
-  manager_user_id: p.manager.id,
+  manager_user_id: p.manager?.id || '', // none on a project imported without one
   priority: p.priority,
   planned_end: p.planned_end || '',
   partner_organization_id: p.partner_organization_id || '',
@@ -716,7 +716,7 @@ function EditProject({ orgId, project, setProject, names, onSaved, onCancel }) {
             {managers.map((u) => (
               <option key={u.id} value={u.id}>{u.id === me?.id ? `${u.name} (you)` : u.name}</option>
             ))}
-            {!managers.some((u) => u.id === form.manager_user_id) && <option value={form.manager_user_id}>{names.personName(form.manager_user_id)}</option>}
+            {!managers.some((u) => u.id === form.manager_user_id) && <option value={form.manager_user_id}>{form.manager_user_id ? names.personName(form.manager_user_id) : 'No manager yet'}</option>}
           </select>
         </div>
         <div className="field">

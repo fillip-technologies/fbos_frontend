@@ -186,6 +186,8 @@ export const ACCESS = {
   importExpenses: { permissions: ['finance.expense.import'] },
   // Team cost files carry pay (amounts) and ask about salaries: for those who may also see project profit.
   importTeamCost: { permissions: ['delivery.work_unit.import', 'insight.project_profit.read'] },
+  // "Everything in one file": anyone who may import at least one of its five kinds (each kind is checked again file by file).
+  importOneFile: { anyPermissions: ['revenue.client.import', 'delivery.work_unit.import', 'finance.payment.import', 'finance.expense.import'] },
   // Set a project up from its team's template (the backend also wants the team's head or the project's manager).
   setUpProjects: { permissions: ['delivery.work_unit.install_template', 'delivery.work_unit.read'] },
   decideChangeRequests: { permissions: ['delivery.change_request.approve'] },

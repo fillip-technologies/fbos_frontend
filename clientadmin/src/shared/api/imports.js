@@ -12,6 +12,7 @@ function makeImportApi(base, path, kind = null) {
     list: (orgId, { signal } = {}) => api.get(`${base}${path}?limit=10${amp}`, { headers: inOrg(orgId), signal }),
     listAllKinds: (orgId, { signal } = {}) => api.get(`${base}${path}?limit=20`, { headers: inOrg(orgId), signal }),
     start: (orgId, body) => api.post(`${base}${path}`, kind ? { kind, ...body } : body, { headers: inOrg(orgId) }),
+    get: (orgId, id, { signal } = {}) => api.get(`${base}${path}/${id}`, { headers: inOrg(orgId), signal }),
     check: (orgId, id, rows) => api.post(`${base}${path}/${id}/rows`, { rows }, { headers: inOrg(orgId) }),
     // params: { after_row, limit (at most 500), problems_only }; answers { data, next_after_row }.
     rows: (orgId, id, params = {}, { signal } = {}) =>
@@ -332,6 +333,16 @@ export const IMPORT_SPEC_BY_KEY = Object.fromEntries(IMPORT_SPECS.map((s) => [s.
 // Distinct recent-jobs feed endpoints (project-imports & worker-imports accept no kind param to list all kinds).
 // `rows` opens one job's rows; `rowKind` says which kind of record a job's rows are about (see utils/importRows.js).
 export const HISTORY_SOURCES = [
+  // One entry for a file of several kinds (see ONE_FILE_*): its parts are hidden from the lists below where this one is shown.
+  {
+    key: 'one_file',
+    area: 'Everything in one file',
+    access: ACCESS.importOneFile,
+    fetch: (orgId, o) => dataFileImportsApi.list(orgId, o),
+    rows: null,
+    rowKind: () => 'one_file',
+    kindLabel: () => 'Everything in one file',
+  },
   { key: 'org_units', area: 'Company structure', access: ACCESS.importOrgUnits, fetch: (orgId, o) => orgUnitsImportApi.listAllKinds(orgId, o), rows: (orgId, id, p, o) => orgUnitsImportApi.rows(orgId, id, p, o), rowKind: () => 'org_units', kindLabel: () => 'Org units' },
   { key: 'leads', area: 'Leads', access: ACCESS.importLeads, fetch: (orgId, o) => leadImportsApi.list(orgId, o), rows: (orgId, id, p, o) => leadImportsApi.rows(orgId, id, p, o), rowKind: () => 'leads', kindLabel: () => 'Leads' },
   { key: 'clients', area: 'Customers', access: ACCESS.importCustomers, fetch: (orgId, o) => clientImportsApi.listAllKinds(orgId, o), rows: (orgId, id, p, o) => clientImportsApi.rows(orgId, id, p, o), rowKind: () => 'clients', kindLabel: () => 'Customers' },
@@ -356,3 +367,59 @@ export const HISTORY_SOURCES = [
     kindLabel: (j) => IMPORT_SPEC_BY_KEY[j.kind]?.label || j.kind || 'Employees',
   },
 ]
+
+// ---------------------------------------------------------------- everything in one file (utils/oneFile)
+
+// The record that ties the parts of one file together (Revenue). The parts themselves are made by the imports above.
+export const dataFileImportsApi = {
+  start: (orgId, body) => api.post(`${REVENUE}/data-file-imports`, body, { headers: inOrg(orgId) }),
+  attach: (orgId, id, body) => api.post(`${REVENUE}/data-file-imports/${id}/parts`, body, { headers: inOrg(orgId) }),
+  progress: (orgId, id, importing) => api.patch(`${REVENUE}/data-file-imports/${id}`, { importing }, { headers: inOrg(orgId) }),
+  get: (orgId, id, { signal } = {}) => api.get(`${REVENUE}/data-file-imports/${id}`, { headers: inOrg(orgId), signal }),
+  list: (orgId, { signal } = {}) => api.get(`${REVENUE}/data-file-imports?limit=20`, { headers: inOrg(orgId), signal }),
+}
+
+// The day the company's books begin: payments and other costs cannot be imported without it. Answers 403 to someone
+// who may not read the books, so the page treats a refusal as "not known" and lets the import service decide.
+export const booksStartForImport = (orgId, { signal } = {}) => api.get(`${FINANCE}/books-start`, { headers: inOrg(orgId), signal })
+
+// The calls the one-file import makes, by kind of row (what run.js is given).
+export const ONE_FILE_API = {
+  file: dataFileImportsApi,
+  parts: {
+    customers: clientImportsApi,
+    projects: projectImportsApi,
+    payments: paymentImportsApi,
+    team: teamImportsApi,
+    costs: expenseImportsApi,
+  },
+}
+
+// Who may import each kind of row.
+export const ONE_FILE_ACCESS = {
+  customers: ACCESS.importCustomers,
+  projects: ACCESS.importProjects,
+  payments: ACCESS.importPayments,
+  team: ACCESS.importTeamCost,
+  costs: ACCESS.importExpenses,
+}
+
+// Each kind's own /format (its columns, rules and batch size) and the page of its rows; null where the person may not import it.
+export const ONE_FILE_FORMATS = {
+  customers: (orgId, o) => clientImportsApi.format(orgId, o),
+  projects: (orgId, o) => projectImportsApi.format(orgId, o),
+  payments: (orgId, o) => paymentImportsApi.format(orgId, o),
+  team: (orgId, o) => teamImportsApi.format(orgId, o),
+  costs: (orgId, o) => expenseImportsApi.format(orgId, o),
+}
+
+export const ONE_FILE_ROWS = {
+  customers: (orgId, id, p, o) => clientImportsApi.rows(orgId, id, p, o),
+  projects: (orgId, id, p, o) => projectImportsApi.rows(orgId, id, p, o),
+  payments: (orgId, id, p, o) => paymentImportsApi.rows(orgId, id, p, o),
+  team: (orgId, id, p, o) => teamImportsApi.rows(orgId, id, p, o),
+  costs: (orgId, id, p, o) => expenseImportsApi.rows(orgId, id, p, o),
+}
+
+// Where each page of the single-kind lists shows a part: which history source lists it.
+export const ONE_FILE_PART_SOURCE = { customers: 'clients', projects: 'projects', team: 'projects', payments: 'payments', costs: 'expenses' }
