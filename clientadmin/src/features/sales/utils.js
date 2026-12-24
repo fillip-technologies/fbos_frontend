@@ -1,4 +1,5 @@
 import { toDisplayDateTime } from '../../shared/utils/dates.js'
+import { PROSPECT_SOURCES } from '../prospects/sources.js'
 
 export const LEAD_STATUSES = ['new', 'contacted', 'qualified', 'converted', 'disqualified']
 // Still being worked; converted (a quotation accepted) and disqualified are closed.
@@ -36,6 +37,12 @@ export const LEAD_SOURCES = {
   partner: 'Partner',
   other: 'Other',
 }
+// Where a lead came from when a prospect was added as a lead (the prospect's own source, kept as the lead's).
+// Not offered when a lead is typed in by hand: only prospecting sets these.
+export { PROSPECT_SOURCES }
+// Every source a lead can show, for labels and for the leads list's source filter.
+export const LEAD_SOURCE_LABELS = { ...LEAD_SOURCES, ...PROSPECT_SOURCES }
+export const leadSourceLabel = (source) => LEAD_SOURCE_LABELS[source] || source || '—'
 // Why a lead is dropped. The words follow the PDF's lost-lead reasons (5.7) where they mean the same.
 export const DISQUALIFY_REASONS = {
   no_budget: 'Budget unavailable',

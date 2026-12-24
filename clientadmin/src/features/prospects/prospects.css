@@ -1,0 +1,91 @@
+/* Prospects: only what the shared styles don't already give. Flat and quiet, like the rest of the console. */
+
+/* The bar of a bulk change, pinned under the list while rows are ticked. */
+.bulk-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  margin-top: 16px;
+  padding: 10px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+
+/* What a button can't do, said once under the buttons. */
+.why-not {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.why-not li + li {
+  margin-top: 2px;
+}
+
+/* A list of choices with a checkbox each (job levels, company sizes). */
+.check-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+
+.check-grid label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 400;
+}
+
+.matches-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.matches-list li {
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+
+.matches-list li:first-child {
+  border-top: 0;
+}
+
+/* Text for screen readers only (a column that holds a button and has no heading to show). */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Sources in Prospecting setup: flat rows that open in place. */
+.source-list { display: grid; gap: 0; margin-top: 12px; }
+.source-card { border-top: 1px solid var(--line); }
+.source-card:last-child { border-bottom: 1px solid var(--line); }
+.source-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; width: 100%; padding: 12px 0; background: none; border: 0; text-align: left; cursor: pointer; font: inherit; color: inherit; }
+.source-state { display: grid; justify-items: end; gap: 2px; text-align: right; flex: none; }
+.source-body { padding: 0 0 16px; }
+.check-line { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+@media (max-width: 640px) {
+  .source-head { flex-direction: column; gap: 6px; }
+  .source-state { justify-items: start; text-align: left; }
+}
+
+/* Runs and results tables: numbers line up on the right. */
+.panel table th.num, .panel table td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.panel table tbody tr.group-row td { border-top: 1px solid var(--line); text-transform: none; letter-spacing: normal; font-size: 14px; color: inherit; font-weight: 600; }
+.panel table tbody tr.group-row td .muted { font-weight: 400; font-size: 13px; }
+.panel table tfoot td { border-top: 1px solid var(--line); }
+
+/* A company Apollo found by name, to pick from. */
+.field label.candidate-row, label.candidate-row { display: flex; gap: 10px; align-items: center; padding: 4px 0; margin: 0; font-weight: 400; min-height: 0; }
+label.candidate-row input[type=radio] { width: auto; height: auto; flex: none; margin: 0; }

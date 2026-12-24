@@ -4,6 +4,8 @@ import { hasAccess } from '@/features/auth/access.js'
 import '@/features/approvals/approvals.css'
 import useApprovals from '@/features/approvals/useApprovals.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
+import useProspecting from '@/features/prospects/useProspecting.js'
+import { navItemOpen } from '@/features/prospects/access.js'
 import NotificationBell, { NotificationLink } from '@/features/notifications/components/NotificationBell.jsx'
 import { useUnreadCountPolling } from '@/features/notifications/hooks.js'
 import CommandPalette, { rememberPage, shortcutLabel, usePaletteShortcut } from '@/app/layout/CommandPalette.jsx'
@@ -83,6 +85,10 @@ function readOpenState() {
 // The third crumb on a page below a list: a new record, or one record.
 function subPageLabel(pathname, item) {
   if (!item || pathname === item.to) return null
+  if (item.to === '/prospects') {
+    const named = { '/prospects/find': 'Find people', '/prospects/runs': 'Runs', '/prospects/results': 'Results' }[pathname]
+    if (named) return named
+  }
   return pathname.endsWith('/new') ? 'New' : 'Details'
 }
 
@@ -124,7 +130,8 @@ export default function Layout() {
   useUnreadCountPolling()
   usePaletteShortcut(setPalette)
 
-  const items = useMemo(() => NAV_ITEMS.filter((item) => hasAccess(user, item.access)), [user])
+  const { available: prospecting } = useProspecting()
+  const items = useMemo(() => NAV_ITEMS.filter((item) => navItemOpen(item, user, { prospecting })), [user, prospecting])
   const sections = useMemo(() => navSections(items), [items])
   const approvals = useApprovals()
   const current = navItemFor(items, location.pathname)

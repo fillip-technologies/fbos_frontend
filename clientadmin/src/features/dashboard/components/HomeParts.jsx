@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { NAV_ITEMS, navSections } from '@/app/navigation.jsx'
 import { preloadPage } from '@/app/pages.js'
 import { hasAccess } from '@/features/auth/access.js'
+import useProspecting from '@/features/prospects/useProspecting.js'
+import { navItemOpen } from '@/features/prospects/access.js'
 import '@/features/dashboard/dashboard.css'
 
 function partOfDay(hour) {
@@ -68,9 +70,10 @@ const arrow = (
 const HOME_ONLY = ['/']
 
 export function Workspace({ user, exclude = HOME_ONLY }) {
+  const { available: prospecting } = useProspecting()
   const sections = useMemo(
-    () => navSections(NAV_ITEMS.filter((item) => !exclude.includes(item.to) && hasAccess(user, item.access))),
-    [user, exclude],
+    () => navSections(NAV_ITEMS.filter((item) => !exclude.includes(item.to) && navItemOpen(item, user, { prospecting }))),
+    [user, exclude, prospecting],
   )
   if (sections.length === 0) return null
   const total = sections.reduce((n, s) => n + s.items.length, 0)

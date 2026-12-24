@@ -2,7 +2,7 @@ import { leadsApi } from '@/features/sales/api.js'
 import { useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { PanelSkeleton } from '@/shared/components/Skeleton.jsx'
-import { LEAD_EVENT_LABELS, LEAD_SOURCES, OUTREACH_LABEL, disqualifyReasonText, formatDateTime, humanize } from '@/features/sales/utils.js'
+import { LEAD_EVENT_LABELS, leadSourceLabel, OUTREACH_LABEL, disqualifyReasonText, formatDateTime, humanize } from '@/features/sales/utils.js'
 import { detailChanges } from '@/features/sales/leadDetails.js'
 
 // Revenue keeps times in UTC without saying so: read them as UTC, not local time.
@@ -19,7 +19,7 @@ export default function LeadHistory({ orgId, leadId, version, personName, vertic
   const who = (id) => (id ? personName(id) || 'Someone' : null)
   // A corrected detail's stored value in words: a business line's name, a source's label.
   const valueName = (field, value) =>
-    field === 'vertical_id' ? verticalName(value) || 'another business line' : field === 'source' ? LEAD_SOURCES[value] || value : value
+    field === 'vertical_id' ? verticalName(value) || 'another business line' : field === 'source' ? leadSourceLabel(value) : value
 
   function detail(e) {
     if (e.event === 'created') return e.to_user_id ? `${OUTREACH_LABEL}: ${who(e.to_user_id)}` : 'Unclaimed'

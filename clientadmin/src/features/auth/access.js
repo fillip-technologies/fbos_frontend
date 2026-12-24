@@ -101,6 +101,17 @@ export const ACCESS = {
   assignLeads: { permissions: ['revenue.lead.assign'] },
   // Administrators: bring in leads from a CSV file of an earlier system.
   importLeads: { permissions: ['revenue.lead.import'] },
+  // Prospects: new businesses found through Apollo, company registers and new websites. The page is also
+  // hidden unless the server says prospecting is open to this company (features/prospects/useProspecting.js).
+  prospects: { permissions: ['revenue.prospect.read'] },
+  // Search Apollo, save, shortlist, reject, take and edit prospects, and add them as leads.
+  manageProspects: { permissions: ['revenue.prospect.write'] },
+  // Reveal an email (1 credit) or find a lead's contact.
+  spendProspectCredits: { permissions: ['revenue.prospect.spend_credits'] },
+  // Reveal a mobile number (up to 9 credits): sales managers.
+  revealProspectMobile: { permissions: ['revenue.prospect.reveal_mobile'] },
+  // Country rules, removing do-not-contact entries, and settling unfinished credit uses.
+  manageProspecting: { permissions: ['revenue.prospect.manage'] },
   opportunities: { permissions: ['revenue.opportunity.read'] },
   manageOpportunities: { permissions: ['revenue.opportunity.write'] },
   approveQuotations: { permissions: ['revenue.quotation.approve'] },
