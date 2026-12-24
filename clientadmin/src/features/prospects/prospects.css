@@ -74,10 +74,16 @@
 .source-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; width: 100%; padding: 12px 0; background: none; border: 0; text-align: left; cursor: pointer; font: inherit; color: inherit; }
 .source-state { display: grid; justify-items: end; gap: 2px; text-align: right; flex: none; }
 .source-body { padding: 0 0 16px; }
-.check-line { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.check-line,
+.field label.check-line { display: flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; margin-bottom: 0; }
+.check-line input[type='checkbox'] { width: auto; min-height: 0; margin: 0; flex: none; }
+.bulk-bar-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.bulk-bar-row input, .bulk-bar-row select { min-height: 36px; padding: 7px 11px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); color: var(--ink); font: inherit; font-size: 13.5px; }
+.bulk-bar-row select:disabled, .bulk-bar-row input:disabled { opacity: 0.6; cursor: not-allowed; }
 @media (max-width: 640px) {
   .source-head { flex-direction: column; gap: 6px; }
   .source-state { justify-items: start; text-align: left; }
+  .bulk-bar-row > select, .bulk-bar-row > input { width: 100%; flex: 1 1 100%; }
 }
 
 /* Runs and results tables: numbers line up on the right. */
@@ -99,4 +105,35 @@ label.candidate-row input[type=radio] { width: auto; height: auto; flex: none; m
 @media (max-width: 640px) {
   .key-head { flex-direction: column; gap: 8px; }
   .key-state { text-align: left; max-width: none; }
+}
+
+/* Lead enrichment: flat list rows and progress bar. */
+.enrich-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13.5px;
+}
+
+.enrich-list li {
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+}
+
+.enrich-list li:first-child {
+  border-top: 0;
+}
+
+.enrich-progress {
+  width: 100%;
+  height: 6px;
+  background: var(--surface-2);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.enrich-progress-bar {
+  height: 100%;
+  background: var(--brand);
+  transition: width 0.2s ease;
 }

@@ -53,11 +53,11 @@ export default function LeadHistory({ orgId, leadId, version, personName, vertic
                   ))}
                   {e.note && (
                     <div className="muted small" style={{ whiteSpace: 'pre-line' }}>
-                      {e.event === 'qualified' ? 'Opportunity' : 'Reason'}: {e.event === 'disqualified' ? disqualifyReasonText(e.note) : e.note}
+                      {e.event === 'qualified' ? 'Opportunity' : e.event === 'enriched' ? 'Details' : 'Reason'}: {e.event === 'disqualified' ? disqualifyReasonText(e.note) : e.note}
                     </div>
                   )}
                 </td>
-                <td className="muted small">{e.actor_user_id ? `by ${who(e.actor_user_id)}` : 'automatically'}</td>
+                <td className="muted small">{e.actor_user_id ? `by ${who(e.actor_user_id)}` : e.event === 'enriched' ? 'found later by the system' : 'automatically'}</td>
                 <td className="muted small" style={{ whiteSpace: 'nowrap' }}>{formatDateTime(asUtc(e.occurred_at))}</td>
               </tr>
             ))}

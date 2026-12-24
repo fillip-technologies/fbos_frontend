@@ -56,7 +56,7 @@ export function savedKeyMessage(provider, savedKey) {
 
 // What stops working when a key is removed.
 export const REMOVE_WORDS = {
-  apollo: 'Searching for people, revealing emails and phone numbers, and Find contact stop working for this company. Nothing already saved is lost, and the monthly limit is kept.',
+  apollo: 'Searching for people, revealing emails and phone numbers, and enriching leads stop working for this company. Nothing already saved is lost, and the monthly limit is kept.',
   opencorporates: 'New companies are no longer fetched from OpenCorporates, by the daily run or by hand. Companies already fetched stay, and the monthly limit is kept.',
   companies_house: 'New UK companies are no longer fetched from Companies House, by the daily run or by hand. Companies already fetched stay.',
 }

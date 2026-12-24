@@ -10,7 +10,7 @@ import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 // answered once: the button is locked the moment it is pressed, and a call is never repeated by itself.
 // `run` makes the paid call and returns its answer; `onDone(answer)` closes the dialog on success. `onClose(unknown)`
 // says whether the call ended without a clear answer, so the page behind can reload what it shows.
-export default function SpendDialog({ title, kind, intro, confirmLabel, run, onDone, onClose }) {
+export default function SpendDialog({ title, kind, intro, confirmLabel, run, onDone, onClose, children = null }) {
   const { orgId } = useActiveOrg()
   // Fresh every time the question is asked: what remains changes with every reveal.
   const { data: usage, error: usageError, fetching } = useQuery(['prospect-credits', orgId, 'now'], ({ signal }) => prospectsApi.creditUsage(orgId, { signal }), {
@@ -45,13 +45,14 @@ export default function SpendDialog({ title, kind, intro, confirmLabel, run, onD
   return (
     <Dialog title={title} onClose={() => !busy && onClose(unknownCost)}>
       {intro && <p style={{ marginTop: 0 }}>{intro}</p>}
+      {typeof children === 'function' ? children({ busy, unknownCost }) : children}
       <p style={{ margin: '0 0 12px' }}>{text}</p>
       {usageError && !usage && <p className="muted small">We couldn’t check how many credits remain this month.</p>}
       {usage && !canAfford && <div className="alert warning">There aren’t enough credits left this month for this.</div>}
       {error && <ErrorBanner error={error} message={paidErrorMessage(error)} />}
       {unknownCost && (
         <p className="muted small">
-          We can’t tell yet whether this was charged, so it can’t be pressed again from here. Close this and look at the prospect; a manager can settle it in the Prospecting setup.
+          We can’t tell yet whether this was charged, so it can’t be pressed again from here. Close this and look at the record; a manager can settle it in the Prospecting setup.
         </p>
       )}
       <div className="row-actions">

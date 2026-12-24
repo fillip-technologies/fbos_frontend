@@ -28,6 +28,7 @@ export const LEAD_EVENT_LABELS = {
   reopened: 'Reopened',
   converted: 'Converted: the customer accepted a quotation',
   details_changed: 'Details corrected',
+  enriched: 'Enriched with Apollo',
 }
 export const LEAD_SOURCES = {
   website: 'Website',

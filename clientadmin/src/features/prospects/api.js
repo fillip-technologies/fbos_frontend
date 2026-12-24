@@ -94,8 +94,16 @@ export const prospectsApi = {
   resolveCreditUse: (orgId, id, outcome) => api.post(`${BASE}/credit-uses/${id}/resolution`, { outcome }, { headers: inOrg(orgId) }),
 }
 
-// ---------- A lead's missing contact (1 credit) ----------
-export const findContactApi = {
-  // → { lead, filled: [field], credits_spent, already_searched, not_filled_reason }
-  find: (orgId, leadId) => api.post(`${REVENUE}/leads/${leadId}/find-contact`, undefined, { headers: inOrg(orgId) }),
+// ---------- Enrich leads with Apollo (1 credit, or up to 9 with a mobile number) ----------
+export const leadEnrichApi = {
+  // { lead_ids (1-100), mobile: bool } → { eligible, skipped: [{ lead_id, reason }], max_credits, remaining, limit }.
+  // Never calls Apollo.
+  preview: (orgId, body, { signal } = {}) => api.post(`${REVENUE}/leads/enrichment-preview`, body, { headers: inOrg(orgId), signal }),
+  // Paid call. Never retried by the website: a second press is a second spend.
+  // { mobile: bool } → { lead, enrichment, filled, credits_spent, found, already_enriched, not_stored, phone_status, retry_after_seconds }
+  enrich: (orgId, leadId, body) => api.post(`${REVENUE}/leads/${leadId}/enrich`, body, { headers: inOrg(orgId) }),
+  // Free: collects a pending mobile number.
+  poll: (orgId, leadId, { signal } = {}) => api.post(`${REVENUE}/leads/${leadId}/enrich/poll`, undefined, { headers: inOrg(orgId), signal }),
+  // Enrichment | null (needs revenue.lead.read).
+  get: (orgId, leadId, { signal } = {}) => api.get(`${REVENUE}/leads/${leadId}/enrichment`, org(orgId, signal)),
 }

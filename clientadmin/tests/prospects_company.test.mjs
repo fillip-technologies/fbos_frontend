@@ -317,7 +317,7 @@ describe('credit use labels', () => {
     assert.equal(creditUseLabel({ kind: 'company' }), 'Company search')
     assert.equal(creditUseLabel({ kind: 'email' }), 'Email reveal')
     assert.equal(creditUseLabel({ kind: 'mobile' }), 'Mobile reveal')
-    assert.equal(creditUseLabel({ lead_id: 'x', kind: 'email' }), 'Find contact on a lead')
+    assert.equal(creditUseLabel({ lead_id: 'x', kind: 'email' }), 'Lead enrichment')
     assert.equal(creditUseLabel({ kind: 'something_new' }), 'Apollo use')
     assert.equal(creditUseLabel({}), 'Apollo use')
   })

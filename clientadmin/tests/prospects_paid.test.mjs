@@ -1,9 +1,9 @@
-// Paid calls that end without a clear answer, the Find contact answers, and the Find people save/search guards.
+// Paid calls that end without a clear answer, and the Find people save/search guards.
 import { describe, it } from 'node:test'
 import assert from 'node:assert'
 
 import {
-  badWebsites, findContactOutcome, groupPicksByCountry, paidErrorMessage, paidOutcomeUnknown, prospectErrorMessage, searchProblem, searchFilters, EMPTY_SEARCH,
+  badWebsites, groupPicksByCountry, paidErrorMessage, paidOutcomeUnknown, prospectErrorMessage, searchProblem, searchFilters, EMPTY_SEARCH,
 } from '../src/features/prospects/rules.js'
 
 const err = (code, status, meta) => ({ code, status, details: meta ? { detail: { code, status, meta } } : undefined })
@@ -62,20 +62,14 @@ describe('paidErrorMessage', () => {
   })
   it('keeps the setup name consistent', () => {
     for (const e of [err('COUNTRY_BLOCKED', 409, { country: 'DE', rule: 'blocked' })]) assert.doesNotMatch(prospectErrorMessage(e), /Prospecting settings/)
-    assert.doesNotMatch(findContactOutcome({ filled: [], credits_spent: 1, not_filled_reason: 'country_rule' }).text, /settings/)
   })
 })
 
-describe('Find contact and the lead’s country rule', () => {
+describe('country rule error on lead', () => {
   it('explains a refusal before anything was asked, naming the country', () => {
     const msg = prospectErrorMessage(err('COUNTRY_BLOCKED', 409, { country: 'DE', rule: 'blocked', action: 'email' }))
     assert.match(msg, /Germany isn’t cleared/)
     assert.match(msg, /Nothing was charged/)
-  })
-  it('explains a contact found in a country that does not allow email (credit spent, nothing saved)', () => {
-    const o = findContactOutcome({ filled: [], credits_spent: 1, not_filled_reason: 'country_rule' })
-    assert.equal(o.tone, 'warning')
-    assert.match(o.text, /country where the rule doesn’t allow email, so it was not saved\. 1 credit used/)
   })
 })
 
