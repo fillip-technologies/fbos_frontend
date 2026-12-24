@@ -302,6 +302,10 @@ export const ACCESS = {
   // HR / L&D holds people.training.manage for the catalogue, all sessions, rosters, completion and company summaries.
   training: { permissions: ['people.training.read'] },
   manageTraining: { permissions: ['people.training.manage'] },
+  // HR letters: pay-showing letters (increment, offer, appointment, promotion) also need compensation read/manage on the server.
+  // Everyone reads their own issued letters under /people/my-letters without any code.
+  letters: { permissions: ['people.letter.read'] },
+  manageLetters: { permissions: ['people.letter.manage'] },
   // Finance: operating expenses (rent, travel, marketing…), investments and income outside sales.
   // The reads are company-wide money, so they are not in the member preset.
   expenses: { permissions: ['finance.expense.read'] },

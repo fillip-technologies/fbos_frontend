@@ -341,3 +341,37 @@ export const getWorkerTraining = (workerId, opts) =>
 export const getTrainingSummary = (params = {}, opts) => api.get(`${PEOPLE}/training/summary${toQuery(params)}`, opts)
 export const getWorkerSkillRequirements = (params = {}, opts) =>
   api.get(`${PEOPLE}/job-description-skill-requirements${toQuery(params)}`, opts)
+
+// -------------------------------------------------------------
+// HR letters and templates
+// -------------------------------------------------------------
+export const getLetters = (params = {}, opts) => api.get(`${PEOPLE}/letters${toQuery(params)}`, opts)
+export const getLetter = (id, opts) => api.get(`${PEOPLE}/letters/${id}`, opts)
+export const createLetterDraft = (revisionId) => api.post(`${PEOPLE}/letters`, { revision_id: revisionId })
+export const updateLetterDraft = (id, data) => api.patch(`${PEOPLE}/letters/${id}`, data)
+export const previewLetterDraft = (id, opts) => api.getBlob(`${PEOPLE}/letters/${id}/preview`, opts)
+export const issueLetter = (id) => api.post(`${PEOPLE}/letters/${id}/issue`)
+export const issueManyLetters = (letterIds) => api.post(`${PEOPLE}/letters/issue-many`, { letter_ids: letterIds })
+export const cancelLetter = (id) => api.post(`${PEOPLE}/letters/${id}/cancel`)
+export const replaceLetter = (id) => api.post(`${PEOPLE}/letters/${id}/replace`)
+export const recordLetterAcknowledgement = (id, data) => api.post(`${PEOPLE}/letters/${id}/record-acknowledgement`, data)
+export const fileOldLetter = (data) => api.post(`${PEOPLE}/letters/filed`, data)
+export const getLetterFile = (id, opts) => api.get(`${PEOPLE}/letters/${id}/file`, opts)
+export const getLetterAcknowledgementFile = (letterId, ackId, opts) =>
+  api.get(`${PEOPLE}/letters/${letterId}/acknowledgements/${ackId}/file`, opts)
+
+export const getLetterTemplates = (opts) => api.get(`${PEOPLE}/letter-templates`, opts)
+export const saveLetterTemplate = (letterType, data) => api.put(`${PEOPLE}/letter-templates/${letterType}`, data)
+export const resetLetterTemplate = (letterType) => api.del(`${PEOPLE}/letter-templates/${letterType}`)
+export const previewLetterTemplate = (letterType, data, opts) =>
+  api.post(`${PEOPLE}/letter-templates/${letterType}/preview`, data, {
+    ...opts,
+    asBlob: true,
+    headers: { Accept: 'application/pdf, application/json', ...opts?.headers },
+  })
+
+// Employee self-service (no permission required)
+export const getMyLetters = (params = {}, opts) => api.get(`${PEOPLE}/workers/me/letters${toQuery(params)}`, opts)
+export const getMyLetter = (id, opts) => api.get(`${PEOPLE}/workers/me/letters/${id}`, opts)
+export const acknowledgeMyLetter = (id) => api.post(`${PEOPLE}/workers/me/letters/${id}/acknowledge`)
+export const getMyLetterFile = (id, opts) => api.get(`${PEOPLE}/workers/me/letters/${id}/file`, opts)

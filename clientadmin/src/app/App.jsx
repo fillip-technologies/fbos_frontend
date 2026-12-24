@@ -196,6 +196,10 @@ const Training = lazy(pages.Training)
 const Skills = lazy(pages.Skills)
 const MyPayslips = lazy(pages.MyPayslips)
 const MySalary = lazy(pages.MySalary)
+const Letters = lazy(pages.Letters)
+const LetterDetail = lazy(pages.LetterDetail)
+const LetterTemplates = lazy(pages.LetterTemplates)
+const MyLetters = lazy(pages.MyLetters)
 const SeparationManager = lazy(pages.SeparationManager)
 const RoleChanges = lazy(pages.RoleChanges)
 const RoleChangeSetup = lazy(pages.RoleChangeSetup)
@@ -452,6 +456,10 @@ export default function App() {
           <Route path="/people/skills" element={<RequireAccess rule={ACCESS.skills}><Skills /></RequireAccess>} />
           <Route path="/people/my-payslips" element={<RequireAccess rule={null}><MyPayslips /></RequireAccess>} />
           <Route path="/people/my-salary" element={<RequireAccess rule={null}><MySalary /></RequireAccess>} />
+          <Route path="/people/my-letters" element={<RequireAccess rule={null}><MyLetters /></RequireAccess>} />
+          <Route path="/people/letters" element={<RequireAccess rule={ACCESS.letters}><Letters /></RequireAccess>} />
+          <Route path="/people/letters/:id" element={<RequireAccess rule={ACCESS.letters}><LetterDetail /></RequireAccess>} />
+          <Route path="/people/letter-templates" element={<RequireAccess rule={ACCESS.manageLetters}><LetterTemplates /></RequireAccess>} />
           <Route path="/people/offboarding" element={<RequireAccess rule={ACCESS.manageSeparation}><SeparationManager /></RequireAccess>} />
           <Route path="/people/role-changes" element={<RequireAccess rule={ACCESS.roleChanges}><RoleChanges /></RequireAccess>} />
           <Route path="/people/approvals" element={<RequireAccess rule={ACCESS.roleChangeSetup}><RoleChangeSetup /></RequireAccess>} />
