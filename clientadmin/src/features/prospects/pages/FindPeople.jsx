@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import '@/features/prospects/prospects.css'
 import { prospectsApi } from '@/features/prospects/api.js'
+import KeyHint from '@/features/prospects/components/KeyHint.jsx'
 import {
   COUNTRY_CODES,
   EMPTY_SEARCH,
@@ -182,7 +183,7 @@ export default function FindPeople() {
 
       {!apolloConfigured && (
         <div className="alert warning" role="status">
-          Apollo isn’t set up yet, so searching is switched off. Ask your administrator to add the Apollo key.
+          Apollo isn’t set up for this company yet, so searching is switched off. <KeyHint />
         </div>
       )}
 

@@ -49,6 +49,17 @@ export const prospectsApi = {
   saveSearch: (orgId, body) => api.post(`${BASE}/searches`, body, { headers: inOrg(orgId) }),
   removeSearch: (orgId, id) => api.del(`${BASE}/searches/${id}`, { headers: inOrg(orgId) }),
 
+  // ---------- The company's own provider keys ----------
+  // [{ provider, configured, last4, monthly_limit, needs_reentry, updated_by, updated_at }] for apollo, opencorporates
+  // and companies_house: a key is never returned, only its last 4 characters. Read needs prospect.read.
+  keys: (orgId, { signal } = {}) => api.get(`${BASE}/keys`, org(orgId, signal)),
+  // { key?, monthly_limit? }: leaving `key` out keeps the saved one. Needs prospect.manage. 503 ENCRYPTION_UNAVAILABLE.
+  saveKey: (orgId, provider, body) => api.put(`${BASE}/keys/${provider}`, body, { headers: inOrg(orgId) }),
+  // 204; the limit is kept.
+  removeKey: (orgId, provider) => api.del(`${BASE}/keys/${provider}`, { headers: inOrg(orgId) }),
+  // { status: ok | refused | rate_limited | unavailable }; free calls only.
+  checkKey: (orgId, provider) => api.post(`${BASE}/keys/${provider}/check`, undefined, { headers: inOrg(orgId) }),
+
   // ---------- Sources, runs and results ----------
   // [{ source, enabled, countries, regions, industry_keywords, industry_codes, tlds, max_new_per_run, monthly_cost,
   //    cost_currency, configured }] for every source; read needs prospect.read.

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { Link } from 'react-router-dom'
 import '@/features/prospects/prospects.css'
 import { prospectsApi } from '@/features/prospects/api.js'
@@ -19,6 +19,8 @@ import {
   sortRules,
   utcDate,
 } from '@/features/prospects/rules.js'
+import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
+import ApiKeys from '@/features/prospects/components/ApiKeys.jsx'
 import SourceSettings from '@/features/prospects/components/SourceSettings.jsx'
 import useLeadPeople from '@/features/sales/useLeadPeople.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
@@ -483,17 +485,22 @@ export default function ProspectingSettings() {
         <div>
           <h1>Prospecting setup</h1>
           <p className="muted small" style={{ margin: '4px 0 0' }}>
-            Where new prospects come from, which countries you may contact and how, the people never to contact, and what this month’s Apollo credits are doing.
+            The company’s own keys, where new prospects come from, which countries you may contact and how, the people never to contact, and what this month’s Apollo credits are doing.
           </p>
         </div>
         <div className="row-actions">
+          <OrgSwitcher />
           <Link className="btn secondary" to="/prospects">← Back to prospects</Link>
         </div>
       </div>
-      <Credits orgId={orgId} canManage={caps.manage} personName={personName} />
-      <SourcesWithRules canManage={caps.manage} orgId={orgId} />
-      <CountryRules orgId={orgId} canManage={caps.manage} personName={personName} />
-      <DoNotContact orgId={orgId} canWrite={caps.write} canManage={caps.manage} />
+      {/* Every section is keyed by company: switching company drops what was typed, every answer and every open dialog of the other one. */}
+      <Fragment key={orgId}>
+        <ApiKeys canManage={caps.manage} personName={personName} />
+        <Credits orgId={orgId} canManage={caps.manage} personName={personName} />
+        <SourcesWithRules canManage={caps.manage} orgId={orgId} />
+        <CountryRules orgId={orgId} canManage={caps.manage} personName={personName} />
+        <DoNotContact orgId={orgId} canWrite={caps.write} canManage={caps.manage} />
+      </Fragment>
     </div>
   )
 }

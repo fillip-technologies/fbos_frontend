@@ -21,6 +21,7 @@ import {
   SOURCE_ORDER,
 } from '@/features/prospects/company.js'
 import { countryName, prospectCaps, prospectErrorMessage, utcDate, count, COUNTRY_CODES } from '@/features/prospects/rules.js'
+import KeyHint from '@/features/prospects/components/KeyHint.jsx'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import { invalidate, useQuery } from '@/shared/api/useQuery.js'
@@ -89,7 +90,7 @@ function RunNow({ orgId, sources, onStarted }) {
           {busy ? 'Starting…' : 'Run now'}
         </button>
       </div>
-      {notSetUp && <p className="muted small" style={{ margin: 0 }}>This register isn’t set up on the server yet, so it can’t run.</p>}
+      {notSetUp && <p className="muted small" style={{ margin: 0 }}>This register’s key isn’t added yet, so it can’t run. <KeyHint /></p>}
     </form>
   )
 }
