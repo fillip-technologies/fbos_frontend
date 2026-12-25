@@ -148,6 +148,7 @@ const FRIENDLY = {
   SEPARATION_REQUIRED: 'To mark someone as exited, start an exit for them (clearances and settlement).',
   SEPARATION_STATE: 'This exit can no longer be changed at its current stage.',
   LEAVE_OVERLAP: 'These dates overlap a leave request that is already pending or approved.',
+  LEAVE_STARTED: 'This leave has already started and cannot be cancelled.',
   MFA_ALREADY_ENABLED: 'Two-factor sign-in is already on for this account.',
   MFA_NOT_ENABLED: 'Two-factor sign-in is not on for this user.',
   EXTRA_ACCESS_NEEDS_END_DATE: (err) => err.message || 'This person\'s roles come from their job in People. Access given here needs an end date.',
