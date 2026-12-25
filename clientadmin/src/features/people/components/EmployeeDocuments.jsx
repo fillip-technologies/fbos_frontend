@@ -216,14 +216,27 @@ export default function EmployeeDocuments({
                       ) : (
                         <span className="muted small">See Verification tab</span>
                       )
-                    ) : usesEduEntries ? (
-                      canReadFiles && onOpenEducation ? (
-                        <button type="button" className="btn secondary small-btn" onClick={onOpenEducation}>
-                          See Education tab
-                        </button>
-                      ) : (
-                        <span className="muted small">See Education tab</span>
-                      )
+                    ) : item.code === 'education' ? (
+                      <>
+                        {canReadFiles && onOpenEducation ? (
+                          <button type="button" className="btn secondary small-btn" onClick={onOpenEducation}>
+                            Open education
+                          </button>
+                        ) : (
+                          <span className="muted small">See Education tab</span>
+                        )}
+                        {/* A file uploaded here before the Education tab existed is still checked here. */}
+                        {!usesEduEntries && canManage && (item.status === 'uploaded' || item.status === 'rejected') && (
+                          <button type="button" className="btn small-btn" onClick={() => act(() => verifyWorkerDocument(workerId, item.code))}>
+                            Verify
+                          </button>
+                        )}
+                        {!usesEduEntries && canManage && item.status === 'uploaded' && (
+                          <button type="button" className="btn danger-outline small-btn" onClick={() => setRejecting(item)}>
+                            Reject
+                          </button>
+                        )}
+                      </>
                     ) : (
                       canManage && (
                         <>
