@@ -16,6 +16,13 @@ test('the period is a preset or the two dates typed in', () => {
   assert.equal(periodProblem(f({ range: CUSTOM_RANGE, from: '2026-11-20', to: '2026-11-03' })), 'The start date is after the end date.')
 })
 
+test('typed dates cover at most what the gateway accepts: 1,098 days', () => {
+  const problem = (from, to) => periodProblem(f({ range: CUSTOM_RANGE, from, to }))
+  assert.equal(problem('2024-01-01', '2027-01-02'), null) // 1,098 days, both ends counted
+  assert.equal(problem('2024-01-01', '2027-01-03'), 'Pick at most 3 years at a time.')
+  assert.equal(problem('2017-01-01', '2026-12-25'), 'Pick at most 3 years at a time.')
+})
+
 test('departments: at risk with a red KPI or over budget, delayed with overdue work', () => {
   assert.deepEqual(departmentStatuses({ kpis_red: 1, overdue: 0 }), ['at_risk'])
   assert.deepEqual(departmentStatuses({ budget_spent_pct: 104 }), ['at_risk'])
