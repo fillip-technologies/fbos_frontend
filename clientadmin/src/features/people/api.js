@@ -150,6 +150,7 @@ export const adjustLeaveBalance = (data) => api.post(`${PEOPLE}/leaves/adjust-ba
 export const getLeaveRequests = (params = {}) => api.get(`${PEOPLE}/leaves/requests${toQuery(params)}`)
 export const submitLeaveRequest = (data) => api.post(`${PEOPLE}/leaves/requests`, data)
 export const approveLeaveRequest = (id, approved = true) => api.patch(`${PEOPLE}/leaves/requests/${id}/approve?approved=${approved}`)
+export const cancelLeaveRequest = (id) => api.post(`${PEOPLE}/leaves/requests/${id}/cancel`)
 
 // -------------------------------------------------------------
 // Compensation, Payroll & Reimbursements

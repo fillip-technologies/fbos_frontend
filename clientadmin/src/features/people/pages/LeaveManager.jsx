@@ -2,9 +2,28 @@ import { useState, useEffect, useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
-import { getWorkers, getLeavePlans, createLeavePlan, updateLeavePlan, getLeaveRequests, approveLeaveRequest, getWorkerBalances } from '../api.js'
-import { formatDate, statusLabel, toList } from '../utils.js'
+import {
+  getWorkers,
+  getLeavePlans,
+  createLeavePlan,
+  updateLeavePlan,
+  getLeaveRequests,
+  approveLeaveRequest,
+  cancelLeaveRequest,
+  getWorkerBalances,
+} from '../api.js'
+import {
+  buildLeavePlanBody,
+  canCancelLeaveRequest,
+  formatRequestDays,
+  formatShortLeaveThisYear,
+  formatTakenThisYear,
+  halfDayWindow,
+  isUnlimited,
+} from '../leaveRequests.js'
+import { formatDate, statusLabel, todayISO, toList } from '../utils.js'
 import { getFieldErrors } from '@/shared/api/errors.js'
+import Dialog from '@/shared/components/Dialog.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
@@ -23,6 +42,7 @@ import { searchRows } from '@/shared/utils/search.js'
 const EMPTY_FORM = {
   code: '',
   name: '',
+  is_unlimited: false,
   annual_quota: 12,
   accrual_frequency: 'annual',
   carryforward_max: 5,
@@ -34,7 +54,7 @@ export default function LeaveManager() {
   const canApprove = hasAccess(user, ACCESS.approveLeaves)
   const { worker: me, missing } = useMyWorker()
   const [params, setParams] = useSearchParams()
-  const [balances, setBalances] = useState([])
+  const [balanceState, setBalanceState] = useState({ workerId: null, items: [] })
   const [onlyPending, setOnlyPending] = useState(false)
   const [plans, setPlans] = useState([])
   const [requests, setRequests] = useState([])
@@ -47,11 +67,17 @@ export default function LeaveManager() {
   const [form, setForm] = useState(EMPTY_FORM)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
+  const [cancelling, setCancelling] = useState(null)
+  const [cancellingBusy, setCancellingBusy] = useState(false)
+  const [cancelError, setCancelError] = useState(null)
   const fieldErrors = getFieldErrors(error)
   const workerNames = useMemo(
     () => Object.fromEntries(workers.map((w) => [w.id, `${w.first_name} ${w.last_name}`.trim()])),
     [workers],
   )
+  const today = todayISO()
+  const nowDate = new Date()
+  const now = `${String(nowDate.getHours()).padStart(2, '0')}:${String(nowDate.getMinutes()).padStart(2, '0')}`
 
   const loadData = async () => {
     try {
@@ -79,9 +105,11 @@ export default function LeaveManager() {
 
   const loadBalances = async (workerId) => {
     try {
-      setBalances(toList(await getWorkerBalances(workerId)))
+      const items = toList(await getWorkerBalances(workerId))
+      setBalanceState({ workerId, items })
     } catch (err) {
       setActionError(err)
+      setBalanceState((prev) => (prev.workerId === workerId ? prev : { workerId, items: [] }))
     }
   }
 
@@ -89,6 +117,8 @@ export default function LeaveManager() {
     if (me) loadBalances(me.id)
   }, [me?.id])
 
+  const balancesLoaded = Boolean(me) && balanceState.workerId === me.id
+  const balances = balancesLoaded ? balanceState.items : []
   const applying = Boolean(me) && params.get('apply') === '1'
   const setApplying = (open) => setParams(open ? { apply: '1' } : {}, { replace: true })
 
@@ -102,14 +132,16 @@ export default function LeaveManager() {
   }
 
   const openEditForm = (plan) => {
+    const unlimited = isUnlimited(plan)
     setEditingPlan(plan)
     setForm({
       code: plan.code,
       name: plan.name,
+      is_unlimited: unlimited,
       annual_quota: Number(plan.annual_quota),
       accrual_frequency: plan.accrual_frequency,
       carryforward_max: Number(plan.carryforward_max),
-      is_encashable: Boolean(plan.is_encashable),
+      is_encashable: unlimited ? false : Boolean(plan.is_encashable),
     })
     setError(null)
     setModalOpen(true)
@@ -125,20 +157,15 @@ export default function LeaveManager() {
     try {
       setSaving(true)
       setError(null)
-      const body = {
-        name: form.name.trim(),
-        annual_quota: Number(form.annual_quota),
-        accrual_frequency: form.accrual_frequency,
-        carryforward_max: Number(form.carryforward_max),
-        is_encashable: Boolean(form.is_encashable),
-      }
+      const body = buildLeavePlanBody(form, { editing: Boolean(editingPlan) })
       if (editingPlan) {
         await updateLeavePlan(editingPlan.id, body)
       } else {
-        await createLeavePlan({ ...body, code: form.code.trim().toUpperCase() })
+        await createLeavePlan(body)
       }
       closeForm()
       loadData()
+      if (me) loadBalances(me.id)
     } catch (err) {
       setError(err)
     } finally {
@@ -156,9 +183,44 @@ export default function LeaveManager() {
     }
   }
 
+  const openCancelDialog = (request) => {
+    setCancelError(null)
+    setCancelling(request)
+  }
+
+  const closeCancelDialog = () => {
+    if (cancellingBusy) return
+    setCancelling(null)
+    setCancelError(null)
+  }
+
+  const confirmCancel = async () => {
+    if (!cancelling) return
+    try {
+      setCancellingBusy(true)
+      setCancelError(null)
+      await cancelLeaveRequest(cancelling.id)
+      setCancelling(null)
+      loadData()
+      if (me) loadBalances(me.id)
+    } catch (err) {
+      setCancelError(err)
+    } finally {
+      setCancellingBusy(false)
+    }
+  }
+
   const waiting = requests.filter((r) => r.status === 'pending' && canApprove && r.worker_id !== me?.id)
   const [q, setQ] = useState('')
-  const shownRequests = searchRows(onlyPending ? waiting : requests, q, (r) => [workerNames[r.worker_id], r.reason, statusLabel(r.status), formatDate(r.start_date), formatDate(r.end_date)])
+  const shownRequests = searchRows(onlyPending ? waiting : requests, q, (r) => [
+    r.worker_name,
+    workerNames[r.worker_id],
+    r.reason,
+    statusLabel(r.status),
+    formatDate(r.start_date),
+    formatDate(r.end_date),
+    formatRequestDays(r),
+  ])
   const pagedShownRequests = usePageSlice(shownRequests)
 
   return (
@@ -195,12 +257,25 @@ export default function LeaveManager() {
             <div className="panel center-note">No leave types yet. HR creates them first.</div>
           ) : (
             <div className="cards">
-              {balances.map((b) => (
-                <div key={b.leave_plan_id} className="panel">
-                  <div className="stat-value">{Number(b.current_balance)}</div>
-                  <div className="stat-sub">days of {b.plan_name} left</div>
-                </div>
-              ))}
+              {balances.map((b) => {
+                if (isUnlimited(b)) {
+                  const shortText = formatShortLeaveThisYear(b)
+                  return (
+                    <div key={b.leave_plan_id} className="panel">
+                      <div className="stat-value">No limit</div>
+                      <div className="stat-sub">{b.plan_name}</div>
+                      <div className="stat-sub">{formatTakenThisYear(b)}</div>
+                      {shortText && <div className="stat-sub">{shortText}</div>}
+                    </div>
+                  )
+                }
+                return (
+                  <div key={b.leave_plan_id} className="panel">
+                    <div className="stat-value">{Number(b.current_balance)}</div>
+                    <div className="stat-sub">days of {b.plan_name} left</div>
+                  </div>
+                )
+              })}
             </div>
           )}
         </div>
@@ -222,31 +297,40 @@ export default function LeaveManager() {
           <div className="panel center-note">{loading ? 'Loading leave plans...' : 'No leave plans yet.'}</div>
         ) : (
           <div className="cards">
-            {plans.map((p) => (
-              <div key={p.id} className="panel">
-                <div className="section-head">
-                  <span className="mono">{p.code}</span>
-                  <div className="row-actions">
-                    {p.is_encashable && <span className="chip">Encashable</span>}
-                    {canApprove && (
-                      <button
-                        type="button"
-                        className="btn secondary small-btn"
-                        aria-label={`Edit ${p.name}`}
-                        onClick={() => openEditForm(p)}
-                      >
-                        Edit
-                      </button>
-                    )}
+            {plans.map((p) => {
+              const unlimited = isUnlimited(p)
+              return (
+                <div key={p.id} className="panel">
+                  <div className="section-head">
+                    <span className="mono">{p.code}</span>
+                    <div className="row-actions">
+                      {!unlimited && p.is_encashable && <span className="chip">Encashable</span>}
+                      {canApprove && (
+                        <button
+                          type="button"
+                          className="btn secondary small-btn"
+                          aria-label={`Edit ${p.name}`}
+                          onClick={() => openEditForm(p)}
+                        >
+                          Edit
+                        </button>
+                      )}
+                    </div>
                   </div>
+                  <div className="stat-value">{p.name}</div>
+                  {unlimited ? (
+                    <div className="stat-sub">No limit</div>
+                  ) : (
+                    <>
+                      <div className="stat-sub">{p.annual_quota} days a year</div>
+                      <div className="stat-sub">
+                        Carry forward up to {p.carryforward_max} days ({statusLabel(p.accrual_frequency)})
+                      </div>
+                    </>
+                  )}
                 </div>
-                <div className="stat-value">{p.name}</div>
-                <div className="stat-sub">{p.annual_quota} days a year</div>
-                <div className="stat-sub">
-                  Carry forward up to {p.carryforward_max} days ({statusLabel(p.accrual_frequency)})
-                </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
         )}
       </div>
@@ -283,32 +367,53 @@ export default function LeaveManager() {
               ) : shownRequests.length === 0 ? (
                 <tr><td colSpan={7} className="center-note">{q ? `No applications match “${q}”.` : onlyPending ? 'Nothing is waiting for you.' : 'No leave applications yet.'}</td></tr>
               ) : (
-                pagedShownRequests.rows.map((r) => (
-                  <tr key={r.id}>
-                    <td>{r.worker_id === me?.id ? 'You' : workerNames[r.worker_id] || <span className="mono muted">{r.worker_id}</span>}</td>
-                    <td>{formatDate(r.start_date)}</td>
-                    <td>{formatDate(r.end_date)}</td>
-                    <td><strong>{r.days_count}</strong></td>
-                    <td>{r.reason || <span className="muted">—</span>}</td>
-                    <td><StatusBadge status={r.status} label={statusLabel(r.status)} /></td>
-                    <td className="right">
-                      {r.status === 'pending' && canApprove && r.worker_id !== me?.id && (
-                        <div className="table-actions">
-                          <button type="button" className="btn small-btn" onClick={() => handleApprove(r.id, true)}>
-                            Approve
-                          </button>
-                          <button
-                            type="button"
-                            className="btn danger-outline small-btn"
-                            onClick={() => handleApprove(r.id, false)}
-                          >
-                            Reject
-                          </button>
-                        </div>
-                      )}
-                    </td>
-                  </tr>
-                ))
+                pagedShownRequests.rows.map((r) => {
+                  const windowText = halfDayWindow(r)
+                  const showApprove = r.status === 'pending' && canApprove && r.worker_id !== me?.id
+                  const showCancel = canCancelLeaveRequest(r, { myWorkerId: me?.id, today, now })
+                  return (
+                    <tr key={r.id}>
+                      <td>{r.worker_id === me?.id ? 'You' : r.worker_name || workerNames[r.worker_id] || <span className="mono muted">{r.worker_id}</span>}</td>
+                      <td>{formatDate(r.start_date)}</td>
+                      <td>{formatDate(r.end_date)}</td>
+                      <td>
+                        <strong>{formatRequestDays(r)}</strong>
+                        {windowText && <div className="muted small">{windowText}</div>}
+                      </td>
+                      <td>{r.reason || <span className="muted">—</span>}</td>
+                      <td><StatusBadge status={r.status} label={statusLabel(r.status)} /></td>
+                      <td className="right">
+                        {(showApprove || showCancel) && (
+                          <div className="table-actions">
+                            {showApprove && (
+                              <>
+                                <button type="button" className="btn small-btn" onClick={() => handleApprove(r.id, true)}>
+                                  Approve
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn danger-outline small-btn"
+                                  onClick={() => handleApprove(r.id, false)}
+                                >
+                                  Reject
+                                </button>
+                              </>
+                            )}
+                            {showCancel && (
+                              <button
+                                type="button"
+                                className="btn secondary small-btn"
+                                onClick={() => openCancelDialog(r)}
+                              >
+                                Cancel
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  )
+                })
               )}
             </tbody>
           </table>
@@ -316,7 +421,7 @@ export default function LeaveManager() {
         <Pager {...pagedShownRequests.pagerProps} />
       </div>
 
-      {applying && (
+      {applying && balancesLoaded && (
         <LeaveApplyDialog
           workerId={me.id}
           balances={balances}
@@ -324,8 +429,32 @@ export default function LeaveManager() {
           onSaved={() => {
             setApplying(false)
             loadData()
+            if (me) loadBalances(me.id)
           }}
         />
+      )}
+
+      {cancelling && (
+        <Dialog title="Cancel leave request" onClose={closeCancelDialog}>
+          <p className="dialog-intro">
+            Cancel your leave request for{' '}
+            <strong>
+              {cancelling.start_date === cancelling.end_date
+                ? formatDate(cancelling.start_date)
+                : `${formatDate(cancelling.start_date)} to ${formatDate(cancelling.end_date)}`}
+            </strong>{' '}
+            ({formatRequestDays(cancelling)})?
+          </p>
+          <ErrorBanner error={cancelError} />
+          <div className="dialog-actions">
+            <button type="button" className="btn secondary" onClick={closeCancelDialog} disabled={cancellingBusy}>
+              Keep leave
+            </button>
+            <button type="button" className="btn danger" onClick={confirmCancel} disabled={cancellingBusy} aria-busy={cancellingBusy}>
+              {cancellingBusy ? 'Cancelling...' : 'Cancel leave'}
+            </button>
+          </div>
+        </Dialog>
       )}
 
       {modalOpen && (
@@ -334,7 +463,7 @@ export default function LeaveManager() {
           intro={
             editingPlan
               ? "Changing a plan does not change anyone's existing balance."
-              : 'A plan sets how many days of one kind of leave people get, and how much can roll over.'
+              : 'A plan sets how much of one kind of leave people get, and whether unused days can roll over.'
           }
           onClose={closeForm}
           onSubmit={handleSavePlan}
@@ -375,46 +504,71 @@ export default function LeaveManager() {
                 placeholder="SICK_LEAVE"
               />
             </Field>
-            <Field label="Days per year" required error={fieldErrors.annual_quota}>
-              <input
-                type="number"
-                step="0.5"
-                min="0"
-                value={form.annual_quota}
-                onChange={(e) => setForm({ ...form, annual_quota: e.target.value })}
-              />
-            </Field>
-            <Field label="Max carry forward (days)" required error={fieldErrors.carryforward_max}>
-              <input
-                type="number"
-                step="0.5"
-                min="0"
-                value={form.carryforward_max}
-                onChange={(e) => setForm({ ...form, carryforward_max: e.target.value })}
-              />
-            </Field>
-            <Field label="Accrual" error={fieldErrors.accrual_frequency}>
-              <select
-                value={form.accrual_frequency}
-                onChange={(e) => setForm({ ...form, accrual_frequency: e.target.value })}
-              >
-                <option value="annual">Annual</option>
-                <option value="monthly">Monthly</option>
-                <option value="quarterly">Quarterly</option>
-              </select>
-            </Field>
           </div>
           <div className="field check-field">
-            <label htmlFor="is_encashable">
+            <label htmlFor="is_unlimited">
               <input
-                id="is_encashable"
+                id="is_unlimited"
                 type="checkbox"
-                checked={form.is_encashable}
-                onChange={(e) => setForm({ ...form, is_encashable: e.target.checked })}
+                checked={form.is_unlimited}
+                onChange={(e) =>
+                  setForm({
+                    ...form,
+                    is_unlimited: e.target.checked,
+                    ...(e.target.checked ? { is_encashable: false } : {}),
+                  })
+                }
               />
-              Unused days can be paid out when someone leaves (full and final)
+              No limit
             </label>
+            <div className="hint">People can take as much as they need. Every request still needs approval.</div>
           </div>
+          {!form.is_unlimited && (
+            <>
+              <div className="grid-2">
+                <Field label="Days per year" required error={fieldErrors.annual_quota}>
+                  <input
+                    type="number"
+                    step="0.5"
+                    min="0"
+                    value={form.annual_quota}
+                    onChange={(e) => setForm({ ...form, annual_quota: e.target.value })}
+                  />
+                </Field>
+                <Field label="Max carry forward (days)" required error={fieldErrors.carryforward_max}>
+                  <input
+                    type="number"
+                    step="0.5"
+                    min="0"
+                    value={form.carryforward_max}
+                    onChange={(e) => setForm({ ...form, carryforward_max: e.target.value })}
+                  />
+                </Field>
+                <Field label="Accrual" error={fieldErrors.accrual_frequency}>
+                  <select
+                    value={form.accrual_frequency}
+                    onChange={(e) => setForm({ ...form, accrual_frequency: e.target.value })}
+                  >
+                    <option value="annual">Annual</option>
+                    <option value="monthly">Monthly</option>
+                    <option value="quarterly">Quarterly</option>
+                  </select>
+                </Field>
+              </div>
+              <div className="field check-field">
+                <label htmlFor="is_encashable">
+                  <input
+                    id="is_encashable"
+                    type="checkbox"
+                    checked={form.is_encashable}
+                    onChange={(e) => setForm({ ...form, is_encashable: e.target.checked })}
+                  />
+                  Unused days can be paid out when someone leaves (full and final)
+                </label>
+                {fieldErrors.is_encashable && <div className="field-error">{fieldErrors.is_encashable}</div>}
+              </div>
+            </>
+          )}
         </FormDialog>
       )}
     </div>

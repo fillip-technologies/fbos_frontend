@@ -201,7 +201,7 @@ function Wizard({ spec, embedded = false }) {
               <DropZone id={`csv-file-${spec.key}`} disabled={!format.data} onFile={takeFile} />
               {fileProblem && <div className="alert error" role="alert" style={{ marginTop: 12 }}>{fileProblem}</div>}
             </div>
-            {format.loading ? <PanelSkeleton /> : format.data && <FileNeeds format={format.data} onDownload={templateCsv} />}
+            {format.loading ? <PanelSkeleton /> : format.data && <FileNeeds format={format.data} fileNote={spec.fileNote} onDownload={templateCsv} />}
           </div>
           {format.data && (
             <FileFormatPanel
@@ -569,7 +569,7 @@ const NEEDS = [
 ]
 
 // The columns that matter most, from the format the service sends, and its template.
-function FileNeeds({ format, onDownload }) {
+function FileNeeds({ format, fileNote, onDownload }) {
   const columns = format.columns || []
   const groups = NEEDS.map(([need, label, needed]) => ({ label, needed, cols: columns.filter((c) => c.required === need) })).filter((g) => g.cols.length)
   const optional = columns.length - groups.reduce((sum, g) => sum + g.cols.length, 0)
@@ -598,6 +598,7 @@ function FileNeeds({ format, onDownload }) {
         The first row holds the column names, in any order. Up to {count(format.max_rows ?? 10000)} rows per file.
         {format.date_formats?.length ? ` Dates: ${format.date_formats.join(' or ')}.` : ''}
       </p>
+      {fileNote && <p className="muted small" style={{ margin: 0 }}>{fileNote}</p>}
       <div className="row-actions">
         <button type="button" className="btn secondary" onClick={onDownload}>Download template CSV</button>
       </div>

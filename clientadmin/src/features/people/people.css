@@ -81,3 +81,9 @@
 .att-chip.is-missing strong,
 .att-missing { color: var(--amber-fg); }
 .att-missing { font-size: 12.5px; font-weight: 600; }
+
+/* Leave application day-part picker: uses the console's flat .segmented control. */
+.leave-part-segmented { display: flex; flex-wrap: wrap; width: fit-content; max-width: 100%; }
+.leave-part-segmented button:disabled { color: var(--muted); cursor: not-allowed; opacity: 0.6; }
+.leave-part-segmented button:disabled:hover { color: var(--muted); }
+.leave-part-segmented button:focus-visible { outline: none; box-shadow: var(--ring); }

@@ -21,6 +21,12 @@ import {
   getWorkerRoleChanges,
   createLetterDraft,
 } from '../api.js'
+import {
+  formatShortLeaveThisYear,
+  formatTakenThisYear,
+  isLimitedPlan,
+  isUnlimited,
+} from '../leaveRequests.js'
 import { formatCurrency, formatDate, formatDateTime, identitySyncBadge, statusLabel, toItem, toList, todayISO, workerDisplayName } from '../utils.js'
 import { getFieldErrors } from '@/shared/api/errors.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
@@ -843,13 +849,27 @@ export default function EmployeeDetail({
             <div className="panel center-note">No leave balances yet.</div>
           ) : (
             <div className="cards">
-              {balances.map((b) => (
-                <div key={b.leave_plan_id} className="panel">
-                  <div className="stat-label">{b.plan_name}</div>
-                  <div className="stat-value">{b.current_balance} <span className="stat-sub">days</span></div>
-                  <div className="stat-sub mono">{b.plan_code}{b.is_encashable ? ' · encashable' : ''}</div>
-                </div>
-              ))}
+              {balances.map((b) => {
+                if (isUnlimited(b)) {
+                  const shortText = formatShortLeaveThisYear(b)
+                  return (
+                    <div key={b.leave_plan_id} className="panel">
+                      <div className="stat-label">{b.plan_name}</div>
+                      <div className="stat-value">No limit</div>
+                      <div className="stat-sub">{formatTakenThisYear(b)}</div>
+                      {shortText && <div className="stat-sub">{shortText}</div>}
+                      <div className="stat-sub mono">{b.plan_code}</div>
+                    </div>
+                  )
+                }
+                return (
+                  <div key={b.leave_plan_id} className="panel">
+                    <div className="stat-label">{b.plan_name}</div>
+                    <div className="stat-value">{b.current_balance} <span className="stat-sub">days</span></div>
+                    <div className="stat-sub mono">{b.plan_code}{b.is_encashable ? ' · encashable' : ''}</div>
+                  </div>
+                )
+              })}
             </div>
           )}
         </div>
@@ -1192,7 +1212,7 @@ export default function EmployeeDetail({
           <Field label="Leave plan" required error={fieldErrors.leave_plan_id}>
             <select value={forms.leave.leave_plan_id} onChange={(e) => setForm('leave', { leave_plan_id: e.target.value })}>
               <option value="">Select a plan</option>
-              {leavePlans.map((p) => (
+              {leavePlans.filter(isLimitedPlan).map((p) => (
                 <option key={p.id} value={p.id}>{p.name} ({p.code})</option>
               ))}
             </select>

@@ -274,6 +274,7 @@ export const IMPORT_SPECS = [
     failedCode: 'WORKER_IMPORT_FAILED',
     allowExtra: false,
     updateLabel: 'Update matching existing opening balance entries where supported instead of skipping.',
+    fileNote: 'Leave types with no limit have no balance to import.',
     doneNote: 'Opening balances have been posted to the leave accrual ledger.',
     api: leaveBalanceImportsApi,
     extraMappingCheck: workerRefMappingCheck,
