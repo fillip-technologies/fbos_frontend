@@ -14,6 +14,10 @@ export const STATUS_OPTIONS = [
 
 export const CUSTOM_RANGE = 'custom'
 
+// The longest period the gateway's MIS screens accept, both ends counted (MAX_PERIOD_DAYS in its ceo_service.py).
+const MAX_PERIOD_DAYS = 3 * 366
+const daysIn = (from, to) => (Date.parse(to) - Date.parse(from)) / 86400000 + 1
+
 export const EMPTY_FILTERS = {
   q: '',
   company: '',
@@ -38,6 +42,7 @@ export function periodProblem(filters) {
   if (filters.range !== CUSTOM_RANGE) return null
   if (!filters.from || !filters.to) return 'Pick both dates.'
   if (filters.from > filters.to) return 'The start date is after the end date.'
+  if (daysIn(filters.from, filters.to) > MAX_PERIOD_DAYS) return 'Pick at most 3 years at a time.'
   return null
 }
 
