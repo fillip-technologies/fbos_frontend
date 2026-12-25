@@ -404,7 +404,7 @@ export function removalHint(item) {
 }
 
 export function checklistEducationUsesEntries(item) {
-  return Boolean(item && item.code === 'education' && !item.document_id && item.status !== 'pending')
+  return Boolean(item && item.code === 'education' && !item.document_id)
 }
 
 export function isCredentialsFormDirty(form, initial, pendingFiles = []) {

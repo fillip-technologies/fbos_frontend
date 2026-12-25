@@ -276,7 +276,7 @@ describe('files, retries, verify and checklist rules', () => {
 
     assert.equal(checklistEducationUsesEntries({ code: 'education', document_id: null, status: 'verified' }), true)
     assert.equal(checklistEducationUsesEntries({ code: 'education', document_id: null, status: 'uploaded' }), true)
-    assert.equal(checklistEducationUsesEntries({ code: 'education', document_id: null, status: 'pending' }), false)
+    assert.equal(checklistEducationUsesEntries({ code: 'education', document_id: null, status: 'pending' }), true)
     assert.equal(checklistEducationUsesEntries({ code: 'education', document_id: 'doc-1', status: 'verified' }), false)
     assert.equal(checklistEducationUsesEntries({ code: 'pan', document_id: null, status: 'verified' }), false)
 
