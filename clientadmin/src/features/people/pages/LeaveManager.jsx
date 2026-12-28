@@ -43,6 +43,7 @@ const EMPTY_FORM = {
   code: '',
   name: '',
   is_unlimited: false,
+  is_paid: false,
   annual_quota: 12,
   accrual_frequency: 'annual',
   carryforward_max: 5,
@@ -138,6 +139,7 @@ export default function LeaveManager() {
       code: plan.code,
       name: plan.name,
       is_unlimited: unlimited,
+      is_paid: Boolean(plan.is_paid),
       annual_quota: Number(plan.annual_quota),
       accrual_frequency: plan.accrual_frequency,
       carryforward_max: Number(plan.carryforward_max),
@@ -318,6 +320,7 @@ export default function LeaveManager() {
                     </div>
                   </div>
                   <div className="stat-value">{p.name}</div>
+                  <div className="stat-sub">{p.is_paid ? 'Paid' : 'Unpaid'}</div>
                   {unlimited ? (
                     <div className="stat-sub">No limit</div>
                   ) : (
@@ -504,6 +507,29 @@ export default function LeaveManager() {
                 placeholder="SICK_LEAVE"
               />
             </Field>
+          </div>
+          <div className="field">
+            <span className="pr-fieldset-legend" id="leave-pay-label">Pay</span>
+            <div className="segmented leave-part-segmented" role="group" aria-labelledby="leave-pay-label">
+              <button
+                type="button"
+                className={!form.is_paid ? 'active' : undefined}
+                aria-pressed={!form.is_paid}
+                onClick={() => setForm({ ...form, is_paid: false })}
+              >
+                Unpaid
+              </button>
+              <button
+                type="button"
+                className={form.is_paid ? 'active' : undefined}
+                aria-pressed={Boolean(form.is_paid)}
+                onClick={() => setForm({ ...form, is_paid: true })}
+              >
+                Paid
+              </button>
+            </div>
+            <div className="hint">Unpaid leave cuts pay in payroll.</div>
+            {fieldErrors.is_paid && <div className="field-error">{fieldErrors.is_paid}</div>}
           </div>
           <div className="field check-field">
             <label htmlFor="is_unlimited">

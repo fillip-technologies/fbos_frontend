@@ -162,10 +162,28 @@ export const getReimbursements = (params = {}) => api.get(`${PEOPLE}/reimburseme
 export const submitReimbursement = (data) => api.post(`${PEOPLE}/reimbursements`, data)
 export const approveReimbursement = (id, approved = true) => api.patch(`${PEOPLE}/reimbursements/${id}/approve?approved=${approved}`)
 
-export const getPayrollRuns = () => api.get(`${PEOPLE}/payroll/runs`)
+export const getPayrollRuns = (opts) => api.get(`${PEOPLE}/payroll/runs`, opts)
 export const createPayrollRun = (data) => api.post(`${PEOPLE}/payroll/runs`, data)
-export const getPayrollRunDetail = (id) => api.get(`${PEOPLE}/payroll/runs/${id}`)
+export const getPayrollRunDetail = (id, opts) => api.get(`${PEOPLE}/payroll/runs/${id}`, opts)
+export const getPayrollRunReview = (id, opts) => api.get(`${PEOPLE}/payroll/runs/${id}/review`, opts)
+export const getPayrollWorkerDetail = (runId, workerId, opts) =>
+  api.get(`${PEOPLE}/payroll/runs/${runId}/workers/${workerId}`, opts)
+export const setPayrollDayDecision = (runId, workerId, workDate, data) =>
+  api.put(`${PEOPLE}/payroll/runs/${runId}/workers/${workerId}/days/${workDate}`, data)
+export const addPayrollAdjustment = (runId, workerId, data) =>
+  api.post(`${PEOPLE}/payroll/runs/${runId}/workers/${workerId}/adjustments`, data)
+export const removePayrollAdjustment = (runId, workerId, adjustmentId) =>
+  api.del(`${PEOPLE}/payroll/runs/${runId}/workers/${workerId}/adjustments/${adjustmentId}`)
+export const recalculatePayrollRun = (id) => api.post(`${PEOPLE}/payroll/runs/${id}/recalculate`)
+export const approvePayrollRun = (id) => api.post(`${PEOPLE}/payroll/runs/${id}/approve`)
+export const reopenPayrollRun = (id) => api.post(`${PEOPLE}/payroll/runs/${id}/reopen`)
 export const disbursePayrollRun = (id) => api.post(`${PEOPLE}/payroll/runs/${id}/disburse`)
+
+export const getPayrollPolicy = (opts) => api.get(`${PEOPLE}/payroll/policy`, opts)
+export const updatePayrollPolicy = (data) => api.put(`${PEOPLE}/payroll/policy`, data)
+export const getLatePermissions = (params = {}, opts) => api.get(`${PEOPLE}/payroll/late-permissions${toQuery(params)}`, opts)
+export const createLatePermission = (data) => api.post(`${PEOPLE}/payroll/late-permissions`, data)
+export const deleteLatePermission = (id) => api.del(`${PEOPLE}/payroll/late-permissions/${id}`)
 
 // -------------------------------------------------------------
 // Appraisals, Promotions & Bonuses
