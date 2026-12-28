@@ -166,7 +166,7 @@ describe('day wording and controls', () => {
     })
     assert.match(text, /0\.5 day/)
     assert.match(text, /every 3 counted lates/)
-    assert.match(text, /First 2 lates are free/)
+    assert.match(text, /The first 2 lates each month are free/)
     assert.doesNotMatch(text, /per_count/)
   })
 })

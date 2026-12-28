@@ -69,7 +69,7 @@
 .att-step .att-arrow { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; min-height: 38px; padding: 0; }
 .att-step .att-arrow:disabled { opacity: 0.4; cursor: default; }
 .att-summary { margin: 0; }
-.att-weekday { display: inline-block; width: 3.2ch; color: var(--muted); }
+.att-weekday { display: inline-block; min-width: 34px; color: var(--muted); }
 .att-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
 .att-chip { display: inline-block; padding: 5px 12px; color: var(--ink-2); font: inherit; font-size: 13px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; cursor: pointer; }
 .att-chip::first-letter { text-transform: uppercase; }
@@ -132,11 +132,13 @@
 .pr-net-box strong { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
 
 .pr-split { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 14px; align-items: start; margin-bottom: 18px; }
+.pr-split > .panel { margin-top: 0; }
 .pr-panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
 .pr-panel-head h2 { margin: 0; font-size: 15px; font-weight: 600; }
 .pr-panel-body { padding: 14px 16px; }
 
-.pr-line-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.panel:has(> .pr-line-table) { overflow: hidden; }
+table.pr-line-table { display: table; width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .pr-line-table td { padding: 8px 16px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .pr-line-table tr:last-child td { border-bottom: 0; }
 .pr-line-table tr.is-info td { color: var(--muted); font-size: 12.5px; background: var(--surface-2); }

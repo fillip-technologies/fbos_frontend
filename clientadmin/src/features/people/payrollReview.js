@@ -259,7 +259,7 @@ export function policySummaryText(policy) {
     return 'Late deductions are turned off.'
   }
   const free = Number(policy.free_lates_per_month || 0)
-  const freeNote = free > 0 ? ` First ${free} ${free === 1 ? 'late is' : 'lates are'} free each month.` : ''
+  const freeNote = free > 0 ? ` The first ${free === 1 ? 'late' : `${free} lates`} each month ${free === 1 ? 'is' : 'are'} free.` : ''
   if (policy.late_method === 'per_count') {
     const per = Number(policy.lates_per_deduction || 3)
     const frac = Number(policy.deduction_day_fraction || 0.5)

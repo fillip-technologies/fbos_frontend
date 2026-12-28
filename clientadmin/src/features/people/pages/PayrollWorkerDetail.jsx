@@ -518,7 +518,7 @@ export default function PayrollWorkerDetail() {
                       className={`pr-day-row${needsLook ? ' needs-look' : ''}${isOff ? ' is-off' : ''}`}
                     >
                       <td style={{ whiteSpace: 'nowrap' }}>
-                        <span className="att-weekday">{weekday}</span>
+                        <span className="att-weekday">{weekday}</span>{' '}
                         <span className="mono">{date}</span>
                       </td>
                       <td>
@@ -537,7 +537,7 @@ export default function PayrollWorkerDetail() {
                             {Number(day.late_minutes) > 0 && (
                               <span className="muted small"> ({Number(day.late_minutes)} min)</span>
                             )}
-                            {day.late_reason && <div className="muted small">{day.late_reason}</div>}
+                            {day.late_reason && day.late_reason !== 'Late' && <div className="muted small">{day.late_reason}</div>}
                           </div>
                         ) : Number(day.late_minutes) > 0 ? (
                           <span className="muted small">{Number(day.late_minutes)} min</span>

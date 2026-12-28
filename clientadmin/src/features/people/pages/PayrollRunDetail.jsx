@@ -257,7 +257,7 @@ export default function PayrollRunDetail() {
         </div>
       )}
 
-      {unpaidLeaveTypes.length > 0 && (
+      {isCalculated && unpaidLeaveTypes.length > 0 && (
         <div className="alert warn">
           <span>
             Approved leave of these types cuts pay this month:{' '}
@@ -324,7 +324,7 @@ export default function PayrollRunDetail() {
         </div>
       )}
 
-      <div className="pr-filter-bar">
+      <div className="toolbar pr-filter-bar">
         <div className="segmented" role="group" aria-label="Filter employees">
           <button
             type="button"

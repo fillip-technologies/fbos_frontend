@@ -5,7 +5,7 @@ import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import { useQuery } from '@/shared/api/useQuery.js'
 import Dialog from '@/shared/components/Dialog.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
-import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
+import { PanelSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import { usePageSlice } from '@/shared/api/usePaging.js'
 import Pager from '@/shared/components/Pager.jsx'
@@ -68,7 +68,7 @@ export default function MyPayslips() {
 
       {!missing && (
         query.loading ? (
-          <TableSkeleton />
+          <PanelSkeleton />
         ) : (
           <>
             <div className="panel" style={{ padding: 0, overflowX: 'auto' }}>
@@ -229,7 +229,7 @@ export default function MyPayslips() {
                     return (
                       <tr key={day.date}>
                         <td style={{ whiteSpace: 'nowrap' }}>
-                          <span className="att-weekday">{weekday}</span>
+                          <span className="att-weekday">{weekday}</span>{' '}
                           <span className="mono">{date}</span>
                         </td>
                         <td><strong>{dayKindLabel(day.kind)}</strong></td>

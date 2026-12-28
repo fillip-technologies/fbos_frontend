@@ -49,7 +49,9 @@ export default function PayslipLineTable({ breakdown, currency = 'INR' }) {
         )}
         <tr className="is-subtotal">
           <td>Total deductions</td>
-          <td className="right mono amount-neg">-{formatCurrency(totalDeductions, currency)}</td>
+          <td className={`right mono${Number(totalDeductions) > 0 ? ' amount-neg' : ''}`}>
+            {Number(totalDeductions) > 0 && '-'}{formatCurrency(totalDeductions, currency)}
+          </td>
         </tr>
         <tr className="is-net">
           <td>Net pay</td>
