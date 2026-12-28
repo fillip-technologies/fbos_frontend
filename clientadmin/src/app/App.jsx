@@ -189,6 +189,8 @@ const MyInterviews = lazy(pages.MyInterviews)
 const AttendanceBoard = lazy(pages.AttendanceBoard)
 const LeaveManager = lazy(pages.LeaveManager)
 const PayrollHub = lazy(pages.PayrollHub)
+const PayrollRunDetail = lazy(pages.PayrollRunDetail)
+const PayrollWorkerDetail = lazy(pages.PayrollWorkerDetail)
 const MyJob = lazy(pages.MyJob)
 const MyAppraisal = lazy(pages.MyAppraisal)
 const Appraisals = lazy(pages.Appraisals)
@@ -454,6 +456,8 @@ export default function App() {
           <Route path="/people/attendance" element={<RequireAccess rule={ACCESS.attendance}><AttendanceBoard /></RequireAccess>} />
           <Route path="/people/leaves" element={<RequireAccess rule={ACCESS.leaves}><LeaveManager /></RequireAccess>} />
           <Route path="/people/payroll" element={<RequireAccess rule={null}><PayrollHub /></RequireAccess>} />
+          <Route path="/people/payroll/:runId" element={<RequireAccess rule={ACCESS.compensation}><PayrollRunDetail /></RequireAccess>} />
+          <Route path="/people/payroll/:runId/:workerId" element={<RequireAccess rule={ACCESS.compensation}><PayrollWorkerDetail /></RequireAccess>} />
           <Route path="/people/my-job" element={<RequireAccess rule={null}><MyJob /></RequireAccess>} />
           <Route path="/people/my-appraisal" element={<RequireAccess rule={ACCESS.appraisals}><MyAppraisal /></RequireAccess>} />
           <Route path="/people/appraisals" element={<RequireAccess rule={ACCESS.appraisals}><Appraisals /></RequireAccess>} />

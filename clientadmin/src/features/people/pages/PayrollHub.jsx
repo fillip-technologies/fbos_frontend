@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
-import { getPayrollRuns, createPayrollRun, disbursePayrollRun, getReimbursements, approveReimbursement } from '../api.js'
+import { getPayrollRuns, createPayrollRun, getReimbursements, approveReimbursement } from '../api.js'
 import { formatCurrency, formatDate, statusLabel, toList } from '../utils.js'
+import { formatPeriod, MONTHS, payrollPostingMessage, runStatusLabel } from '../payrollReview.js'
 import { getFieldErrors } from '@/shared/api/errors.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
@@ -12,7 +13,6 @@ import '@/features/people/people.css'
 import FormDialog from '../components/FormDialog.jsx'
 import Field from '../components/Field.jsx'
 import ClaimDialog from '../components/ClaimDialog.jsx'
-import PayslipsDialog from '../components/PayslipsDialog.jsx'
 import useMyWorker from '../useMyWorker.js'
 import { CLAIM_CATEGORIES } from '../selfService.js'
 import { usePageSlice } from '@/shared/api/usePaging.js'
@@ -20,23 +20,11 @@ import Pager from '@/shared/components/Pager.jsx'
 import SearchBox from '@/shared/components/SearchBox.jsx'
 import { searchRows } from '@/shared/utils/search.js'
 
-const MONTHS = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
-]
-
 const newForm = () => ({ year: new Date().getFullYear(), month: new Date().getMonth() + 1 })
-
-function payrollPostingMessage(rawError) {
-  const text = String(rawError || '')
-  if (text.includes('PERIOD_CLOSED')) return 'The month is closed in the books; reopen it or ask the accountant.'
-  if (text.includes('ENTRY_NOT_BALANCED')) return 'The payroll totals did not balance; check deductions and try again.'
-  if (text.includes('PERMISSION_DENIED') || text.includes('HTTP 403')) return 'Missing access to post payroll to the books.'
-  return 'The books refused this payroll posting.'
-}
 
 export default function PayrollHub() {
   const { user } = useAuth()
+  const navigate = useNavigate()
   const canReadComp = hasAccess(user, ACCESS.compensation)
   const canManage = hasAccess(user, ACCESS.manageCompensation)
   const canBooks = hasAccess(user, ACCESS.books)
@@ -44,7 +32,6 @@ export default function PayrollHub() {
   const [params, setParams] = useSearchParams()
   // Only payroll managers/readers load company pay runs; every employee still sees their own claims.
   const [seesRuns, setSeesRuns] = useState(canReadComp)
-  const [payslipsOf, setPayslipsOf] = useState(null)
   const [runs, setRuns] = useState([])
   const [reimbursements, setReimbursements] = useState([])
   const [loading, setLoading] = useState(true)
@@ -94,8 +81,12 @@ export default function PayrollHub() {
     try {
       setSaving(true)
       setError(null)
-      await createPayrollRun({ year: Number(form.year), month: Number(form.month) })
+      const created = await createPayrollRun({ year: Number(form.year), month: Number(form.month) })
       setModalOpen(false)
+      if (created?.id) {
+        navigate(`/people/payroll/${created.id}`)
+        return
+      }
       loadData()
     } catch (err) {
       setError(err)
@@ -117,13 +108,9 @@ export default function PayrollHub() {
     }
   }
 
-  const handleDisburse = (id) => {
-    if (!window.confirm('Disburse this payroll run? This finalizes the payslips and queues the payments.')) return
-    act(() => disbursePayrollRun(id))
-  }
-
   const waitingClaims = canManage ? reimbursements.filter((c) => c.status === 'submitted' && c.worker_id !== me?.id) : []
-  const unpaidRuns = canManage ? runs.filter((r) => r.status === 'calculated') : []
+  const calculatedRuns = canManage ? runs.filter((r) => r.status === 'calculated') : []
+  const approvedRuns = canManage ? runs.filter((r) => r.status === 'approved') : []
   const [claimQuery, setClaimQuery] = useState('')
   const shownClaims = searchRows(reimbursements, claimQuery, (c) => [c.claim_code, CLAIM_CATEGORIES[c.category] || c.category, c.description, statusLabel(c.status), formatDate(c.spent_date)])
   const pagedReimbursements = usePageSlice(shownClaims)
@@ -159,10 +146,11 @@ export default function PayrollHub() {
       <ErrorBanner error={loadError} onRetry={loadData} />
       <ErrorBanner error={actionError} />
 
-      {(waitingClaims.length > 0 || unpaidRuns.length > 0) && (
+      {(waitingClaims.length > 0 || calculatedRuns.length > 0 || approvedRuns.length > 0) && (
         <div className="alert warn hr-attention">
           <span>
-            {unpaidRuns.length > 0 && <><strong>{unpaidRuns.length}</strong> pay {unpaidRuns.length === 1 ? 'run is' : 'runs are'} calculated but not paid yet. </>}
+            {calculatedRuns.length > 0 && <><strong>{calculatedRuns.length}</strong> pay {calculatedRuns.length === 1 ? 'run is' : 'runs are'} calculated and ready for review. </>}
+            {approvedRuns.length > 0 && <><strong>{approvedRuns.length}</strong> pay {approvedRuns.length === 1 ? 'run is' : 'runs are'} approved and waiting to be paid. </>}
             {waitingClaims.length > 0 && <><strong>{waitingClaims.length}</strong> reimbursement {waitingClaims.length === 1 ? 'claim is' : 'claims are'} waiting for your decision.</>}
           </span>
         </div>
@@ -194,13 +182,17 @@ export default function PayrollHub() {
                 pagedRuns.rows.map((r) => (
                   <tr key={r.id}>
                     <td className="mono">{r.payroll_code}</td>
-                    <td><strong>{MONTHS[r.month - 1] || r.month} {r.year}</strong></td>
-                    <td>{r.total_workers}</td>
-                    <td>{formatCurrency(r.total_gross)}</td>
-                    <td className="amount-neg">-{formatCurrency(r.total_deductions)}</td>
-                    <td><strong>{formatCurrency(r.total_net)}</strong></td>
                     <td>
-                      <StatusBadge status={r.status} label={statusLabel(r.status)} />
+                      <Link to={`/people/payroll/${r.id}`}>
+                        <strong>{formatPeriod(r.year, r.month)}</strong>
+                      </Link>
+                    </td>
+                    <td>{r.total_workers}</td>
+                    <td className="mono">{formatCurrency(r.total_gross)}</td>
+                    <td className="mono amount-neg">-{formatCurrency(r.total_deductions)}</td>
+                    <td className="mono"><strong>{formatCurrency(r.total_net)}</strong></td>
+                    <td>
+                      <StatusBadge status={r.status} label={runStatusLabel(r.status)} />
                       {r.status === 'disbursed' && r.posting_status === 'failed' && (
                         <div className="field-error" style={{ marginTop: 4 }} title={r.posting_error || ''}>
                           Not posted to accounts: {payrollPostingMessage(r.posting_error)}
@@ -211,20 +203,16 @@ export default function PayrollHub() {
                       )}
                     </td>
                     <td className="right">
-                      <button type="button" className="btn secondary small-btn" onClick={() => setPayslipsOf(r)}>
-                        Payslips
-                      </button>{' '}
+                      <Link className="btn secondary small-btn" to={`/people/payroll/${r.id}`}>
+                        Review
+                      </Link>
                       {r.status === 'disbursed' && canBooks && r.posting_status === 'posted' && (
                         <>
+                          {' '}
                           <Link className="btn secondary small-btn" to={`/books?tab=journal&source_type=payroll_run&source_id=${r.id}`}>
                             Posted to accounts
-                          </Link>{' '}
+                          </Link>
                         </>
-                      )}
-                      {r.status === 'calculated' && canManage && (
-                        <button type="button" className="btn small-btn" onClick={() => handleDisburse(r.id)}>
-                          Disburse
-                        </button>
                       )}
                     </td>
                   </tr>
@@ -300,14 +288,6 @@ export default function PayrollHub() {
         </div>
         <Pager {...pagedReimbursements.pagerProps} />
       </div>
-
-      {payslipsOf && (
-        <PayslipsDialog
-          run={payslipsOf}
-          title={`Payslips: ${MONTHS[payslipsOf.month - 1] || payslipsOf.month} ${payslipsOf.year}`}
-          onClose={() => setPayslipsOf(null)}
-        />
-      )}
 
       {claiming && (
         <ClaimDialog

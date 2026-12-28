@@ -89,6 +89,11 @@ function subPageLabel(pathname, item) {
     const named = { '/prospects/find': 'Find people', '/prospects/runs': 'Runs', '/prospects/results': 'Results' }[pathname]
     if (named) return named
   }
+  if (item.to === '/people/payroll') {
+    const parts = pathname.slice(item.to.length).split('/').filter(Boolean)
+    if (parts.length === 1) return 'Run review'
+    if (parts.length >= 2) return 'Employee payslip'
+  }
   return pathname.endsWith('/new') ? 'New' : 'Details'
 }
 
