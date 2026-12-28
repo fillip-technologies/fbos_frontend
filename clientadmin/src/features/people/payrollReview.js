@@ -18,6 +18,7 @@ export const RUN_STATUS_LABELS = {
   calculated: 'Calculated',
   approved: 'Approved',
   disbursed: 'Paid',
+  paid: 'Paid',
 }
 
 export function runStatusLabel(status) {
@@ -411,4 +412,396 @@ export function buildPayslipLines(payslip, adjustments = []) {
 export function bonusTypeLabel(bonusType) {
   if (!bonusType) return 'Bonus'
   return sentenceCase(bonusType)
+}
+
+// ---------------------------------------------------------
+// Late rules policy, worked example & late permissions
+// ---------------------------------------------------------
+export const LATE_METHOD_OPTIONS = [
+  { value: 'none', label: 'No deduction', description: 'Lates are recorded, with no pay cut.' },
+  {
+    value: 'per_count',
+    label: "Part of a day's pay for every N lates",
+    description: 'Only whole groups count. Leftover lates below N are ignored.',
+  },
+  {
+    value: 'fixed',
+    label: 'Fixed amount per late',
+    description: 'Deducts the same amount for each counted late.',
+  },
+  {
+    value: 'minutes',
+    label: 'Pay for the minutes late',
+    description: 'Deducts pay for the minutes late on counted days, using shift hours (or 8 hours).',
+  },
+]
+
+export const LATE_PERMISSION_SCOPE_OPTIONS = [
+  { value: 'company', label: 'Everyone' },
+  { value: 'unit', label: 'Department' },
+  { value: 'worker', label: 'Employee' },
+]
+
+export const DEFAULT_POLICY = {
+  late_method: 'none',
+  free_lates_per_month: 0,
+  lates_per_deduction: 3,
+  deduction_day_fraction: 0.5,
+  fixed_amount_per_late: 0,
+  half_day_cut: false,
+}
+
+export function roundMoneyHalfUp(value) {
+  const num = Number(value)
+  if (!Number.isFinite(num)) return 0
+  const sign = num < 0 ? -1 : 1
+  const scaled = Math.abs(num) * 100
+  // Add a tiny epsilon only to counter binary float representations like 1.005 * 100 = 100.49999999999999.
+  return (sign * Math.floor(scaled + 0.5 + 1e-9)) / 100
+}
+
+export function policyToForm(policy) {
+  const p = policy || {}
+  return {
+    late_method: ['none', 'per_count', 'fixed', 'minutes'].includes(p.late_method) ? p.late_method : 'none',
+    free_lates_per_month: String(p.free_lates_per_month ?? DEFAULT_POLICY.free_lates_per_month),
+    lates_per_deduction: String(p.lates_per_deduction ?? DEFAULT_POLICY.lates_per_deduction),
+    deduction_day_fraction: String(Number(p.deduction_day_fraction ?? DEFAULT_POLICY.deduction_day_fraction)),
+    fixed_amount_per_late: String(Number(p.fixed_amount_per_late ?? DEFAULT_POLICY.fixed_amount_per_late)),
+    half_day_cut: Boolean(p.half_day_cut),
+  }
+}
+
+export function policyFormSignature(form) {
+  if (!form) return ''
+  const normNum = (v) => {
+    const n = Number(v)
+    return Number.isFinite(n) ? String(n) : String(v ?? '').trim()
+  }
+  return JSON.stringify({
+    late_method: form.late_method || 'none',
+    free_lates_per_month: normNum(form.free_lates_per_month),
+    lates_per_deduction: normNum(form.lates_per_deduction),
+    deduction_day_fraction: normNum(form.deduction_day_fraction),
+    fixed_amount_per_late: normNum(form.fixed_amount_per_late),
+    half_day_cut: Boolean(form.half_day_cut),
+  })
+}
+
+function isWholeNumberInRange(raw, min, max) {
+  const s = String(raw ?? '').trim()
+  if (s === '' || !/^\d+$/.test(s)) return false
+  const n = Number(s)
+  return Number.isInteger(n) && n >= min && n <= max
+}
+
+export function validatePolicyForm(form) {
+  const errors = {}
+  const method = form?.late_method || 'none'
+
+  if (method !== 'none') {
+    if (!isWholeNumberInRange(form?.free_lates_per_month, 0, 31)) {
+      errors.free_lates_per_month = 'Enter a whole number from 0 to 31.'
+    }
+  }
+
+  if (method === 'per_count') {
+    if (!isWholeNumberInRange(form?.lates_per_deduction, 1, 31)) {
+      errors.lates_per_deduction = 'Enter a whole number from 1 to 31.'
+    }
+    const rawFrac = String(form?.deduction_day_fraction ?? '').trim()
+    const frac = Number(rawFrac)
+    if (rawFrac === '' || !Number.isFinite(frac) || frac < 0.01 || frac > 5) {
+      errors.deduction_day_fraction = 'Enter a number from 0.01 to 5.'
+    }
+  }
+
+  if (method === 'fixed') {
+    const rawAmt = String(form?.fixed_amount_per_late ?? '').trim()
+    const amt = Number(rawAmt)
+    if (rawAmt === '' || !Number.isFinite(amt) || amt < 0.01) {
+      errors.fixed_amount_per_late = 'Enter an amount of at least 0.01.'
+    }
+  }
+
+  return { errors, valid: Object.keys(errors).length === 0 }
+}
+
+// PUT /payroll/policy accepts the whole policy, so hidden fields keep their last valid value or a safe default.
+export function buildPolicyPayload(form, savedPolicy = DEFAULT_POLICY) {
+  const method = form?.late_method || 'none'
+  const fallback = savedPolicy || DEFAULT_POLICY
+
+  const safeFree = () => {
+    if (method !== 'none' && isWholeNumberInRange(form?.free_lates_per_month, 0, 31)) {
+      return Number(form.free_lates_per_month)
+    }
+    const prev = Number(fallback.free_lates_per_month)
+    return Number.isInteger(prev) && prev >= 0 && prev <= 31 ? prev : 0
+  }
+
+  const safePer = () => {
+    if (method === 'per_count' && isWholeNumberInRange(form?.lates_per_deduction, 1, 31)) {
+      return Number(form.lates_per_deduction)
+    }
+    const prev = Number(fallback.lates_per_deduction)
+    return Number.isInteger(prev) && prev >= 1 && prev <= 31 ? prev : 3
+  }
+
+  const safeFraction = () => {
+    const cur = Number(form?.deduction_day_fraction)
+    if (method === 'per_count' && Number.isFinite(cur) && cur > 0 && cur <= 5) {
+      return cur.toFixed(2)
+    }
+    const prev = Number(fallback.deduction_day_fraction)
+    return Number.isFinite(prev) && prev > 0 && prev <= 5 ? prev.toFixed(2) : '0.50'
+  }
+
+  const safeFixed = () => {
+    const cur = Number(form?.fixed_amount_per_late)
+    if (method === 'fixed' && Number.isFinite(cur) && cur > 0) {
+      return cur.toFixed(2)
+    }
+    const prev = Number(fallback.fixed_amount_per_late)
+    return Number.isFinite(prev) && prev >= 0 ? prev.toFixed(2) : '0.00'
+  }
+
+  return {
+    late_method: method,
+    free_lates_per_month: safeFree(),
+    lates_per_deduction: safePer(),
+    deduction_day_fraction: safeFraction(),
+    fixed_amount_per_late: safeFixed(),
+    half_day_cut: Boolean(form?.half_day_cut),
+  }
+}
+
+// Worked example matching services/payroll_rules.py (calculate_late_deduction):
+// day_rate = monthlyPay / daysInMonth
+// per_count: floor(counted / lates_per_deduction) * deduction_day_fraction * day_rate
+// fixed: counted * fixed_amount_per_late
+// minutes: countedMinutes * day_rate / (shiftHours * 60)
+export function calculateLateExample(
+  form,
+  {
+    salary = 30000,
+    daysInMonth = 30,
+    totalLates = 7,
+    minutesPerLate = 20,
+    shiftHours = 8,
+  } = {},
+) {
+  const method = form?.late_method || 'none'
+  const monthlyPay = Math.max(0, Number(salary) || 0)
+  const monthDays = Math.max(1, Math.floor(Number(daysInMonth) || 30))
+  const lates = Math.max(0, Math.floor(Number(totalLates) || 0))
+  const minsEach = Math.max(0, Math.floor(Number(minutesPerLate) || 0))
+  const hours = Number(shiftHours) > 0 ? Number(shiftHours) : 8
+
+  const dayRateExact = monthlyPay / monthDays
+  const dayRate = roundMoneyHalfUp(dayRateExact)
+  const halfDayDeduction = form?.half_day_cut ? roundMoneyHalfUp(dayRateExact * 0.5) : 0
+
+  if (method === 'none') {
+    return {
+      method,
+      monthlyPay,
+      daysInMonth: monthDays,
+      dayRate,
+      totalLates: lates,
+      freeLates: 0,
+      freeUsed: 0,
+      counted: 0,
+      groups: 0,
+      leftover: 0,
+      countedMinutes: 0,
+      shiftHours: hours,
+      deduction: 0,
+      halfDayDeduction,
+      valid: true,
+    }
+  }
+
+  const rawFree = Number(form?.free_lates_per_month)
+  const freeLates = Number.isFinite(rawFree) && rawFree >= 0 ? Math.min(31, Math.floor(rawFree)) : 0
+  const freeUsed = Math.min(lates, freeLates)
+  const counted = Math.max(0, lates - freeLates)
+
+  if (method === 'per_count') {
+    const rawPer = Number(form?.lates_per_deduction)
+    const per = Number.isFinite(rawPer) && rawPer >= 1 ? Math.floor(rawPer) : 0
+    const rawFrac = Number(form?.deduction_day_fraction)
+    const frac = Number.isFinite(rawFrac) && rawFrac > 0 && rawFrac <= 5 ? rawFrac : 0
+    const valid = per >= 1 && frac > 0
+    const groups = valid ? Math.floor(counted / per) : 0
+    const leftover = valid ? counted % per : 0
+    const deduction = valid ? roundMoneyHalfUp(groups * frac * dayRateExact) : 0
+    return {
+      method,
+      monthlyPay,
+      daysInMonth: monthDays,
+      dayRate,
+      totalLates: lates,
+      freeLates,
+      freeUsed,
+      counted,
+      latesPerDeduction: per,
+      dayFraction: frac,
+      groups,
+      leftover,
+      countedMinutes: 0,
+      shiftHours: hours,
+      deduction,
+      halfDayDeduction,
+      valid,
+    }
+  }
+
+  if (method === 'fixed') {
+    const rawAmt = Number(form?.fixed_amount_per_late)
+    const amt = Number.isFinite(rawAmt) && rawAmt > 0 ? rawAmt : 0
+    const valid = amt > 0
+    const deduction = valid ? roundMoneyHalfUp(counted * amt) : 0
+    return {
+      method,
+      monthlyPay,
+      daysInMonth: monthDays,
+      dayRate,
+      totalLates: lates,
+      freeLates,
+      freeUsed,
+      counted,
+      fixedAmount: amt,
+      groups: 0,
+      leftover: 0,
+      countedMinutes: 0,
+      shiftHours: hours,
+      deduction,
+      halfDayDeduction,
+      valid,
+    }
+  }
+
+  if (method === 'minutes') {
+    const countedMinutes = counted * minsEach
+    const deduction = countedMinutes > 0 ? roundMoneyHalfUp((countedMinutes * dayRateExact) / (hours * 60)) : 0
+    return {
+      method,
+      monthlyPay,
+      daysInMonth: monthDays,
+      dayRate,
+      totalLates: lates,
+      freeLates,
+      freeUsed,
+      counted,
+      minutesPerLate: minsEach,
+      countedMinutes,
+      shiftHours: hours,
+      groups: 0,
+      leftover: 0,
+      deduction,
+      halfDayDeduction,
+      valid: true,
+    }
+  }
+
+  return {
+    method,
+    monthlyPay,
+    daysInMonth: monthDays,
+    dayRate,
+    totalLates: lates,
+    freeLates,
+    freeUsed,
+    counted,
+    groups: 0,
+    leftover: 0,
+    countedMinutes: 0,
+    shiftHours: hours,
+    deduction: 0,
+    halfDayDeduction,
+    valid: false,
+  }
+}
+
+export function permissionSpanDays(startDate, endDate) {
+  const s = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(startDate || ''))
+  const e = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(endDate || ''))
+  if (!s || !e) return null
+  const startUtc = Date.UTC(Number(s[1]), Number(s[2]) - 1, Number(s[3]))
+  const endUtc = Date.UTC(Number(e[1]), Number(e[2]) - 1, Number(e[3]))
+  return Math.round((endUtc - startUtc) / 86400000) + 1
+}
+
+export function validateLatePermissionForm(form, { myWorkerId } = {}) {
+  const errors = {}
+  const scope = form?.scope || 'company'
+
+  if (scope === 'unit' && !form?.unit_id) {
+    errors.unit_id = 'Choose a department.'
+  }
+  if (scope === 'worker') {
+    if (!form?.worker_id) {
+      errors.worker_id = 'Choose an employee.'
+    } else if (myWorkerId && form.worker_id === myWorkerId) {
+      errors.worker_id = 'You cannot give a late permission to yourself.'
+    }
+  }
+  if (!form?.start_date) {
+    errors.start_date = 'Choose a start date.'
+  }
+  if (!form?.end_date) {
+    errors.end_date = 'Choose an end date.'
+  }
+  if (form?.start_date && form?.end_date) {
+    const span = permissionSpanDays(form.start_date, form.end_date)
+    if (span === null) {
+      errors.end_date = 'Enter valid dates.'
+    } else if (span < 1) {
+      errors.end_date = 'End date cannot be earlier than start date.'
+    } else if (span > 366) {
+      errors.end_date = 'A late permission can cover at most 366 days.'
+    }
+  }
+  if (!String(form?.reason || '').trim()) {
+    errors.reason = 'Enter a reason.'
+  }
+
+  return { errors, valid: Object.keys(errors).length === 0 }
+}
+
+export function buildLatePermissionPayload(form) {
+  const scope = form?.scope || 'company'
+  return {
+    scope,
+    unit_id: scope === 'unit' ? form.unit_id || null : null,
+    worker_id: scope === 'worker' ? form.worker_id || null : null,
+    start_date: form.start_date,
+    end_date: form.end_date,
+    reason: String(form.reason || '').trim(),
+  }
+}
+
+export function latePermissionScopeLabel(permission, { unitName, workerName } = {}) {
+  if (!permission) return '—'
+  if (permission.scope === 'company') return 'Everyone'
+  if (permission.scope === 'unit') {
+    return (unitName && unitName(permission.unit_id)) || 'Department'
+  }
+  if (permission.scope === 'worker') {
+    return permission.worker_name || (workerName && workerName(permission.worker_id)) || 'Employee'
+  }
+  return sentenceCase(permission.scope)
+}
+
+export function daysAffectingPay(dayLines) {
+  if (!Array.isArray(dayLines)) return []
+  return dayLines.filter((day) => {
+    if (!day || isOffDay(day)) return false
+    if (Number(day.cut_days) > 0) return true
+    if (day.late) return true
+    if (Array.isArray(day.leave) && day.leave.length > 0) return true
+    if (day.missing) return true
+    return false
+  })
 }

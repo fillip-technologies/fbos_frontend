@@ -146,6 +146,7 @@ const FRIENDLY = {
   RECALCULATION_REQUIRED: 'This run must be recalculated before it can be approved.',
   NO_PAYSLIP: 'This employee has no payslip in this payroll run.',
   ADJUSTMENT_NOT_FOUND: 'That one-off line is no longer there. Reload and try again.',
+  LATE_PERMISSION_NOT_FOUND: 'That late permission is no longer there. Reload and try again.',
   BANK_ACCOUNT_UNVERIFIED: 'Verify this bank account before making it the one salary is paid into.',
   USER_ALREADY_LINKED: 'This user already has an employee record.',
   SEPARATION_REQUIRED: 'To mark someone as exited, start an exit for them (clearances and settlement).',

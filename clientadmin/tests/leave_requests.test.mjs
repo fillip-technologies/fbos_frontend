@@ -220,6 +220,7 @@ describe('request and plan payload builders', () => {
         accrual_frequency: 'annual',
         carryforward_max: 0,
         is_encashable: false,
+        is_paid: false,
       },
     )
 
@@ -229,6 +230,7 @@ describe('request and plan payload builders', () => {
           code: 'EARNED',
           name: 'Earned leave',
           is_unlimited: false,
+          is_paid: true,
           annual_quota: '15',
           accrual_frequency: 'quarterly',
           carryforward_max: '6',
@@ -243,6 +245,7 @@ describe('request and plan payload builders', () => {
         accrual_frequency: 'quarterly',
         carryforward_max: 6,
         is_encashable: true,
+        is_paid: true,
       },
     )
   })

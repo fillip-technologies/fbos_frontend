@@ -2,25 +2,36 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 
 import {
+  buildLatePermissionPayload,
   buildPayslipLines,
+  buildPolicyPayload,
+  calculateLateExample,
   canDecideLate,
   canDecideLeave,
   dayKindLabel,
   dayNeedsLook,
   dayPayImpact,
+  daysAffectingPay,
   filterReviewWorkers,
   formatClockTime,
   formatPeriod,
   formatWorkDay,
   issueLabel,
+  latePermissionScopeLabel,
   lateStatusLabel,
   leavePartLabel,
   neighborWorkers,
   noPayslipReason,
   payrollPostingMessage,
+  permissionSpanDays,
+  policyFormSignature,
   policySummaryText,
+  policyToForm,
+  roundMoneyHalfUp,
   runStatusLabel,
   runStepState,
+  validateLatePermissionForm,
+  validatePolicyForm,
   workerAttentionReasons,
   workerNeedsAttention,
 } from '../src/features/people/payrollReview.js'
@@ -31,6 +42,7 @@ describe('payroll period, status steps and posting messages', () => {
     assert.equal(runStatusLabel('calculated'), 'Calculated')
     assert.equal(runStatusLabel('approved'), 'Approved')
     assert.equal(runStatusLabel('disbursed'), 'Paid')
+    assert.equal(runStatusLabel('paid'), 'Paid')
   })
 
   it('tracks step state through calculated -> approved -> disbursed', () => {
@@ -229,4 +241,220 @@ it('a weekly off or holiday inside a leave has nothing to decide', () => {
     assert.equal(dayNeedsLook({ kind, leave }), false)
   }
   assert.equal(canDecideLeave({ kind: 'leave', leave }), true)
+})
+
+describe('late rules policy validation and payload', () => {
+  it('detects unsaved changes with normalized numeric values', () => {
+    const a = policyToForm({
+      late_method: 'per_count',
+      free_lates_per_month: 2,
+      lates_per_deduction: 3,
+      deduction_day_fraction: '0.50',
+      fixed_amount_per_late: '0.00',
+      half_day_cut: false,
+    })
+    assert.equal(policyFormSignature(a), policyFormSignature({ ...a, deduction_day_fraction: '0.5' }))
+    assert.notEqual(policyFormSignature(a), policyFormSignature({ ...a, half_day_cut: true }))
+  })
+
+  it('validates limits only for the fields the selected method uses', () => {
+    assert.equal(validatePolicyForm({ late_method: 'none', free_lates_per_month: '99', fixed_amount_per_late: '-1' }).valid, true)
+
+    assert.equal(validatePolicyForm({ late_method: 'per_count', free_lates_per_month: '0', lates_per_deduction: '3', deduction_day_fraction: '0.5' }).valid, true)
+    assert.equal(validatePolicyForm({ late_method: 'per_count', free_lates_per_month: '32', lates_per_deduction: '0', deduction_day_fraction: '0' }).valid, false)
+    assert.equal(validatePolicyForm({ late_method: 'per_count', free_lates_per_month: '1.5', lates_per_deduction: '3', deduction_day_fraction: '5.1' }).valid, false)
+
+    assert.equal(validatePolicyForm({ late_method: 'fixed', free_lates_per_month: '2', fixed_amount_per_late: '0' }).valid, false)
+    assert.equal(validatePolicyForm({ late_method: 'fixed', free_lates_per_month: '2', fixed_amount_per_late: '150' }).valid, true)
+
+    assert.equal(validatePolicyForm({ late_method: 'minutes', free_lates_per_month: '31', fixed_amount_per_late: '0' }).valid, true)
+    assert.equal(validatePolicyForm({ late_method: 'minutes', free_lates_per_month: '-1' }).valid, false)
+  })
+
+  it('keeps hidden fields valid when building PUT /payroll/policy payload', () => {
+    const saved = {
+      late_method: 'fixed',
+      free_lates_per_month: 2,
+      lates_per_deduction: 3,
+      deduction_day_fraction: '0.50',
+      fixed_amount_per_late: '200.00',
+      half_day_cut: true,
+    }
+    assert.deepEqual(
+      buildPolicyPayload(
+        {
+          late_method: 'per_count',
+          free_lates_per_month: '1',
+          lates_per_deduction: '4',
+          deduction_day_fraction: '0.25',
+          fixed_amount_per_late: '-50',
+          half_day_cut: false,
+        },
+        saved,
+      ),
+      {
+        late_method: 'per_count',
+        free_lates_per_month: 1,
+        lates_per_deduction: 4,
+        deduction_day_fraction: '0.25',
+        fixed_amount_per_late: '200.00',
+        half_day_cut: false,
+      },
+    )
+    assert.deepEqual(
+      buildPolicyPayload(
+        {
+          late_method: 'none',
+          free_lates_per_month: 'bad',
+          lates_per_deduction: '0',
+          deduction_day_fraction: '9',
+          fixed_amount_per_late: '',
+          half_day_cut: true,
+        },
+        null,
+      ),
+      {
+        late_method: 'none',
+        free_lates_per_month: 0,
+        lates_per_deduction: 3,
+        deduction_day_fraction: '0.50',
+        fixed_amount_per_late: '0.00',
+        half_day_cut: true,
+      },
+    )
+  })
+})
+
+describe('calculateLateExample', () => {
+  it('rounds half up to two decimal places', () => {
+    assert.equal(roundMoneyHalfUp(1.005), 1.01)
+    assert.equal(roundMoneyHalfUp(2.345), 2.35)
+    assert.equal(roundMoneyHalfUp(10.124), 10.12)
+  })
+
+  it('matches services/payroll_rules.py for every late method and half-day switch', () => {
+    // none
+    const noneRes = calculateLateExample({ late_method: 'none', half_day_cut: false }, { salary: 30000, daysInMonth: 30, totalLates: 7 })
+    assert.equal(noneRes.deduction, 0)
+    assert.equal(noneRes.halfDayDeduction, 0)
+
+    // per_count: 7 lates - 2 free = 5 counted; floor(5 / 3) = 1 whole group (2 leftover ignored); 1 * 0.5 * 1000 = 500
+    const perRes = calculateLateExample(
+      { late_method: 'per_count', free_lates_per_month: 2, lates_per_deduction: 3, deduction_day_fraction: 0.5, half_day_cut: true },
+      { salary: 30000, daysInMonth: 30, totalLates: 7 },
+    )
+    assert.equal(perRes.dayRate, 1000)
+    assert.equal(perRes.freeUsed, 2)
+    assert.equal(perRes.counted, 5)
+    assert.equal(perRes.groups, 1)
+    assert.equal(perRes.leftover, 2)
+    assert.equal(perRes.deduction, 500)
+    assert.equal(perRes.halfDayDeduction, 500)
+
+    // fixed: 7 - 10 free = 0 counted -> 0
+    const freeCoversAll = calculateLateExample(
+      { late_method: 'fixed', free_lates_per_month: 10, fixed_amount_per_late: 250 },
+      { salary: 30000, daysInMonth: 30, totalLates: 7 },
+    )
+    assert.equal(freeCoversAll.freeUsed, 7)
+    assert.equal(freeCoversAll.counted, 0)
+    assert.equal(freeCoversAll.deduction, 0)
+
+    // fixed: 7 - 2 free = 5 counted * 125.50 = 627.50
+    const fixedRes = calculateLateExample(
+      { late_method: 'fixed', free_lates_per_month: 2, fixed_amount_per_late: 125.5 },
+      { salary: 30000, daysInMonth: 30, totalLates: 7 },
+    )
+    assert.equal(fixedRes.deduction, 627.5)
+
+    // minutes: (7 - 1 = 6 counted) * 20 min = 120 min; 120 * (30000 / 30) / (8 * 60) = 120 * 1000 / 480 = 250
+    const minRes = calculateLateExample(
+      { late_method: 'minutes', free_lates_per_month: 1 },
+      { salary: 30000, daysInMonth: 30, totalLates: 7, minutesPerLate: 20, shiftHours: 8 },
+    )
+    assert.equal(minRes.counted, 6)
+    assert.equal(minRes.countedMinutes, 120)
+    assert.equal(minRes.deduction, 250)
+
+    // minutes rounding half up: 31 days, 30000 salary -> dayRate 967.741935...; 1 * 15 min / 480 = 30.2419... -> 30.24
+    const minRound = calculateLateExample(
+      { late_method: 'minutes', free_lates_per_month: 0 },
+      { salary: 30000, daysInMonth: 31, totalLates: 1, minutesPerLate: 15, shiftHours: 8 },
+    )
+    assert.equal(minRound.deduction, 30.24)
+  })
+})
+
+describe('late permissions and employee days affecting pay', () => {
+  it('validates scope, self-selection, date span (max 366 days) and reason', () => {
+    assert.equal(permissionSpanDays('2026-01-01', '2026-01-01'), 1)
+    assert.equal(permissionSpanDays('2026-01-01', '2027-01-01'), 366)
+    assert.equal(permissionSpanDays('2026-01-01', '2027-01-02'), 367)
+
+    assert.equal(
+      validateLatePermissionForm(
+        { scope: 'company', start_date: '2026-10-01', end_date: '2026-10-01', reason: 'Heavy rain' },
+      ).valid,
+      true,
+    )
+    assert.equal(
+      validateLatePermissionForm(
+        { scope: 'company', start_date: '2026-01-01', end_date: '2027-01-02', reason: 'Too long' },
+      ).errors.end_date,
+      'A late permission can cover at most 366 days.',
+    )
+    assert.equal(
+      validateLatePermissionForm(
+        { scope: 'worker', worker_id: 'me', start_date: '2026-10-01', end_date: '2026-10-01', reason: 'Traffic' },
+        { myWorkerId: 'me' },
+      ).errors.worker_id,
+      'You cannot give a late permission to yourself.',
+    )
+    assert.equal(
+      validateLatePermissionForm(
+        { scope: 'unit', unit_id: '', start_date: '2026-10-02', end_date: '2026-10-01', reason: '   ' },
+      ).valid,
+      false,
+    )
+  })
+
+  it('builds clean payloads and human-readable scope labels', () => {
+    assert.deepEqual(
+      buildLatePermissionPayload({
+        scope: 'company',
+        unit_id: 'u1',
+        worker_id: 'w1',
+        start_date: '2026-10-01',
+        end_date: '2026-10-02',
+        reason: '  Metro strike  ',
+      }),
+      {
+        scope: 'company',
+        unit_id: null,
+        worker_id: null,
+        start_date: '2026-10-01',
+        end_date: '2026-10-02',
+        reason: 'Metro strike',
+      },
+    )
+    assert.equal(latePermissionScopeLabel({ scope: 'company' }), 'Everyone')
+    assert.equal(
+      latePermissionScopeLabel({ scope: 'unit', unit_id: 'u1' }, { unitName: (id) => (id === 'u1' ? 'Engineering' : null) }),
+      'Engineering',
+    )
+    assert.equal(latePermissionScopeLabel({ scope: 'worker', worker_id: 'w1', worker_name: 'Asha Rao' }), 'Asha Rao')
+  })
+
+  it('lists only days that affected pay and handles missing day_lines', () => {
+    assert.deepEqual(daysAffectingPay(null), [])
+    assert.deepEqual(daysAffectingPay(undefined), [])
+    const rows = daysAffectingPay([
+      { date: '2026-10-01', kind: 'present', cut_days: 0, late: null, leave: [], missing: false },
+      { date: '2026-10-02', kind: 'holiday', cut_days: 0, late: null, leave: [{ plan: 'Annual', part: 'full_day', paid: false }], missing: false },
+      { date: '2026-10-03', kind: 'present', cut_days: 0, late: 'counted', leave: [], missing: false },
+      { date: '2026-10-04', kind: 'absent', cut_days: 1, late: null, leave: [], missing: false },
+      { date: '2026-10-05', kind: 'leave', cut_days: 0, late: null, leave: [{ plan: 'Sick', part: 'full_day', paid: true }], missing: false },
+    ])
+    assert.deepEqual(rows.map((r) => r.date), ['2026-10-03', '2026-10-04', '2026-10-05'])
+  })
 })

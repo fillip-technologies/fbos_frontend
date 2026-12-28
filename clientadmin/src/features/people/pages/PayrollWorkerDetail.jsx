@@ -23,6 +23,7 @@ import {
 } from '../api.js'
 import Field from '../components/Field.jsx'
 import FormDialog from '../components/FormDialog.jsx'
+import PayslipLineTable from '../components/PayslipLineTable.jsx'
 import {
   bonusTypeLabel,
   buildPayslipLines,
@@ -387,56 +388,7 @@ export default function PayrollWorkerDetail() {
               No figures to show until this employee has a salary structure and the run is recalculated.
             </div>
           ) : (
-            <table className="pr-line-table">
-              <tbody>
-                <tr className="pr-line-section">
-                  <td colSpan={2}>Earnings</td>
-                </tr>
-                {breakdown.earningLines.map((line) => (
-                  <tr key={line.key} className={line.isInfoOnly ? 'is-info' : undefined}>
-                    <td>
-                      {line.label}
-                      {line.note && <span className="pr-line-note">{line.note}</span>}
-                    </td>
-                    <td className={`right mono${line.isReduction ? ' amount-neg' : ''}`}>
-                      {line.isInfoOnly
-                        ? formatCurrency(line.amount, currency)
-                        : line.isReduction
-                          ? `-${formatCurrency(line.amount, currency)}`
-                          : formatCurrency(line.amount, currency)}
-                    </td>
-                  </tr>
-                ))}
-                <tr className="is-subtotal">
-                  <td>Gross pay</td>
-                  <td className="right mono">{formatCurrency(breakdown.grossEarned, currency)}</td>
-                </tr>
-                <tr className="pr-line-section">
-                  <td colSpan={2}>Deductions</td>
-                </tr>
-                {breakdown.deductionLines.length === 0 ? (
-                  <tr>
-                    <td className="muted">None</td>
-                    <td className="right mono">{formatCurrency(0, currency)}</td>
-                  </tr>
-                ) : (
-                  breakdown.deductionLines.map((line) => (
-                    <tr key={line.key}>
-                      <td>{line.label}</td>
-                      <td className="right mono amount-neg">-{formatCurrency(line.amount, currency)}</td>
-                    </tr>
-                  ))
-                )}
-                <tr className="is-subtotal">
-                  <td>Total deductions</td>
-                  <td className="right mono amount-neg">-{formatCurrency(breakdown.totalDeductions, currency)}</td>
-                </tr>
-                <tr className="is-net">
-                  <td>Net pay</td>
-                  <td className="right mono">{formatCurrency(breakdown.netPayable, currency)}</td>
-                </tr>
-              </tbody>
-            </table>
+            <PayslipLineTable breakdown={breakdown} currency={currency} />
           )}
         </section>
 
@@ -501,7 +453,10 @@ export default function PayrollWorkerDetail() {
         <div className="pr-filter-bar">
           <div>
             <h2 style={{ margin: 0 }}>Attendance day by day</h2>
-            <p className="muted small" style={{ margin: '2px 0 0' }}>{policySummaryText(policy)}</p>
+            <p className="muted small" style={{ margin: '2px 0 0' }}>
+              {policySummaryText(policy)}{' '}
+              <Link to="/people/payroll/rules">Late rules</Link>
+            </p>
           </div>
           {dayLines.length > 0 && (
             <div className="segmented" role="group" aria-label="Filter attendance days">

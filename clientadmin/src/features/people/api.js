@@ -179,6 +179,12 @@ export const approvePayrollRun = (id) => api.post(`${PEOPLE}/payroll/runs/${id}/
 export const reopenPayrollRun = (id) => api.post(`${PEOPLE}/payroll/runs/${id}/reopen`)
 export const disbursePayrollRun = (id) => api.post(`${PEOPLE}/payroll/runs/${id}/disburse`)
 
+export const getPayrollPolicy = (opts) => api.get(`${PEOPLE}/payroll/policy`, opts)
+export const updatePayrollPolicy = (data) => api.put(`${PEOPLE}/payroll/policy`, data)
+export const getLatePermissions = (params = {}, opts) => api.get(`${PEOPLE}/payroll/late-permissions${toQuery(params)}`, opts)
+export const createLatePermission = (data) => api.post(`${PEOPLE}/payroll/late-permissions`, data)
+export const deleteLatePermission = (id) => api.del(`${PEOPLE}/payroll/late-permissions/${id}`)
+
 // -------------------------------------------------------------
 // Appraisals, Promotions & Bonuses
 // -------------------------------------------------------------

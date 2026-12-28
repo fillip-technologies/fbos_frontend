@@ -126,6 +126,11 @@ export default function PayrollHub() {
           </p>
         </div>
         <div className="row-actions">
+          {canReadComp && seesRuns && (
+            <Link className="btn secondary" to="/people/payroll/rules">
+              Late rules
+            </Link>
+          )}
           {canManage && (
             <button type="button" className="btn secondary" onClick={openForm}>
               + Run payroll

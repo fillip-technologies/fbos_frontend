@@ -91,6 +91,7 @@ function subPageLabel(pathname, item) {
   }
   if (item.to === '/people/payroll') {
     const parts = pathname.slice(item.to.length).split('/').filter(Boolean)
+    if (parts[0] === 'rules') return 'Late rules'
     if (parts.length === 1) return 'Run review'
     if (parts.length >= 2) return 'Employee payslip'
   }

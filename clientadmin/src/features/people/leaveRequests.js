@@ -166,6 +166,7 @@ export function buildLeaveRequestBody({
 // and safe placeholder values for the hidden quota/accrual/carry-forward fields.
 export function buildLeavePlanBody(form, { editing = false } = {}) {
   const unlimited = Boolean(form.is_unlimited)
+  const isPaid = Boolean(form.is_paid)
   const body = unlimited
     ? {
         name: form.name.trim(),
@@ -174,6 +175,7 @@ export function buildLeavePlanBody(form, { editing = false } = {}) {
         accrual_frequency: 'annual',
         carryforward_max: 0,
         is_encashable: false,
+        is_paid: isPaid,
       }
     : {
         name: form.name.trim(),
@@ -182,6 +184,7 @@ export function buildLeavePlanBody(form, { editing = false } = {}) {
         accrual_frequency: form.accrual_frequency,
         carryforward_max: Number(form.carryforward_max),
         is_encashable: Boolean(form.is_encashable),
+        is_paid: isPaid,
       }
   if (!editing) {
     body.code = form.code.trim().toUpperCase()
