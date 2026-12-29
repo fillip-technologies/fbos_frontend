@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { vendorsApi } from '@/features/payables/api.js'
 import { TDS_SECTIONS } from '@/features/payables/payables.js'
+import '@/features/payables/payables.css'
 import { getFieldErrors } from '@/shared/api/errors.js'
 import Dialog from '@/shared/components/Dialog.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
@@ -122,7 +123,7 @@ export default function VendorFormDialog({ orgId, vendor, onClose, onSaved }) {
             <input id="v-pan" value={form.pan} onChange={set('pan')} maxLength={20} disabled={!form.has_pan} />
           </div>
           <div className="field">
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 22 }}>
+            <label className="pb-check-label pb-check-offset">
               <input type="checkbox" checked={form.has_pan} onChange={set('has_pan')} />
               Vendor has PAN (unchecked applies 20% TDS)
             </label>
@@ -148,7 +149,7 @@ export default function VendorFormDialog({ orgId, vendor, onClose, onSaved }) {
             </select>
           </div>
           <div className="field">
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 22 }}>
+            <label className="pb-check-label pb-check-offset">
               <input type="checkbox" checked={form.is_msme} onChange={set('is_msme')} />
               MSME vendor (45-day payment warning)
             </label>
@@ -192,16 +193,16 @@ export default function VendorFormDialog({ orgId, vendor, onClose, onSaved }) {
               </select>
             </div>
           )}
-          <div className="field" style={{ gridColumn: '1 / -1' }}>
+          <div className="field pb-span-2">
             <label htmlFor="v-address">Address</label>
             <textarea id="v-address" rows={2} value={form.address} onChange={set('address')} />
           </div>
-          <div className="field" style={{ gridColumn: '1 / -1' }}>
+          <div className="field pb-span-2">
             <label htmlFor="v-notes">Notes</label>
             <textarea id="v-notes" rows={2} value={form.notes} onChange={set('notes')} />
           </div>
         </div>
-        <div className="row-actions" style={{ justifyContent: 'flex-end', marginTop: 12 }}>
+        <div className="pb-dialog-actions">
           <button type="button" className="btn secondary" onClick={onClose}>Cancel</button>
           <button type="submit" className="btn" disabled={saving} aria-busy={saving}>{editing ? 'Save vendor' : 'Add vendor'}</button>
         </div>

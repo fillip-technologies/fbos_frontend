@@ -35,7 +35,7 @@
 }
 
 :root[data-theme='dark'] .auth-split {
-  --frame: #03050b;
+  --frame: #080b14;
   --canvas: #080b14;
   --surface: #0e1322;
   --sunken: #0a0f1c;
@@ -156,6 +156,9 @@
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+  /* Room for the tail of the "g", which the clipped background would cut off. */
+  padding-bottom: 0.16em;
+  margin-bottom: -0.16em;
 }
 
 .auth-split .auth-modules {

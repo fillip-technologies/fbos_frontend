@@ -540,26 +540,26 @@ function TxnReviewPanel({
 
       {editable && !isMatched && (
         <>
-          <div className="segmented" style={{ alignSelf: 'flex-start', flexWrap: 'wrap' }}>
-            <button type="button" className={mode === 'match' ? 'active' : ''} onClick={() => setMode('match')}>Match</button>
-            <button type="button" className={mode === 'categorize' ? 'active' : ''} onClick={() => setMode('categorize')}>Categorize</button>
-            <button type="button" className={mode === 'transfer' ? 'active' : ''} onClick={() => setMode('transfer')}>Transfer</button>
+          <div className="version-tabs">
+            <button type="button" className={mode === 'match' ? 'version-tab active' : 'version-tab'} onClick={() => setMode('match')}>Match</button>
+            <button type="button" className={mode === 'categorize' ? 'version-tab active' : 'version-tab'} onClick={() => setMode('categorize')}>Categorize</button>
+            <button type="button" className={mode === 'transfer' ? 'version-tab active' : 'version-tab'} onClick={() => setMode('transfer')}>Transfer</button>
             {txn.direction === 'in' && canCreatePayment && (
-              <button type="button" className={mode === 'payment' ? 'active' : ''} onClick={() => setMode('payment')}>New payment</button>
+              <button type="button" className={mode === 'payment' ? 'version-tab active' : 'version-tab'} onClick={() => setMode('payment')}>New payment</button>
             )}
             {txn.direction === 'out' && canCreateExpense && (
-              <button type="button" className={mode === 'expense' ? 'active' : ''} onClick={() => setMode('expense')}>New expense</button>
+              <button type="button" className={mode === 'expense' ? 'version-tab active' : 'version-tab'} onClick={() => setMode('expense')}>New expense</button>
             )}
             {txn.direction === 'out' && canCreateVendorPayment && (
-              <button type="button" className={mode === 'vendor_payment' ? 'active' : ''} onClick={() => setMode('vendor_payment')}>New bill payment</button>
+              <button type="button" className={mode === 'vendor_payment' ? 'version-tab active' : 'version-tab'} onClick={() => setMode('vendor_payment')}>New bill payment</button>
             )}
             {txn.direction === 'out' && canCreateStatutoryPayment && (
-              <button type="button" className={mode === 'statutory_payment' ? 'active' : ''} onClick={() => setMode('statutory_payment')}>New statutory payment</button>
+              <button type="button" className={mode === 'statutory_payment' ? 'version-tab active' : 'version-tab'} onClick={() => setMode('statutory_payment')}>New statutory payment</button>
             )}
             {txn.direction === 'in' && canCreateIncome && (
-              <button type="button" className={mode === 'income' ? 'active' : ''} onClick={() => setMode('income')}>New other income</button>
+              <button type="button" className={mode === 'income' ? 'version-tab active' : 'version-tab'} onClick={() => setMode('income')}>New other income</button>
             )}
-            <button type="button" className={mode === 'exclude' ? 'active' : ''} onClick={() => setMode('exclude')}>Exclude</button>
+            <button type="button" className={mode === 'exclude' ? 'version-tab active' : 'version-tab'} onClick={() => setMode('exclude')}>Exclude</button>
           </div>
 
           {mode === 'match' && (

@@ -57,9 +57,9 @@ export default function Books() {
         <div className="row-actions"><OrgSwitcher /></div>
       </div>
 
-      <div className="segmented" role="tablist" style={{ marginBottom: 12 }}>
+      <div className="version-tabs" role="tablist">
         {TABS.map((t) => (
-          <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} className={tab === t.key ? 'active' : ''}
+          <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} className={tab === t.key ? 'version-tab active' : 'version-tab'}
             onClick={() => setParams(t.key === 'accounts' ? {} : { tab: t.key }, { replace: true })}>
             {t.label}
             {t.key === 'approvals' && waitingCount > 0 && <span className="badge pending" style={{ marginLeft: 6 }}>{waitingCount}</span>}

@@ -413,12 +413,12 @@ function Wizard({ account, onImported, onCancel }) {
           {(job.rows_error > 0 || job.rows_warning > 0 || job.rows_duplicate > 0) && (
             <div style={{ marginBottom: 16 }}>
               <div className="row-between" style={{ marginBottom: 8 }}>
-                <div className="segmented">
+                <div className="version-tabs">
                   {[['error', `Errors (${job.rows_error})`], ['warning', `Warnings (${job.rows_warning})`], ['duplicate', `Already imported (${job.rows_duplicate})`]].map(([key, label]) => (
                     <button
                       key={key}
                       type="button"
-                      className={problemFilter === key ? 'active' : ''}
+                      className={problemFilter === key ? 'version-tab active' : 'version-tab'}
                       onClick={() => switchProblemFilter(key)}
                     >
                       {label}

@@ -5,14 +5,11 @@
 .wr-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; }
 .wr-bar h1 { margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; }
 .wr-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.wr-controls select { width: auto; max-width: 220px; min-height: 38px; }
-
-.wr-switch { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--sunken); }
-.wr-switch button {
-  border: 0; border-radius: 999px; padding: 7px 14px; background: transparent; color: var(--muted);
-  font: inherit; font-size: 13px; font-weight: 500; cursor: pointer;
+.wr-controls select {
+  width: auto; min-width: 120px; max-width: 220px; min-height: 38px; padding: 0 10px;
+  border: 1px solid var(--line); border-radius: 8px; background-color: var(--surface); color: var(--ink); font: inherit; font-size: 13px;
 }
-.wr-switch button[aria-pressed='true'] { background: var(--surface); color: var(--ink); font-weight: 600; }
+.wr-controls select:focus-visible { outline: 2px solid var(--brand-ring); outline-offset: 2px; }
 
 .wr-week { display: inline-flex; align-items: center; gap: 6px; }
 .wr-week-label { min-width: 156px; text-align: center; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -22,7 +19,7 @@
 }
 .wr-arrow:hover:not(:disabled) { background: var(--line); }
 .wr-arrow:disabled { opacity: 0.4; cursor: default; }
-.wr-switch button:focus-visible, .wr-arrow:focus-visible {
+.wr-arrow:focus-visible {
   outline: 2px solid var(--brand-ring); outline-offset: 2px;
 }
 .wr-empty-page { margin: 0; padding: 40px 0; color: var(--muted); text-align: center; }
@@ -142,9 +139,9 @@
 /* Printing, or saving as PDF: only the sheet, on A4. */
 @page work-report { size: A4 portrait; margin: 14mm; }
 @media print {
-  .app-shell:has(.wr) .sidebar, .app-shell:has(.wr) .pagebar, .app-shell:has(.wr) .sidebar-backdrop,
+  .app-shell:has(.wr) .ws-topbar, .app-shell:has(.wr) .sidebar, .app-shell:has(.wr) .pagebar, .app-shell:has(.wr) .sidebar-backdrop,
   .wr-bar, .wr-hint, .wr-notes textarea, .wr-due { display: none !important; }
-  .app-shell:has(.wr) .content { margin-left: 0; }
+  .app-shell:has(.wr) .content { margin-left: 0; padding-top: 0; }
   .container:has(.wr) { padding: 0; max-width: none; }
   body { background: #ffffff; }
   .wr { max-width: none; }

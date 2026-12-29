@@ -41,13 +41,13 @@ export default function RepeatingWorkList({ orgId, names }) {
             Tasks and checklists that are made automatically on a schedule or when the previous one finishes.
           </p>
         </div>
-        {canManage && (
-          <div className="segmented" role="group" aria-label="Which repeating rules">
-            <button type="button" className={mineOnly ? 'active' : ''} aria-pressed={mineOnly} onClick={() => setMineOnly(true)}>Mine & my teams</button>
-            <button type="button" className={!mineOnly ? 'active' : ''} aria-pressed={!mineOnly} onClick={() => setMineOnly(false)}>Whole company</button>
-          </div>
-        )}
       </div>
+      {canManage && (
+        <div className="version-tabs" role="group" aria-label="Which repeating rules">
+          <button type="button" className={mineOnly ? 'version-tab active' : 'version-tab'} aria-pressed={mineOnly} onClick={() => setMineOnly(true)}>Mine & my teams</button>
+          <button type="button" className={!mineOnly ? 'version-tab active' : 'version-tab'} aria-pressed={!mineOnly} onClick={() => setMineOnly(false)}>Whole company</button>
+        </div>
+      )}
 
       <ErrorBanner error={error} onRetry={reload} />
 

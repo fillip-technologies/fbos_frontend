@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { expenseCategoriesApi, ledgerApi } from '@/features/finance/api.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import { vendorsApi } from '@/features/payables/api.js'
+import '@/features/payables/payables.css'
 import { recurringBillsApi, subscriptionsApi } from '@/features/recurring/api.js'
 import { useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
@@ -130,92 +131,186 @@ export default function RecurringBillForm() {
     <div>
       <div className="page-head">
         <div>
-          <div className="muted small"><Link to="/recurring-bills">Recurring bills</Link> / {isEdit ? 'Edit' : 'New'}</div>
           <h1>{isEdit ? 'Edit recurring bill' : 'New recurring bill'}</h1>
-          <p className="muted small" style={{ margin: '4px 0 0' }}>
+          <p className="muted small pb-sub">
             Each scheduled date creates a draft vendor bill ready for approval and posting.
           </p>
         </div>
+        <Link className="btn secondary" to="/recurring-bills">Cancel</Link>
       </div>
 
       <ErrorBanner error={error || existingQ.error} />
       <form className="panel" onSubmit={onSubmit}>
-        <div className="grid-2" style={{ gap: 12 }}>
-          <div className="field">
-            <label htmlFor="rb-name">Name *</label>
-            <input id="rb-name" required value={form.name} onChange={(e) => set('name', e.target.value)} />
+        <section className="pb-section">
+          <h2 className="pb-section-title">Vendor and dates</h2>
+          <div className="grid-2">
+            <div className="field">
+              <label htmlFor="rb-name">Name *</label>
+              <input id="rb-name" required value={form.name} onChange={(e) => set('name', e.target.value)} />
+            </div>
+            <div className="field">
+              <label htmlFor="rb-vendor">Vendor *</label>
+              <select id="rb-vendor" required value={form.vendor_id} onChange={(e) => set('vendor_id', e.target.value)}>
+                <option value="">Choose vendor…</option>
+                {vendors.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="rb-period">Period</label>
+              <select id="rb-period" value={form.period} onChange={(e) => set('period', e.target.value)}>
+                <option value="month">Monthly</option>
+                <option value="quarter">Quarterly</option>
+                <option value="half_year">Half-yearly</option>
+                <option value="year">Yearly</option>
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="rb-currency">Currency</label>
+              <input id="rb-currency" maxLength={3} value={form.currency} onChange={(e) => set('currency', e.target.value.toUpperCase())} />
+            </div>
+            <div className="field">
+              <label htmlFor="rb-start">Start date *</label>
+              <input id="rb-start" type="date" required value={form.start_date} onChange={(e) => set('start_date', e.target.value)} />
+            </div>
+            <div className="field">
+              <label htmlFor="rb-end">End date</label>
+              <input id="rb-end" type="date" value={form.end_date} onChange={(e) => set('end_date', e.target.value)} />
+            </div>
+            <div className="field">
+              <label htmlFor="rb-next">Next bill date</label>
+              <input id="rb-next" type="date" value={form.next_bill_date} onChange={(e) => set('next_bill_date', e.target.value)} />
+            </div>
+            <div className="field">
+              <label htmlFor="rb-due">Due days after bill date</label>
+              <input id="rb-due" type="number" min="0" max="365" value={form.due_days} onChange={(e) => set('due_days', e.target.value)} />
+            </div>
           </div>
-          <div className="field">
-            <label htmlFor="rb-vendor">Vendor *</label>
-            <select id="rb-vendor" required value={form.vendor_id} onChange={(e) => set('vendor_id', e.target.value)}>
-              <option value="">Choose vendor…</option>
-              {vendors.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
-            </select>
-          </div>
-          <div className="field">
-            <label htmlFor="rb-period">Period</label>
-            <select id="rb-period" value={form.period} onChange={(e) => set('period', e.target.value)}>
-              <option value="month">Monthly</option>
-              <option value="quarter">Quarterly</option>
-              <option value="half_year">Half-yearly</option>
-              <option value="year">Yearly</option>
-            </select>
-          </div>
-          <div className="field">
-            <label htmlFor="rb-currency">Currency</label>
-            <input id="rb-currency" maxLength={3} value={form.currency} onChange={(e) => set('currency', e.target.value.toUpperCase())} />
-          </div>
-          <div className="field">
-            <label htmlFor="rb-start">Start date *</label>
-            <input id="rb-start" type="date" required value={form.start_date} onChange={(e) => set('start_date', e.target.value)} />
-          </div>
-          <div className="field">
-            <label htmlFor="rb-end">End date</label>
-            <input id="rb-end" type="date" value={form.end_date} onChange={(e) => set('end_date', e.target.value)} />
-          </div>
-          <div className="field">
-            <label htmlFor="rb-next">Next bill date</label>
-            <input id="rb-next" type="date" value={form.next_bill_date} onChange={(e) => set('next_bill_date', e.target.value)} />
-          </div>
-          <div className="field">
-            <label htmlFor="rb-due">Due days after bill date</label>
-            <input id="rb-due" type="number" min="0" max="365" value={form.due_days} onChange={(e) => set('due_days', e.target.value)} />
-          </div>
-        </div>
+        </section>
 
-        <h3 style={{ marginTop: 20 }}>Lines</h3>
-        {lines.map((line, idx) => (
-          <div key={idx} className="row-actions" style={{ gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
-            <input type="text" placeholder="Description" value={line.description} onChange={(e) => setLine(idx, 'description', e.target.value)} style={{ flex: 2, minWidth: 160 }} required />
-            <select value={line.ledger_account_id} onChange={(e) => setLine(idx, 'ledger_account_id', e.target.value)} aria-label="Account">
-              <option value="">Account…</option>
-              {accounts.map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}
-            </select>
-            <select value={line.expense_category_id} onChange={(e) => setLine(idx, 'expense_category_id', e.target.value)} aria-label="Category">
-              <option value="">Category…</option>
-              {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
-            <select value={line.subscription_id} onChange={(e) => setLine(idx, 'subscription_id', e.target.value)} aria-label="Charged to subscription">
-              <option value="">No subscription</option>
-              {subs.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </select>
-            <input type="number" step="0.001" min="0.001" value={line.quantity} onChange={(e) => setLine(idx, 'quantity', e.target.value)} style={{ width: 80 }} aria-label="Qty" />
-            <input type="number" step="0.01" min="0" placeholder="Price" value={line.unit_price} onChange={(e) => setLine(idx, 'unit_price', e.target.value)} style={{ width: 110 }} required aria-label="Unit price" />
-            {lines.length > 1 && (
-              <button type="button" className="btn-link danger" onClick={() => setLines((prev) => prev.filter((_, i) => i !== idx))}>Remove</button>
-            )}
+        <section className="pb-section">
+          <h2 className="pb-section-title">Lines</h2>
+          <div className="pb-lines-scroll">
+            <table className="pb-lines-table">
+              <thead>
+                <tr>
+                  <th className="pb-col-desc">Description</th>
+                  <th className="pb-col-acct">Account</th>
+                  <th className="pb-col-tax">Category</th>
+                  <th className="pb-col-qty">Qty</th>
+                  <th className="pb-col-rate">Rate</th>
+                  <th className="pb-col-itc">ITC</th>
+                  <th className="pb-col-act" />
+                </tr>
+              </thead>
+              <tbody>
+                {lines.map((line, idx) => (
+                  <tr key={idx}>
+                    <td>
+                      <input
+                        aria-label={`Line ${idx + 1} description`}
+                        type="text"
+                        placeholder="Item"
+                        value={line.description}
+                        onChange={(e) => setLine(idx, 'description', e.target.value)}
+                        required
+                      />
+                      <select
+                        className="pb-sub-select"
+                        value={line.subscription_id}
+                        onChange={(e) => setLine(idx, 'subscription_id', e.target.value)}
+                        aria-label={`Line ${idx + 1} subscription`}
+                      >
+                        <option value="">No subscription</option>
+                        {subs.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                      </select>
+                    </td>
+                    <td>
+                      <select
+                        aria-label={`Line ${idx + 1} account`}
+                        value={line.ledger_account_id}
+                        onChange={(e) => setLine(idx, 'ledger_account_id', e.target.value)}
+                      >
+                        <option value="">Account…</option>
+                        {accounts.map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}
+                      </select>
+                    </td>
+                    <td>
+                      <select
+                        aria-label={`Line ${idx + 1} category`}
+                        value={line.expense_category_id}
+                        onChange={(e) => setLine(idx, 'expense_category_id', e.target.value)}
+                      >
+                        <option value="">Category…</option>
+                        {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                      </select>
+                    </td>
+                    <td>
+                      <input
+                        aria-label={`Line ${idx + 1} quantity`}
+                        type="number"
+                        step="0.001"
+                        min="0.001"
+                        value={line.quantity}
+                        onChange={(e) => setLine(idx, 'quantity', e.target.value)}
+                      />
+                    </td>
+                    <td>
+                      <input
+                        aria-label={`Line ${idx + 1} unit price`}
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        placeholder="Price"
+                        value={line.unit_price}
+                        onChange={(e) => setLine(idx, 'unit_price', e.target.value)}
+                        required
+                      />
+                    </td>
+                    <td className="pb-cell-center">
+                      <input
+                        aria-label={`Line ${idx + 1} input tax credit claimable`}
+                        type="checkbox"
+                        checked={Boolean(line.itc_claimable)}
+                        onChange={(e) => setLine(idx, 'itc_claimable', e.target.checked)}
+                      />
+                    </td>
+                    <td className="pb-cell-center">
+                      {lines.length > 1 && (
+                        <button
+                          type="button"
+                          className="btn secondary small-btn"
+                          aria-label={`Remove line ${idx + 1}`}
+                          onClick={() => setLines((prev) => prev.filter((_, i) => i !== idx))}
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-        ))}
-        <button type="button" className="btn secondary" onClick={() => setLines((prev) => [...prev, { ...EMPTY_LINE }])}>+ Add line</button>
+          <div className="row-actions" style={{ marginTop: 10 }}>
+            <button type="button" className="btn secondary small-btn" onClick={() => setLines((prev) => [...prev, { ...EMPTY_LINE }])}>
+              + Add line
+            </button>
+          </div>
+        </section>
 
-        <div className="field" style={{ marginTop: 16 }}>
-          <label htmlFor="rb-notes">Notes</label>
-          <textarea id="rb-notes" rows={2} value={form.notes} onChange={(e) => set('notes', e.target.value)} />
-        </div>
+        <section className="pb-section">
+          <h2 className="pb-section-title">Notes</h2>
+          <div className="field">
+            <label htmlFor="rb-notes">Notes</label>
+            <textarea id="rb-notes" rows={2} value={form.notes} onChange={(e) => set('notes', e.target.value)} />
+          </div>
+        </section>
 
-        <div className="row-actions" style={{ marginTop: 16, gap: 8 }}>
-          <button type="submit" className="btn" disabled={saving}>{saving ? 'Saving…' : isEdit ? 'Save changes' : 'Create recurring bill'}</button>
+        <div className="pb-form-actions">
           <Link className="btn secondary" to="/recurring-bills">Cancel</Link>
+          <button type="submit" className="btn" disabled={saving} aria-busy={saving}>
+            {saving ? 'Saving…' : isEdit ? 'Save changes' : 'Create recurring bill'}
+          </button>
         </div>
       </form>
     </div>

@@ -1,0 +1,421 @@
+/* Shared layout styles for Payables and Recurring Bills.
+   Tokens only (light and dark); flat surfaces, no gradients, glows, coloured left borders or shadows. */
+
+.pb-sub {
+  margin: 4px 0 0;
+}
+
+.pb-table-panel {
+  padding: 0;
+  overflow-x: auto;
+}
+
+.pb-num {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-nowrap {
+  white-space: nowrap;
+}
+
+.pb-section-title {
+  margin: 0 0 12px;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.pb-section + .pb-section {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+/* Quiet "who is owed" ageing summary panel on Bills */
+.pb-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 14px 28px;
+  margin-bottom: 16px;
+}
+
+.pb-summary-total {
+  padding-right: 28px;
+  border-right: 1px solid var(--line);
+}
+
+.pb-summary-value {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pb-summary-buckets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  flex: 1 1 320px;
+}
+
+.pb-summary-bucket-val {
+  font-size: 15px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Detail facts grid & vendor balances */
+.pb-balance-value {
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Right-aligned totals block under bill lines (matches InvoiceDetail TaxTotals) */
+.pb-totals-wrap {
+  display: flex;
+  justify-content: flex-end;
+  padding: 12px 16px 16px;
+  border-top: 1px solid var(--line);
+}
+
+.pb-totals {
+  width: 100%;
+  max-width: 380px;
+  border-collapse: collapse;
+}
+
+.pb-totals tr {
+  cursor: default;
+}
+
+.pb-totals td {
+  padding: 6px 0;
+  border-bottom: 0;
+}
+
+.pb-totals td:last-child {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-totals tr.is-strong td {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* BillForm / RecurringBillForm preview box */
+.pb-preview {
+  margin-top: 14px;
+  padding: 12px 16px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Scrollable lines editor tables */
+.pb-lines-scroll {
+  overflow-x: auto;
+  margin: 0 -4px;
+  padding: 0 4px;
+}
+
+.pb-lines-table {
+  min-width: 1040px;
+}
+
+.pb-lines-table th,
+.pb-lines-table td {
+  vertical-align: top;
+}
+
+.pb-lines-table td.pb-cell-center {
+  text-align: center;
+}
+
+/* The tick box and Remove sit level with the first row of 36px inputs. */
+.pb-lines-table td.pb-cell-center input[type='checkbox'] {
+  margin: 10px 0 0;
+}
+
+.pb-col-qty {
+  width: 88px;
+}
+
+.pb-col-rate {
+  width: 128px;
+}
+
+.pb-col-tax {
+  width: 164px;
+}
+
+.pb-col-kind {
+  width: 160px;
+}
+
+.pb-col-acct {
+  min-width: 190px;
+}
+
+.pb-col-desc {
+  min-width: 200px;
+}
+
+.pb-col-act {
+  width: 78px;
+  white-space: nowrap;
+}
+
+.pb-col-itc {
+  width: 48px;
+  text-align: center;
+}
+
+.pb-sub-select {
+  margin-top: 6px;
+  font-size: 12px;
+}
+
+.pb-check-label,
+.field label.pb-check-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  margin-bottom: 0;
+  font-weight: 450;
+  cursor: pointer;
+}
+
+.pb-check-label input[type='checkbox'] {
+  flex: none;
+  margin: 0;
+}
+
+.pb-check-offset {
+  margin-top: 22px;
+}
+
+.pb-inline-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.pb-inline-grow {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.pb-span-2 {
+  grid-column: 1 / -1;
+}
+
+.pb-tax-triple {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.pb-form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+
+.pb-alloc-input {
+  width: 140px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-summary-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-top: 12px;
+  padding: 10px 14px;
+  background: var(--surface-2);
+  border-radius: var(--r);
+  font-size: 13.5px;
+}
+
+.pb-badge-gap {
+  margin-left: 6px;
+}
+
+.pb-panel-gap {
+  margin-top: 16px;
+}
+
+.pb-panel-mb {
+  margin-bottom: 16px;
+}
+
+.pb-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 16px 20px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.pb-card-head h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.pb-dialog-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+
+.pb-apply-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) 150px 160px auto;
+  gap: 12px;
+  align-items: end;
+}
+
+.pb-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+
+.pb-card-head select {
+  padding: 6px 30px 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+
+.pb-card-body {
+  padding: 14px 20px;
+}
+
+.pb-empty-pad {
+  padding: 14px 20px;
+  margin: 0;
+}
+
+.pb-alert-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.pb-date-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.pb-add-charge {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) 100px 130px auto;
+  gap: 12px;
+  align-items: end;
+  padding: 14px 20px 16px;
+  border-top: 1px solid var(--line);
+}
+
+.pb-add-charge .field,
+.pb-apply-row .field {
+  margin-bottom: 0;
+}
+
+.pb-check-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin-top: 4px;
+}
+
+.pb-detail-grid-gap {
+  margin-bottom: 16px;
+}
+
+.pb-col-panels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+  align-items: start;
+}
+
+.pb-col-panels > .panel {
+  margin-bottom: 0;
+  min-width: 0;
+}
+
+.pb-table-note {
+  padding: 12px 20px 0;
+  margin: 0;
+}
+
+.pb-panel-note {
+  margin: 0 0 12px;
+}
+
+@media (max-width: 900px) {
+  .pb-col-panels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .pb-summary-total {
+    width: 100%;
+    padding-right: 0;
+    padding-bottom: 12px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .pb-tax-triple {
+    grid-template-columns: 1fr;
+  }
+
+  .pb-apply-row,
+  .pb-add-charge {
+    grid-template-columns: 1fr;
+  }
+
+  .pb-check-offset {
+    margin-top: 0;
+  }
+
+  .pb-totals-wrap {
+    padding: 12px 14px 14px;
+  }
+}

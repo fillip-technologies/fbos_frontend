@@ -1044,7 +1044,7 @@
 .dash-page::before {
   content: '';
   position: fixed;
-  top: 58px;
+  top: 56px;
   right: 0;
   bottom: 0;
   left: var(--sidebar-w);

@@ -64,14 +64,14 @@ export default function Expenses() {
           <p className="muted small" style={{ margin: '4px 0 0' }}>Rent, travel, marketing and other running costs of the company.</p>
         </div>
         <div className="row-actions">
-          <OrgSwitcher onChange={() => paging.reset} />
+          <OrgSwitcher onChange={() => paging.reset()} />
           {hasAccess(user, ACCESS.manageExpenses) && <button className="btn" onClick={() => setCreating(true)}>+ Expense</button>}
         </div>
       </div>
 
-      <div className="segmented" role="group" aria-label="Approval" style={{ marginBottom: 12 }}>
+      <div className="version-tabs" role="group" aria-label="Approval">
         {STATUS_TABS.map(([key, label]) => (
-          <button key={key || 'all'} type="button" className={filters.approval_status === key ? 'active' : ''} aria-pressed={filters.approval_status === key}
+          <button key={key || 'all'} type="button" className={filters.approval_status === key ? 'version-tab active' : 'version-tab'} aria-pressed={filters.approval_status === key}
             onClick={() => setFilter('approval_status', key)}>
             {label}
           </button>

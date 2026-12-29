@@ -189,7 +189,7 @@ export default function MyWorkUnified({ orgId }) {
         </button>
       </div>
 
-      <div className="segmented" role="tablist" aria-label="Filter my work by area" style={{ marginBottom: 12, flexWrap: 'wrap' }}>
+      <div className="version-tabs" role="tablist" aria-label="Filter my work by area">
         {MY_WORK_FILTERS.map((f) => {
           const count = myWorkCountFor(counts, allItems, f.key)
           return (
@@ -198,9 +198,8 @@ export default function MyWorkUnified({ orgId }) {
               type="button"
               role="tab"
               aria-selected={sourceFilter === f.key}
-              className={sourceFilter === f.key ? 'active' : ''}
+              className={sourceFilter === f.key ? 'version-tab active' : 'version-tab'}
               onClick={() => setSourceFilter(f.key)}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
             >
               {f.key !== 'all' && <SourceIcon source={f.key} />}
               <span>{f.label}</span>

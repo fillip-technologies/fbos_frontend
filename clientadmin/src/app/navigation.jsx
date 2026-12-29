@@ -1,6 +1,6 @@
 ﻿import { ACCESS } from '@/features/auth/access.js'
 import { inventoryPageOn } from '@/features/inventory/flags.js'
-import { BUSINESS_GROUPS, COMMERCIAL_GROUPS, CORPORATE_GROUPS, CUSTOMER_GROUPS, GOVERNANCE_GROUPS, MONEY_GROUPS, PROJECT_GROUPS, TECHNOLOGY_GROUPS, pathsOf, sectionsFor } from '@/app/settingsMenu.js'
+import { buildWorkspaces } from '@/app/workspaces.js'
 
 const icon = (d) => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -975,45 +975,19 @@ const DESCRIPTIONS = {
   '/committees': 'Governance committees, members, and linked committee meetings.',
 }
 
-// Sidebar sections: the groups of the Fillip enterprise plan, after the person's own
-// "Employee Self-Service" (a company leader's menu starts with "CEO & Executive Control" instead:
-// `sectionsFor`). Sub-headings are the plan's module names (`settingsMenu.js`). A page listed
-// nowhere lands in Settings, so a new NAV_ITEMS entry is never hidden. On a long menu only the
-// `startsOpen` sections begin open; with a shorter one a section with `openFor` starts open only for
-// people who hold that permission. Section ids are what people's folded/open choice is saved under.
-const grouped = (groups) => ({ groups, paths: pathsOf(groups) })
-
-export const SECTIONS = [
-  {
-    id: 'work',
-    label: 'Employee Self-Service',
-    startsOpen: true,
-    hint: 'What is on your plate',
-    paths: ['/', '/announcements', '/team-dashboard', '/ceo', '/tasks', '/approvals', '/policies', '/people/leaves', '/people/my-job', '/people/my-appraisal', '/people/my-training', '/people/my-payslips', '/people/my-salary', '/people/my-letters', '/people/my-education', '/people/my-documents', '/people/my-verification', '/performance/me', '/work-report', '/requests', '/people/interviews', '/mail'],
-  },
-  { id: 'delivery', label: 'Project & Delivery', hint: 'The work you deliver, and how it is done', ...grouped(PROJECT_GROUPS) },
-  { id: 'company', label: 'Governance & Strategy', openFor: ACCESS.deliverySetup, hint: 'How the company is organised, its goals and procedures', ...grouped(GOVERNANCE_GROUPS) },
-  { id: 'sales', label: 'Commercial & Revenue', openFor: ACCESS.manageLeads, hint: 'From enquiry to customer', ...grouped(COMMERCIAL_GROUPS) },
-  { id: 'money', label: 'Money', openFor: ACCESS.books, hint: 'What comes in, what goes out, and what the company is worth', ...grouped(MONEY_GROUPS) },
-  { id: 'business', label: 'Business Vertical', hint: 'Overview dashboards by client segment (not the customer list)', ...grouped(BUSINESS_GROUPS) },
-  { id: 'people', label: 'Corporate Management', hint: 'People, pay and purchasing', ...grouped(CORPORATE_GROUPS) },
-  { id: 'assets', label: 'Technology & Assurance', openFor: ACCESS.manageAssets, hint: 'Equipment, stock and security', ...grouped(TECHNOLOGY_GROUPS) },
-  { id: 'plan', label: 'Customer & Intelligence', hint: 'Support, documents and analysis', ...grouped(CUSTOMER_GROUPS) },
-  { id: 'settings', label: 'Settings', openFor: ACCESS.deliverySetup, hint: 'Set once; change now and then', paths: ['/custom-fields', '/verticals', '/data-import', '/webhooks', '/mail-controller', '/settings/notifications', '/automatic-tasks'] },
-]
-
 // Every item carries its description, so each place that lists pages can say what they are for.
 for (const item of NAV_ITEMS) item.description = DESCRIPTIONS[item.to] ?? null
 
-// The items a user may open, grouped into sections (empty sections dropped).
+// The items a user may open, grouped into workspaces (empty workspaces dropped).
+// Kept with the same output shape for CommandPalette and HomeParts.
 export function navSections(items) {
-  const groups = sectionsFor(SECTIONS, items).map((s) => ({ ...s, items: [] }))
-  for (const item of items) {
-    const group = groups.find((g) => g.paths.includes(item.to)) ?? groups.find((g) => g.id === 'settings')
-    group.items.push(item)
-  }
-  for (const g of groups) g.items.sort((a, b) => g.paths.indexOf(a.to) - g.paths.indexOf(b.to))
-  return groups.filter((g) => g.items.length > 0)
+  return buildWorkspaces(items).map(({ id, label, hint, openFor, items: wsItems }) => ({
+    id,
+    label,
+    hint,
+    openFor,
+    items: wsItems,
+  }))
 }
 
 // Pages with no sidebar entry of their own, and the entry they belong under (for the breadcrumb

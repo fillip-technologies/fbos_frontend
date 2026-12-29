@@ -40,6 +40,26 @@ export const MANAGED_BY_LABELS = {
   third_party: 'Third party',
 }
 
+export const BILL_TIMING_LABELS = {
+  advance: 'Advance',
+  arrears: 'Arrears',
+}
+
+const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+export function billTimingLabel(timing) {
+  return BILL_TIMING_LABELS[timing] || (timing ? timing.charAt(0).toUpperCase() + timing.slice(1) : '—')
+}
+
+// "2026-12" (or "2026-12-01") -> "Dec 2026"
+export function monthLabel(monthStr) {
+  if (!monthStr) return '—'
+  const m = /^(\d{4})-(\d{2})/.exec(String(monthStr).trim())
+  if (!m) return String(monthStr)
+  const name = SHORT_MONTHS[Number(m[2]) - 1]
+  return name ? `${name} ${m[1]}` : String(monthStr)
+}
+
 export function periodLabel(period) {
   return PERIOD_LABELS[period] || period || '—'
 }
@@ -81,4 +101,12 @@ export function renewalBadge(dateStr, todayStr) {
   if (days <= 7) return { days, tone: 'warn', label: `In ${days}d` }
   if (days <= 30) return { days, tone: 'info', label: `In ${days}d` }
   return { days, tone: 'muted', label: `In ${days}d` }
+}
+
+// Maps renewalBadge() tones to existing .badge.<cls> tokens in app/styles.css.
+export function renewalBadgeClass(tone) {
+  if (tone === 'bad') return 'red'
+  if (tone === 'warn') return 'amber'
+  if (tone === 'info') return 'open'
+  return 'inactive'
 }

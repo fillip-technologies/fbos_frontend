@@ -141,7 +141,7 @@
 .ouc-type-eg { font-size: 11.5px; color: var(--muted); }
 .ouc-actions { margin-top: 2px; }
 
-.ouc-preview { position: sticky; top: 76px; padding: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow-1); }
+.ouc-preview { position: sticky; top: 72px; padding: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow-1); }
 .ouc-preview h3 { margin: 0 0 12px; font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
 .ouc-path { list-style: none; margin: 0 0 14px; padding: 0; }
 .ouc-path li { position: relative; display: flex; align-items: center; gap: 8px; padding: 6px 10px; margin-left: 0; border-radius: 9px; background: var(--ou-tint); color: var(--ou-ink); font-size: 13px; font-weight: 600; word-break: break-word; }

@@ -324,25 +324,25 @@ export default function PayrollRunDetail() {
         </div>
       )}
 
+      <div className="version-tabs" role="group" aria-label="Filter employees">
+        <button
+          type="button"
+          className={filter === 'all' ? 'version-tab active' : 'version-tab'}
+          aria-pressed={filter === 'all'}
+          onClick={() => setFilter('all')}
+        >
+          All ({workers.length})
+        </button>
+        <button
+          type="button"
+          className={filter === 'attention' ? 'version-tab active' : 'version-tab'}
+          aria-pressed={filter === 'attention'}
+          onClick={() => setFilter('attention')}
+        >
+          Needs attention ({attentionCount})
+        </button>
+      </div>
       <div className="toolbar pr-filter-bar">
-        <div className="segmented" role="group" aria-label="Filter employees">
-          <button
-            type="button"
-            className={filter === 'all' ? 'active' : undefined}
-            aria-pressed={filter === 'all'}
-            onClick={() => setFilter('all')}
-          >
-            All ({workers.length})
-          </button>
-          <button
-            type="button"
-            className={filter === 'attention' ? 'active' : undefined}
-            aria-pressed={filter === 'attention'}
-            onClick={() => setFilter('attention')}
-          >
-            Needs attention ({attentionCount})
-          </button>
-        </div>
         <SearchBox
           value={query}
           placeholder="Search employee, code or issue"

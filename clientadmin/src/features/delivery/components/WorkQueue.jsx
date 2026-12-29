@@ -60,15 +60,15 @@ export default function WorkQueue({ orgId, names, taskTypes }) {
 
   return (
     <>
+      <div className="version-tabs" role="tablist">
+        <button type="button" role="tab" aria-selected={mode === 'mine'} className={mode === 'mine' ? 'version-tab active' : 'version-tab'} onClick={() => { setMode('mine'); setFocusId(null) }}>
+          My queue
+        </button>
+        <button type="button" role="tab" aria-selected={mode === 'pool'} className={mode === 'pool' ? 'version-tab active' : 'version-tab'} onClick={() => { setMode('pool'); setFocusId(null) }}>
+          Team pool
+        </button>
+      </div>
       <div className="toolbar">
-        <div className="segmented" role="tablist">
-          <button type="button" role="tab" aria-selected={mode === 'mine'} className={mode === 'mine' ? 'active' : ''} onClick={() => { setMode('mine'); setFocusId(null) }}>
-            My queue
-          </button>
-          <button type="button" role="tab" aria-selected={mode === 'pool'} className={mode === 'pool' ? 'active' : ''} onClick={() => { setMode('pool'); setFocusId(null) }}>
-            Team pool
-          </button>
-        </div>
         <label className="inline-check">
           <input type="checkbox" checked={dueSoonOnly} onChange={(e) => setDueSoonOnly(e.target.checked)} />
           Due today or overdue

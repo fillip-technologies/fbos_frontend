@@ -62,9 +62,9 @@ export default function WorkReport() {
         <h1>Weekly work report</h1>
         <div className="wr-controls">
           {canTeam && (
-            <div className="wr-switch" role="group" aria-label="Whose report">
-              <button type="button" aria-pressed={view === 'person'} onClick={() => go({ view: null })}>Person</button>
-              <button type="button" aria-pressed={view === 'team'} onClick={() => go({ view: 'team' })}>Team</button>
+            <div className="segmented" role="group" aria-label="Whose report">
+              <button type="button" className={view === 'person' ? 'active' : ''} aria-pressed={view === 'person'} onClick={() => go({ view: null })}>Person</button>
+              <button type="button" className={view === 'team' ? 'active' : ''} aria-pressed={view === 'team'} onClick={() => go({ view: 'team' })}>Team</button>
             </div>
           )}
           {view === 'person' && canTeam && people && (

@@ -86,7 +86,6 @@
 .leave-part-segmented { display: flex; flex-wrap: wrap; width: fit-content; max-width: 100%; }
 .leave-part-segmented button:disabled { color: var(--muted); cursor: not-allowed; opacity: 0.6; }
 .leave-part-segmented button:disabled:hover { color: var(--muted); }
-.leave-part-segmented button:focus-visible { outline: none; box-shadow: var(--ring); }
 
 /* Payroll review (PayrollRunDetail & PayrollWorkerDetail): flat, brand-aligned, responsive to 380px. */
 .pr-back { margin: 0 0 10px; font-size: 13px; }

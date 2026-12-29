@@ -163,7 +163,7 @@ export function Geography({ n, screen, names, fmt }) {
   const state = tab === 'projects' ? (section.projects_by_state ?? { available: false, reason: 'unavailable' }) : section
   return (
     <Panel n={n} title="Geography Performance (India)" state={state} to="/invoices">
-      <div className="cc-tabs" role="group" aria-label="Show by">
+      <div className="segmented chart-toggle cc-map-switch" role="group" aria-label="Show by">
         {[['revenue', 'Revenue'], ['projects', 'Projects'], ['clients', 'Clients']].map(([key, text]) => (
           <button key={key} type="button" className={tab === key ? 'active' : ''} aria-pressed={tab === key} onClick={() => setTab(key)}>{text}</button>
         ))}

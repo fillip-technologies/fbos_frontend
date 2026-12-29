@@ -100,14 +100,14 @@ export default function Handovers({ orgId, names }) {
   const cols = showActions ? 6 : 5
   return (
     <>
+      <div className="version-tabs" role="tablist">
+        {VIEWS.map(([key, label]) => (
+          <button key={key} type="button" role="tab" aria-selected={view === key} className={view === key ? 'version-tab active' : 'version-tab'} onClick={() => { resetPaging(); setView(key) }}>
+            {label}
+          </button>
+        ))}
+      </div>
       <div className="toolbar">
-        <div className="segmented" role="tablist">
-          {VIEWS.map(([key, label]) => (
-            <button key={key} type="button" role="tab" aria-selected={view === key} className={view === key ? 'active' : ''} onClick={() => { resetPaging(); setView(key) }}>
-              {label}
-            </button>
-          ))}
-        </div>
         {names.units && (
           <select aria-label="Team" value={unitId} onChange={(e) => { resetPaging(); setUnitId(e.target.value) }}>
             <option value="">{['outgoing', 'results'].includes(view) ? 'From any team' : 'To any team'}</option>

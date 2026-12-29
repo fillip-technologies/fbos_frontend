@@ -1,19 +1,31 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { money } from '@/features/finance/utils.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import { billsApi, vendorCreditsApi, vendorPaymentsApi, vendorsApi } from '@/features/payables/api.js'
 import VendorFormDialog from '@/features/payables/components/VendorFormDialog.jsx'
-import { billStatusLabel } from '@/features/payables/payables.js'
+import { billStatusLabel, creditStatusLabel, paymentModeLabel, tdsSectionLabel, vendorTypeLabel } from '@/features/payables/payables.js'
+import '@/features/payables/payables.css'
 import { invalidate, useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { DetailSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
+import { formatDate } from '@/shared/utils/format.js'
+
+function Detail({ label, children }) {
+  return (
+    <div>
+      <div className="detail-label">{label}</div>
+      <div className="detail-value">{children || <span className="muted">—</span>}</div>
+    </div>
+  )
+}
 
 export default function VendorDetail() {
   const { id } = useParams()
+  const navigate = useNavigate()
   const { user } = useAuth()
   const { orgId } = useActiveOrg()
   const canWrite = hasAccess(user, ACCESS.manageVendors)
@@ -47,50 +59,77 @@ export default function VendorDetail() {
     <div>
       <div className="page-head">
         <div>
-          <h1>{v.name}</h1>
-          <p className="muted small" style={{ margin: '4px 0 0' }}>
-            <span className="mono">{v.code}</span> · {v.vendor_type} {v.is_msme ? '· MSME' : ''}
+          <h1>
+            {v.name} <StatusBadge status={v.status} />
+          </h1>
+          <p className="muted small pb-sub">
+            <span className="mono">{v.code}</span> · {vendorTypeLabel(v.vendor_type)}{v.is_msme ? ' · MSME' : ''}
           </p>
         </div>
         <div className="row-actions">
           {canWriteBills && <Link className="btn secondary" to={`/bills/new?vendor=${v.id}`}>+ New bill</Link>}
           {canPay && <Link className="btn" to={`/pay-bills?vendor=${v.id}`}>Pay bills</Link>}
-          {canWrite && <button className="btn secondary" onClick={() => setEditing(true)}>Edit</button>}
-          {canWrite && v.status === 'active' && <button className="btn secondary" onClick={deactivate}>Deactivate</button>}
+          {canWrite && <button type="button" className="btn secondary" onClick={() => setEditing(true)}>Edit</button>}
+          {canWrite && v.status === 'active' && <button type="button" className="btn secondary" onClick={deactivate}>Deactivate</button>}
         </div>
       </div>
 
       <ErrorBanner error={actionError} />
 
-      <div className="panel">
-        <div className="grid-2">
-          <div><div className="muted small">Balance owed</div><div className="mono" style={{ fontSize: 20, fontWeight: 600 }}>{money(v.balance_owed, 'INR')}</div></div>
-          <div><div className="muted small">Advance balance</div><div className="mono" style={{ fontSize: 20, fontWeight: 600 }}>{money(v.advance_balance, 'INR')}</div></div>
-          <div><div className="muted small">GSTIN / State</div><div className="mono">{v.gstin || 'Unregistered'} {v.state_code ? `(${v.state_code})` : ''}</div></div>
-          <div><div className="muted small">PAN / Default TDS</div><div className="mono">{v.pan || (v.has_pan ? '—' : 'No PAN (20%)')} · {v.default_tds_section || 'None'}</div></div>
-          <div><div className="muted small">Terms</div><div>{v.payment_terms_days != null ? `${v.payment_terms_days} days` : 'Company default'} {v.udyam_no ? `· ${v.udyam_no}` : ''}</div></div>
-          <div><div className="muted small">Contact</div><div>{v.contact_name || '—'} {v.email ? `· ${v.email}` : ''} {v.phone ? `· ${v.phone}` : ''}</div></div>
-          <div><div className="muted small">Bank</div><div className="mono">{v.ifsc || '—'} {v.account_last4 ? `•••• ${v.account_last4}` : ''}</div></div>
-          <div><div className="muted small">Status</div><StatusBadge value={v.status} /></div>
+      <div className="panel pb-panel-mb">
+        <div className="details-grid">
+          <Detail label="Balance owed"><span className="mono pb-balance-value">{money(v.balance_owed, 'INR')}</span></Detail>
+          <Detail label="Advance balance"><span className="mono pb-balance-value">{money(v.advance_balance, 'INR')}</span></Detail>
+          <Detail label="GSTIN / State">
+            <span className="mono">{v.gstin || 'Unregistered'}{v.state_code ? ` (${v.state_code})` : ''}</span>
+          </Detail>
+          <Detail label="PAN / Default TDS">
+            <span className="mono">{v.pan || (v.has_pan ? '—' : 'No PAN (20%)')}</span>
+            {v.default_tds_section ? ` · ${tdsSectionLabel(v.default_tds_section)}` : ''}
+          </Detail>
+          <Detail label="Terms">
+            {v.payment_terms_days != null ? `${v.payment_terms_days} days` : 'Company default'}
+            {v.udyam_no ? ` · ${v.udyam_no}` : ''}
+          </Detail>
+          <Detail label="Contact">
+            {[v.contact_name, v.email, v.phone].filter(Boolean).join(' · ') || null}
+          </Detail>
+          <Detail label="Bank">
+            {(v.ifsc || v.account_last4) && <span className="mono">{v.ifsc || '—'}{v.account_last4 ? ` •••• ${v.account_last4}` : ''}</span>}
+          </Detail>
+          <Detail label="Status"><StatusBadge status={v.status} /></Detail>
         </div>
       </div>
 
       {canBills && (
         <>
-          <div className="panel">
-            <h2 style={{ marginTop: 0, fontSize: 16 }}>Bills</h2>
-            {(billsQ.data?.data ?? []).length === 0 ? <p className="muted small">No bills yet.</p> : (
-              <table className="table">
-                <thead><tr><th>Bill</th><th>Date</th><th>Due</th><th>Status</th><th style={{ textAlign: 'right' }}>Total</th><th style={{ textAlign: 'right' }}>Balance</th></tr></thead>
+          <div className="panel pb-table-panel pb-panel-mb">
+            <div className="pb-card-head">
+              <h2>Bills</h2>
+            </div>
+            {(billsQ.data?.data ?? []).length === 0 ? (
+              <p className="muted small" style={{ padding: '14px 20px', margin: 0 }}>No bills yet.</p>
+            ) : (
+              <table>
+                <thead>
+                  <tr>
+                    <th>Bill</th>
+                    <th>Date</th>
+                    <th>Due</th>
+                    <th className="pb-num">Total</th>
+                    <th className="pb-num">Balance</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
                 <tbody>
                   {billsQ.data.data.map((b) => (
-                    <tr key={b.id}>
+                    <tr key={b.id} onClick={(e) => { if (!e.target.closest('a, button')) navigate(`/bills/${b.id}`) }}>
                       <td><Link to={`/bills/${b.id}`} className="mono">{b.bill_no}</Link></td>
-                      <td>{b.bill_date}</td>
-                      <td>{b.due_date}</td>
-                      <td><StatusBadge value={b.status} label={billStatusLabel(b.status)} /></td>
-                      <td className="mono" style={{ textAlign: 'right' }}>{money(b.net_payable, b.currency)}</td>
-                      <td className="mono" style={{ textAlign: 'right' }}>{money(b.balance_due, b.currency)}</td>
+                      <td className="pb-nowrap">{formatDate(b.bill_date)}</td>
+                      <td className="pb-nowrap">{formatDate(b.due_date)}</td>
+                      <td className="mono pb-num">{money(b.net_payable, b.currency)}</td>
+                      <td className="mono pb-num">{money(b.balance_due, b.currency)}</td>
+                      <td><StatusBadge status={b.status} label={billStatusLabel(b.status)} /></td>
                     </tr>
                   ))}
                 </tbody>
@@ -98,19 +137,31 @@ export default function VendorDetail() {
             )}
           </div>
 
-          <div className="panel">
-            <h2 style={{ marginTop: 0, fontSize: 16 }}>Payments & advances</h2>
-            {(paysQ.data?.data ?? []).length === 0 ? <p className="muted small">No payments yet.</p> : (
-              <table className="table">
-                <thead><tr><th>Date</th><th>Mode</th><th>Reference</th><th style={{ textAlign: 'right' }}>Amount</th><th style={{ textAlign: 'right' }}>Advance left</th></tr></thead>
+          <div className="panel pb-table-panel pb-panel-mb">
+            <div className="pb-card-head">
+              <h2>Payments &amp; advances</h2>
+            </div>
+            {(paysQ.data?.data ?? []).length === 0 ? (
+              <p className="muted small" style={{ padding: '14px 20px', margin: 0 }}>No payments yet.</p>
+            ) : (
+              <table>
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Mode</th>
+                    <th>Reference</th>
+                    <th className="pb-num">Amount</th>
+                    <th className="pb-num">Advance left</th>
+                  </tr>
+                </thead>
                 <tbody>
                   {paysQ.data.data.map((p) => (
                     <tr key={p.id}>
-                      <td>{p.payment_date}</td>
-                      <td>{p.mode}</td>
+                      <td className="pb-nowrap">{formatDate(p.payment_date)}</td>
+                      <td>{paymentModeLabel(p.mode)}</td>
                       <td className="mono">{p.reference || '—'}</td>
-                      <td className="mono" style={{ textAlign: 'right' }}>{money(p.amount, p.currency)}</td>
-                      <td className="mono" style={{ textAlign: 'right' }}>{money(p.unallocated_amount, p.currency)}</td>
+                      <td className="mono pb-num">{money(p.amount, p.currency)}</td>
+                      <td className="mono pb-num">{money(p.unallocated_amount, p.currency)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -118,19 +169,31 @@ export default function VendorDetail() {
             )}
           </div>
 
-          <div className="panel">
-            <h2 style={{ marginTop: 0, fontSize: 16 }}>Vendor credits</h2>
-            {(creditsQ.data?.data ?? []).length === 0 ? <p className="muted small">No credits yet.</p> : (
-              <table className="table">
-                <thead><tr><th>Number</th><th>Date</th><th>Status</th><th style={{ textAlign: 'right' }}>Total</th><th style={{ textAlign: 'right' }}>Unapplied</th></tr></thead>
+          <div className="panel pb-table-panel">
+            <div className="pb-card-head">
+              <h2>Vendor credits</h2>
+            </div>
+            {(creditsQ.data?.data ?? []).length === 0 ? (
+              <p className="muted small" style={{ padding: '14px 20px', margin: 0 }}>No credits yet.</p>
+            ) : (
+              <table>
+                <thead>
+                  <tr>
+                    <th>Number</th>
+                    <th>Date</th>
+                    <th className="pb-num">Total</th>
+                    <th className="pb-num">Unapplied</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
                 <tbody>
                   {creditsQ.data.data.map((c) => (
                     <tr key={c.id}>
                       <td className="mono">{c.credit_no}</td>
-                      <td>{c.credit_date}</td>
-                      <td><StatusBadge value={c.status} /></td>
-                      <td className="mono" style={{ textAlign: 'right' }}>{money(c.grand_total, c.currency)}</td>
-                      <td className="mono" style={{ textAlign: 'right' }}>{money(c.unapplied_amount, c.currency)}</td>
+                      <td className="pb-nowrap">{formatDate(c.credit_date)}</td>
+                      <td className="mono pb-num">{money(c.grand_total, c.currency)}</td>
+                      <td className="mono pb-num">{money(c.unapplied_amount, c.currency)}</td>
+                      <td><StatusBadge status={c.status} label={creditStatusLabel(c.status)} /></td>
                     </tr>
                   ))}
                 </tbody>
