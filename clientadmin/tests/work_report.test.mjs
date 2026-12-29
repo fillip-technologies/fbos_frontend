@@ -2,8 +2,8 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert'
 
 import {
-  dayLog, groupWork, longDate, minutesText, personWeek, reportDueWeek, reportPeriod, shiftWeek, summaryLines, teamWeek, weekFromParam, weekLabel,
-  weekOf, weekState, weekdayName, workOf,
+  canReportOn, dayLog, groupWork, longDate, minutesText, periodFromParams, periodKey, personWeek, pickDay, reportDueWeek, reportPeriod, shiftWeek,
+  summaryLines, teamWeek, weekFromParam, weekLabel, weekOf, weekdayName, workOf,
 } from '../src/features/delivery/workReport.js'
 
 const at = (day, time = '10:00') => new Date(`${day}T${time}:00`).toISOString()
@@ -40,9 +40,67 @@ describe('weeks run Monday to Friday', () => {
     assert.equal(reportDueWeek(new Date(2026, 11, 25)).from, '2026-12-21')
     assert.equal(reportDueWeek(new Date(2026, 11, 26)).from, '2026-12-21')
     assert.equal(reportDueWeek(new Date(2026, 11, 24)), null)
-    const week = weekOf(new Date(2026, 11, 21))
-    assert.equal(weekState(week, new Date(2026, 11, 21)), 'current')
-    assert.equal(weekState(week, new Date(2027, 0, 2)), 'past')
+  })
+})
+
+describe('the period a report covers', () => {
+  const now = new Date(2026, 11, 30, 15, 0) // a Wednesday
+  const ends = (params, at = now) => {
+    const p = periodFromParams(params, at)
+    return [p.from, p.to, p.kind]
+  }
+
+  it("is this week's Monday to today unless days are picked", () => {
+    assert.deepEqual(ends({}), ['2026-12-28', '2026-12-30', 'current'])
+    assert.deepEqual(ends({ week: '2026-12-29' }), ['2026-12-28', '2026-12-30', 'current'])
+    assert.deepEqual(ends({}, new Date(2026, 11, 28)), ['2026-12-28', '2026-12-28', 'current'])
+    assert.deepEqual(ends({}, new Date(2027, 0, 3)), ['2026-12-28', '2027-01-03', 'current'])
+    assert.deepEqual(ends({ from: '2026-12-28', to: '2026-12-30' }), ['2026-12-28', '2026-12-30', 'current'])
+    assert.equal(reportPeriod(periodFromParams({}, now)), '28 December 2026 – 30 December 2026')
+  })
+
+  it('takes picked days and whole past weeks', () => {
+    assert.deepEqual(ends({ from: '2026-11-10', to: '2026-12-05' }), ['2026-11-10', '2026-12-05', 'custom'])
+    assert.equal(periodFromParams({ from: '2026-11-10', to: '2026-12-05' }, now).days.length, 26)
+    assert.deepEqual(ends({ week: '2026-12-16' }), ['2026-12-14', '2026-12-20', 'week'])
+    assert.equal(reportPeriod(periodFromParams({ week: '2026-12-16' }, now)), '14 December 2026 – 18 December 2026')
+    assert.equal(reportPeriod(periodFromParams({ from: '2026-12-19', to: '2026-12-19' }, now)), '19 December 2026')
+  })
+
+  it('puts odd addresses right: one day, swapped, future, not a day, over a year', () => {
+    assert.deepEqual(ends({ from: '2026-12-16' }), ['2026-12-16', '2026-12-30', 'custom'])
+    assert.deepEqual(ends({ to: '2026-12-16' }), ['2026-12-14', '2026-12-16', 'custom'])
+    assert.deepEqual(ends({ from: '2026-12-16', to: '2026-12-10' }), ['2026-12-10', '2026-12-16', 'custom'])
+    assert.deepEqual(ends({ from: '2027-05-01', to: 'x' }), ['2026-12-28', '2026-12-30', 'current'])
+    assert.equal(periodFromParams({ from: '2001-01-01', to: '2026-12-30' }, now).days.length, 366)
+    assert.equal(canReportOn('0002-12-01', now), false)
+    assert.equal(canReportOn('2026-02-31', now), false)
+    assert.equal(canReportOn('2026-12-31', now), false)
+  })
+
+  it('moves the other day only when it must', () => {
+    const period = { from: '2026-12-14', to: '2026-12-18' }
+    assert.deepEqual(pickDay(period, 'from', '2026-12-01'), { from: '2026-12-01', to: '2026-12-18' })
+    assert.deepEqual(pickDay(period, 'from', '2026-12-22'), { from: '2026-12-22', to: '2026-12-22' })
+    assert.deepEqual(pickDay(period, 'to', '2026-12-10'), { from: '2026-12-10', to: '2026-12-10' })
+    assert.deepEqual(pickDay(period, 'from', '2024-01-01'), { from: '2024-01-01', to: '2024-12-31' })
+  })
+
+  it("keeps a week's notes together as the week goes on", () => {
+    assert.equal(periodKey(periodFromParams({}, now)), '2026-12-28')
+    assert.equal(periodKey(periodFromParams({ week: '2026-12-16' }, now)), '2026-12-14')
+    assert.equal(periodKey({ from: '2026-12-15', to: '2026-12-18' }), '2026-12-15_2026-12-18')
+    assert.equal(periodKey({ from: '2026-12-14', to: '2026-12-22' }), '2026-12-14_2026-12-22')
+  })
+
+  it('leaves empty days out of a long period, and plans from the week it ends in', () => {
+    const long = periodFromParams({ from: '2026-11-02', to: '2026-12-02' }, now)
+    const done = task('sun', { status: 'done', completed_at: at('2026-11-15') })
+    assert.deepEqual(dayLog([done], [], long).map((d) => d.day), ['2026-11-15'])
+    const midweek = periodFromParams({}, now)
+    const report = personWeek([task('fri', { due_at: at('2027-01-01') }), task('next', { due_at: at('2027-01-06') })], [], midweek, now)
+    assert.deepEqual(report.pending.map((t) => t.id), ['fri'])
+    assert.deepEqual(report.plan.map((t) => t.id), ['next'])
   })
 })
 

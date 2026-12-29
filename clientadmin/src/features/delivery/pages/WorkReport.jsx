@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import '@/features/delivery/work-report.css'
 import logo from '@/assets/brand/fillip-logo-name.png'
@@ -7,8 +7,8 @@ import useDeliveryNames from '@/features/delivery/useDeliveryNames.js'
 import { isLate, subtreeIds } from '@/features/delivery/teamDashboard.js'
 import { TASK_STATUS_LABELS, OPEN_TASK_STATUSES, formatDay } from '@/features/delivery/utils.js'
 import {
-  dayLog, dayOfTime, finishedLate, groupWork, longDate, minutesText, parseDay, personWeek, reportPeriod, shiftWeek, teamWeek, weekFromParam,
-  weekLabel, weekState, weekdayName,
+  EARLIEST_DAY, canReportOn, dayLog, dayOfTime, finishedLate, groupWork, isoDay, longDate, minutesText, parseDay, periodFromParams, periodKey,
+  personWeek, pickDay, reportPeriod, shiftWeek, teamWeek, weekOf, weekdayName,
 } from '@/features/delivery/workReport.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
@@ -17,8 +17,8 @@ import { useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { PanelSkeleton } from '@/shared/components/Skeleton.jsx'
 
-// The weekly work report people hand in on Friday (the PDF's 12.3 Daily Work Reporting, kept weekly): one
-// sheet per person or per team, Monday to Friday, ready to print or save as PDF. FBOS fills it from the
+// The work report people hand in on Friday (the PDF's 12.3 Daily Work Reporting): one sheet per person or
+// per team, for this week's Monday to today or any days picked, ready to print or save as PDF. FBOS fills it from the
 // tasks and time already recorded; the person adds their challenges and plan notes, which stay on this
 // computer and go into the printout. Rules in workReport.js.
 const STAMP = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })
@@ -33,9 +33,15 @@ export default function WorkReport() {
   const [params, setParams] = useSearchParams()
   const canTeam = hasAccess(me, ACCESS.teamDashboard)
   const view = canTeam && params.get('view') === 'team' ? 'team' : 'person'
+  const fromParam = params.get('from')
+  const toParam = params.get('to')
   const weekParam = params.get('week')
-  const week = useMemo(() => weekFromParam(weekParam), [weekParam])
-  const state = weekState(week)
+  const today = isoDay(new Date())
+  const week = useMemo(
+    () => periodFromParams({ from: fromParam, to: toParam, week: weekParam }, parseDay(today)),
+    [fromParam, toParam, weekParam, today],
+  )
+  const startWeek = weekOf(parseDay(week.from))
   const personId = (canTeam && params.get('person')) || me?.id
 
   const own = [me?.home_unit, ...(me?.teams ?? [])].filter(Boolean)
@@ -54,12 +60,14 @@ export default function WorkReport() {
     }
     setParams(next, { replace: true })
   }
+  const goWeek = (n) => go({ week: shiftWeek(startWeek, n).from, from: null, to: null })
+  const pick = (end, day) => go({ week: null, ...pickDay(week, end, day) })
   const people = names.people ? [...names.people].sort((a, b) => (a.name ?? '').localeCompare(b.name ?? '')) : null
 
   return (
     <div className="wr">
       <div className="wr-bar">
-        <h1>Weekly work report</h1>
+        <h1>Work report</h1>
         <div className="wr-controls">
           {canTeam && (
             <div className="segmented" role="group" aria-label="Whose report">
@@ -78,16 +86,17 @@ export default function WorkReport() {
               {unitOptions.map((u) => <option key={u.id} value={u.id}>{u.name ?? 'Team'}</option>)}
             </select>
           )}
-          <div className="wr-week" role="group" aria-label="Week">
-            <button type="button" className="wr-arrow" aria-label="Week before" onClick={() => go({ week: shiftWeek(week, -1).from })}>
+          <div className="wr-week" role="group" aria-label="Reporting period">
+            <button type="button" className="wr-arrow" aria-label="Week before" onClick={() => goWeek(-1)}>
               <Chevron back />
             </button>
-            <span className="wr-week-label">{weekLabel(week)}</span>
-            <button type="button" className="wr-arrow" aria-label="Week after" disabled={state !== 'past'} onClick={() => go({ week: shiftWeek(week, 1).from })}>
+            <DayInput label="From" value={week.from} today={today} onPick={(day) => pick('from', day)} />
+            <DayInput label="To" value={week.to} today={today} onPick={(day) => pick('to', day)} />
+            <button type="button" className="wr-arrow" aria-label="Week after" disabled={startWeek.to >= today} onClick={() => goWeek(1)}>
               <Chevron />
             </button>
           </div>
-          {state !== 'current' && <button type="button" className="link-btn" onClick={() => go({ week: null })}>This week</button>}
+          {week.kind !== 'current' && <button type="button" className="link-btn" onClick={() => go({ week: null, from: null, to: null })}>This week</button>}
           <button type="button" className="btn" onClick={() => window.print()}>Print or save as PDF</button>
         </div>
       </div>
@@ -105,6 +114,29 @@ export default function WorkReport() {
   )
 }
 
+// One end of the reporting period. While a date is being typed it passes through half-written ones (year
+// 0002), so only a day a report can take is passed on; leaving the box puts the last good one back.
+function DayInput({ label, value, today, onPick }) {
+  const [draft, setDraft] = useState(value)
+  useEffect(() => setDraft(value), [value])
+  return (
+    <label className="wr-date">
+      <span>{label}</span>
+      <input
+        type="date"
+        value={draft}
+        min={EARLIEST_DAY}
+        max={today}
+        onChange={(e) => {
+          setDraft(e.target.value)
+          if (canReportOn(e.target.value)) onPick(e.target.value)
+        }}
+        onBlur={() => setDraft(value)}
+      />
+    </label>
+  )
+}
+
 function Chevron({ back = false }) {
   return (
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -115,7 +147,7 @@ function Chevron({ back = false }) {
 
 // ---------- One person ----------
 
-// One person's week, in the shape Fillip's weekly reports take: the reporting period and who prepared it,
+// One person's period, in the shape Fillip's weekly reports take: the reporting period and who prepared it,
 // then each day numbered, its work grouped by project (or customer, lead, other work, meetings), each task
 // as its title and the description the person wrote. Then what is pending, next week's plan, time spent
 // and challenges.
@@ -196,14 +228,14 @@ function PersonSheet({ orgId, me, names, userId, week }) {
         </ol>
       ) : (
         <p className="wr-empty">
-          No work was recorded this week. A task shows here on the day it is finished, or on the day time is logged on it.
+          No work was recorded in this period. A task shows here on the day it is finished, or on the day time is logged on it.
         </p>
       )}
 
       <section className="wr-section">
         <h2>Pending work</h2>
         {report.pending.length === 0 ? (
-          <p className="wr-empty">Nothing is pending: no started work, and nothing due by the end of this week.</p>
+          <p className="wr-empty">Nothing is pending: no started work, and nothing due by the end of the week.</p>
         ) : (
           <ol className="wr-list">
             {report.pending.map((t) => (
@@ -235,7 +267,7 @@ function PersonSheet({ orgId, me, names, userId, week }) {
         <section className="wr-section">
           <h2>Time spent</h2>
           {report.minutes === 0 ? (
-            <p className="wr-empty">No time was logged this week. Time logged on a task shows here.</p>
+            <p className="wr-empty">No time was logged in this period. Time logged on a task shows here.</p>
           ) : (
             <table className="wr-table">
               <thead><tr><th scope="col">Project</th><th scope="col" className="num">Time</th><th scope="col" className="num">Share</th></tr></thead>
@@ -257,7 +289,7 @@ function PersonSheet({ orgId, me, names, userId, week }) {
       {self && (
         <section className="wr-section">
           <h2>Challenges</h2>
-          <Note orgId={orgId} userId={userId} week={week} field="challenges" label="Challenges this week" hint="What slowed the work down, and what help you need." />
+          <Note orgId={orgId} userId={userId} week={week} field="challenges" label="Challenges in this period" hint="What slowed the work down, and what help you need." />
         </section>
       )}
 
@@ -340,10 +372,10 @@ function TeamSheet({ orgId, me, names, units, unitId, unit, week }) {
   const rows = [...team.rows].sort((a, b) => (nameOf(a.userId) ?? '').localeCompare(nameOf(b.userId) ?? ''))
   const busy = rows.filter((r) => r.report.finished || r.report.pending.length || r.report.plan.length)
   const sum = team.totals
-  const personLink = (id) => `/work-report?person=${id}&week=${week.from}`
+  const personLink = (id) => `/work-report?person=${id}&from=${week.from}&to=${week.to}`
   const teamName = unit?.name ?? names.unitName(unitId)
   const lines = [
-    `${sum.finished ? `The team finished ${sum.finished} ${sum.finished === 1 ? 'task' : 'tasks'}${sum.finishedLate ? ` (${sum.finishedLate} after the due time)` : ''}` : 'The team finished nothing this week'}${sum.minutes ? ` and logged ${minutesText(sum.minutes)}` : ''}.`,
+    `${sum.finished ? `The team finished ${sum.finished} ${sum.finished === 1 ? 'task' : 'tasks'}${sum.finishedLate ? ` (${sum.finishedLate} after the due time)` : ''}` : 'The team finished nothing in this period'}${sum.minutes ? ` and logged ${minutesText(sum.minutes)}` : ''}.`,
     sum.pending ? `${sum.pending} ${sum.pending === 1 ? 'task' : 'tasks'} pending${sum.lateNow ? `, ${sum.lateNow} of them late` : ''}.` : 'Nothing pending.',
     sum.plan ? `${sum.plan} ${sum.plan === 1 ? 'task' : 'tasks'} planned for next week.` : null,
     team.queue ? `${team.queue} ${team.queue === 1 ? 'task waits' : 'tasks wait'} unassigned in the team's queue.` : null,
@@ -353,7 +385,7 @@ function TeamSheet({ orgId, me, names, units, unitId, unit, week }) {
     <article className={`wr-sheet${time.refreshing || open.refreshing ? ' is-refreshing' : ''}`}>
       <SheetHead
         facts={[
-          ['Reporting period', `${longDate(week.from)} – ${longDate(week.days[4])}`],
+          ['Reporting period', reportPeriod(week, dayLog(finished.data, null, week))],
           ['Team', `${teamName && teamName !== '—' ? teamName : 'Team'}${unitIds.length > 1 ? ', with the teams under it' : ''}`],
         ]}
       />
@@ -454,7 +486,7 @@ function SheetHead({ facts }) {
     <header className="wr-head">
       <img className="wr-logo" src={logo} alt="Fillip Technologies" />
       <div className="wr-title">
-        <h2>Weekly work report</h2>
+        <h2>Work report</h2>
         <dl className="wr-facts">
           {facts.filter(Boolean).map(([label, value]) => (
             <div key={label}>
@@ -472,8 +504,8 @@ function SheetFoot({ by, team = false }) {
   return (
     <footer className="wr-foot">
       <p>
-        Prepared from Growth Management on {STAMP.format(new Date())}. The week runs Monday to Friday, with any Saturday or Sunday work
-        added; pending work and the plan show tasks as they stand now.
+        Prepared from Growth Management on {STAMP.format(new Date())}. Saturdays and Sundays show only when there was work on them, and in
+        a period longer than two weeks so do other days; pending work and the plan show tasks as they stand now.
       </p>
       <div className="wr-sign" aria-hidden="true">
         <span>{team ? 'Team head' : `Submitted by${by ? `: ${by}` : ''}`}</span>
@@ -500,7 +532,7 @@ function TaskLine({ task, meta, warn = null }) {
 function taskMeta(task, { projectName, minutes }) {
   return [
     task.work_unit_id ? projectName.get(task.work_unit_id) ?? null : null,
-    minutes ? `${minutesText(minutes)} logged this week` : null,
+    minutes ? `${minutesText(minutes)} logged in this period` : null,
   ]
 }
 
@@ -511,10 +543,10 @@ function lateText(task) {
   return days >= 1 ? `late by ${days} ${days === 1 ? 'day' : 'days'}` : 'late'
 }
 
-// A note the person adds to their own report (challenges, plan notes). Kept in this browser per week and
+// A note the person adds to their own report (challenges, plan notes). Kept in this browser per period and
 // printed with the report; nothing is sent to the server.
 function Note({ orgId, userId, week, field, label, hint }) {
-  const storeKey = `fbos_work_report:${orgId}:${userId}:${week.from}:${field}`
+  const storeKey = `fbos_work_report:${orgId}:${userId}:${periodKey(week)}:${field}`
   return <NoteBox key={storeKey} storeKey={storeKey} label={label} hint={hint} />
 }
 

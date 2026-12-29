@@ -119,7 +119,7 @@ export const WORKSPACES = [
       {
         id: 'tasks',
         label: 'Tasks & capacity',
-        hint: 'Tasks, team requests, weekly reports and workload.',
+        hint: 'Tasks, team requests, work reports and workload.',
         icon: 'clipboard',
         groups: [
           { paths: ['/tasks', '/requests', '/work-report', '/capacity'] },

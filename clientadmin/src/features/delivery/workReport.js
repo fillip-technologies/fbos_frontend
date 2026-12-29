@@ -1,6 +1,7 @@
-// The weekly work report, made each Friday: what someone finished in the week, what is still pending, what
-// is planned for next week and the time they logged (the PDF's 12.3 Daily Work Reporting, kept weekly).
-// A week runs Monday to Friday; work done on its Saturday or Sunday is added to it. Everything here is
+// The work report: what someone finished in a period, what is still pending, what is planned for the week
+// after and the time they logged (the PDF's 12.3 Daily Work Reporting). It is handed in on Fridays, so the
+// period is this week's Monday to today unless other days are picked. Work done on a Saturday or Sunday
+// shows only when there is some. Everything here is
 // worked out from tasks and time entries delivery already answers; nothing is stored. Pure: tested in
 // tests/work_report.test.mjs.
 import { isReviewTask } from './reviewTasks.js'
@@ -44,6 +45,66 @@ export function weekFromParam(value, now = new Date()) {
   return isoDay(day) === value ? weekOf(day) : weekOf(now)
 }
 
+// The longest period a report covers: a year (the time summary takes no more).
+const MAX_DAYS = 366
+// Above this many days, days with nothing recorded are left out of the log.
+const EMPTY_DAYS_UP_TO = 14
+export const EARLIEST_DAY = '2000-01-01'
+
+const isDay = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value ?? '') && isoDay(parseDay(value)) === value
+// A day a report may start or end on: a real one, not in the future.
+export const canReportOn = (value, now = new Date()) => isDay(value) && value >= EARLIEST_DAY && value <= isoDay(now)
+
+function periodOf(from, to, extra) {
+  const days = []
+  for (let d = parseDay(from); isoDay(d) <= to; d = addDays(d, 1)) days.push(isoDay(d))
+  return { from, to, days, ...extra }
+}
+
+// The days a report covers, from its address: ?from=&to=, or ?week= (any day of a week), else this week's
+// Monday to today. Days in the future are never covered. `kind`: 'current' (Monday to today), 'week' (a
+// whole past week) or 'custom'.
+export function periodFromParams({ from, to, week } = {}, now = new Date()) {
+  const today = isoDay(now)
+  const thisWeek = weekOf(now)
+  const current = () => periodOf(thisWeek.from, today, { kind: 'current' })
+  const start = canReportOn(from, now) ? from : null
+  const end = canReportOn(to, now) ? to : null
+  if (start || end) {
+    let last = end ?? today
+    let first = start ?? weekOf(parseDay(last)).from
+    if (first > last) [first, last] = [last, first]
+    const earliest = isoDay(addDays(parseDay(last), 1 - MAX_DAYS))
+    if (first < earliest) first = earliest
+    if (first === thisWeek.from && last === today) return current()
+    return periodOf(first, last, { kind: 'custom' })
+  }
+  const asked = weekFromParam(week, now)
+  return asked.to < today ? { ...asked, kind: 'week' } : current()
+}
+
+// The two days after picking one of them. The other moves only when it has to: not before the start, and
+// never more than a year apart.
+export function pickDay(period, end, day) {
+  const picked = { from: period.from, to: period.to, [end]: day }
+  if (picked.from > picked.to) return { from: day, to: day }
+  if (end === 'from') {
+    const latest = isoDay(addDays(parseDay(day), MAX_DAYS - 1))
+    if (picked.to > latest) picked.to = latest
+  } else {
+    const earliest = isoDay(addDays(parseDay(day), 1 - MAX_DAYS))
+    if (picked.from < earliest) picked.from = earliest
+  }
+  return picked
+}
+
+// What a person's own notes are kept under: the week (its Monday) for a report that starts on Monday and
+// stays in that week, so they are still there as the week goes on; else both days.
+export function periodKey(period) {
+  const week = weekOf(parseDay(period.from))
+  return period.from === week.from && period.to <= week.to ? period.from : `${period.from}_${period.to}`
+}
+
 // Monday to Friday, short: "21–25 Dec 2026", "30 Nov – 4 Dec 2026", "28 Dec 2026 – 1 Jan 2027".
 export function weekLabel(week) {
   const a = parseDay(week.from)
@@ -52,14 +113,6 @@ export function weekLabel(week) {
   if (a.getFullYear() !== b.getFullYear()) return `${a.getDate()} ${MONTHS[a.getMonth()]} ${a.getFullYear()} – ${end}`
   if (a.getMonth() !== b.getMonth()) return `${a.getDate()} ${MONTHS[a.getMonth()]} – ${end}`
   return `${a.getDate()}–${end}`
-}
-
-// 'past', 'current' or 'future' against today.
-export function weekState(week, now = new Date()) {
-  const today = isoDay(now)
-  if (today > week.to) return 'past'
-  if (today < week.from) return 'future'
-  return 'current'
 }
 
 // The week the home page asks people to report on: on Friday, and on Saturday for whoever missed
@@ -77,17 +130,23 @@ export function longDate(day) {
 // "Monday".
 export const weekdayName = (day) => WEEKDAYS[parseDay(day).getDay()]
 
-// The reporting period: Monday to Friday, or to the Saturday or Sunday if any work is logged on it.
-// days: dayLog's answer.
+const isWeekend = (day) => [0, SATURDAY].includes(parseDay(day).getDay())
+
+// The reporting period in words. Picked days, and this week so far, as they are; a whole past week is
+// Monday to Friday, or to the Saturday or Sunday if any work is logged on it. days: dayLog's answer.
 export function reportPeriod(week, days = []) {
-  const weekendWork = days.filter((d) => d.items.length && week.days.indexOf(d.day) >= WORK_DAYS).map((d) => d.day)
+  if (week.kind === 'custom' || week.kind === 'current') {
+    return week.from === week.to ? longDate(week.from) : `${longDate(week.from)} – ${longDate(week.to)}`
+  }
+  const weekendWork = days.filter((d) => d.items.length && isWeekend(d.day)).map((d) => d.day)
   const end = weekendWork.length ? weekendWork[weekendWork.length - 1] : week.days[WORK_DAYS - 1]
   return `${longDate(week.from)} – ${longDate(end)}`
 }
 
-// What someone did each day of the week, as a log: a task finished that day, or a task still open that they
+// What someone did each day of the period, as a log: a task finished that day, or a task still open that they
 // logged time on (shown once, on the last day they worked on it, as in progress). Cancelled tasks are left
-// out. Monday to Friday always; Saturday and Sunday only when something happened on them.
+// out. Monday to Friday always (only the days with work when the period is longer than two weeks);
+// Saturday and Sunday only when something happened on them.
 export function dayLog(tasks, entries, week) {
   const inWeek = (day) => Boolean(day) && day >= week.from && day <= week.to
   const lastWorked = new Map()
@@ -107,9 +166,10 @@ export function dayLog(tasks, entries, week) {
   }
   const order = (a, b) =>
     a.finished === b.finished ? (a.finished ? new Date(a.task.completed_at) - new Date(b.task.completed_at) : 0) : a.finished ? -1 : 1
+  const showEmpty = week.days.length <= EMPTY_DAYS_UP_TO
   return week.days
-    .map((day, i) => ({ day, items: byDay.get(day).sort(order), weekend: i >= WORK_DAYS }))
-    .filter((d) => !d.weekend || d.items.length)
+    .map((day) => ({ day, items: byDay.get(day).sort(order), weekend: isWeekend(day) }))
+    .filter((d) => d.items.length || (showEmpty && !d.weekend))
 }
 
 const MEETING_TYPES = ['meeting', 'call']
@@ -163,13 +223,14 @@ function byUrgency(now) {
   }
 }
 
-// One person's week from their tasks and time entries.
-// - completed: tasks finished in the week, grouped by the day they were finished (every day of the week, in order).
+// One person's period from their tasks and time entries.
+// - completed: tasks finished in the period, grouped by the day they were finished (every day of it, in order).
 // - Open work is split once, so no task shows twice:
-//   pending: started (anything past To do), worked on in the week (time logged), or due by the week's end;
-//   plan: the rest that is due in the week after;
+//   pending: started (anything past To do), worked on in the period (time logged), or due by the end of
+//   the week the period ends in;
+//   plan: the rest that is due in the week after that one;
 //   later: how many are left (due after that, or with no due day).
-// - minutes: time logged in the week (null when the entries could not be read), by day and by project
+// - minutes: time logged in the period (null when the entries could not be read), by day and by project
 //   (a task's work_unit_id; null = no project; 'other' = a task no longer theirs).
 export function personWeek(tasks, entries, week, now = new Date()) {
   const inWeek = (day) => Boolean(day) && day >= week.from && day <= week.to
@@ -195,7 +256,8 @@ export function personWeek(tasks, entries, week, now = new Date()) {
   }
   const byProject = [...perProject].map(([id, minutes]) => ({ id, minutes })).sort((a, b) => b.minutes - a.minutes)
 
-  const nextWeek = shiftWeek(week, 1)
+  const lastWeek = weekOf(parseDay(week.to))
+  const nextWeek = shiftWeek(lastWeek, 1)
   const pending = []
   const plan = []
   let later = 0
@@ -203,7 +265,7 @@ export function personWeek(tasks, entries, week, now = new Date()) {
     const column = columnOf(task)
     if (!column) continue
     const due = dayOfTime(task.due_at)
-    if (column !== 'todo' || minutesByTask.has(task.id) || (due && due <= week.to)) pending.push(task)
+    if (column !== 'todo' || minutesByTask.has(task.id) || (due && due <= lastWeek.to)) pending.push(task)
     else if (due && due <= nextWeek.to) plan.push(task)
     else later += 1
   }

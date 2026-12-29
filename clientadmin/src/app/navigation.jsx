@@ -622,7 +622,7 @@ const ALL_NAV_ITEMS = [
   },
   {
     to: '/work-report',
-    label: 'Weekly work report',
+    label: 'Work report',
     access: ACCESS.tasks,
     icon: icon(<><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5" /><path d="M9 13h6M9 17h4" /></>),
   },
@@ -915,7 +915,7 @@ const DESCRIPTIONS = {
   '/retainers': 'Customers on a monthly fee: their fee, how monthly recurring revenue moved, this month\'s work, billing and profit.',
   '/contracts': 'Won customers being set up: the signed agreement, activation (which starts billing) and the project.',
   '/performance/me': 'How your work is going: what you are on, what is late, and how finished tasks went.',
-  '/work-report': 'The week you hand in on Friday: work completed, pending work, next week\'s plan and time spent, ready to print.',
+  '/work-report': 'This week so far, or any days you pick: work completed, pending work, next week\'s plan and time spent, ready to print.',
   '/approvals': 'Everything waiting for your decision: purchase, leave, salary and role, quotation, expense and stock approvals, and task reviews.',
   '/people/my-job': 'Your job description: what your job is and how it is measured.',
   '/people/my-appraisal': 'Your appraisals: rate yourself, then see your manager’s ratings and your final rating.',

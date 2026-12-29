@@ -1,4 +1,4 @@
-/* Weekly work report (pages/WorkReport.jsx): a toolbar, then the report as a sheet of paper that prints
+/* Work report (pages/WorkReport.jsx): a toolbar, then the report as a sheet of paper that prints
    on A4. The sheet stays white in both themes, like paper, so it reads the same on screen and printed. */
 .wr { display: flex; flex-direction: column; gap: 20px; max-width: 940px; margin: 0 auto; }
 
@@ -12,7 +12,18 @@
 .wr-controls select:focus-visible { outline: 2px solid var(--brand-ring); outline-offset: 2px; }
 
 .wr-week { display: inline-flex; align-items: center; gap: 6px; }
-.wr-week-label { min-width: 156px; text-align: center; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.wr-date { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; font-weight: 500; color: var(--muted); }
+.wr-date input {
+  width: 142px; min-height: 38px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px;
+  background-color: var(--surface); color: var(--ink); font: inherit; font-size: 13px; font-variant-numeric: tabular-nums;
+}
+.wr-date input:focus-visible { outline: 2px solid var(--brand-ring); outline-offset: 2px; }
+@media (max-width: 560px) {
+  .wr-week { flex-wrap: wrap; }
+  .wr-date { flex: 1 1 100%; order: -1; }
+  .wr-date span { width: 40px; }
+  .wr-date input { flex: 1; width: auto; }
+}
 .wr-arrow {
   display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0;
   border: 0; border-radius: 999px; background: var(--sunken); color: var(--ink); cursor: pointer;
