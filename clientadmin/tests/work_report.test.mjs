@@ -2,8 +2,9 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert'
 
 import {
-  canReportOn, dayLog, groupWork, longDate, minutesText, periodFromParams, periodKey, personWeek, pickDay, reportDueWeek, reportPeriod, shiftWeek,
-  summaryLines, teamWeek, weekFromParam, weekLabel, weekOf, weekdayName, workOf,
+  DEFAULT_REPORT_SECTIONS, canReportOn, dayLog, groupWork, longDate, minutesText, parseReportSections, periodFromParams, periodKey,
+  personWeek, pickDay, presetOf, reportDueWeek, reportPeriod, shiftWeek, summaryLines, teamWeek, thisMonthRange,
+  weekFromParam, weekLabel, weekOf, weekdayName, workOf,
 } from '../src/features/delivery/workReport.js'
 
 const at = (day, time = '10:00') => new Date(`${day}T${time}:00`).toISOString()
@@ -241,5 +242,38 @@ describe("a team's week", () => {
     assert.equal(team.totals.minutes, 120)
     assert.equal(team.rows.find((r) => r.userId === 'u3').minutes, 0)
     assert.equal(teamWeek(tasks, [], null, week, now).totals.minutes, null)
+  })
+})
+
+describe('presets and section preferences', () => {
+  it('classifies periods in priority order: this_week, last_week, this_month, custom', () => {
+    const wed = new Date(2026, 11, 30, 12, 0)
+    assert.equal(presetOf(periodFromParams({}, wed), wed), 'this_week')
+    assert.equal(presetOf(periodFromParams({ week: '2026-12-22' }, wed), wed), 'last_week')
+    assert.equal(presetOf(thisMonthRange(wed), wed), 'this_month')
+    assert.equal(presetOf({ from: '2026-12-10', to: '2026-12-20' }, wed), 'custom')
+    assert.equal(presetOf(null, wed), 'custom')
+
+    // When the 1st of the month is this week's Monday (e.g. 2026-06-01), this_week wins over this_month.
+    const jun3 = new Date(2026, 5, 3, 10, 0)
+    assert.deepEqual(thisMonthRange(jun3), { from: '2026-06-01', to: '2026-06-03' })
+    assert.equal(presetOf(thisMonthRange(jun3), jun3), 'this_week')
+  })
+
+  it('guards section toggles against missing or corrupt stored values', () => {
+    assert.deepEqual(parseReportSections(null), DEFAULT_REPORT_SECTIONS)
+    assert.deepEqual(parseReportSections('{not json'), DEFAULT_REPORT_SECTIONS)
+    assert.deepEqual(parseReportSections('[]'), DEFAULT_REPORT_SECTIONS)
+    assert.deepEqual(parseReportSections('"str"'), DEFAULT_REPORT_SECTIONS)
+    assert.deepEqual(parseReportSections('{"time":false,"pending":"yes"}'), {
+      time: false,
+      pending: true,
+      plan: true,
+    })
+    assert.deepEqual(parseReportSections({ time: false, pending: false, plan: true }), {
+      time: false,
+      pending: false,
+      plan: true,
+    })
   })
 })

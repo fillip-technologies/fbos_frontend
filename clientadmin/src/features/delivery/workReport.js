@@ -121,6 +121,49 @@ export function reportDueWeek(now = new Date()) {
   return now.getDay() === FRIDAY || now.getDay() === SATURDAY ? weekOf(now) : null
 }
 
+// First of the current month through today (local time).
+export function thisMonthRange(now = new Date()) {
+  return {
+    from: isoDay(new Date(now.getFullYear(), now.getMonth(), 1)),
+    to: isoDay(now),
+  }
+}
+
+// Which quick period preset matches `period`: first match in order wins.
+export function presetOf(period, now = new Date()) {
+  if (!period?.from || !period?.to) return 'custom'
+  const today = isoDay(now)
+  const thisWeek = weekOf(now)
+  if (period.from === thisWeek.from && period.to === today) return 'this_week'
+  const lastWeek = shiftWeek(thisWeek, -1)
+  if (period.from === lastWeek.from && period.to === lastWeek.to) return 'last_week'
+  const month = thisMonthRange(now)
+  if (period.from === month.from && period.to === month.to) return 'this_month'
+  return 'custom'
+}
+
+export const DEFAULT_REPORT_SECTIONS = { time: true, pending: true, plan: true }
+
+// Safely read saved section visibility toggles (defaulting missing/invalid values to true).
+export function parseReportSections(raw) {
+  let obj = raw
+  if (typeof raw === 'string') {
+    try {
+      obj = JSON.parse(raw)
+    } catch {
+      return { ...DEFAULT_REPORT_SECTIONS }
+    }
+  }
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
+    return { ...DEFAULT_REPORT_SECTIONS }
+  }
+  return {
+    time: typeof obj.time === 'boolean' ? obj.time : true,
+    pending: typeof obj.pending === 'boolean' ? obj.pending : true,
+    plan: typeof obj.plan === 'boolean' ? obj.plan : true,
+  }
+}
+
 // "14 December 2026".
 export function longDate(day) {
   const d = parseDay(day)
