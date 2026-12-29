@@ -22,7 +22,6 @@ const CAT_LABELS = {
   operations: 'Operations',
   general: 'General',
 }
-const MAX = 100 // the task list caps a page at 100
 const UNDATE_PREVIEW = 6
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x }
@@ -99,15 +98,14 @@ export default function MyTasksCalendar({ orgId, userId = null }) {
   const [filter, setFilter] = useState('all') // 'all' | 'overdue' | <cat>
   const [showAllUndated, setShowAllUndated] = useState(false)
 
-  // One fetch of my recent tasks (newest first); the view buckets them by day on the client, so
+  // Every task of the person, however many; the view buckets them by day on the client, so
   // moving between weeks or months never refetches. assignee 'me' already covers tasks I made myself.
   const { data, error, loading, refreshing, reload } = useQuery(
     ['tasks', orgId, 'calendar', assignee],
-    ({ signal }) => tasksApi.list(orgId, { assignee, limit: MAX }, { signal }),
+    ({ signal }) => tasksApi.allFor(orgId, { assignee }, { signal }),
     { enabled: Boolean(orgId), keepPrevious: true }
   )
-  const tasks = data?.data ?? []
-  const capped = Boolean(data?.page?.has_more)
+  const tasks = data ?? []
 
   const presentCats = useMemo(() => {
     const seen = new Set(tasks.map(catOf))
@@ -625,7 +623,6 @@ export default function MyTasksCalendar({ orgId, userId = null }) {
           )}
           <span className="cal-legend-static muted small">Sunday = leave · Strikethrough = done</span>
         </div>
-        {capped && <p className="muted small" style={{ margin: 0 }}>Showing your {MAX} most recent tasks.</p>}
       </div>
     </section>
   )
