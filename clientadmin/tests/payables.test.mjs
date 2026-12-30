@@ -3,10 +3,16 @@ import test from 'node:test'
 import {
   agingTotal,
   billStatusLabel,
+  billTotalsRows,
+  creditStatusLabel,
   hasMsmeWarning,
+  paymentModeLabel,
+  statutoryKindLabel,
+  tdsSectionLabel,
   validateAdvanceAllocation,
   validateAllocations,
   validateCreditApplication,
+  vendorTypeLabel,
 } from '../src/features/payables/payables.js'
 
 test('hasMsmeWarning flags only MSME vendors over 45 days', () => {
@@ -63,4 +69,71 @@ test('validateCreditApplication checks available credit and bill balance', () =>
   assert.equal(validateCreditApplication('300.00', '500.00', '0').ok, false)
   assert.equal(validateCreditApplication('300.00', '500.00', '300.01').ok, false)
   assert.equal(validateCreditApplication('600.00', '500.00', '500.01').ok, false)
+})
+
+test('label helpers turn raw codes into readable words', () => {
+  assert.equal(paymentModeLabel('bank_transfer'), 'Bank transfer')
+  assert.equal(paymentModeLabel('upi'), 'UPI')
+  assert.equal(paymentModeLabel('custom_mode'), 'Custom mode')
+  assert.equal(paymentModeLabel(''), '—')
+
+  assert.equal(vendorTypeLabel('service_provider'), 'Service provider')
+  assert.equal(vendorTypeLabel('saas'), 'SaaS / Cloud')
+  assert.equal(vendorTypeLabel('other_type'), 'Other type')
+
+  assert.equal(creditStatusLabel('partially_applied'), 'Partially applied')
+  assert.equal(creditStatusLabel('applied'), 'Applied')
+  assert.equal(statutoryKindLabel('tds'), 'TDS (Challan 281)')
+  assert.equal(statutoryKindLabel('other'), 'OTHER')
+  assert.equal(tdsSectionLabel('CONTRACTOR'), '194C — Contractors (1% / 2%)')
+  assert.equal(tdsSectionLabel(''), '')
+})
+
+test('billTotalsRows shows only non-zero GST lines, TDS, net payable and balance', () => {
+  const previewRows = billTotalsRows({
+    taxable_total: '1000.00',
+    cgst_total: '90.00',
+    sgst_total: '90.00',
+    igst_total: '0.00',
+    tds_amount: '100.00',
+    tds_section: 'PROFESSIONAL_FEES',
+    net_payable: '1080.00',
+  })
+  assert.deepEqual(
+    previewRows.map((r) => [r.key, r.label, r.amount, Boolean(r.negative), Boolean(r.strong)]),
+    [
+      ['taxable', 'Taxable', '1000.00', false, false],
+      ['cgst', 'CGST', '90.00', false, false],
+      ['sgst', 'SGST', '90.00', false, false],
+      ['tds', 'TDS (194J(b))', '100.00', true, false],
+      ['net', 'Net payable', '1080.00', false, true],
+    ],
+  )
+
+  const detailRows = billTotalsRows(
+    {
+      taxable_total: '500.00',
+      cgst_total: '0',
+      sgst_total: '0',
+      igst_total: '90.00',
+      reverse_charge: true,
+      tds_amount: '0',
+      net_payable: '500.00',
+      paid_amount: '200.00',
+      credit_applied: '50.00',
+      balance_due: '250.00',
+    },
+    { includeBalance: true },
+  )
+  assert.deepEqual(
+    detailRows.map((r) => [r.key, r.label, r.amount]),
+    [
+      ['taxable', 'Taxable', '500.00'],
+      ['igst', 'IGST (reverse charge)', '90.00'],
+      ['net', 'Net payable', '500.00'],
+      ['paid', 'Paid', '200.00'],
+      ['credit', 'Credit applied', '50.00'],
+      ['balance', 'Balance due', '250.00'],
+    ],
+  )
 })

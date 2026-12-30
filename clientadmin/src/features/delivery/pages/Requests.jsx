@@ -47,15 +47,15 @@ export default function Requests() {
         </div>
       </div>
 
-      <div className="segmented" role="group" aria-label="Which requests" style={{ marginBottom: 14 }}>
-        <button type="button" className={show === 'sent' ? 'active' : ''} aria-pressed={show === 'sent'} onClick={() => setParams({}, { replace: true })}>
+      <div className="version-tabs" role="group" aria-label="Which requests">
+        <button type="button" className={show === 'sent' ? 'version-tab active' : 'version-tab'} aria-pressed={show === 'sent'} onClick={() => setParams({}, { replace: true })}>
           I asked
         </button>
-        <button type="button" className={incoming ? 'active' : ''} aria-pressed={incoming} onClick={() => setParams({ show: 'incoming' }, { replace: true })}>
+        <button type="button" className={incoming ? 'version-tab active' : 'version-tab'} aria-pressed={incoming} onClick={() => setParams({ show: 'incoming' }, { replace: true })}>
           Asked of my team{waiting.tasks.length > 0 ? ` (${waiting.tasks.length})` : ''}
         </button>
         {canSeeTasks && myUnits.length > 0 && (
-          <button type="button" className={show === 'waiting' ? 'active' : ''} aria-pressed={show === 'waiting'} onClick={() => setParams({ show: 'waiting' }, { replace: true })}>
+          <button type="button" className={show === 'waiting' ? 'version-tab active' : 'version-tab'} aria-pressed={show === 'waiting'} onClick={() => setParams({ show: 'waiting' }, { replace: true })}>
             My team waits on others
           </button>
         )}

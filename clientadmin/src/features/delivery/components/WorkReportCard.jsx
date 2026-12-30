@@ -34,7 +34,7 @@ export default function WorkReportCard() {
   return (
     <section className="wr-due" aria-labelledby="wr-due-title">
       <div className="wr-due-text">
-        <h2 id="wr-due-title">{lastWeek ? 'Last week’s work report is ready' : 'Your weekly work report is ready'}</h2>
+        <h2 id="wr-due-title">{lastWeek ? 'Last week’s work report is ready' : 'Your work report is ready'}</h2>
         <p>
           {weekLabel(week)}. Growth Management has filled in what you finished, what is pending and the time you logged. Add your
           challenges and plan, then print it or save it as PDF.

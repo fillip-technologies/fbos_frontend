@@ -5,10 +5,12 @@ import { money } from '@/features/finance/utils.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import OrgSwitcher from '@/features/organizations/components/OrgSwitcher.jsx'
 import { billsApi, vendorPaymentsApi, vendorsApi } from '@/features/payables/api.js'
-import { fromPaise, toPaise, validateAdvanceAllocation, validateAllocations } from '@/features/payables/payables.js'
+import { fromPaise, paymentModeLabel, toPaise, validateAdvanceAllocation, validateAllocations } from '@/features/payables/payables.js'
+import '@/features/payables/payables.css'
 import { invalidate, useLookup, useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { todayIso } from '@/shared/utils/dates.js'
+import { formatDate } from '@/shared/utils/format.js'
 
 export default function PayBills() {
   const { orgId } = useActiveOrg()
@@ -148,7 +150,7 @@ export default function PayBills() {
       <div className="page-head">
         <div>
           <h1>Pay bills</h1>
-          <p className="muted small" style={{ margin: '4px 0 0' }}>
+          <p className="muted small pb-sub">
             Settle one or many bills for a vendor in a single payment; any extra becomes a vendor advance.
           </p>
         </div>
@@ -156,147 +158,183 @@ export default function PayBills() {
       </div>
 
       <ErrorBanner error={error} />
-      {done && <div className="panel" style={{ borderLeft: '4px solid #16a34a' }}>{done}</div>}
+      {done && <div className="alert success pb-panel-mb">{done}</div>}
 
       <form className="panel" onSubmit={submit}>
-        <div className="grid-2">
-          <div className="field">
-            <label htmlFor="pb-vendor">Vendor</label>
-            <select id="pb-vendor" value={vendorId} onChange={(e) => pickVendor(e.target.value)} required>
-              <option value="">Choose vendor…</option>
-              {vendors.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
-            </select>
-            {vendorDetailQ.data && (
-              <div className="hint">
-                Total owed: {money(vendorDetailQ.data.balance_owed, 'INR')} · Advance available: {money(vendorDetailQ.data.advance_balance, 'INR')}
-              </div>
-            )}
+        <section className="pb-section">
+          <h2 className="pb-section-title">Payment</h2>
+          <div className="grid-2">
+            <div className="field">
+              <label htmlFor="pb-vendor">Vendor</label>
+              <select id="pb-vendor" value={vendorId} onChange={(e) => pickVendor(e.target.value)} required>
+                <option value="">Choose vendor…</option>
+                {vendors.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+              </select>
+              {vendorDetailQ.data && (
+                <div className="hint">
+                  Total owed: {money(vendorDetailQ.data.balance_owed, 'INR')} · Advance available: {money(vendorDetailQ.data.advance_balance, 'INR')}
+                </div>
+              )}
+            </div>
+            <div className="field">
+              <label htmlFor="pb-date">Payment date</label>
+              <input id="pb-date" type="date" value={paymentDate} onChange={(e) => setPaymentDate(e.target.value)} required />
+            </div>
+            <div className="field">
+              <label htmlFor="pb-amount">Amount paid</label>
+              <input id="pb-amount" type="number" step="0.01" min="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} required />
+            </div>
+            <MoneyAccountSelect orgId={orgId} id="pb-acct" label="Paid from" value={accountId} onChange={(e) => setAccountId(e.target.value)} />
+            <div className="field">
+              <label htmlFor="pb-mode">Mode</label>
+              <select id="pb-mode" value={mode} onChange={(e) => setMode(e.target.value)}>
+                <option value="bank_transfer">Bank transfer</option>
+                <option value="neft">NEFT</option>
+                <option value="rtgs">RTGS</option>
+                <option value="imps">IMPS</option>
+                <option value="upi">UPI</option>
+                <option value="cheque">Cheque</option>
+                <option value="cash">Cash</option>
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="pb-ref">Reference / UTR</label>
+              <input id="pb-ref" value={reference} onChange={(e) => setReference(e.target.value)} maxLength={120} />
+            </div>
           </div>
-          <div className="field">
-            <label htmlFor="pb-date">Payment date</label>
-            <input id="pb-date" type="date" value={paymentDate} onChange={(e) => setPaymentDate(e.target.value)} required />
-          </div>
-          <div className="field">
-            <label htmlFor="pb-amount">Amount paid</label>
-            <input id="pb-amount" type="number" step="0.01" min="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} required />
-          </div>
-          <MoneyAccountSelect orgId={orgId} id="pb-acct" label="Paid from" value={accountId} onChange={(e) => setAccountId(e.target.value)} />
-          <div className="field">
-            <label htmlFor="pb-mode">Mode</label>
-            <select id="pb-mode" value={mode} onChange={(e) => setMode(e.target.value)}>
-              <option value="bank_transfer">Bank transfer</option>
-              <option value="neft">NEFT</option>
-              <option value="rtgs">RTGS</option>
-              <option value="imps">IMPS</option>
-              <option value="upi">UPI</option>
-              <option value="cheque">Cheque</option>
-              <option value="cash">Cash</option>
-            </select>
-          </div>
-          <div className="field">
-            <label htmlFor="pb-ref">Reference / UTR</label>
-            <input id="pb-ref" value={reference} onChange={(e) => setReference(e.target.value)} maxLength={120} />
-          </div>
-        </div>
+        </section>
 
         {vendorId && (
-          <>
-            <h2 style={{ fontSize: 15, marginTop: 16 }}>Open bills</h2>
+          <section className="pb-section">
+            <h2 className="pb-section-title">Open bills</h2>
             {openBills.length === 0 ? (
               <p className="muted small">No unpaid bills for this vendor. The entire payment will be recorded as a vendor advance.</p>
             ) : (
-              <table className="table">
-                <thead><tr><th>Bill</th><th>Due</th><th style={{ textAlign: 'right' }}>Balance</th><th style={{ textAlign: 'right' }}>Pay now</th><th /></tr></thead>
-                <tbody>
-                  {openBills.map((b) => (
-                    <tr key={b.id}>
-                      <td><Link to={`/bills/${b.id}`} className="mono">{b.bill_no}</Link></td>
-                      <td>{b.due_date}</td>
-                      <td className="mono" style={{ textAlign: 'right' }}>{money(b.balance_due, b.currency)}</td>
-                      <td style={{ textAlign: 'right', width: 150 }}>
-                        <input
-                          type="number"
-                          step="0.01"
-                          min="0"
-                          max={b.balance_due}
-                          value={allocMap[b.id] ?? ''}
-                          onChange={(e) => setAllocMap((prev) => ({ ...prev, [b.id]: e.target.value }))}
-                          placeholder="0.00"
-                        />
-                      </td>
-                      <td><button type="button" className="btn secondary" onClick={() => fillBill(b)}>Full</button></td>
+              <div className="pb-lines-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Bill</th>
+                      <th>Due</th>
+                      <th className="pb-num">Balance</th>
+                      <th className="pb-num">Pay now</th>
+                      <th />
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {openBills.map((b) => (
+                      <tr key={b.id}>
+                        <td><Link to={`/bills/${b.id}`} className="mono">{b.bill_no}</Link></td>
+                        <td className="pb-nowrap">{formatDate(b.due_date)}</td>
+                        <td className="mono pb-num">{money(b.balance_due, b.currency)}</td>
+                        <td className="pb-num">
+                          <input
+                            className="pb-alloc-input"
+                            aria-label={`Pay now for ${b.bill_no}`}
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            max={b.balance_due}
+                            value={allocMap[b.id] ?? ''}
+                            onChange={(e) => setAllocMap((prev) => ({ ...prev, [b.id]: e.target.value }))}
+                            placeholder="0.00"
+                          />
+                        </td>
+                        <td className="pb-nowrap">
+                          <button type="button" className="btn secondary small-btn" onClick={() => fillBill(b)}>Full</button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
-            <p className="hint">
-              Allocated: <strong className="mono">{money(check.allocated, 'INR')}</strong> ·
-              Vendor advance: <strong className="mono">{money(check.advance, 'INR')}</strong>
-            </p>
-          </>
+            <div className="pb-summary-line">
+              <span>Amount paid: <strong className="mono">{money(amount || '0', 'INR')}</strong></span>
+              <span>Allocated: <strong className="mono">{money(check.allocated, 'INR')}</strong></span>
+              <span>Vendor advance: <strong className="mono">{money(check.advance, 'INR')}</strong></span>
+            </div>
+          </section>
         )}
 
-        <div className="row-actions" style={{ justifyContent: 'flex-end', marginTop: 12 }}>
+        <div className="pb-form-actions">
           <button type="submit" className="btn" disabled={busy || !vendorId} aria-busy={busy}>Record payment</button>
         </div>
       </form>
 
       {vendorId && advancePayments.length > 0 && openBills.length > 0 && (
-        <form className="panel" onSubmit={applyAdvance} style={{ marginTop: 16 }}>
-          <h2 style={{ marginTop: 0, fontSize: 16 }}>Use advance</h2>
-          <p className="muted small" style={{ marginTop: 0 }}>
-            Apply an unallocated vendor payment or advance to open bills without recording a new payment.
-          </p>
-          <div className="grid-2">
-            <div className="field">
-              <label htmlFor="adv-pay">Advance payment</label>
-              <select
-                id="adv-pay"
-                value={activeAdvance?.id || ''}
-                onChange={(e) => { setAdvPaymentId(e.target.value); setAdvAllocMap({}) }}
-              >
-                {advancePayments.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.payment_date} · {p.mode}{p.reference ? ` (${p.reference})` : ''} · {money(p.unallocated_amount, p.currency)} left
-                  </option>
-                ))}
-              </select>
+        <form className="panel pb-panel-gap" onSubmit={applyAdvance}>
+          <section className="pb-section">
+            <h2 className="pb-section-title">Use advance</h2>
+            <p className="muted small pb-sub" style={{ marginBottom: 12 }}>
+              Apply an unallocated vendor payment or advance to open bills without recording a new payment.
+            </p>
+            <div className="grid-2">
+              <div className="field">
+                <label htmlFor="adv-pay">Advance payment</label>
+                <select
+                  id="adv-pay"
+                  value={activeAdvance?.id || ''}
+                  onChange={(e) => { setAdvPaymentId(e.target.value); setAdvAllocMap({}) }}
+                >
+                  {advancePayments.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {formatDate(p.payment_date)} · {paymentModeLabel(p.mode)}{p.reference ? ` (${p.reference})` : ''} · {money(p.unallocated_amount, p.currency)} left
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor="adv-date">Applied date</label>
+                <input id="adv-date" type="date" value={advDate} onChange={(e) => setAdvDate(e.target.value)} required />
+              </div>
             </div>
-            <div className="field">
-              <label htmlFor="adv-date">Applied date</label>
-              <input id="adv-date" type="date" value={advDate} onChange={(e) => setAdvDate(e.target.value)} required />
+          </section>
+          <section className="pb-section">
+            <div className="pb-lines-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Bill</th>
+                    <th>Due</th>
+                    <th className="pb-num">Balance</th>
+                    <th className="pb-num">Use advance</th>
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {openBills.map((b) => (
+                    <tr key={b.id}>
+                      <td><Link to={`/bills/${b.id}`} className="mono">{b.bill_no}</Link></td>
+                      <td className="pb-nowrap">{formatDate(b.due_date)}</td>
+                      <td className="mono pb-num">{money(b.balance_due, b.currency)}</td>
+                      <td className="pb-num">
+                        <input
+                          className="pb-alloc-input"
+                          aria-label={`Use advance for ${b.bill_no}`}
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          max={b.balance_due}
+                          value={advAllocMap[b.id] ?? ''}
+                          onChange={(e) => setAdvAllocMap((prev) => ({ ...prev, [b.id]: e.target.value }))}
+                          placeholder="0.00"
+                        />
+                      </td>
+                      <td className="pb-nowrap">
+                        <button type="button" className="btn secondary small-btn" onClick={() => fillAdvanceBill(b)}>Max</button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-          </div>
-          <table className="table">
-            <thead><tr><th>Bill</th><th>Due</th><th style={{ textAlign: 'right' }}>Balance</th><th style={{ textAlign: 'right' }}>Use advance</th><th /></tr></thead>
-            <tbody>
-              {openBills.map((b) => (
-                <tr key={b.id}>
-                  <td><Link to={`/bills/${b.id}`} className="mono">{b.bill_no}</Link></td>
-                  <td>{b.due_date}</td>
-                  <td className="mono" style={{ textAlign: 'right' }}>{money(b.balance_due, b.currency)}</td>
-                  <td style={{ textAlign: 'right', width: 150 }}>
-                    <input
-                      type="number"
-                      step="0.01"
-                      min="0"
-                      max={b.balance_due}
-                      value={advAllocMap[b.id] ?? ''}
-                      onChange={(e) => setAdvAllocMap((prev) => ({ ...prev, [b.id]: e.target.value }))}
-                      placeholder="0.00"
-                    />
-                  </td>
-                  <td><button type="button" className="btn secondary" onClick={() => fillAdvanceBill(b)}>Max</button></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="hint">
-            To apply: <strong className="mono">{money(advCheck.allocated, activeAdvance?.currency || 'INR')}</strong> ·
-            Left on advance: <strong className="mono">{money(advCheck.remaining, activeAdvance?.currency || 'INR')}</strong>
-          </p>
-          <div className="row-actions" style={{ justifyContent: 'flex-end' }}>
+            <div className="pb-summary-line">
+              <span>To apply: <strong className="mono">{money(advCheck.allocated, activeAdvance?.currency || 'INR')}</strong></span>
+              <span>Left on advance: <strong className="mono">{money(advCheck.remaining, activeAdvance?.currency || 'INR')}</strong></span>
+            </div>
+          </section>
+          <div className="pb-form-actions">
             <button type="submit" className="btn" disabled={advBusy || !advCheck.ok} aria-busy={advBusy}>Apply advance</button>
           </div>
         </form>

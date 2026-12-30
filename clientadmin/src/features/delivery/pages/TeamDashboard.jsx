@@ -250,14 +250,14 @@ export default function TeamDashboard() {
       </div>
 
       <div className="td-page-tabs">
-        <div className="segmented" role="tablist" aria-label="Dashboard sections">
+        <div className="version-tabs" role="tablist" aria-label="Dashboard sections">
           {visibleTabs.map((t) => (
             <button
               key={t.key}
               type="button"
               role="tab"
               aria-selected={tab === t.key}
-              className={tab === t.key ? 'active' : ''}
+              className={tab === t.key ? 'version-tab active' : 'version-tab'}
               onClick={() => updateParams({ tab: t.key === OVERVIEW_TAB.key ? null : t.key })}
             >
               {t.label}

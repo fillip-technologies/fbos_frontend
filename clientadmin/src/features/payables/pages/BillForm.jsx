@@ -8,7 +8,8 @@ import { money } from '@/features/finance/utils.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import { billsApi, vendorsApi } from '@/features/payables/api.js'
 import { subscriptionsApi } from '@/features/recurring/api.js'
-import { hasMsmeWarning, TDS_SECTIONS } from '@/features/payables/payables.js'
+import { billTotalsRows, hasMsmeWarning, TDS_SECTIONS } from '@/features/payables/payables.js'
+import '@/features/payables/payables.css'
 import { invalidate, useLookup, useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { PanelSkeleton } from '@/shared/components/Skeleton.jsx'
@@ -183,151 +184,242 @@ export default function BillForm() {
 
   if (editing && !existingQ.data && !existingQ.error) return <PanelSkeleton panels={2} />
   const msmeWarn = hasMsmeWarning(selectedVendor?.is_msme, billDate, dueDate || preview?.due_date)
+  const previewRows = preview ? billTotalsRows({ ...preview, reverse_charge: reverseCharge, tds_section: tdsSection }) : []
 
   return (
     <div>
       <div className="page-head">
         <div>
           <h1>{editing ? `Edit ${existingQ.data?.bill_no || 'bill'}` : 'New bill'}</h1>
-          <p className="muted small" style={{ margin: '4px 0 0' }}>
+          <p className="muted small pb-sub">
             Record a vendor invoice. Tax and TDS are calculated using the tax engine.
           </p>
         </div>
+        <button type="button" className="btn secondary" onClick={() => navigate('/bills')}>Cancel</button>
       </div>
 
       <ErrorBanner error={error || existingQ.error} />
 
       <form className="panel" onSubmit={(e) => submit(e, true)}>
-        <div className="grid-2">
-          <div className="field">
-            <label htmlFor="b-vendor">Vendor</label>
-            <select id="b-vendor" value={vendorId} onChange={(e) => setVendorId(e.target.value)} required disabled={editing}>
-              <option value="">Choose vendor…</option>
-              {vendors.map((v) => <option key={v.id} value={v.id}>{v.name} ({v.code})</option>)}
-            </select>
-          </div>
-          <div className="field">
-            <label htmlFor="b-inv">Vendor invoice no.</label>
-            <input id="b-inv" value={vendorInvoiceNo} onChange={(e) => setVendorInvoiceNo(e.target.value)} maxLength={100} />
-          </div>
-          <div className="field">
-            <label htmlFor="b-date">Bill date</label>
-            <input id="b-date" type="date" value={billDate} onChange={(e) => setBillDate(e.target.value)} required />
-          </div>
-          <div className="field">
-            <label htmlFor="b-due">Due date</label>
-            <input id="b-due" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
-            {msmeWarn && <div className="field-error">MSME vendor: due date is more than 45 days after bill date.</div>}
-          </div>
-          <div className="field">
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <input type="checkbox" checked={reverseCharge} onChange={(e) => setReverseCharge(e.target.checked)} />
-              Reverse charge (GST self-assessed, not paid to vendor)
-            </label>
-          </div>
-          <div className="field" style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <input type="checkbox" checked={tdsEnabled} onChange={(e) => setTdsEnabled(e.target.checked)} />
-              Deduct TDS
-            </label>
-            <select value={tdsSection} onChange={(e) => setTdsSection(e.target.value)} disabled={!tdsEnabled} style={{ flex: 1 }}>
-              <option value="">No TDS section</option>
-              {TDS_SECTIONS.filter((s) => s.value !== 'SALARY').map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-            </select>
-          </div>
-        </div>
-        {preview?.tds_threshold_hint && <p className="hint">{preview.tds_threshold_hint}</p>}
-
-        <h2 style={{ fontSize: 15, marginTop: 18 }}>Lines</h2>
-        <div style={{ overflowX: 'auto' }}>
-          <table className="table">
-            <thead>
-              <tr>
-                <th>Kind</th>
-                <th>Account / Asset</th>
-                <th>Description</th>
-                <th>Qty</th>
-                <th>Rate</th>
-                <th>Tax</th>
-                <th>ITC</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {lines.map((line, idx) => (
-                <tr key={idx}>
-                  <td>
-                    <select value={line.line_kind} onChange={(e) => updateLine(idx, 'line_kind', e.target.value)}>
-                      <option value="expense">Expense</option>
-                      <option value="asset">Fixed asset</option>
-                    </select>
-                  </td>
-                  <td>
-                    {line.line_kind === 'expense' ? (
-                      <select value={line.ledger_account_id} onChange={(e) => updateLine(idx, 'ledger_account_id', e.target.value)} required>
-                        <option value="">Account…</option>
-                        {accounts.map((a) => <option key={a.id} value={a.id}>{a.code} · {a.name}</option>)}
-                      </select>
-                    ) : (
-                      <select value={line.asset_id} onChange={(e) => updateLine(idx, 'asset_id', e.target.value)}>
-                        <option value="">No asset linked</option>
-                        {assetList.map((a) => <option key={a.id} value={a.id}>{a.asset_tag || a.name} · {a.name}</option>)}
-                      </select>
-                    )}
-                  </td>
-                  <td>
-                    <input value={line.description} onChange={(e) => updateLine(idx, 'description', e.target.value)} required placeholder="Item" />
-                    {canSubs && (
-                      <select
-                        value={line.subscription_id || ''}
-                        onChange={(e) => updateLine(idx, 'subscription_id', e.target.value)}
-                        style={{ marginTop: 4, fontSize: 12 }}
-                        aria-label="Charged to subscription"
-                      >
-                        <option value="">No subscription</option>
-                        {subList.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                      </select>
-                    )}
-                  </td>
-                  <td><input type="number" step="0.001" min="0.001" style={{ width: 70 }} value={line.quantity} onChange={(e) => updateLine(idx, 'quantity', e.target.value)} /></td>
-                  <td><input type="number" step="0.01" min="0" style={{ width: 100 }} value={line.unit_price} onChange={(e) => updateLine(idx, 'unit_price', e.target.value)} required /></td>
-                  <td>
-                    <select value={line.tax_category_code} onChange={(e) => updateLine(idx, 'tax_category_code', e.target.value)}>
-                      {TAX_CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
-                    </select>
-                  </td>
-                  <td><input type="checkbox" checked={Boolean(line.itc_claimable)} onChange={(e) => updateLine(idx, 'itc_claimable', e.target.checked)} title="Input tax credit claimable" /></td>
-                  <td>
-                    {lines.length > 1 && <button type="button" className="btn secondary" onClick={() => setLines((prev) => prev.filter((_, i) => i !== idx))}>×</button>}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <div className="row-actions" style={{ marginTop: 8 }}>
-          <button type="button" className="btn secondary" onClick={() => setLines((prev) => [...prev, emptyLine(Boolean(selectedVendor?.gstin))])}>+ Add line</button>
-          <button type="button" className="btn secondary" onClick={refreshPreview}>Preview tax &amp; TDS</button>
-        </div>
-
-        {preview && (
-          <div className="panel" style={{ marginTop: 12, background: 'var(--surface-alt, #f8fafc)' }}>
-            <div className="grid-2">
-              <div>Taxable: <span className="mono">{money(preview.taxable_total, 'INR')}</span></div>
-              <div>GST ({reverseCharge ? 'RCM' : 'charged'}): <span className="mono">{money(preview.tax_total, 'INR')}</span> (CGST {money(preview.cgst_total, 'INR')} · SGST {money(preview.sgst_total, 'INR')} · IGST {money(preview.igst_total, 'INR')})</div>
-              <div>TDS deducted: <span className="mono">{money(preview.tds_amount, 'INR')}</span></div>
-              <div><strong>Net payable to vendor: <span className="mono">{money(preview.net_payable, 'INR')}</span></strong></div>
+        <section className="pb-section">
+          <h2 className="pb-section-title">Vendor and dates</h2>
+          <div className="grid-2">
+            <div className="field">
+              <label htmlFor="b-vendor">Vendor</label>
+              <select id="b-vendor" value={vendorId} onChange={(e) => setVendorId(e.target.value)} required disabled={editing}>
+                <option value="">Choose vendor…</option>
+                {vendors.map((v) => <option key={v.id} value={v.id}>{v.name} ({v.code})</option>)}
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="b-inv">Vendor invoice no.</label>
+              <input id="b-inv" value={vendorInvoiceNo} onChange={(e) => setVendorInvoiceNo(e.target.value)} maxLength={100} />
+            </div>
+            <div className="field">
+              <label htmlFor="b-date">Bill date</label>
+              <input id="b-date" type="date" value={billDate} onChange={(e) => setBillDate(e.target.value)} required />
+            </div>
+            <div className="field">
+              <label htmlFor="b-due">Due date</label>
+              <input id="b-due" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+              {msmeWarn && <div className="field-error">MSME vendor: due date is more than 45 days after bill date.</div>}
             </div>
           </div>
-        )}
+        </section>
 
-        <div className="field" style={{ marginTop: 12 }}>
-          <label htmlFor="b-notes">Notes</label>
-          <textarea id="b-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
-          {!editing && <div className="hint">Save the bill first to attach the vendor&apos;s invoice PDF.</div>}
-        </div>
+        <section className="pb-section">
+          <h2 className="pb-section-title">Lines</h2>
+          <div className="pb-lines-scroll">
+            <table className="pb-lines-table">
+              <thead>
+                <tr>
+                  <th className="pb-col-kind">Kind</th>
+                  <th className="pb-col-acct">Account / Asset</th>
+                  <th className="pb-col-desc">Description</th>
+                  <th className="pb-col-qty">Qty</th>
+                  <th className="pb-col-rate">Rate</th>
+                  <th className="pb-col-tax">Tax</th>
+                  <th className="pb-col-itc">ITC</th>
+                  <th className="pb-col-act" />
+                </tr>
+              </thead>
+              <tbody>
+                {lines.map((line, idx) => (
+                  <tr key={idx}>
+                    <td>
+                      <select
+                        aria-label={`Line ${idx + 1} kind`}
+                        value={line.line_kind}
+                        onChange={(e) => updateLine(idx, 'line_kind', e.target.value)}
+                      >
+                        <option value="expense">Expense</option>
+                        <option value="asset">Fixed asset</option>
+                      </select>
+                    </td>
+                    <td>
+                      {line.line_kind === 'expense' ? (
+                        <select
+                          aria-label={`Line ${idx + 1} account`}
+                          value={line.ledger_account_id}
+                          onChange={(e) => updateLine(idx, 'ledger_account_id', e.target.value)}
+                          required
+                        >
+                          <option value="">Account…</option>
+                          {accounts.map((a) => <option key={a.id} value={a.id}>{a.code} · {a.name}</option>)}
+                        </select>
+                      ) : (
+                        <select
+                          aria-label={`Line ${idx + 1} asset`}
+                          value={line.asset_id}
+                          onChange={(e) => updateLine(idx, 'asset_id', e.target.value)}
+                        >
+                          <option value="">No asset linked</option>
+                          {assetList.map((a) => <option key={a.id} value={a.id}>{a.asset_tag || a.name} · {a.name}</option>)}
+                        </select>
+                      )}
+                    </td>
+                    <td>
+                      <input
+                        aria-label={`Line ${idx + 1} description`}
+                        value={line.description}
+                        onChange={(e) => updateLine(idx, 'description', e.target.value)}
+                        required
+                        placeholder="Item"
+                      />
+                      {canSubs && (
+                        <select
+                          value={line.subscription_id || ''}
+                          onChange={(e) => updateLine(idx, 'subscription_id', e.target.value)}
+                          className="pb-sub-select"
+                          aria-label={`Line ${idx + 1} subscription`}
+                        >
+                          <option value="">No subscription</option>
+                          {subList.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                        </select>
+                      )}
+                    </td>
+                    <td>
+                      <input
+                        aria-label={`Line ${idx + 1} quantity`}
+                        type="number"
+                        step="0.001"
+                        min="0.001"
+                        value={line.quantity}
+                        onChange={(e) => updateLine(idx, 'quantity', e.target.value)}
+                      />
+                    </td>
+                    <td>
+                      <input
+                        aria-label={`Line ${idx + 1} rate`}
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        value={line.unit_price}
+                        onChange={(e) => updateLine(idx, 'unit_price', e.target.value)}
+                        required
+                      />
+                    </td>
+                    <td>
+                      <select
+                        aria-label={`Line ${idx + 1} tax`}
+                        value={line.tax_category_code}
+                        onChange={(e) => updateLine(idx, 'tax_category_code', e.target.value)}
+                      >
+                        {TAX_CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+                      </select>
+                    </td>
+                    <td className="pb-cell-center">
+                      <input
+                        aria-label={`Line ${idx + 1} input tax credit claimable`}
+                        type="checkbox"
+                        checked={Boolean(line.itc_claimable)}
+                        onChange={(e) => updateLine(idx, 'itc_claimable', e.target.checked)}
+                      />
+                    </td>
+                    <td className="pb-cell-center">
+                      {lines.length > 1 && (
+                        <button
+                          type="button"
+                          className="btn secondary small-btn"
+                          aria-label={`Remove line ${idx + 1}`}
+                          onClick={() => setLines((prev) => prev.filter((_, i) => i !== idx))}
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="row-actions" style={{ marginTop: 10 }}>
+            <button type="button" className="btn secondary small-btn" onClick={() => setLines((prev) => [...prev, emptyLine(Boolean(selectedVendor?.gstin))])}>
+              + Add line
+            </button>
+          </div>
+        </section>
 
-        <div className="row-actions" style={{ justifyContent: 'flex-end', marginTop: 12 }}>
+        <section className="pb-section">
+          <h2 className="pb-section-title">Tax</h2>
+          <div className="grid-2">
+            <div className="field">
+              <label className="pb-check-label">
+                <input type="checkbox" checked={reverseCharge} onChange={(e) => setReverseCharge(e.target.checked)} />
+                Reverse charge (GST self-assessed, not paid to vendor)
+              </label>
+            </div>
+            <div className="field">
+              <div className="pb-inline-row">
+                <label className="pb-check-label">
+                  <input type="checkbox" checked={tdsEnabled} onChange={(e) => setTdsEnabled(e.target.checked)} />
+                  Deduct TDS
+                </label>
+                <select
+                  aria-label="TDS section"
+                  className="pb-inline-grow"
+                  value={tdsSection}
+                  onChange={(e) => setTdsSection(e.target.value)}
+                  disabled={!tdsEnabled}
+                >
+                  <option value="">No TDS section</option>
+                  {TDS_SECTIONS.filter((s) => s.value !== 'SALARY').map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+                </select>
+              </div>
+            </div>
+          </div>
+          {preview?.tds_threshold_hint && <p className="hint">{preview.tds_threshold_hint}</p>}
+          <div className="row-actions">
+            <button type="button" className="btn secondary small-btn" onClick={refreshPreview}>
+              Preview tax &amp; TDS
+            </button>
+          </div>
+          {preview && (
+            <div className="pb-preview">
+              <table className="pb-totals" aria-label="Tax and TDS preview">
+                <tbody>
+                  {previewRows.map((row) => (
+                    <tr key={row.key} className={row.strong ? 'is-strong' : undefined}>
+                      <td className={row.strong ? undefined : 'muted'}>{row.label}</td>
+                      <td className="mono">{row.negative ? '− ' : ''}{money(row.amount, 'INR')}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        <section className="pb-section">
+          <h2 className="pb-section-title">Notes</h2>
+          <div className="field">
+            <label htmlFor="b-notes">Notes</label>
+            <textarea id="b-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
+            {!editing && <div className="hint">Save the bill first to attach the vendor&apos;s invoice PDF.</div>}
+          </div>
+        </section>
+
+        <div className="pb-form-actions">
           <button type="button" className="btn secondary" onClick={() => navigate('/bills')}>Cancel</button>
           {!editing && (
             <button type="button" className="btn secondary" disabled={saving} onClick={(e) => submit(e, false)}>Save draft</button>

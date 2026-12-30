@@ -9,12 +9,25 @@ import { LedgerEntriesLink, invalidateBooks } from '@/features/finance/component
 import { money } from '@/features/finance/utils.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import { billsApi, vendorCreditsApi } from '@/features/payables/api.js'
-import { billStatusLabel, fromPaise, toPaise, validateCreditApplication } from '@/features/payables/payables.js'
+import { billStatusLabel, billTotalsRows, fromPaise, tdsSectionLabel, toPaise, validateCreditApplication } from '@/features/payables/payables.js'
+import '@/features/payables/payables.css'
 import { invalidate, useQuery } from '@/shared/api/useQuery.js'
+import Dialog from '@/shared/components/Dialog.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
+import MoreMenu from '@/shared/components/MoreMenu.jsx'
 import { DetailSkeleton } from '@/shared/components/Skeleton.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 import { todayIso } from '@/shared/utils/dates.js'
+import { formatDate } from '@/shared/utils/format.js'
+
+function Detail({ label, children }) {
+  return (
+    <div>
+      <div className="detail-label">{label}</div>
+      <div className="detail-value">{children || <span className="muted">—</span>}</div>
+    </div>
+  )
+}
 
 export default function BillDetail() {
   const { id } = useParams()
@@ -29,6 +42,8 @@ export default function BillDetail() {
   const [creditAmount, setCreditAmount] = useState('')
   const [creditDate, setCreditDate] = useState(todayIso())
   const [capitalising, setCapitalising] = useState(null)
+  // null | { kind: 'reject' | 'void', text: '' }
+  const [promptDialog, setPromptDialog] = useState(null)
 
   const query = useQuery(['bill', orgId, id], ({ signal }) => billsApi.get(orgId, id, { signal }), { enabled: Boolean(orgId && id) })
   const billVendorId = query.data?.vendor_id
@@ -45,11 +60,14 @@ export default function BillDetail() {
   const b = query.data
   const canCapitalise = ['open', 'partially_paid', 'paid'].includes(b.status)
     && hasAccess(user, ACCESS.manageBooks) && hasAccess(user, ACCESS.writeJournals)
+  const canEdit = canWrite && ['draft', 'awaiting_approval', 'open'].includes(b.status)
+  const canVoid = canWrite && b.status !== 'void' && Number(b.paid_amount) === 0 && Number(b.credit_applied) === 0
   const availableCredits = (creditsQ.data?.data ?? []).filter((c) => toPaise(c.unapplied_amount) > 0)
   const selectedCredit = availableCredits.find((c) => c.id === creditId) || null
   const creditCheck = selectedCredit
     ? validateCreditApplication(selectedCredit.unapplied_amount, b.balance_due, creditAmount)
     : { ok: false, error: 'Choose a vendor credit.' }
+  const totalsRows = billTotalsRows(b, { includeBalance: true })
 
   function pickCredit(cid) {
     setCreditId(cid)
@@ -99,112 +117,183 @@ export default function BillDetail() {
       invalidate(['bills', orgId])
       invalidate(['bills-aging', orgId])
       invalidateBooks(orgId)
+      return true
     } catch (err) {
       setError(err)
+      return false
     } finally {
       setBusy(false)
     }
+  }
+
+  async function submitPromptDialog(e) {
+    e.preventDefault()
+    if (!promptDialog) return
+    const text = promptDialog.text
+    const ok = promptDialog.kind === 'reject'
+      ? await run(() => billsApi.decide(orgId, b.id, { decision: 'reject', comment: text }))
+      : await run(() => billsApi.void(orgId, b.id, text))
+    if (ok) setPromptDialog(null)
   }
 
   return (
     <div>
       <div className="page-head">
         <div>
-          <h1 className="mono">{b.bill_no}</h1>
-          <p className="muted small" style={{ margin: '4px 0 0' }}>
+          <h1>
+            <span className="mono">{b.bill_no}</span>{' '}
+            <StatusBadge status={b.status} label={billStatusLabel(b.status)} />
+          </h1>
+          <p className="muted small pb-sub">
             {b.vendor ? <Link to={`/vendors/${b.vendor.id}`}>{b.vendor.name}</Link> : 'Vendor'}
-            {b.vendor_invoice_no ? ` · Invoice ${b.vendor_invoice_no}` : ''}
+            {b.vendor_invoice_no ? <> · Invoice <span className="mono">{b.vendor_invoice_no}</span></> : null}
           </p>
         </div>
         <div className="row-actions">
-          <StatusBadge value={b.status} label={billStatusLabel(b.status)} />
-          {canWrite && (b.status === 'draft' || b.status === 'rejected') && (
-            <button className="btn" disabled={busy} onClick={() => run(() => billsApi.submit(orgId, b.id))}>Submit</button>
+          {(canEdit || canVoid) && (
+            <MoreMenu>
+              {canEdit && <Link className="more-menu-item" to={`/bills/${b.id}/edit`}>Edit</Link>}
+              {canVoid && (
+                <button
+                  type="button"
+                  className="more-menu-item"
+                  disabled={busy}
+                  onClick={() => { setError(null); setPromptDialog({ kind: 'void', text: '' }) }}
+                >
+                  Void
+                </button>
+              )}
+            </MoreMenu>
           )}
           {canApprove && b.status === 'awaiting_approval' && (
-            <>
-              <button className="btn" disabled={busy} onClick={() => run(() => billsApi.decide(orgId, b.id, { decision: 'approve' }))}>Approve</button>
-              <button className="btn secondary" disabled={busy} onClick={() => {
-                const comment = window.prompt('Reason for rejecting this bill:')
-                if (comment !== null) run(() => billsApi.decide(orgId, b.id, { decision: 'reject', comment }))
-              }}>Reject</button>
-            </>
+            <button
+              type="button"
+              className="btn secondary"
+              disabled={busy}
+              onClick={() => { setError(null); setPromptDialog({ kind: 'reject', text: '' }) }}
+            >
+              Reject
+            </button>
+          )}
+          {canWrite && (b.status === 'draft' || b.status === 'rejected') && (
+            <button type="button" className="btn" disabled={busy} aria-busy={busy} onClick={() => run(() => billsApi.submit(orgId, b.id))}>
+              Submit
+            </button>
+          )}
+          {canApprove && b.status === 'awaiting_approval' && (
+            <button type="button" className="btn" disabled={busy} aria-busy={busy} onClick={() => run(() => billsApi.decide(orgId, b.id, { decision: 'approve' }))}>
+              Approve
+            </button>
           )}
           {canPay && (b.status === 'open' || b.status === 'partially_paid') && (
             <Link className="btn" to={`/pay-bills?vendor=${b.vendor_id}`}>Pay bill</Link>
           )}
-          {canWrite && ['draft', 'awaiting_approval', 'open'].includes(b.status) && (
-            <Link className="btn secondary" to={`/bills/${b.id}/edit`}>Edit</Link>
-          )}
-          {canWrite && b.status !== 'void' && Number(b.paid_amount) === 0 && Number(b.credit_applied) === 0 && (
-            <button className="btn secondary" disabled={busy} onClick={() => {
-              const reason = window.prompt('Reason for voiding this bill (optional):')
-              if (reason !== null) run(() => billsApi.void(orgId, b.id, reason))
-            }}>Void</button>
-          )}
         </div>
       </div>
 
-      <ErrorBanner error={error} />
-      {b.msme_warning && <div className="panel" style={{ borderLeft: '4px solid #f59e0b' }}>MSME vendor: due date is more than 45 days after the bill date.</div>}
+      <ErrorBanner error={promptDialog ? null : error} />
+      {b.msme_warning && (
+        <div className="alert warning pb-panel-mb">
+          MSME vendor: due date is more than 45 days after the bill date.
+        </div>
+      )}
 
-      <div className="panel">
-        <div className="grid-2">
-          <div><div className="muted small">Bill date / Due date</div><div>{b.bill_date} → {b.due_date}</div></div>
-          <div><div className="muted small">Posted to accounts</div><LedgerEntriesLink entries={b.ledger_entries} /></div>
-          <div><div className="muted small">Taxable</div><div className="mono">{money(b.taxable_total, b.currency)}</div></div>
-          <div><div className="muted small">GST {b.reverse_charge ? '(Reverse charge)' : ''}</div><div className="mono">{money(b.tax_total, b.currency)} (CGST {money(b.cgst_total, b.currency)} · SGST {money(b.sgst_total, b.currency)} · IGST {money(b.igst_total, b.currency)})</div></div>
-          <div><div className="muted small">TDS {b.tds_section ? `(${b.tds_section})` : ''}</div><div className="mono">{money(b.tds_amount, b.currency)}</div></div>
-          <div><div className="muted small">Net payable / Balance due</div><div className="mono"><strong>{money(b.net_payable, b.currency)}</strong> / {money(b.balance_due, b.currency)}</div></div>
+      <div className="panel pb-panel-mb">
+        <div className="details-grid">
+          <Detail label="Bill date">{formatDate(b.bill_date)}</Detail>
+          <Detail label="Due date">{formatDate(b.due_date)}</Detail>
+          <Detail label="Vendor invoice no.">{b.vendor_invoice_no && <span className="mono">{b.vendor_invoice_no}</span>}</Detail>
+          <Detail label="Posted to accounts"><LedgerEntriesLink entries={b.ledger_entries} /></Detail>
+          <Detail label="Reverse charge">{b.reverse_charge ? 'Yes (self-assessed)' : 'No'}</Detail>
+          <Detail label="TDS section">{b.tds_section ? tdsSectionLabel(b.tds_section) : null}</Detail>
+          <Detail label="Net payable"><span className="mono">{money(b.net_payable, b.currency)}</span></Detail>
+          <Detail label="Balance due"><strong className="mono">{money(b.balance_due, b.currency)}</strong></Detail>
         </div>
         {b.tds_threshold_hint && <p className="hint" style={{ marginBottom: 0 }}>{b.tds_threshold_hint}</p>}
       </div>
 
-      <div className="panel">
-        <h2 style={{ marginTop: 0, fontSize: 16 }}>Lines</h2>
-        <table className="table">
-          <thead><tr><th>#</th><th>Kind</th><th>Description</th><th>Qty</th><th style={{ textAlign: 'right' }}>Rate</th><th style={{ textAlign: 'right' }}>Taxable</th><th style={{ textAlign: 'right' }}>GST</th><th>ITC</th>{canCapitalise && <th />}</tr></thead>
+      <div className="panel pb-table-panel pb-panel-mb">
+        <div className="pb-card-head">
+          <h2>Lines</h2>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Kind</th>
+              <th>Description</th>
+              <th className="pb-num">Qty</th>
+              <th className="pb-num">Rate</th>
+              <th className="pb-num">Taxable</th>
+              <th className="pb-num">GST</th>
+              <th>ITC</th>
+              {canCapitalise && <th />}
+            </tr>
+          </thead>
           <tbody>
             {b.lines.map((l) => (
               <tr key={l.id}>
                 <td>{l.line_no}</td>
                 <td>{l.line_kind === 'asset' ? 'Fixed asset' : 'Expense'}</td>
-                <td>{l.description}{l.asset_id ? <> · <Link to={`/assets/${l.asset_id}`}>Asset</Link></> : null}{l.subscription_id ? <> · <Link to={`/subscriptions/${l.subscription_id}`}>Subscription</Link></> : null}</td>
-                <td className="mono">{l.quantity}</td>
-                <td className="mono" style={{ textAlign: 'right' }}>{money(l.unit_price, b.currency)}</td>
-                <td className="mono" style={{ textAlign: 'right' }}>{money(l.taxable_amount, b.currency)}</td>
-                <td className="mono" style={{ textAlign: 'right' }}>{money(l.tax_amount, b.currency)}</td>
+                <td>
+                  {l.description}
+                  {l.asset_id ? <> · <Link to={`/assets/${l.asset_id}`}>Asset</Link></> : null}
+                  {l.subscription_id ? <> · <Link to={`/subscriptions/${l.subscription_id}`}>Subscription</Link></> : null}
+                </td>
+                <td className="mono pb-num">{l.quantity}</td>
+                <td className="mono pb-num">{money(l.unit_price, b.currency)}</td>
+                <td className="mono pb-num">{money(l.taxable_amount, b.currency)}</td>
+                <td className="mono pb-num">{money(l.tax_amount, b.currency)}</td>
                 <td>{l.itc_claimable ? 'Claimable' : 'Blocked'}</td>
                 {canCapitalise && (
-                  <td><button type="button" className="link-btn" onClick={() => setCapitalising(l)}>Make fixed asset</button></td>
+                  <td className="pb-nowrap">
+                    <button type="button" className="link-btn" onClick={() => setCapitalising(l)}>Make fixed asset</button>
+                  </td>
                 )}
               </tr>
             ))}
           </tbody>
         </table>
+        <div className="pb-totals-wrap">
+          <table className="pb-totals" aria-label="Bill totals">
+            <tbody>
+              {totalsRows.map((row) => (
+                <tr key={row.key} className={row.strong ? 'is-strong' : undefined}>
+                  <td className={row.strong ? undefined : 'muted'}>{row.label}</td>
+                  <td className="mono">{row.negative ? '− ' : ''}{money(row.amount, b.currency)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {capitalising && (
-        <MakeFixedAsset orgId={orgId} line={capitalising} billDate={b.bill_date} onClose={() => setCapitalising(null)}
-          onDone={() => { setCapitalising(null); invalidateBooks(orgId); query.reload() }} />
+        <MakeFixedAsset
+          orgId={orgId}
+          line={capitalising}
+          billDate={b.bill_date}
+          onClose={() => setCapitalising(null)}
+          onDone={() => { setCapitalising(null); invalidateBooks(orgId); query.reload() }}
+        />
       )}
 
       {canApplyCredit && availableCredits.length > 0 && (
-        <form className="panel" onSubmit={applyCredit}>
-          <h2 style={{ marginTop: 0, fontSize: 16 }}>Apply vendor credit</h2>
-          <div className="row-actions" style={{ flexWrap: 'wrap', gap: 10, alignItems: 'flex-end' }}>
-            <div className="field" style={{ minWidth: 240, flex: 1 }}>
+        <form className="panel pb-panel-mb" onSubmit={applyCredit}>
+          <h2 className="pb-section-title">Apply vendor credit</h2>
+          <div className="pb-apply-row">
+            <div className="field">
               <label htmlFor="bd-credit">Credit note</label>
               <select id="bd-credit" value={creditId} onChange={(e) => pickCredit(e.target.value)} required>
                 <option value="">Choose credit…</option>
                 {availableCredits.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.credit_no} · {c.credit_date} · {money(c.unapplied_amount, c.currency)} left
+                    {c.credit_no} · {formatDate(c.credit_date)} · {money(c.unapplied_amount, c.currency)} left
                   </option>
                 ))}
               </select>
             </div>
-            <div className="field" style={{ width: 150 }}>
+            <div className="field">
               <label htmlFor="bd-credit-amt">Amount</label>
               <input
                 id="bd-credit-amt"
@@ -216,13 +305,15 @@ export default function BillDetail() {
                 required
               />
             </div>
-            <div className="field" style={{ width: 160 }}>
+            <div className="field">
               <label htmlFor="bd-credit-date">Applied date</label>
               <input id="bd-credit-date" type="date" value={creditDate} onChange={(e) => setCreditDate(e.target.value)} required />
             </div>
-            <button type="submit" className="btn" disabled={busy || !creditCheck.ok} aria-busy={busy}>
-              Apply to bill
-            </button>
+            <div className="field">
+              <button type="submit" className="btn" disabled={busy || !creditCheck.ok} aria-busy={busy}>
+                Apply to bill
+              </button>
+            </div>
           </div>
         </form>
       )}
@@ -235,6 +326,37 @@ export default function BillDetail() {
         title="Vendor invoice & attachments"
         emptyText="No vendor invoice PDF attached yet."
       />
+
+      {promptDialog && (
+        <Dialog
+          title={promptDialog.kind === 'reject' ? 'Reject bill' : 'Void bill'}
+          onClose={() => !busy && setPromptDialog(null)}
+        >
+          <form onSubmit={submitPromptDialog}>
+            <ErrorBanner error={error} />
+            <div className="field">
+              <label htmlFor="bd-reason">
+                {promptDialog.kind === 'reject' ? 'Reason for rejecting this bill' : 'Reason for voiding this bill (optional)'}
+              </label>
+              <textarea
+                id="bd-reason"
+                rows={3}
+                autoFocus
+                value={promptDialog.text}
+                onChange={(e) => setPromptDialog((prev) => ({ ...prev, text: e.target.value }))}
+              />
+            </div>
+            <div className="pb-dialog-actions">
+              <button type="button" className="btn secondary" onClick={() => setPromptDialog(null)} disabled={busy}>
+                Cancel
+              </button>
+              <button type="submit" className="btn danger" disabled={busy} aria-busy={busy}>
+                {promptDialog.kind === 'reject' ? 'Reject bill' : 'Void bill'}
+              </button>
+            </div>
+          </form>
+        </Dialog>
+      )}
     </div>
   )
 }

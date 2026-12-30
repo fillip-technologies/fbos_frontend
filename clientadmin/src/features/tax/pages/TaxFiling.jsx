@@ -46,9 +46,9 @@ export default function TaxFiling() {
         <div className="row-actions"><OrgSwitcher /></div>
       </div>
 
-      <div className="segmented" role="tablist" style={{ marginBottom: 12 }}>
+      <div className="version-tabs" role="tablist">
         {TABS.map((t) => (
-          <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} className={tab === t.key ? 'active' : ''}
+          <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} className={tab === t.key ? 'version-tab active' : 'version-tab'}
             onClick={() => setParams({ tab: t.key }, { replace: true })}>{t.label}</button>
         ))}
       </div>

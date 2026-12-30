@@ -39,11 +39,11 @@ export default function Investments() {
         </div>
       </div>
 
-      <div className="segmented" role="tablist" style={{ marginBottom: 12 }}>
-        <button type="button" role="tab" aria-selected={tab === 'investments'} className={tab === 'investments' ? 'active' : ''} onClick={() => setParams({}, { replace: true })}>
+      <div className="version-tabs" role="tablist">
+        <button type="button" role="tab" aria-selected={tab === 'investments'} className={tab === 'investments' ? 'version-tab active' : 'version-tab'} onClick={() => setParams({}, { replace: true })}>
           Investments
         </button>
-        <button type="button" role="tab" aria-selected={tab === 'income'} className={tab === 'income' ? 'active' : ''} onClick={() => setParams({ tab: 'income' }, { replace: true })}>
+        <button type="button" role="tab" aria-selected={tab === 'income'} className={tab === 'income' ? 'version-tab active' : 'version-tab'} onClick={() => setParams({ tab: 'income' }, { replace: true })}>
           Other income
         </button>
       </div>

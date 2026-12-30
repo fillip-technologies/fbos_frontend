@@ -194,11 +194,11 @@ export default function Tasks() {
       {tab === 'team' && (
         <>
           {dept && (show === 'list' || show === 'board') && (
-            <div className="segmented" role="group" aria-label="Whose work" style={{ marginBottom: 12 }}>
-              <button type="button" className={scope === 'team' ? 'active' : ''} aria-pressed={scope === 'team'} onClick={() => setScope('team')}>
+            <div className="version-tabs" role="group" aria-label="Whose work">
+              <button type="button" className={scope === 'team' ? 'version-tab active' : 'version-tab'} aria-pressed={scope === 'team'} onClick={() => setScope('team')}>
                 {dept.unit.name}
               </button>
-              <button type="button" className={scope === 'company' ? 'active' : ''} aria-pressed={scope === 'company'} onClick={() => setScope('company')}>
+              <button type="button" className={scope === 'company' ? 'version-tab active' : 'version-tab'} aria-pressed={scope === 'company'} onClick={() => setScope('company')}>
                 Whole company
               </button>
             </div>

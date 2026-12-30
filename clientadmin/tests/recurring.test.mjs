@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { daysUntil, monthlyValue, periodLabel, renewalBadge, sourceLabel } from '../src/features/recurring/rules.js'
+import { billTimingLabel, daysUntil, monthLabel, monthlyValue, periodLabel, renewalBadge, renewalBadgeClass, sourceLabel } from '../src/features/recurring/rules.js'
 
 test('periodLabel and sourceLabel return human labels', () => {
   assert.equal(periodLabel('month'), 'Monthly')
@@ -30,4 +30,19 @@ test('daysUntil and renewalBadge classify overdue, today, urgent, soon and ok', 
   assert.deepEqual(renewalBadge('2026-04-30', '2026-04-10'), { days: 20, tone: 'info', label: 'In 20d' })
   assert.deepEqual(renewalBadge('2026-06-10', '2026-04-10'), { days: 61, tone: 'muted', label: 'In 61d' })
   assert.equal(renewalBadge(null, '2026-04-10'), null)
+})
+
+test('billTimingLabel, monthLabel and renewalBadgeClass format values for display', () => {
+  assert.equal(billTimingLabel('advance'), 'Advance')
+  assert.equal(billTimingLabel('arrears'), 'Arrears')
+  assert.equal(billTimingLabel(''), '—')
+
+  assert.equal(monthLabel('2026-12'), 'Dec 2026')
+  assert.equal(monthLabel('2026-01-15'), 'Jan 2026')
+  assert.equal(monthLabel(''), '—')
+
+  assert.equal(renewalBadgeClass('bad'), 'red')
+  assert.equal(renewalBadgeClass('warn'), 'amber')
+  assert.equal(renewalBadgeClass('info'), 'open')
+  assert.equal(renewalBadgeClass('muted'), 'inactive')
 })

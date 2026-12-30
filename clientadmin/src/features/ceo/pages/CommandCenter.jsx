@@ -134,21 +134,19 @@ export default function CommandCenter() {
 
       {isClientAdmin && <PlanEndingAlert />}
 
-      <div className="cc-page-tabs" role="tablist" aria-label="MIS view">
-        <div className="cc-tabs">
-          {tabs.map((t) => (
-            <button
-              key={t.key}
-              type="button"
-              role="tab"
-              aria-selected={tab === t.key}
-              className={tab === t.key ? 'active' : undefined}
-              onClick={() => selectTab(t.key)}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
+      <div className="version-tabs" role="tablist" aria-label="MIS view">
+        {tabs.map((t) => (
+          <button
+            key={t.key}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.key}
+            className={tab === t.key ? 'version-tab active' : 'version-tab'}
+            onClick={() => selectTab(t.key)}
+          >
+            {t.label}
+          </button>
+        ))}
       </div>
 
       <div className="mis-layout">

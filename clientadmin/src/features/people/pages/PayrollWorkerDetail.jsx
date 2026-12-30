@@ -458,27 +458,27 @@ export default function PayrollWorkerDetail() {
               <Link to="/people/payroll/rules">Late rules</Link>
             </p>
           </div>
-          {dayLines.length > 0 && (
-            <div className="segmented" role="group" aria-label="Filter attendance days">
-              <button
-                type="button"
-                className={dayFilter === 'all' ? 'active' : undefined}
-                aria-pressed={dayFilter === 'all'}
-                onClick={() => setDayFilter('all')}
-              >
-                All days ({dayLines.length})
-              </button>
-              <button
-                type="button"
-                className={dayFilter === 'look' ? 'active' : undefined}
-                aria-pressed={dayFilter === 'look'}
-                onClick={() => setDayFilter('look')}
-              >
-                Needs a look ({lookDaysCount})
-              </button>
-            </div>
-          )}
         </div>
+        {dayLines.length > 0 && (
+          <div className="version-tabs" role="group" aria-label="Filter attendance days">
+            <button
+              type="button"
+              className={dayFilter === 'all' ? 'version-tab active' : 'version-tab'}
+              aria-pressed={dayFilter === 'all'}
+              onClick={() => setDayFilter('all')}
+            >
+              All days ({dayLines.length})
+            </button>
+            <button
+              type="button"
+              className={dayFilter === 'look' ? 'version-tab active' : 'version-tab'}
+              aria-pressed={dayFilter === 'look'}
+              onClick={() => setDayFilter('look')}
+            >
+              Needs a look ({lookDaysCount})
+            </button>
+          </div>
+        )}
 
         <div className="panel" style={{ padding: 0, overflowX: 'auto' }}>
           <table className="table-plain">
