@@ -30,7 +30,7 @@
 .tr-kpi {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--r);
   padding: 12px 14px;
 }
 
@@ -55,7 +55,7 @@
 .tr-tag {
   display: inline-block;
   padding: 2px 7px;
-  border-radius: 999px;
+  border-radius: var(--r);
   font-size: 12px;
   background: var(--surface-2);
   border: 1px solid var(--border);
@@ -65,7 +65,7 @@
 .tr-callout {
   background: var(--surface-2);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--r);
   padding: 10px 12px;
   font-size: 13px;
   color: var(--muted);
@@ -80,7 +80,7 @@
 .tr-star-btn {
   min-width: 34px;
   height: 34px;
-  border-radius: var(--radius);
+  border-radius: var(--r);
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);

@@ -310,7 +310,7 @@ function TargetsDialog({ orgId, period, kpis, units, people, goals, existing, on
               </div>
             </div>
             <div className="hint" style={{ margin: '4px 0 8px' }}>Leave a row blank for no target. Targets are saved as drafts; send them for approval afterwards.</div>
-            <div style={{ maxHeight: 360, overflowY: 'auto', border: '1px solid var(--border, #e2e8f0)', borderRadius: 8 }}>
+            <div style={{ maxHeight: 360, overflowY: 'auto', border: '1px solid var(--border, #e2e8f0)', borderRadius: 'var(--r)' }}>
               <table>
                 <thead><tr><th>For</th><th>Target</th><th>Stretch (optional)</th></tr></thead>
                 <tbody>

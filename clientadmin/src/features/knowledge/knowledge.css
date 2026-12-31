@@ -113,7 +113,7 @@
   display: inline-flex;
   align-items: center;
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--r);
   font-size: 12px;
   font-weight: 600;
 }
@@ -138,7 +138,7 @@
   display: inline-flex;
   align-items: center;
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--r);
   font-size: 12px;
   background: var(--surface-2);
   border: 1px solid var(--line);
@@ -257,7 +257,7 @@
 
 .kb-pick-chip {
   padding: 3px 9px;
-  border-radius: 999px;
+  border-radius: var(--r);
   font-size: 12px;
   border: 1px solid var(--line);
   background: var(--surface-2);

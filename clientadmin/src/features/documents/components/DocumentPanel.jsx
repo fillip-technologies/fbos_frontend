@@ -252,7 +252,7 @@ export default function DocumentPanel({
                           fontSize: 10,
                           fontWeight: 700,
                           padding: '1px 5px',
-                          borderRadius: 4,
+                          borderRadius: 'var(--r)',
                           ...fileType.style,
                         }}
                       >

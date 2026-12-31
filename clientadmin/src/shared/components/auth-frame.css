@@ -12,7 +12,6 @@
   --glow: 59, 130, 246;
   --glow-cyan: 34, 211, 238;
   --gutter: 10px;
-  --r-xl: 20px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 
   /* The sheet's tokens, read by the form's inputs and labels from styles.css */
@@ -105,7 +104,7 @@
   gap: 10px;
   margin: 0 0 22px;
   padding: 5px 12px 5px 10px;
-  border-radius: 999px;
+  border-radius: var(--r);
   border: 1px solid rgba(255, 255, 255, 0.1);
   background: rgba(255, 255, 255, 0.04);
   backdrop-filter: blur(8px);
@@ -168,7 +167,7 @@
 
 .auth-split .auth-modules li {
   padding: 7px 14px;
-  border-radius: 999px;
+  border-radius: var(--r);
   font-size: 13px;
   color: #c3cde0;
   border: 1px solid rgba(255, 255, 255, 0.09);
@@ -185,7 +184,7 @@
 
 /* The form's sheet */
 .auth-split .auth-panel {
-  border-radius: var(--r-xl);
+  border-radius: var(--r);
   background:
     radial-gradient(500px 260px at 50% 0%, rgba(var(--glow), 0.08), transparent 70%),
     var(--canvas);
@@ -200,7 +199,7 @@
 
 .auth-split .auth-panel .btn[type='submit'] {
   min-height: 44px;
-  border-radius: 11px;
+  border-radius: var(--r);
 }
 
 @media (max-width: 900px) {
@@ -236,7 +235,7 @@
 }
 
 .auth-split .auth-panel .field input {
-  border-radius: 9px;
+  border-radius: var(--r);
   border: 1px solid var(--line-strong);
   background-color: var(--surface);
   color: var(--ink);

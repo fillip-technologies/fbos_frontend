@@ -1,5 +1,5 @@
 /* The Approvals page (pages/Approvals.jsx). */
-.ap-count { display: inline-block; min-width: 20px; padding: 0 6px; margin-left: 4px; border-radius: 999px; background: var(--td-blue-bg); color: var(--td-blue-fg); font-size: 12px; text-align: center; }
+.ap-count { display: inline-block; min-width: 20px; padding: 0 6px; margin-left: 4px; border-radius: var(--r); background: var(--td-blue-bg); color: var(--td-blue-fg); font-size: 12px; text-align: center; }
 .ap-tabs { flex-wrap: wrap; }
 .ap-section { margin-bottom: 18px; }
 .ap-section h2 { font-size: 15px; margin: 0 0 8px; }
@@ -9,4 +9,4 @@
 .ap-text { display: flex; flex-direction: column; min-width: 0; }
 .ap-text small { color: var(--muted); }
 /* The number beside "Approvals" in the menu. */
-.nav-badge { margin-left: auto; min-width: 20px; padding: 0 6px; border-radius: 999px; background: #38bdf8; color: #081c2e; font-size: 11px; font-weight: 700; text-align: center; }
+.nav-badge { margin-left: auto; min-width: 20px; padding: 0 6px; border-radius: var(--r); background: #38bdf8; color: #081c2e; font-size: 11px; font-weight: 700; text-align: center; }

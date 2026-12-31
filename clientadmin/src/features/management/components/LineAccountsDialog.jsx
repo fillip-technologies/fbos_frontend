@@ -33,7 +33,7 @@ export default function LineAccountsDialog({ orgId, line, accounts, onClose, onS
           company) in its fiscal year. Pick expense accounts for a cost line, income accounts for a revenue line.
         </p>
         <ErrorBanner error={error} />
-        <div style={{ maxHeight: 320, overflowY: 'auto', border: '1px solid var(--border, #ddd)', borderRadius: 6, padding: 8 }}>
+        <div style={{ maxHeight: 320, overflowY: 'auto', border: '1px solid var(--border, #ddd)', borderRadius: 'var(--r)', padding: 8 }}>
           {options.length === 0 ? (
             <p className="muted small">No income or expense accounts in the chart yet.</p>
           ) : options.map((a) => (

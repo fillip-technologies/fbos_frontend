@@ -61,7 +61,7 @@
   display: inline-flex;
   align-items: center;
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--r);
   font-size: 12px;
   font-weight: 500;
   line-height: 1.35;
@@ -319,7 +319,7 @@
 
 .ann-chip-btn {
   padding: 5px 12px;
-  border-radius: 999px;
+  border-radius: var(--r);
   border: 1px solid var(--line);
   background: var(--surface);
   color: var(--ink-2);

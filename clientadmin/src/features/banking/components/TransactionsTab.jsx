@@ -583,7 +583,7 @@ function TxnReviewPanel({
                     const key = `${cand.record_type}:${cand.record_id}`
                     const state = selectedMatches[key] || { checked: false, amount: String(Math.min(toPaise(cand.remaining_amount), toPaise(txn.amount)) / 100) }
                     return (
-                      <div key={key} className="row-between" style={{ gap: 8, padding: '6px 8px', border: '1px solid var(--line)', borderRadius: 6 }}>
+                      <div key={key} className="row-between" style={{ gap: 8, padding: '6px 8px', border: '1px solid var(--line)', borderRadius: 'var(--r)' }}>
                         <label className="row-actions" style={{ cursor: 'pointer', flex: 1 }}>
                           <input
                             type="checkbox"
