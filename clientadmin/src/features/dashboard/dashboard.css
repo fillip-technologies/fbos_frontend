@@ -555,16 +555,8 @@
 }
 
 .home-fold>summary h2::after {
-  content: '▾';
-  margin-left: 8px;
-  font-size: 14px;
+  margin-left: 6px;
   color: var(--muted);
-  display: inline-block;
-  transition: transform 0.2s ease;
-}
-
-.home-fold:not([open])>summary h2::after {
-  transform: rotate(-90deg);
 }
 
 .home-fold:not([open])>summary {
