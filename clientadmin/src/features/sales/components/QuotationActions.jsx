@@ -119,7 +119,8 @@ export function QuotationActionMenu({ actions, onPick, disabled }) {
         disabled={disabled}
         onClick={() => setOpen((o) => !o)}
       >
-        Actions ▾
+        Actions
+        <span className="caret" aria-hidden="true" />
       </button>
       {open && (
         <div className="action-menu-list" role="menu">

@@ -23,8 +23,7 @@
 .td-more { margin-top: 8px; }
 .td-more > summary { cursor: pointer; list-style: none; padding: 10px 2px; font-size: 14px; font-weight: 600; color: var(--muted); }
 .td-more > summary::-webkit-details-marker { display: none; }
-.td-more > summary::before { content: '▸ '; }
-.td-more[open] > summary::before { content: '▾ '; }
+.td-more > summary::before { margin-right: 4px; }
 
 @media (max-width: 560px) {
   .tf-label { font-size: 11px; }
@@ -36,8 +35,7 @@
 .tf-fold { margin: 0 0 14px; }
 .tf-fold > summary { cursor: pointer; list-style: none; font-size: 13px; font-weight: 600; color: var(--muted); padding: 4px 0 8px; }
 .tf-fold > summary::-webkit-details-marker { display: none; }
-.tf-fold > summary::before { content: '▸ '; }
-.tf-fold[open] > summary::before { content: '▾ '; }
+.tf-fold > summary::before { margin-right: 4px; }
 .tf-fold > summary small { font-weight: 400; }
 .rv-choice { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .rv-opt { text-align: left; padding: 12px 14px; border-radius: var(--r-lg); border: 2px solid var(--line); background: var(--surface); cursor: pointer; display: grid; gap: 2px; font: inherit; }

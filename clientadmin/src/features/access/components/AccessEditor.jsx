@@ -290,7 +290,7 @@ export default function AccessEditor({ catalog, roles, units, value, onChange, f
         {groups.map((group) => (
           <div key={group.service} className="perm-group">
             <button type="button" className="perm-group-head" onClick={() => toggleService(group.service)}>
-              <span>{openServices.has(group.service) ? '▾' : '▸'}</span> {serviceLabel(group.service)}
+              <span className={`caret${openServices.has(group.service) ? '' : ' is-closed'}`} aria-hidden="true" /> {serviceLabel(group.service)}
               <span className="muted small">
                 {' '}· {group.entities.reduce((n, e) => n + e.permissions.filter((p) => entriesFor(p.code).length).length, 0)} selected
               </span>

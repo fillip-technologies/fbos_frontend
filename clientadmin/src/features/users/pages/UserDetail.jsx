@@ -518,7 +518,7 @@ function GrantsTable({ grants, unitsById, describe, jobRoleCodes = null }) {
               <span className="grant-group-name">{serviceLabel(service)}</span>
               {extra > 0 && <span className="grant-extra">{extra} extra</span>}
               <span className="grant-count">{rows.length}</span>
-              <span className="grant-chevron" aria-hidden="true">▾</span>
+              <span className={`caret${isOpen ? '' : ' is-closed'}`} aria-hidden="true" />
             </button>
             {isOpen && (
               <table className="compact">

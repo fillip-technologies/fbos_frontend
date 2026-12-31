@@ -9,8 +9,7 @@
 .mywork-section.nodate { --sec: #64748b; }
 .mywork-section > summary { display: flex; align-items: baseline; gap: 10px; padding: 4px 2px 8px; list-style: none; cursor: pointer; }
 .mywork-section > summary::-webkit-details-marker { display: none; }
-.mywork-section > summary::before { content: '▾'; color: var(--sec); font-size: 12px; transition: transform 0.18s ease; }
-.mywork-section:not([open]) > summary::before { transform: rotate(-90deg); }
+.mywork-section > summary::before { align-self: center; margin-right: -4px; color: var(--sec); }
 .mywork-section-title { font-size: 15px; font-weight: 700; color: var(--sec); }
 .mywork-section-count { padding: 1px 10px; border-radius: var(--r); background: var(--sec); border: 1px solid transparent; font-size: 12px; font-weight: 700; color: #fff; }
 .mywork-section-hint { margin-left: auto; }

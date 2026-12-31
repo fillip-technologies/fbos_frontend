@@ -18,7 +18,8 @@ export default function NewTaskMenu() {
   return (
     <div className="new-task-menu" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false) }}>
       <button type="button" className="btn" aria-haspopup="true" aria-expanded={open} onClick={() => setOpen(!open)}>
-        + New task ▾
+        + New task
+        <span className="caret" aria-hidden="true" />
       </button>
       {open && (
         <div className="new-task-menu-list" role="menu" aria-label="Who is the task for?">

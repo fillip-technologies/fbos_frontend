@@ -232,7 +232,7 @@ function RoleForm({ orgId, catalog, role, takenCodes = [], onCancel, onSaved }) 
         <div key={group.service} className="perm-group">
           <div className="perm-group-bar">
             <button type="button" className="perm-group-head" aria-expanded={isOpen} onClick={() => toggleArea(group.service)}>
-              {isOpen ? '▾' : '▸'} {serviceLabel(group.service)} <span className="perm-count">· {chosen} ticked</span>
+              <span className={`caret${isOpen ? '' : ' is-closed'}`} aria-hidden="true" /> {serviceLabel(group.service)} <span className="perm-count">· {chosen} ticked</span>
             </button>
             {chosen > 0 && (
               <button type="button" className="perm-clear" title={`Untick everything under ${serviceLabel(group.service)}`} onClick={() => setMany(group.entities.flatMap((e) => e.permissions), false)}>

@@ -11,8 +11,7 @@
 .ae-advanced > summary::-webkit-details-marker, .ae-list > summary::-webkit-details-marker, .ae-code > summary::-webkit-details-marker { display: none; }
 .ae-advanced > summary h3 { display: inline; }
 .ae-advanced > summary h3 small { font-weight: 400; color: var(--muted); }
-.ae-advanced > summary::before, .ae-list > summary::before, .ae-code > summary::before { content: '▸ '; color: var(--muted); }
-.ae-advanced[open] > summary::before, .ae-list[open] > summary::before, .ae-code[open] > summary::before { content: '▾ '; }
+.ae-advanced > summary::before, .ae-list > summary::before, .ae-code > summary::before { margin-right: 4px; color: var(--muted); }
 .ae-advanced > p { margin: 6px 0 0; }
 .ae-list { margin-top: 12px; }
 .ae-list > summary, .ae-code > summary { font-size: 13px; color: var(--muted); margin-bottom: 8px; }

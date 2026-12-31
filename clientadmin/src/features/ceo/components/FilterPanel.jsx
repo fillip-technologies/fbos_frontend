@@ -71,7 +71,7 @@ export default function FilterPanel({ tab, applied, onApply, departments, depart
             {chips.length > 0 && <span className="mis-count" aria-label={`${chips.length} applied`}>{chips.length}</span>}
             <span className="mis-toggle-text" aria-hidden="true">
               {open ? 'Hide' : 'Show'}
-              <svg className="mis-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
+              <svg className="mis-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
             </span>
           </button>
         </h2>
