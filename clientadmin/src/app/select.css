@@ -1,0 +1,105 @@
+/* The list a plain <select> opens, drawn like the searchable dropdown's menu instead of by the
+   operating system. Browsers without customizable selects (Firefox today) keep their own list. */
+@supports (appearance: base-select) {
+  select:not([multiple]),
+  select:not([multiple])::picker(select) {
+    appearance: base-select;
+  }
+
+  /* The field already draws its own arrow as a background image. */
+  select:not([multiple])::picker-icon {
+    display: none;
+  }
+
+  select:not([multiple]) {
+    align-items: center;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  select::picker(select) {
+    margin-block: 4px;
+    /* Full width, so near the screen's edge the list moves over instead of wrapping its words. */
+    width: max-content;
+    max-width: min(420px, calc(100vw - 16px));
+    max-height: min(320px, 45dvh);
+    position-try-order: normal;
+    padding: 5px;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r);
+    box-shadow: var(--shadow-3);
+  }
+
+  :root select option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 0;
+    padding: 7px 10px;
+    border-radius: var(--r);
+    background: transparent;
+    color: var(--ink);
+    font: 400 13.5px/1.35 var(--font-sans);
+    letter-spacing: normal;
+    text-align: left;
+    text-transform: none;
+    white-space: normal;
+    cursor: pointer;
+  }
+
+  :root select option:is(:hover, :focus-visible):not(:disabled) {
+    outline: none;
+    box-shadow: none;
+    background: var(--brand-tint);
+  }
+
+  :root select option:checked {
+    font-weight: 650;
+    color: var(--brand);
+  }
+
+  :root select option:disabled {
+    color: var(--muted);
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  :root select option::checkmark {
+    content: '';
+    order: 1;
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin-left: auto;
+    background: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+
+  select optgroup {
+    color: var(--muted);
+    font: 700 11.5px/1.4 var(--font-sans);
+  }
+
+  :root[data-theme='dark'] select::picker(select) {
+    background: #0b1420;
+  }
+
+  :root[data-theme='dark'] select option:is(:hover, :focus-visible):not(:disabled) {
+    background: color-mix(in srgb, var(--brand) 24%, transparent);
+  }
+
+  :root[data-theme='dark'] select option:checked {
+    color: #93c5fd;
+  }
+
+  /* Finger-sized rows on touch screens. */
+  @media (pointer: coarse) {
+    :root select option {
+      padding-block: 11px;
+      font-size: 15px;
+    }
+  }
+}
