@@ -185,7 +185,7 @@ export default function SessionDialog({
         {activeUnits.length > 0 && (
           <div className="field">
             <label>Units invited (leave empty for whole company)</label>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, maxHeight: 110, overflowY: 'auto', padding: 8, border: '1px solid var(--border)', borderRadius: 'var(--radius)' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, maxHeight: 110, overflowY: 'auto', padding: 8, border: '1px solid var(--border)', borderRadius: 'var(--r)' }}>
               {activeUnits.map((u) => (
                 <label key={u.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, margin: 0, cursor: 'pointer', fontSize: 13 }}>
                   <input type="checkbox" checked={form.unit_ids.includes(u.id)} onChange={() => toggleUnit(u.id)} />

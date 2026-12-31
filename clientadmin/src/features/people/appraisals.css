@@ -4,7 +4,7 @@
   display: inline-grid;
   grid-template-columns: repeat(5, 2.25rem);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--r);
   overflow: hidden;
   position: relative;
   background: var(--surface);
@@ -60,7 +60,7 @@
 .ap-steps { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .ap-steps li {
   padding: 4px 10px;
-  border-radius: 999px;
+  border-radius: var(--r);
   font-size: 13px;
   background: var(--surface-2);
   color: var(--muted);
@@ -68,7 +68,7 @@
 .ap-steps li.done { background: var(--green-bg); color: var(--green-fg); }
 .ap-steps li.here { background: var(--brand); color: #fff; font-weight: 600; }
 
-.ap-dist { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--surface-2); min-width: 120px; }
+.ap-dist { display: flex; height: 10px; border-radius: var(--r); overflow: hidden; background: var(--surface-2); min-width: 120px; }
 .ap-dist span:nth-child(1) { background: #7c93b8; }
 .ap-dist span:nth-child(2) { background: #4f74ad; }
 .ap-dist span:nth-child(3) { background: #2a5ba5; }

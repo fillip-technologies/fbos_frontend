@@ -42,7 +42,7 @@
   min-width: 190px;
   padding: 6px 30px 6px 12px;
   border: 1px solid var(--line-strong, var(--line));
-  border-radius: 10px;
+  border-radius: var(--r);
   background-color: var(--surface);
   color: var(--ink);
 }
@@ -171,7 +171,7 @@
   align-items: center;
   gap: 6px;
   padding: 5px 10px;
-  border-radius: 999px;
+  border-radius: var(--r);
   border: 1px solid var(--line-strong);
   background: var(--surface);
   color: var(--ink);

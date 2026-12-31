@@ -60,7 +60,7 @@
   display: block;
   width: 28px;
   height: 28px;
-  border-radius: 7px;
+  border-radius: var(--r);
   flex: none;
   box-shadow: none;
 }
@@ -166,7 +166,7 @@
   min-width: 18px;
   height: 18px;
   padding: 0 5px;
-  border-radius: 999px;
+  border-radius: var(--r);
   background: var(--signal);
   color: #081c2e;
   font-size: 11px;
@@ -193,7 +193,7 @@
   height: 34px;
   padding: 0 8px 0 10px;
   border: 1px solid var(--night-line);
-  border-radius: 999px;
+  border-radius: var(--r);
   background: var(--night-2);
   color: #dbe4ee;
   font: inherit;
@@ -217,7 +217,7 @@
   background: transparent;
   border-color: #2b4c6d;
   color: #b7c5d5;
-  border-radius: 999px;
+  border-radius: var(--r);
   padding: 0 6px;
   font-size: 11px;
 }
@@ -226,7 +226,7 @@
 .ws-topbar .new-menu-btn {
   height: 34px;
   padding: 0 11px;
-  border-radius: 999px;
+  border-radius: var(--r);
   background: var(--brand);
   border: 1px solid var(--brand);
   color: #ffffff;
@@ -464,7 +464,7 @@
   width: 44px;
   height: 44px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--r);
   background: transparent;
   color: #b7c5d5;
   cursor: pointer;
@@ -488,7 +488,7 @@
   width: 44px;
   height: 44px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--r);
   background: transparent;
   color: #b7c5d5;
   text-decoration: none;
@@ -681,7 +681,7 @@ button.ws-group-title:focus-visible {
   width: 24px;
   height: 24px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--r);
   background: transparent;
   color: var(--faint);
   cursor: pointer;
@@ -1007,20 +1007,20 @@ button.ws-group-title:focus-visible {
 
 .ws-skel-tab {
   height: 14px;
-  border-radius: 6px;
+  border-radius: var(--r);
   background: rgba(255, 255, 255, 0.14);
 }
 
 .ws-rail-skel {
   width: 30px;
   height: 30px;
-  border-radius: 8px;
+  border-radius: var(--r);
   background: rgba(255, 255, 255, 0.12);
 }
 
 .ws-panel-skel {
   height: 12px;
-  border-radius: 5px;
+  border-radius: var(--r);
   background: var(--sunken);
 }
 
@@ -1033,7 +1033,7 @@ button.ws-group-title:focus-visible {
   transform: translateX(-50%);
   z-index: 1000;
   padding: 3px 12px;
-  border-radius: 999px;
+  border-radius: var(--r);
   font-size: 11.5px;
   font-weight: 700;
   letter-spacing: 0.04em;

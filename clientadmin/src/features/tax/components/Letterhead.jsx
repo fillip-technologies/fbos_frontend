@@ -34,7 +34,7 @@ function StoredImage({ orgId, part, version, title }) {
   if (error) return <ErrorBanner error={error} onRetry={reload} />
   if (!url) return <PanelSkeleton />
   return (
-    <div style={{ border: '1px solid var(--border, #e2e8f0)', borderRadius: 8, padding: 12, background: '#fff' }}>
+    <div style={{ border: '1px solid var(--border, #e2e8f0)', borderRadius: 'var(--r)', padding: 12, background: '#fff' }}>
       <img src={url} alt={title} style={{ display: 'block', width: '100%', maxHeight: 160, objectFit: 'contain' }} />
     </div>
   )

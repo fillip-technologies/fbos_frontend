@@ -109,7 +109,7 @@
   place-items: center;
   width: 44px;
   height: 44px;
-  border-radius: 11px;
+  border-radius: var(--r);
   color: #fff;
   background: var(--tile, var(--brand));
   box-shadow: 0 6px 14px -6px var(--tile, var(--brand));
@@ -178,7 +178,7 @@
   gap: 3px;
   height: 100%;
   padding: 14px 15px 12px;
-  border-radius: 15px;
+  border-radius: var(--r);
   text-decoration: none;
   background: var(--surface-2);
   color: var(--ink);
@@ -212,7 +212,7 @@
   align-items: center;
   justify-content: center;
   padding: 1px 6px;
-  border-radius: 999px;
+  border-radius: var(--r);
   font-family: var(--font-mono);
   font-size: 10px;
   font-weight: 700;
@@ -289,7 +289,7 @@
   align-items: center;
   gap: 12px;
   padding: 10px 14px;
-  border-radius: 14px;
+  border-radius: var(--r);
   background: var(--surface-2);
   border: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
 }
@@ -634,7 +634,7 @@
   flex-wrap: wrap;
   margin: 16px 0;
   padding: 16px;
-  border-radius: calc(var(--r-lg) + 4px);
+  border-radius: var(--r);
   border: 1px solid var(--line);
   background:
     radial-gradient(120% 140% at 0% 0%, rgba(2, 66, 162, 0.16), transparent 52%),
@@ -664,7 +664,7 @@
   justify-content: center;
   gap: 4px;
   padding: 16px 18px;
-  border-radius: 16px;
+  border-radius: var(--r);
   border: 1px solid rgba(255, 255, 255, 0.6);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 6px 18px rgba(15, 23, 42, 0.07);
   backdrop-filter: blur(16px) saturate(150%);
@@ -796,7 +796,7 @@
   bottom: 12px;
   padding: 12px 14px;
   color: #fff;
-  border-radius: 14px;
+  border-radius: var(--r);
   border: 1px solid rgba(255, 255, 255, 0.32);
   background: rgba(255, 255, 255, 0.14);
   backdrop-filter: blur(10px) saturate(150%);
@@ -865,7 +865,7 @@
   align-items: center;
   gap: 7px;
   padding: 4px 10px;
-  border-radius: 999px;
+  border-radius: var(--r);
   font-size: 12px;
   font-weight: 600;
   background: var(--surface-2);
@@ -899,7 +899,7 @@
   gap: 8px;
   flex-wrap: wrap;
   padding: 4px;
-  border-radius: 12px;
+  border-radius: var(--r);
   background: var(--surface-2);
   border: 1px solid var(--line);
 }
@@ -909,7 +909,7 @@
   min-height: 34px;
   padding: 4px 30px 4px 10px;
   font-size: 13px;
-  border-radius: 9px;
+  border-radius: var(--r);
   border-color: transparent;
   background-color: var(--surface);
 }
@@ -917,7 +917,7 @@
 .ss-clock-bar .btn {
   min-height: 34px;
   padding: 6px 14px;
-  border-radius: 9px;
+  border-radius: var(--r);
   font-size: 13px;
 }
 
@@ -933,7 +933,7 @@
   gap: 11px;
   min-width: 0;
   padding: 11px 13px;
-  border-radius: 14px;
+  border-radius: var(--r);
   background: var(--surface-2);
   border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
   color: var(--ink);
@@ -954,7 +954,7 @@
   flex: none;
   width: 36px;
   height: 36px;
-  border-radius: 10px;
+  border-radius: var(--r);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1026,7 +1026,7 @@
   flex: none;
   width: 36px;
   height: 36px;
-  border-radius: 11px;
+  border-radius: var(--r);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1102,7 +1102,7 @@
   flex-wrap: wrap;
   margin: 4px 0 0;
   padding: 24px 26px;
-  border-radius: 24px;
+  border-radius: var(--r);
   background: color-mix(in srgb, var(--surface) 90%, transparent);
   backdrop-filter: blur(16px) saturate(1.25);
   -webkit-backdrop-filter: blur(16px) saturate(1.25);
@@ -1154,7 +1154,7 @@
   gap: 8px;
   flex-wrap: wrap;
   padding: 4px 10px 4px 12px;
-  border-radius: 999px;
+  border-radius: var(--r);
   background: var(--surface-2);
   border: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
   font-size: 12px;
@@ -1198,7 +1198,7 @@
   align-items: center;
   gap: 10px;
   padding: 9px 13px;
-  border-radius: 14px;
+  border-radius: var(--r);
   background: color-mix(in srgb, var(--surface-2) 86%, transparent);
   border: 1px solid var(--line);
   font-size: 13px;
@@ -1243,13 +1243,13 @@
   min-height: 34px;
   padding: 6px 14px;
   font-size: 12.5px;
-  border-radius: 10px;
+  border-radius: var(--r);
 }
 
 @media (max-width: 720px) {
   .home-v2 .home-hero {
     padding: 18px 16px;
-    border-radius: 20px;
+    border-radius: var(--r);
   }
 
   .home-v2 .home-hero-side {
@@ -1276,7 +1276,7 @@
 
 /* Consistent bento card language */
 .home-v2 .panel {
-  border-radius: 20px;
+  border-radius: var(--r);
   border: 1px solid color-mix(in srgb, var(--line) 72%, transparent);
   box-shadow: var(--shadow-1);
 }
@@ -1322,7 +1322,7 @@
   column-gap: 32px;
   margin: 4px 0 0;
   padding: 32px;
-  border-radius: 22px;
+  border-radius: var(--r);
   background: var(--surface);
   border: 1px solid var(--line);
   box-shadow: var(--shadow-1);
@@ -1357,7 +1357,7 @@
 .hx-name a {
   color: inherit;
   text-decoration: none;
-  border-radius: 6px;
+  border-radius: var(--r);
   transition: color 0.15s ease;
 }
 
@@ -1422,7 +1422,7 @@
   border-left: 1px solid var(--line);
   color: var(--muted);
   text-decoration: none;
-  border-radius: 6px;
+  border-radius: var(--r);
   line-height: 24px;
 }
 
@@ -1513,7 +1513,7 @@
   width: 100%;
   margin-top: -16px;
   padding: 22px 16px 16px;
-  border-radius: 16px;
+  border-radius: var(--r);
   background: var(--badge-bg);
   border: 1px solid var(--badge-edge);
   box-shadow: 0 24px 40px -24px rgba(1, 30, 80, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.6);
@@ -1560,7 +1560,7 @@
   gap: 5px;
   padding: 4px 10px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r);
   background: rgba(16, 41, 74, 0.86);
   color: #fff;
   font: inherit;
@@ -1628,7 +1628,7 @@
   display: flex;
   gap: 14px;
   padding: 12px;
-  border-radius: 10px;
+  border-radius: var(--r);
   background: #fff;
 }
 
@@ -1646,7 +1646,7 @@
   z-index: 2;
   display: block;
   height: 110px;
-  border-radius: 6px;
+  border-radius: var(--r);
   overflow: hidden;
 }
 
@@ -1780,12 +1780,12 @@
 /* Needs you cards inside Home v2 */
 .home-v2 .needs-item a,
 .home-v2 .needs-item button {
-  border-radius: 16px;
+  border-radius: var(--r);
   border-color: color-mix(in srgb, var(--line) 75%, transparent);
 }
 
 .home-v2 .needs-figure {
-  border-radius: 12px;
+  border-radius: var(--r);
 }
 
 .home-v2 .needs-go {
@@ -1796,7 +1796,7 @@
 /* Checklists card inside Home v2 */
 .home-v2 .pbd-list li {
   padding: 8px 10px;
-  border-radius: 12px;
+  border-radius: var(--r);
   background: var(--surface-2);
   border: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
 }
@@ -1807,20 +1807,20 @@
 }
 
 .home-v2 .overview .kpi {
-  border-radius: 16px;
+  border-radius: var(--r);
   border: 1px solid color-mix(in srgb, var(--line) 72%, transparent);
   box-shadow: var(--shadow-1);
 }
 
 .home-v2 .kpi-icon {
-  border-radius: 13px;
+  border-radius: var(--r);
   background: linear-gradient(135deg, color-mix(in srgb, var(--tile, var(--brand)) 72%, #ffffff), var(--tile, var(--brand)));
   box-shadow: 0 8px 16px -8px var(--tile, var(--brand));
 }
 
 .home-v2 .chart-card {
   padding: 20px 22px 18px;
-  border-radius: 20px;
+  border-radius: var(--r);
   transition: box-shadow 0.16s var(--ease), transform 0.16s var(--ease);
 }
 
@@ -1889,7 +1889,7 @@
 .home-v2 .directory-group {
   margin-bottom: 0;
   padding: 16px 16px 12px;
-  border-radius: 18px;
+  border-radius: var(--r);
   border: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
   box-shadow: var(--shadow-1);
 }
@@ -1902,7 +1902,7 @@
 
 .home-v2 .directory-group h3 span {
   padding: 1px 7px;
-  border-radius: 999px;
+  border-radius: var(--r);
   background: var(--surface-2);
   font-size: 11px;
   font-weight: 700;
@@ -1910,7 +1910,7 @@
 }
 
 .home-v2 .directory-link {
-  border-radius: 11px;
+  border-radius: var(--r);
   padding: 7px 8px;
   margin: 0 -8px;
   transition: background-color 0.14s var(--ease), transform 0.14s var(--ease);
@@ -1943,7 +1943,7 @@
    =================================================================== */
 .home-v2 .alert {
   margin-top: 18px;
-  border-radius: 16px;
+  border-radius: var(--r);
 }
 
 .home-v2 .plan-cards {
@@ -1994,7 +1994,7 @@
 
 .home-v2 .plan-ring {
   padding: 10px 12px;
-  border-radius: 14px;
+  border-radius: var(--r);
   background: var(--surface-2);
   border: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
   margin-top: 14px;
@@ -2015,7 +2015,7 @@
   display: inline-flex;
   align-items: center;
   padding: 5px 12px;
-  border-radius: 999px;
+  border-radius: var(--r);
   background: var(--brand-tint);
   color: var(--brand);
   font-size: 12.5px;
@@ -2042,5 +2042,5 @@
 
 .home-v2 .welcome {
   margin-top: 24px;
-  border-radius: 20px;
+  border-radius: var(--r);
 }

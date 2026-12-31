@@ -39,7 +39,7 @@ The console uses the Fillip Technologies brand from the company website (`fillip
 
 ## How to apply the style reference
 
-- Take from it a quiet, flat, gallery-like look: white and light-grey surfaces separate sections (no cast shadows; at most 1px hairlines), one blue (the brand's) kept for links and the few main actions, generous spacing on a 4px grid, large rounded cards (28px), pill buttons, semibold headings with tight tracking.
+- Take from it a quiet, flat, gallery-like look: white and light-grey surfaces separate sections (no cast shadows; at most 1px hairlines), one blue (the brand's) kept for links and the few main actions, generous spacing on a 4px grid, one corner radius everywhere (`--r`, 10px: cards, dialogs, buttons, fields, chips; only circles, switches and bars are fully round), semibold headings with tight tracking.
 - Its Don'ts apply everywhere: no gradients, no glows, no shadows on cards, no outlined-everything, no coloured status pills for plain labels.
 - Adapt it to a working console, not a product launch page: hero sizes (80px), product photography and carousels are for marketing pages; dense tables, forms and dashboards keep compact sizes (body 14–17px) with the same colours, radii and restraint.
 

@@ -155,7 +155,7 @@ export default function CourseDialog({ orgId, course, onClose, onSaved }) {
             ) : catalogSkills.length === 0 ? (
               <p className="muted small" style={{ margin: 0 }}>No skills defined in the skills catalogue yet.</p>
             ) : (
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, maxHeight: 140, overflowY: 'auto', padding: 8, border: '1px solid var(--border)', borderRadius: 'var(--radius)' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, maxHeight: 140, overflowY: 'auto', padding: 8, border: '1px solid var(--border)', borderRadius: 'var(--r)' }}>
                 {catalogSkills.map((sk) => {
                   const checked = form.skill_codes.includes(sk.code)
                   return (

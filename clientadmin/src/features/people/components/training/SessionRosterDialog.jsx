@@ -184,7 +184,7 @@ export default function SessionRosterDialog({ orgId, session: initialSession, on
       )}
 
       {cancelling && (
-        <form onSubmit={doCancelSession} style={{ marginBottom: 12, padding: 10, border: '1px solid var(--border)', borderRadius: 'var(--radius)' }}>
+        <form onSubmit={doCancelSession} style={{ marginBottom: 12, padding: 10, border: '1px solid var(--border)', borderRadius: 'var(--r)' }}>
           <div className="field">
             <label htmlFor="sess-cancel-reason">Cancellation reason</label>
             <input

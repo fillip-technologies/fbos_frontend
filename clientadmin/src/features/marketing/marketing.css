@@ -8,7 +8,7 @@
 .mkt-kpi-card {
   background: var(--surface, #fff);
   border: 1px solid var(--border, #e2e8f0);
-  border-radius: 10px;
+  border-radius: var(--r);
   padding: 12px 14px;
 }
 
@@ -71,6 +71,6 @@
   gap: 8px;
   padding: 10px 12px;
   border: 1px solid var(--border, #e2e8f0);
-  border-radius: 8px;
+  border-radius: var(--r);
   background: var(--surface-alt, #f8fafc);
 }

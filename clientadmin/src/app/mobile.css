@@ -33,7 +33,7 @@ img, video, canvas { max-width: 100%; height: auto; }
   .panel { max-width: 100%; }
 
   /* Dialogs use nearly the whole screen, and their buttons share a row. */
-  .dialog, .dialog.wide { width: calc(100vw - 16px); max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); border-radius: 16px; }
+  .dialog, .dialog.wide { width: calc(100vw - 16px); max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); border-radius: var(--r); }
   .dialog-body { padding: 16px; }
   .dialog-actions { flex-wrap: wrap; }
   .dialog-actions .btn { flex: 1 1 120px; }

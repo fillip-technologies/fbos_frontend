@@ -5,7 +5,7 @@
 .cc-filters { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .cc-date, .cc-select {
   height: 36px; padding: 0 12px; display: inline-flex; align-items: center; border: 1px solid var(--line);
-  border-radius: 8px; background: var(--surface); color: var(--ink-2); font-size: 13px; font-weight: 500;
+  border-radius: var(--r); background: var(--surface); color: var(--ink-2); font-size: 13px; font-weight: 500;
 }
 .cc-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 14px; }
 .cc .kpi { flex-direction: row; align-items: center; gap: 12px; padding: 12px 14px; }
@@ -15,7 +15,7 @@
 .cc .kpi-sub { font-size: 11.5px; }
 .cc-vs { color: var(--muted); }
 .kpi-icon {
-  flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 11px;
+  flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r);
   color: #fff; background: var(--tile, var(--brand)); box-shadow: 0 6px 14px -6px var(--tile, var(--brand));
 }
 .cc-delta { font-weight: 650; }
@@ -38,7 +38,7 @@
 .cc-card-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
 .cc-card-head h3 { flex: 1; margin: 0; font-size: 14.5px; letter-spacing: -0.01em; }
 .cc-n { margin-right: 4px; }
-.cc-chip { font-size: 11px; padding: 3px 8px; border: 1px solid var(--line); border-radius: 6px; color: var(--ink-2); white-space: nowrap; }
+.cc-chip { font-size: 11px; padding: 3px 8px; border: 1px solid var(--line); border-radius: var(--r); color: var(--ink-2); white-space: nowrap; }
 .cc-note { font-size: 11px; color: var(--muted); }
 .cc-open { font-size: 12px; }
 .cc-card-body { display: flex; flex-direction: column; gap: 10px; flex: 1; min-height: 0; }
@@ -65,7 +65,7 @@
 .cc-table td { padding: 7px 6px; border-bottom: 1px solid var(--line); }
 .cc-table .r { text-align: right; font-variant-numeric: tabular-nums; }
 .cc-table tbody tr:last-child td { border-bottom: none; }
-.cc-status { display: inline-block; padding: 2px 10px; border-radius: 6px; font-size: 11px; font-weight: 600; background: var(--gray-bg); color: var(--gray-fg); }
+.cc-status { display: inline-block; padding: 2px 10px; border-radius: var(--r); font-size: 11px; font-weight: 600; background: var(--gray-bg); color: var(--gray-fg); }
 .cc-status.on { background: var(--green-bg); color: var(--green-fg); }
 
 .cc-map-switch { align-self: flex-start; }
@@ -84,7 +84,7 @@
 .cc-bars-val { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; min-width: 42px; }
 
 .cc-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); gap: 8px; }
-.cc-stat { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); font-size: 11.5px; }
+.cc-stat { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface-2); font-size: 11.5px; }
 .cc-stat-label { color: var(--muted); }
 .cc-stat-value { font-size: 17px; letter-spacing: -0.02em; }
 .cc-stat-value.good { color: #16a34a; }
@@ -99,7 +99,7 @@
 .cc-alerts li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .cc-alerts li:last-child { border-bottom: none; }
 .cc-alerts a { color: var(--ink); }
-.cc-level { flex: none; padding: 2px 9px; border-radius: 6px; font-size: 11px; font-weight: 600; }
+.cc-level { flex: none; padding: 2px 9px; border-radius: var(--r); font-size: 11px; font-weight: 600; }
 .cc-level.high { background: var(--red-bg); color: var(--red-fg); }
 .cc-level.medium { background: var(--amber-bg); color: var(--amber-fg); }
 .cc-level.low { background: var(--blue-bg); color: var(--blue-fg); }
@@ -216,7 +216,7 @@ a.cc-ratio:hover { border-color: var(--line-strong); border-left-color: var(--br
 
 .seg-page .cc-select,
 .seg-page .cc-filters .btn {
-  border-radius: 12px;
+  border-radius: var(--r);
   height: 38px;
 }
 
@@ -231,7 +231,7 @@ a.cc-ratio:hover { border-color: var(--line-strong); border-left-color: var(--br
   flex-wrap: wrap;
   padding: 26px 28px;
   margin: 0;
-  border-radius: 24px;
+  border-radius: var(--r);
   border: 1px solid color-mix(in srgb, var(--seg) 24%, var(--line));
   background:
     radial-gradient(75% 150% at 96% -20%, color-mix(in srgb, var(--seg-2) 22%, transparent), transparent 58%),
@@ -338,7 +338,7 @@ a.cc-ratio:hover { border-color: var(--line-strong); border-left-color: var(--br
   align-items: center;
   gap: 12px;
   padding: 12px 16px;
-  border-radius: 18px;
+  border-radius: var(--r);
   background: color-mix(in srgb, var(--surface) 80%, var(--surface-2));
   border: 1px solid color-mix(in srgb, var(--seg) 20%, var(--line));
   backdrop-filter: blur(10px);
@@ -387,7 +387,7 @@ a.cc-ratio:hover { border-color: var(--line-strong); border-left-color: var(--br
 }
 
 .seg-cta {
-  border-radius: 999px;
+  border-radius: var(--r);
   padding: 8px 16px;
   font-size: 12.5px;
   font-weight: 650;
@@ -419,7 +419,7 @@ a.cc-ratio:hover { border-color: var(--line-strong); border-left-color: var(--br
 
 .seg-page .chart-card {
   padding: 20px 22px;
-  border-radius: 22px;
+  border-radius: var(--r);
   border: 1px solid color-mix(in srgb, var(--line) 76%, transparent);
   box-shadow: var(--shadow-1);
   transition: transform 0.16s var(--ease), box-shadow 0.16s var(--ease), border-color 0.16s var(--ease);
@@ -459,7 +459,7 @@ a.cc-ratio:hover { border-color: var(--line-strong); border-left-color: var(--br
 .seg-roadmap {
   margin-top: 2px;
   padding: 20px 22px;
-  border-radius: 20px;
+  border-radius: var(--r);
   background: color-mix(in srgb, var(--surface) 78%, transparent);
   border: 1px dashed color-mix(in srgb, var(--seg) 28%, var(--line));
 }
@@ -486,7 +486,7 @@ a.cc-ratio:hover { border-color: var(--line-strong); border-left-color: var(--br
   align-items: center;
   gap: 8px;
   padding: 7px 14px;
-  border-radius: 999px;
+  border-radius: var(--r);
   font-size: 12.5px;
   font-weight: 550;
   color: var(--ink-2);
@@ -511,7 +511,7 @@ a.cc-ratio:hover { border-color: var(--line-strong); border-left-color: var(--br
 @media (max-width: 640px) {
   .seg-hero {
     padding: 20px 18px;
-    border-radius: 20px;
+    border-radius: var(--r);
   }
 
   .seg-hero-visuals {
@@ -531,7 +531,7 @@ a.cc-ratio:hover { border-color: var(--line-strong); border-left-color: var(--br
 
 /* Page-level Overview / Departments tabs and the consolidated departments table. */
 .cc-dept-hint {
-  margin: 0 0 10px; padding: 8px 10px; border-radius: 8px;
+  margin: 0 0 10px; padding: 8px 10px; border-radius: var(--r);
   background: var(--surface-2); border: 1px solid var(--line); font-size: 12px; color: var(--muted);
 }
 .cc-dept-table { display: table; }
@@ -604,7 +604,7 @@ a.cc-ratio:hover { border-color: var(--line-strong); border-left-color: var(--br
 /* Approvals inbox, on top of the rail. */
 .mis-approvals {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 22px;
-  border-radius: 24px; background: var(--surface); color: var(--ink); text-decoration: none;
+  border-radius: var(--r); background: var(--surface); color: var(--ink); text-decoration: none;
   transition: background-color 0.15s ease;
 }
 .mis-approvals:hover { background: var(--brand-tint); text-decoration: none; }
@@ -616,7 +616,7 @@ a.cc-ratio:hover { border-color: var(--line-strong); border-left-color: var(--br
 /* Flat white cards on the grey canvas: no border, no shadow. */
 .mis-rail { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .mis-rail > * { flex: none; }
-.mis-filters, .mis-latest { display: flex; flex-direction: column; gap: 18px; min-width: 0; padding: 22px; background: var(--surface); border-radius: 24px; }
+.mis-filters, .mis-latest { display: flex; flex-direction: column; gap: 18px; min-width: 0; padding: 22px; background: var(--surface); border-radius: var(--r); }
 /* The rail stays in view while the cards scroll: it sticks just under the 56px top bar and
    scrolls on its own only when it is taller than the window. Below 1200px it sits above the page. */
 @media (min-width: 1201px) {
@@ -630,7 +630,7 @@ a.cc-ratio:hover { border-color: var(--line-strong); border-left-color: var(--br
 .mis-filters-head h2, .mis-latest-head h2 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.015em; }
 .mis-count {
   display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px;
-  border-radius: 999px; background: var(--ink); color: var(--surface); font-size: 11.5px; font-weight: 600;
+  border-radius: var(--r); background: var(--ink); color: var(--surface); font-size: 11.5px; font-weight: 600;
 }
 .mis-reset, .mis-latest-head .link-btn { margin-left: auto; padding: 4px 2px; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 500; color: var(--brand); cursor: pointer; }
 .mis-reset:hover { text-decoration: underline; }
@@ -638,7 +638,7 @@ a.cc-ratio:hover { border-color: var(--line-strong); border-left-color: var(--br
 .mis-filters.is-folded { gap: 12px; }
 .mis-filters-head h2 { flex: 1; min-width: 0; }
 .mis-filters-toggle {
-  display: flex; align-items: center; gap: 8px; width: 100%; margin: -6px; padding: 6px; border: 0; border-radius: 12px;
+  display: flex; align-items: center; gap: 8px; width: 100%; margin: -6px; padding: 6px; border: 0; border-radius: var(--r);
   background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
 }
 .mis-filters-toggle:hover { background: var(--surface-2); }
@@ -653,15 +653,15 @@ a.cc-ratio:hover { border-color: var(--line-strong); border-left-color: var(--br
 .mis-applied { list-style: none; margin: -6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .mis-applied li {
   display: inline-flex; align-items: center; gap: 2px; max-width: 100%; height: 28px; padding: 0 4px 0 11px;
-  border-radius: 999px; background: var(--brand-tint); color: var(--brand); font-size: 12.5px; font-weight: 500;
+  border-radius: var(--r); background: var(--brand-tint); color: var(--brand); font-size: 12.5px; font-weight: 500;
 }
 .mis-applied li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mis-applied button { display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; border: 0; border-radius: 999px; background: transparent; color: inherit; cursor: pointer; }
+.mis-applied button { display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; border: 0; border-radius: var(--r); background: transparent; color: inherit; cursor: pointer; }
 .mis-applied button:hover { background: rgba(2, 66, 162, 0.12); }
 
 .mis-filters-form { display: flex; flex-direction: column; gap: 20px; }
 .mis-search {
-  display: flex; align-items: center; gap: 9px; height: 42px; padding: 0 16px; border: 1px solid transparent; border-radius: 999px;
+  display: flex; align-items: center; gap: 9px; height: 42px; padding: 0 16px; border: 1px solid transparent; border-radius: var(--r);
   background: var(--surface-2); color: var(--muted); transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 .mis-search:focus-within { border-color: var(--brand-ring); background: var(--surface); }
@@ -675,7 +675,7 @@ a.cc-ratio:hover { border-color: var(--line-strong); border-left-color: var(--br
 
 .mis-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .mis-chip {
-  display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 13px; border: 0; border-radius: 999px;
+  display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 13px; border: 0; border-radius: var(--r);
   background: var(--surface-2); color: var(--ink-2); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
@@ -685,14 +685,14 @@ a.cc-ratio:hover { border-color: var(--line-strong); border-left-color: var(--br
 .mis-chip-at_risk i { background: #fab219; }
 .mis-chip-delayed i { background: #d03b3b; }
 
-.mis-daterange { display: flex; flex-direction: column; border-radius: 14px; background: var(--surface-2); overflow: hidden; }
+.mis-daterange { display: flex; flex-direction: column; border-radius: var(--r); background: var(--surface-2); overflow: hidden; }
 .mis-daterange label { display: flex; align-items: center; gap: 10px; height: 42px; padding: 0 12px 0 16px; }
 .mis-daterange label + label { border-top: 1px solid var(--surface); }
 .mis-daterange span { flex: none; width: 38px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
 .mis-daterange input { flex: 1; min-width: 0; padding: 0; border: 0; background: transparent; font: inherit; font-size: 14px; color: var(--ink); }
 
 .mis-select {
-  width: 100%; height: 42px; padding: 0 40px 0 16px; border: 1px solid transparent; border-radius: 14px;
+  width: 100%; height: 42px; padding: 0 40px 0 16px; border: 1px solid transparent; border-radius: var(--r);
   background: var(--surface-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 15px center;
   color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; appearance: none; -webkit-appearance: none;
   transition: border-color 0.15s ease, background-color 0.15s ease;
@@ -700,7 +700,7 @@ a.cc-ratio:hover { border-color: var(--line-strong); border-left-color: var(--br
 .mis-select:focus-visible { outline: none; border-color: var(--brand-ring); background-color: var(--surface); }
 .mis-select:disabled { color: var(--muted); cursor: default; }
 
-.mis-apply { width: 100%; height: 44px; border-radius: 999px; font-weight: 600; }
+.mis-apply { width: 100%; height: 44px; border-radius: var(--r); font-weight: 600; }
 .mis-chip:focus-visible, .mis-reset:focus-visible, .mis-applied button:focus-visible, .mis-daterange input:focus-visible {
   outline: 2px solid var(--brand-ring); outline-offset: 2px;
 }
@@ -770,9 +770,9 @@ a.cc-ratio:hover { border-color: var(--line-strong); border-left-color: var(--br
 
 .mis-tools {
   position: absolute; top: 10px; right: 10px; z-index: 4; display: flex; align-items: center; gap: 2px;
-  padding: 3px; border-radius: 999px; background: var(--ink); color: var(--surface);
+  padding: 3px; border-radius: var(--r); background: var(--ink); color: var(--surface);
 }
-.mis-tools button, .mis-tool-grip { display: inline-grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 999px; background: transparent; color: inherit; }
+.mis-tools button, .mis-tool-grip { display: inline-grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: var(--r); background: transparent; color: inherit; }
 .mis-tools button { cursor: pointer; }
 .mis-tools button:hover:not(:disabled) { background: rgba(255, 255, 255, 0.16); }
 .mis-tools button:disabled { opacity: 0.35; cursor: default; }
@@ -781,7 +781,7 @@ a.cc-ratio:hover { border-color: var(--line-strong); border-left-color: var(--br
 
 .mis-editbar {
   display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px 24px; margin-bottom: 16px; padding: 18px 22px;
-  border-radius: 24px; background: var(--brand-tint);
+  border-radius: var(--r); background: var(--brand-tint);
 }
 .mis-editbar-text { display: flex; flex-direction: column; gap: 3px; flex: 1 1 280px; font-size: 13px; color: var(--ink-2); }
 .mis-editbar-text strong { font-size: 15px; font-weight: 600; color: var(--ink); }
@@ -794,23 +794,23 @@ a.cc-ratio:hover { border-color: var(--line-strong); border-left-color: var(--br
 
 /* ---------- A client admin's own parts: the MIS is their only home (no Dashboard) ---------- */
 /* What needs them, at the top of the page above the cards: the home page's list in the MIS's card. */
-.mis-needs { min-width: 0; margin-bottom: 16px; padding: 22px; background: var(--surface); border-radius: 24px; }
+.mis-needs { min-width: 0; margin-bottom: 16px; padding: 22px; background: var(--surface); border-radius: var(--r); }
 .mis-needs .home-section { margin: 0; }
 .mis-needs .home-section-head { margin: 0 0 12px; padding: 0; border: 0; }
 .mis-needs .home-section-head h2 { font-family: inherit; font-size: 17px; font-weight: 600; letter-spacing: -0.015em; }
 .mis-needs .needs-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 8px; }
 .mis-needs .needs-item a, .mis-needs .needs-item button {
-  gap: 10px; padding: 10px 12px; background: var(--surface-2); border-color: transparent; border-radius: 14px; box-shadow: none;
+  gap: 10px; padding: 10px 12px; background: var(--surface-2); border-color: transparent; border-radius: var(--r); box-shadow: none;
 }
 .mis-needs .needs-item a:hover, .mis-needs .needs-item button:hover { border-color: var(--line-strong); transform: none; box-shadow: none; }
-.mis-needs .needs-figure { min-width: 36px; height: 36px; padding: 0 6px; border-radius: 10px; font-size: 13.5px; }
+.mis-needs .needs-figure { min-width: 36px; height: 36px; padding: 0 6px; border-radius: var(--r); font-size: 13.5px; }
 .mis-needs .needs-text strong { font-size: 13px; }
 .mis-needs .needs-text small { font-size: 12px; }
 .mis-needs .needs-clear { padding: 0; border: 0; background: none; box-shadow: none; font-size: 13px; line-height: 1.5; color: var(--muted); }
 
 /* Check-in, leave and claims, on the rail: the buttons two to a row, check-in across the card. */
 .mis-self:empty { display: none; }
-.mis-self > .panel { margin: 0 !important; padding: 22px; background: var(--surface); border: 0; border-radius: 24px; box-shadow: none; }
+.mis-self > .panel { margin: 0 !important; padding: 22px; background: var(--surface); border: 0; border-radius: var(--r); box-shadow: none; }
 .mis-self .section-head { flex-direction: column; align-items: stretch; gap: 12px; margin: 0; }
 .mis-self .section-head h2 { font-size: 17px; font-weight: 600; letter-spacing: -0.015em; }
 .mis-self .row-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }

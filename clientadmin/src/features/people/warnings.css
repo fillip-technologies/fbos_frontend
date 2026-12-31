@@ -218,7 +218,7 @@
   min-height: 36px;
   padding: 0 10px;
   border: 1px solid var(--line-strong, var(--line));
-  border-radius: 10px;
+  border-radius: var(--r);
   background: var(--surface);
   cursor: pointer;
 }

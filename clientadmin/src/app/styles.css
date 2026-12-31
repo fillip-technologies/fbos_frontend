@@ -97,9 +97,11 @@
   --font-mono: 'Cascadia Mono', Consolas, 'Courier New', monospace;
 
   /* Shape & motion */
-  --r-sm: 7px;
+  /* One radius for the whole app: cards, dialogs, controls and chips all use it.
+     The -sm / -lg names are aliases. Only circles, switches and bars stay fully round. */
   --r: 10px;
-  --r-lg: 14px;
+  --r-sm: var(--r);
+  --r-lg: var(--r);
   --shadow-1: 0 1px 1px rgba(8, 28, 46, 0.05), 0 1px 3px rgba(8, 28, 46, 0.06);
   --shadow-2: 0 2px 4px rgba(8, 28, 46, 0.08), 0 10px 28px rgba(7, 47, 55, 0.1);
   --shadow-3: 0 4px 10px rgba(8, 28, 46, 0.12), 0 24px 60px rgba(7, 47, 55, 0.2);
@@ -196,7 +198,7 @@ kbd {
   background: var(--surface);
   border: 1px solid var(--line-strong);
   border-bottom-width: 2px;
-  border-radius: 5px;
+  border-radius: var(--r);
 }
 
 /* ---------- Layout ---------- */
@@ -671,7 +673,7 @@ td a:hover {
   align-items: center;
   gap: 6px;
   padding: 3px 9px 3px 8px;
-  border-radius: 999px;
+  border-radius: var(--r);
   font-family: var(--font-sans);
   font-size: 11.5px;
   font-weight: 600;
@@ -1010,7 +1012,7 @@ td a:hover {
 
 .auth-modules li {
   padding: 6px 12px;
-  border-radius: 999px;
+  border-radius: var(--r);
   font-size: 12.5px;
   border: 1px solid var(--night-line);
   color: #a9bacd;
@@ -1191,7 +1193,7 @@ td.center-note {
   display: block;
   width: 32px;
   height: 32px;
-  border-radius: 8px;
+  border-radius: var(--r);
   flex: none;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 6px 16px -6px rgba(56, 189, 248, 0.6);
 }
@@ -1321,7 +1323,7 @@ td.center-note {
   display: inline-flex;
   align-items: center;
   padding: 2px 8px;
-  border-radius: 6px;
+  border-radius: var(--r);
   background: var(--sunken);
   color: var(--ink-2);
   border: 1px solid var(--line-strong);
@@ -1636,7 +1638,7 @@ tr.group-row td {
 
 .org-pill {
   padding: 6px 12px;
-  border-radius: 999px;
+  border-radius: var(--r);
   background: var(--sunken);
   border: 1px solid var(--line);
   font-size: 13px;
@@ -1840,7 +1842,7 @@ table.compact tbody tr.clickable:hover {
   font-size: 12.5px;
   background: var(--sunken);
   padding: 2px 6px;
-  border-radius: 4px;
+  border-radius: var(--r);
   user-select: all;
 }
 
@@ -1997,7 +1999,7 @@ table.compact tbody tr.clickable:hover {
   min-width: 24px;
   height: 24px;
   padding: 0 7px;
-  border-radius: 999px;
+  border-radius: var(--r);
   background: var(--surface-2);
   border: 1px solid var(--line);
   font-size: 11.5px;
@@ -2114,7 +2116,7 @@ table.compact tbody tr.clickable:hover {
 .dyn-entry-head .chip,
 .dyn-entry-view-head .chip,
 .dyn-entries-view .chip {
-  border-radius: 999px;
+  border-radius: var(--r);
   padding: 3px 10px;
 }
 
@@ -2259,7 +2261,7 @@ table.compact tbody tr.clickable:hover {
 
 .skeleton {
   display: block;
-  border-radius: 5px;
+  border-radius: var(--r);
   max-width: 100%;
   background: linear-gradient(90deg, var(--sunken) 0%, var(--surface-2) 50%, var(--sunken) 100%);
   background-size: 200% 100%;
@@ -2368,7 +2370,7 @@ td.skeleton-wait {
   min-width: 17px;
   height: 17px;
   padding: 0 5px;
-  border-radius: 9px;
+  border-radius: var(--r);
   background: var(--signal);
   color: var(--ink);
   font-size: 10px;
@@ -2665,7 +2667,7 @@ td.skeleton-wait {
 .choice-chip {
   cursor: pointer;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--r);
   padding: 4px 11px;
   background: var(--surface);
   color: var(--ink-2);
@@ -2844,7 +2846,7 @@ td.skeleton-wait {
   overflow: auto hidden;
   scrollbar-width: none;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--r);
   background: var(--surface);
 }
 
@@ -3000,7 +3002,7 @@ td.skeleton-wait {
 
 .board-column-head .count {
   background: var(--surface);
-  border-radius: 999px;
+  border-radius: var(--r);
   padding: 1px 8px;
   font-size: 11.5px;
   color: var(--muted);
@@ -3152,7 +3154,7 @@ td.skeleton-wait {
   margin-left: auto;
   background: var(--brand);
   color: #fff;
-  border-radius: 999px;
+  border-radius: var(--r);
   padding: 0 8px;
   font-weight: 700;
   font-size: 11.5px;
@@ -3411,7 +3413,7 @@ td.skeleton-wait {
   padding: 0 7px;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--r);
   color: var(--ink-2);
   font-size: 11.5px;
   font-variant-numeric: tabular-nums;
@@ -3674,7 +3676,7 @@ td.skeleton-wait {
 .outcome {
   border: 1px solid var(--line-strong);
   background: var(--surface);
-  border-radius: 999px;
+  border-radius: var(--r);
   padding: 6px 13px;
   font: inherit;
   font-size: 13px;
@@ -3743,7 +3745,7 @@ td.skeleton-wait {
 .stage-path li {
   font-size: 12px;
   padding: 5px 11px 5px 16px;
-  border-radius: 7px;
+  border-radius: var(--r);
   background: var(--sunken);
   color: var(--ink-2);
   text-transform: capitalize;
@@ -3895,7 +3897,7 @@ td.skeleton-wait {
 /* ---------- Dialog (native <dialog>) ---------- */
 .dialog {
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: var(--r);
   padding: 0;
   width: min(580px, calc(100vw - 32px));
   max-height: calc(100vh - 48px);
@@ -3956,7 +3958,7 @@ td.skeleton-wait {
   height: 32px;
   min-height: 32px;
   padding: 0;
-  border-radius: 999px;
+  border-radius: var(--r);
 }
 
 .dialog-intro {
@@ -4007,7 +4009,7 @@ td.skeleton-wait {
   align-items: center;
   gap: 4px;
   padding: 3px 4px 3px 10px;
-  border-radius: 999px;
+  border-radius: var(--r);
   background: var(--sunken);
   color: var(--ink);
   font-size: 12.5px;
@@ -4022,7 +4024,7 @@ td.skeleton-wait {
   font-size: 15px;
   line-height: 1;
   padding: 0 5px;
-  border-radius: 999px;
+  border-radius: var(--r);
 }
 
 .recipient-chip button:hover {
@@ -4392,7 +4394,7 @@ span.version-tab:not(.active):hover {
 .avatar {
   width: 60px;
   height: 60px;
-  border-radius: 16px;
+  border-radius: var(--r);
   flex: none;
   background: var(--gradient-brand);
   color: #fff;
@@ -4675,7 +4677,7 @@ span.version-tab:not(.active):hover {
   margin: 12vh auto auto;
   padding: 0;
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: var(--r);
   background: color-mix(in srgb, var(--surface) 94%, transparent);
   backdrop-filter: blur(20px) saturate(1.3);
   -webkit-backdrop-filter: blur(20px) saturate(1.3);
@@ -4754,7 +4756,7 @@ span.version-tab:not(.active):hover {
   height: 30px;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
+  border-radius: var(--r);
   background: var(--sunken);
   color: var(--ink-2);
   flex: none;
@@ -4958,7 +4960,7 @@ span.version-tab:not(.active):hover {
   justify-content: center;
   width: 34px;
   height: 34px;
-  border-radius: 9px;
+  border-radius: var(--r);
   background: var(--sunken);
   color: var(--ink-2);
   flex: none;
@@ -5366,7 +5368,7 @@ a.kpi:hover {
   padding: 9px 11px;
   background: var(--night);
   color: #f0efec;
-  border-radius: 9px;
+  border-radius: var(--r);
   box-shadow: var(--shadow-3);
   font-size: 12.5px;
   animation: fade-in 0.12s ease both;
@@ -5424,7 +5426,7 @@ a.kpi:hover {
   gap: 10px;
   padding: 2px 4px;
   margin: 0 -4px;
-  border-radius: 6px;
+  border-radius: var(--r);
   outline: none;
 }
 
@@ -5536,7 +5538,7 @@ a.kpi:hover {
   gap: 12px;
   padding: 4px 6px;
   margin: 0 -6px;
-  border-radius: 8px;
+  border-radius: var(--r);
   outline: none;
 }
 
@@ -5547,7 +5549,7 @@ a.kpi:hover {
 
 .stack-row.is-clickable {
   cursor: pointer;
-  border-radius: 8px;
+  border-radius: var(--r);
 }
 
 .stack-row.is-clickable:hover .bar-label {
@@ -5605,7 +5607,7 @@ a.kpi:hover {
   place-items: center;
   width: 22px;
   height: 22px;
-  border-radius: 7px;
+  border-radius: var(--r);
   flex: none;
   background: var(--gradient-brand);
   color: #fff;
@@ -5770,7 +5772,7 @@ a.kpi:hover {
   align-items: center;
   gap: 7px;
   padding: 6px 12px;
-  border-radius: 999px;
+  border-radius: var(--r);
   border: 1px solid var(--line);
   background: var(--surface-2);
   font-size: 12.5px;
@@ -6359,7 +6361,7 @@ a.ins-stat:hover {
 .directory-link .place-icon {
   width: 28px;
   height: 28px;
-  border-radius: 8px;
+  border-radius: var(--r);
 }
 
 .directory-link .place-icon svg {
@@ -6584,7 +6586,7 @@ a.ins-stat:hover {
   display: inline-flex;
   align-items: center;
   padding: 2px 10px;
-  border-radius: 999px;
+  border-radius: var(--r);
   background: var(--surface-2);
   border: 1px solid var(--line);
   font-size: 12.5px;
@@ -6731,7 +6733,7 @@ a.ins-stat:hover {
   display: inline-flex;
   align-items: center;
   padding: 1px 6px;
-  border-radius: 999px;
+  border-radius: var(--r);
   background: var(--brand);
   color: #fff;
   font-size: 10px;
@@ -6787,7 +6789,7 @@ a.ins-stat:hover {
   display: inline-flex;
   align-items: center;
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--r);
   font-size: 11.5px;
   font-weight: 600;
   white-space: nowrap;
@@ -6922,7 +6924,7 @@ a.ins-stat:hover {
   min-width: 44px;
   height: 44px;
   padding: 0 8px;
-  border-radius: 12px;
+  border-radius: var(--r);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -7261,7 +7263,7 @@ a.ins-stat:hover {
   font-size: 15px;
   line-height: 1;
   padding: 2px 6px;
-  border-radius: 6px;
+  border-radius: var(--r);
 }
 
 .board-column-menu:hover,
@@ -7391,7 +7393,7 @@ a.ins-stat:hover {
   font-size: 13px;
   padding: 4px 6px;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--r);
   background: transparent;
   color: var(--ink);
 }
@@ -7408,7 +7410,7 @@ a.ins-stat:hover {
   font-size: 12px;
   padding: 3px 6px;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: var(--r);
   background: var(--surface);
 }
 
@@ -7450,7 +7452,7 @@ a.ins-stat:hover {
   font-size: 12.5px;
   padding: 4px 6px;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--r);
   background: transparent;
   color: var(--ink-2);
 }
@@ -7557,7 +7559,7 @@ a.ins-stat:hover {
   font-size: 12px;
   padding: 3px 6px;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: var(--r);
   background: var(--surface);
   color: var(--ink-2);
 }

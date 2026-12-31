@@ -12,5 +12,5 @@
 .mywork-section > summary::before { content: '▾'; color: var(--sec); font-size: 12px; transition: transform 0.18s ease; }
 .mywork-section:not([open]) > summary::before { transform: rotate(-90deg); }
 .mywork-section-title { font-size: 15px; font-weight: 700; color: var(--sec); }
-.mywork-section-count { padding: 1px 10px; border-radius: 999px; background: var(--sec); border: 1px solid transparent; font-size: 12px; font-weight: 700; color: #fff; }
+.mywork-section-count { padding: 1px 10px; border-radius: var(--r); background: var(--sec); border: 1px solid transparent; font-size: 12px; font-weight: 700; color: #fff; }
 .mywork-section-hint { margin-left: auto; }

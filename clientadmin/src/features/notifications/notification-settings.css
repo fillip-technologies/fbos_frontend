@@ -3,7 +3,7 @@
 .ns-toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; margin-bottom: 16px; }
 .ns-undo { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2); }
 /* One white card per module, rows split by hairlines. The row's sentence says who gets it and how. */
-.ns-module { margin-bottom: 24px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 4px 24px; }
+.ns-module { margin-bottom: 24px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 4px 24px; }
 .ns-module-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 18px 0 12px; }
 .ns-module-head h2 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.2px; color: var(--ink); }
 .ns-module-count { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -31,7 +31,7 @@
 .ns-switch input:disabled + .ns-switch-track { opacity: 0.45; }
 @media (prefers-reduced-motion: reduce) { .ns-switch-track, .ns-switch-track::after { transition: none; } }
 
-.ns-edit { margin: 16px 0 0 56px; padding: 20px; background: var(--surface-2); border-radius: 14px; display: grid; gap: 16px; }
+.ns-edit { margin: 16px 0 0 56px; padding: 20px; background: var(--surface-2); border-radius: var(--r); display: grid; gap: 16px; }
 .ns-group { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; }
 .ns-group legend { float: left; width: 100%; padding: 0; margin-bottom: 6px; font-size: 13px; font-weight: 600; }
 .ns-check { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
@@ -40,7 +40,7 @@
 .ns-editor { display: grid; gap: 14px; }
 .ns-vars { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .ns-vars .chip { cursor: pointer; font: inherit; font-size: 12px; }
-.ns-preview { background: var(--surface-2); border-radius: 12px; padding: 12px 16px; }
+.ns-preview { background: var(--surface-2); border-radius: var(--r); padding: 12px 16px; }
 .ns-preview p { margin: 4px 0 0; white-space: pre-wrap; }
 .ns-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .ns-mine-list { list-style: none; margin: 0; padding: 0; }
@@ -55,7 +55,7 @@
 }
 
 /* Channels: settings for every channel, under the table. */
-.ns-defaults { margin-top: 24px; padding: 20px 24px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; }
+.ns-defaults { margin-top: 24px; padding: 20px 24px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); }
 .ns-defaults h2 { margin: 0 0 6px; font-size: 17px; font-weight: 600; letter-spacing: -0.2px; color: var(--ink); }
 .ns-sending { margin: 0 0 16px; font-size: 13px; color: var(--ink-2); max-width: 70ch; }
 .ns-sending.off { color: var(--amber-fg); }
@@ -67,11 +67,11 @@
 .ns-warn { margin: 8px 0 0; color: var(--red-fg); }
 
 /* SMS and WhatsApp: the provider's template and its values. */
-.ns-template { display: grid; gap: 12px; padding: 16px; background: var(--surface-2); border-radius: 14px; }
+.ns-template { display: grid; gap: 12px; padding: 16px; background: var(--surface-2); border-radius: var(--r); }
 .ns-template .field small { display: block; margin-top: 4px; font-size: 12px; }
 .ns-values { margin: 0; padding: 0; border: 0; display: grid; gap: 8px; }
 .ns-values legend { font-size: 13px; font-weight: 600; color: var(--ink); padding: 0; margin-bottom: 2px; }
 .ns-values p { margin: 0; }
 .ns-value-row { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 8px; align-items: center; }
-.ns-value-row input { font: inherit; font-size: 13.5px; padding: 7px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); }
+.ns-value-row input { font: inherit; font-size: 13.5px; padding: 7px 11px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); color: var(--ink); }
 .ns-value-row input:focus-visible { outline: 2px solid var(--brand-ring); outline-offset: 1px; }
