@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
@@ -8,6 +8,7 @@ import { billsApi, vendorCreditsApi, vendorPaymentsApi, vendorsApi } from '@/fea
 import VendorFormDialog from '@/features/payables/components/VendorFormDialog.jsx'
 import { billStatusLabel, creditStatusLabel, paymentModeLabel, tdsSectionLabel, vendorTypeLabel } from '@/features/payables/payables.js'
 import '@/features/payables/payables.css'
+import { copyAndScheduleWipe } from '@/features/vault/clipboard.js'
 import { invalidate, useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { DetailSkeleton } from '@/shared/components/Skeleton.jsx'
@@ -32,8 +33,32 @@ export default function VendorDetail() {
   const canBills = hasAccess(user, ACCESS.bills)
   const canWriteBills = hasAccess(user, ACCESS.manageBills)
   const canPay = hasAccess(user, ACCESS.payBills)
+  const canRevealBank = canWrite || canPay
   const [editing, setEditing] = useState(false)
   const [actionError, setActionError] = useState(null)
+  const [revealedAccount, setRevealedAccount] = useState(null)
+  const [revealing, setRevealing] = useState(false)
+  const [revealError, setRevealError] = useState(null)
+  const [copied, setCopied] = useState(false)
+  const revealReqRef = useRef(0)
+  const copyTimerRef = useRef(null)
+
+  function clearRevealed() {
+    revealReqRef.current += 1
+    clearTimeout(copyTimerRef.current)
+    setRevealedAccount(null)
+    setRevealing(false)
+    setRevealError(null)
+    setCopied(false)
+  }
+
+  useEffect(() => {
+    clearRevealed()
+    return () => {
+      revealReqRef.current += 1
+      clearTimeout(copyTimerRef.current)
+    }
+  }, [orgId, id])
 
   const vendorQ = useQuery(['vendor', orgId, id], ({ signal }) => vendorsApi.get(orgId, id, { signal }), { enabled: Boolean(orgId && id) })
   const billsQ = useQuery(['bills', orgId, { vendor_id: id }], ({ signal }) => billsApi.list(orgId, { vendor_id: id, limit: 50 }, { signal }), { enabled: Boolean(orgId && id && canBills) })
@@ -52,6 +77,39 @@ export default function VendorDetail() {
       invalidate(['vendors', orgId])
     } catch (err) {
       setActionError(err)
+    }
+  }
+
+  async function revealAccountNumber() {
+    const reqId = ++revealReqRef.current
+    setRevealing(true)
+    setRevealError(null)
+    try {
+      const res = await vendorsApi.accountNumber(orgId, v.id)
+      if (revealReqRef.current !== reqId) return
+      setRevealedAccount(res.account_number)
+      setCopied(false)
+    } catch (err) {
+      if (revealReqRef.current !== reqId) return
+      setRevealError(err)
+    } finally {
+      if (revealReqRef.current === reqId) setRevealing(false)
+    }
+  }
+
+  async function copyAccountNumber() {
+    if (!revealedAccount) return
+    clearTimeout(copyTimerRef.current)
+    try {
+      const ok = await copyAndScheduleWipe(revealedAccount)
+      if (!ok) {
+        setCopied(false)
+        return
+      }
+      setCopied(true)
+      copyTimerRef.current = setTimeout(() => setCopied(false), 3000)
+    } catch {
+      setCopied(false)
     }
   }
 
@@ -94,10 +152,53 @@ export default function VendorDetail() {
           <Detail label="Contact">
             {[v.contact_name, v.email, v.phone].filter(Boolean).join(' · ') || null}
           </Detail>
-          <Detail label="Bank">
-            {(v.ifsc || v.account_last4) && <span className="mono">{v.ifsc || '—'}{v.account_last4 ? ` •••• ${v.account_last4}` : ''}</span>}
-          </Detail>
           <Detail label="Status"><StatusBadge status={v.status} /></Detail>
+        </div>
+      </div>
+
+      <div className="panel pb-panel-mb">
+        <h2 className="pb-section-title">Bank details</h2>
+        <ErrorBanner error={revealError} />
+        <div className="details-grid">
+          <Detail label="Account holder">{v.account_holder_name}</Detail>
+          <Detail label="Bank name">{v.bank_name}</Detail>
+          <Detail label="Account number">
+            {(v.has_account_number || v.account_last4) ? (
+              <div>
+                <div className="pb-inline-row">
+                  <span className="mono">
+                    {revealedAccount ?? (v.account_last4 ? `•••• ${v.account_last4}` : '••••')}
+                  </span>
+                  {v.has_account_number && canRevealBank && (
+                    revealedAccount ? (
+                      <>
+                        <button type="button" className="btn secondary small-btn" onClick={clearRevealed}>Hide</button>
+                        <button type="button" className="btn secondary small-btn" onClick={copyAccountNumber}>
+                          {copied ? 'Copied' : 'Copy'}
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        className="btn secondary small-btn"
+                        disabled={revealing}
+                        aria-busy={revealing}
+                        onClick={revealAccountNumber}
+                      >
+                        Show
+                      </button>
+                    )
+                  )}
+                </div>
+                {!v.has_account_number && v.account_last4 && (
+                  <div className="muted small">
+                    Only the last 4 digits are saved{canWrite ? '. Edit to add the full number.' : '.'}
+                  </div>
+                )}
+              </div>
+            ) : null}
+          </Detail>
+          <Detail label="IFSC">{v.ifsc ? <span className="mono">{v.ifsc}</span> : null}</Detail>
         </div>
       </div>
 
@@ -210,6 +311,7 @@ export default function VendorDetail() {
           onClose={() => setEditing(false)}
           onSaved={(saved) => {
             setEditing(false)
+            clearRevealed()
             vendorQ.setData(saved)
             invalidate(['vendors', orgId])
           }}

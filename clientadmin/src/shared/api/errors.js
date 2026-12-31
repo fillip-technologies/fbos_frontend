@@ -649,6 +649,7 @@ const FRIENDLY = {
   VENDOR_CODE_TAKEN: 'Another vendor already uses that code.',
   VENDOR_NAME_TAKEN: 'Another vendor already has that name.',
   VENDOR_HAS_BILLS: 'This vendor has bills recorded against it and cannot be deleted; mark it inactive instead.',
+  VENDOR_ACCOUNT_NUMBER_MISSING: 'No full bank account number is saved for this vendor.',
   BILL_NOT_FOUND: 'That bill could not be found.',
   DUPLICATE_VENDOR_INVOICE_NO: 'A bill with that vendor invoice number already exists for this vendor.',
   BILL_STATE: 'That action isn\'t allowed in the bill\'s current state.',
