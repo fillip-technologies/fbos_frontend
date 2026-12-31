@@ -27,7 +27,7 @@ export default function LetterTemplates() {
   const query = useQuery(
     ['letter-templates', orgId],
     ({ signal }) => getLetterTemplates({ signal }),
-    { enabled: Boolean(orgId) },
+    { enabled: Boolean(orgId), live: false },
   )
   const templates = Array.isArray(query.data) ? query.data : []
 

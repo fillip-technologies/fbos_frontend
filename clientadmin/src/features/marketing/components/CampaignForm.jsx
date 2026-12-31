@@ -10,6 +10,7 @@ import {
   campaignNeedsApproval,
   formatMoney,
 } from '@/features/marketing/campaigns.js'
+import { useHoldLive } from '@/shared/api/liveHold.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import SearchableSelect from '@/shared/components/SearchableSelect.jsx'
 
@@ -23,6 +24,7 @@ export default function CampaignForm({
   onSubmit,
   onCancel,
 }) {
+  useHoldLive()
   const [form, setForm] = useState({
     campaign_no: initial?.campaign_no || '',
     name: initial?.name || '',

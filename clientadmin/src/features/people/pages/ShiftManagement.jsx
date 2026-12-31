@@ -19,7 +19,7 @@ const clock = (value) => String(value).slice(0, 5)
 export default function ShiftManagement() {
   const { user } = useAuth()
   const key = ['shifts', user.organization?.id]
-  const { data, error: loadError, loading, reload } = useQuery(key, () => getShifts())
+  const { data, error: loadError, loading, reload } = useQuery(key, ({ signal }) => getShifts({ signal }))
   const [form, setForm] = useState(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)

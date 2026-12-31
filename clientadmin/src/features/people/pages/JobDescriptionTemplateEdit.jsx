@@ -28,7 +28,7 @@ export default function JobDescriptionTemplateEdit() {
   const query = useQuery(
     ['job-description-template', orgId, id],
     ({ signal }) => getJobDescriptionTemplate(id, { signal }),
-    { enabled: Boolean(orgId && !isNew) },
+    { enabled: Boolean(orgId && !isNew), live: false },
   )
   const template = isNew ? null : query.data
 

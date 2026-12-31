@@ -52,7 +52,7 @@ export default function AmcPlanDetail() {
   const { data: plan, error: loadError, loading, reload } = useLookup(
     ['amc-plan', orgId, id],
     ({ signal }) => amcPlansApi.get(orgId, id, { signal }),
-    { enabled: Boolean(orgId && !isNew) },
+    { enabled: Boolean(orgId && !isNew), live: !canManage },
   )
   const { data: existingPlans } = useLookup(
     ['amc-plans', orgId, ''],

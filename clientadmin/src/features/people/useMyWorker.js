@@ -7,6 +7,6 @@ import { getMyWorker } from './api.js'
 export default function useMyWorker() {
   const { user } = useAuth()
   const enabled = Boolean(user?.id)
-  const { data, error } = useLookup(['my-worker', user?.organization?.id, user?.id], () => getMyWorker(), { enabled })
+  const { data, error } = useLookup(['my-worker', user?.organization?.id, user?.id], ({ signal }) => getMyWorker({ signal }), { enabled })
   return { worker: data ?? null, missing: error?.status === 404, error: error?.status === 404 ? null : error }
 }

@@ -26,5 +26,6 @@ export const usersApi = {
     api.post(`${IDENTITY}/role-assignments`, body, { headers: inOrg(orgId, { 'Idempotency-Key': uuidv4() }) }),
   revokeRole: (orgId, assignmentId, reason) =>
     api.del(`${IDENTITY}/role-assignments/${assignmentId}?${pageQuery({ reason })}`, { headers: inOrg(orgId) }),
-  roleAssignments: (orgId, userId) => listAll(`${IDENTITY}/role-assignments`, orgId, { user_id: userId }),
+  roleAssignments: (orgId, userId, { signal } = {}) =>
+    listAll(`${IDENTITY}/role-assignments`, orgId, { user_id: userId }, { signal }),
 }

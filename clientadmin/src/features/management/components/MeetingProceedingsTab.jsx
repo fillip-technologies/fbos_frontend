@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { meetingsApi } from '@/features/management/api.js'
 import { personName } from '@/features/management/utils.js'
+import { useHoldLive } from '@/shared/api/liveHold.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 
 export default function MeetingProceedingsTab({ orgId, meeting, onUpdated }) {
@@ -15,6 +16,10 @@ export default function MeetingProceedingsTab({ orgId, meeting, onUpdated }) {
     setNotes(Object.fromEntries((meeting.agenda || []).map((a) => [a.id, a.proceedings || ''])))
     setAob(meeting.other_business || '')
   }, [meeting])
+
+  const dirty =
+    aob !== (meeting.other_business || '') || agenda.some((a) => (notes[a.id] ?? '') !== (a.proceedings || ''))
+  useHoldLive(dirty)
 
   async function saveAgendaNotes(item) {
     setError(null)

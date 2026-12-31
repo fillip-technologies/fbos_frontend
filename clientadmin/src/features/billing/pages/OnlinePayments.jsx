@@ -15,6 +15,7 @@ import {
   reminderCutoffDays,
 } from '@/features/billing/onlinePayments.js'
 import { formatMoney } from '@/features/customers/utils.js'
+import { useHoldLive } from '@/shared/api/liveHold.js'
 import { getFieldErrors } from '@/shared/api/errors.js'
 import { invalidate, useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
@@ -55,6 +56,7 @@ function Razorpay({ orgId }) {
   const query = useQuery(['razorpay-settings', orgId], ({ signal }) => razorpayApi.get(orgId, { signal }), { enabled: Boolean(orgId) })
   const saved = query.data
   const [form, setForm] = useState(null)
+  useHoldLive(form !== null)
   const save = useSave()
   const [testing, setTesting] = useState(false)
   const [testResult, setTestResult] = useState(null)
@@ -252,7 +254,7 @@ function PaymentNotices({ orgId }) {
 }
 
 function UpiAndReminders({ orgId, canManage }) {
-  const query = useQuery(['money-billing-settings', orgId], ({ signal }) => moneyBillingSettingsApi.get(orgId, { signal }), { enabled: Boolean(orgId) })
+  const query = useQuery(['money-billing-settings', orgId], ({ signal }) => moneyBillingSettingsApi.get(orgId, { signal }), { enabled: Boolean(orgId), live: false })
   const saved = query.data
   if (query.loading) return <PanelSkeleton />
   if (!saved) return <ErrorBanner error={query.error} onRetry={query.reload} />

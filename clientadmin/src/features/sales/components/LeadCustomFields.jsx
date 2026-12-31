@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { leadsApi } from '@/features/sales/api.js'
 import { CustomizeFormLink } from '@/features/custom-fields/components/CustomFieldsSection.jsx'
 import useFormFields from '@/features/custom-fields/useFormFields.js'
+import { useHoldLive } from '@/shared/api/liveHold.js'
 import CustomFieldInputs from '@/shared/components/CustomFieldInputs.jsx'
 import CustomFieldValues from '@/shared/components/CustomFieldValues.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
@@ -15,6 +16,7 @@ export default function LeadCustomFields({ orgId, lead, canEdit, onSaved }) {
     values: { source: lead.source, vertical_id: lead.vertical?.id },
   })
   const [values, setValues] = useState(null) // the edit form's values while editing
+  useHoldLive(values !== null)
   const [saved, setSaved] = useState(false)
   const [problems, setProblems] = useState({})
   const [busy, setBusy] = useState(false)

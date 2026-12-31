@@ -303,7 +303,7 @@ export default function AmcSettings() {
   const { data, error, loading, reload } = useLookup(
     ['amc-settings', orgId],
     ({ signal }) => amcSettingsApi.get(orgId, { signal }),
-    { enabled: Boolean(orgId) },
+    { enabled: Boolean(orgId), live: !canManage },
   )
 
   return (

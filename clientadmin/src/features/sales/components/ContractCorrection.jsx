@@ -2,12 +2,14 @@ import { useState } from 'react'
 import { contractsApi } from '@/features/sales/api.js'
 import PaymentTermsEditor, { termsTotal } from '@/features/sales/components/PaymentTermsEditor.jsx'
 import { correctionBody, correctionForm, termsEditable } from '@/features/sales/contractCorrection.js'
+import { useHoldLive } from '@/shared/api/liveHold.js'
 import { getFieldErrors } from '@/shared/api/errors.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 
 // Correct a contract's dates, payments and SLA tier before anything is billed (the customer's PO at
 // any time). Sends only what changed; a save that changes nothing just closes.
 export function CorrectContract({ orgId, contract, onSaved, onCancel }) {
+  useHoldLive()
   const [form, setForm] = useState(() => correctionForm(contract))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)

@@ -1,6 +1,7 @@
 import '@/features/delivery/task-flow.css'
 import { useState } from 'react'
 import { tasksApi } from '@/features/delivery/api.js'
+import { useHoldLive } from '@/shared/api/liveHold.js'
 import CustomFieldInputs from '@/shared/components/CustomFieldInputs.jsx'
 import { OUTCOME_KINDS, attributeErrors, taskFieldContext } from '@/features/delivery/taskFields.js'
 import { checkFields, isEmpty, isShown, toAttributes, toFormValues } from '@/shared/utils/customFields.js'
@@ -46,6 +47,7 @@ export function ReasonForm({ label, action, busy, error, onCancel, onSubmit, wit
 // note, and when to follow up. An outcome that schedules a follow-up proposes its date.
 // Your own personal task may name its reviewer here; one is needed when its kind goes for review.
 export function SubmitForm({ orgId, task, taskType, fields, busy, error, onCancel, onSubmit }) {
+  useHoldLive()
   const outcomes = taskType?.outcomes ?? []
   const choosesReviewer = isPersonalTask(task) && !task.reviewer
   const reviewers = useTaskReviewers(orgId, choosesReviewer)

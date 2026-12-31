@@ -20,7 +20,7 @@ export default function SubscriptionForm() {
   const existingQ = useQuery(
     ['subscription', orgId, id],
     ({ signal }) => subscriptionsApi.get(orgId, id, { signal }),
-    { enabled: Boolean(orgId && isEdit) },
+    { enabled: Boolean(orgId && isEdit), live: false },
   )
   const customersQ = useQuery(
     ['customers-picker', orgId],

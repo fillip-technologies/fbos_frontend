@@ -9,6 +9,7 @@ import useAssignablePeople from '@/features/delivery/useAssignablePeople.js'
 import { formatDay } from '@/features/delivery/utils.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
+import { useHoldLive } from '@/shared/api/liveHold.js'
 import { invalidate, useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
@@ -83,6 +84,7 @@ export default function RepeatingWorkList({ orgId, names }) {
 
 function RepeatingRuleCard({ orgId, rule, names, me, canManage, highlighted, onClearHighlight }) {
   const [editing, setEditing] = useState(false)
+  useHoldLive(editing)
   const [confirmEnd, setConfirmEnd] = useState(false)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState(null)

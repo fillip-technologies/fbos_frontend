@@ -11,6 +11,7 @@ import { ReasonForm, ReviewForm, SubmitForm } from '@/features/delivery/componen
 import useAssignablePeople from '@/features/delivery/useAssignablePeople.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
+import { useHoldLive } from '@/shared/api/liveHold.js'
 import { useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 
@@ -333,6 +334,7 @@ function checkerText(checker, names) {
 }
 
 function AssignForm({ orgId, task, names, busy, error, onCancel, onSubmit }) {
+  useHoldLive()
   const { user: me } = useAuth()
   const [assigneeCfg, setAssigneeCfg] = useState(() =>
     defaultAssigneeConfig({

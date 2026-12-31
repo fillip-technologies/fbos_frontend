@@ -34,7 +34,7 @@ export default function MyPayslips() {
   const { worker, missing, error: workerError } = useMyWorker()
   const query = useQuery(
     ['my-payslips', user?.organization?.id, user?.id],
-    () => getMyPayslips(),
+    ({ signal }) => getMyPayslips({ signal }),
     { enabled: Boolean(worker) },
   )
   const payslips = Array.isArray(query.data) ? query.data : []

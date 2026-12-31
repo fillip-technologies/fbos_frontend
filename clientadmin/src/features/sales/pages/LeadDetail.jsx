@@ -7,6 +7,7 @@ import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import useOwners from '@/features/customers/useOwners.js'
+import { useHoldLive } from '@/shared/api/liveHold.js'
 import { invalidate, useLookup, useQuery } from '@/shared/api/useQuery.js'
 import DeleteRecordDialog from '@/shared/components/DeleteRecordDialog.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
@@ -143,6 +144,7 @@ export default function LeadDetail() {
   const [enrichNote, setEnrichNote] = useState(null)
   const [pollRetryHint, setPollRetryHint] = useState(null)
   const [editingCampaign, setEditingCampaign] = useState(false)
+  useHoldLive(editingCampaign)
   const [campaignDraft, setCampaignDraft] = useState('')
   const { data: campaignPage } = useLookup(
     ['campaigns-options', orgId],

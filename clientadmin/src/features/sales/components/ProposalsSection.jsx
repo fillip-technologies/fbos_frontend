@@ -22,6 +22,7 @@ import {
   proposalLabel,
   proposalStatusText,
 } from '@/features/sales/utils.js'
+import { useHoldLive } from '@/shared/api/liveHold.js'
 import { getFieldErrors } from '@/shared/api/errors.js'
 import { invalidate, useLookup, useQuery } from '@/shared/api/useQuery.js'
 import AddressNeeded from '@/features/customers/components/AddressNeeded.jsx'
@@ -414,6 +415,8 @@ function ProposalDeliverable({ orgId, proposal, uploaded, status, canChange, can
 function ProposalCard({ orgId, proposal, canManage, canSeeFiles, canUploadFiles, opportunityOpen, onChanged, onEmailed }) {
   const navigate = useNavigate()
   const [panel, setPanel] = useState(null) // edit | email | feedback | revise | accept | reject
+  // The card is keyed by the proposal's version: a change elsewhere would close the open panel.
+  useHoldLive(panel !== null)
   const [showHistory, setShowHistory] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)

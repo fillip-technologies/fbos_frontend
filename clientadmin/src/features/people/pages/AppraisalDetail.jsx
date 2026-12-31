@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
+import { useHoldLive } from '@/shared/api/liveHold.js'
 import { invalidate, useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { DetailSkeleton } from '@/shared/components/Skeleton.jsx'
@@ -293,6 +294,7 @@ function LineRow({ orgId, line, prefix, draft = {}, appraisal, onRate, onComment
 
 function WhoRates({ appraisal, names, onSaved }) {
   const [editing, setEditing] = useState(false)
+  useHoldLive(editing)
   const [manager, setManager] = useState(appraisal.manager_user_id || '')
   const [reviewer, setReviewer] = useState(appraisal.reviewer_user_id || '')
   const [busy, setBusy] = useState(false)

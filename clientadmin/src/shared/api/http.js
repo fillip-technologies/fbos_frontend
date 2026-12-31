@@ -5,6 +5,7 @@
 import { configureSession, endSession, getAccessToken, refreshSession, SessionExpiredError } from '@/shared/api/session.js'
 import { IDENTITY } from '@/shared/api/paths.js'
 import { requestFinished, requestStarted } from '@/shared/api/activity.js'
+import { isQuietRead, noteRead, writeFinished, writeStarted } from '@/shared/api/reads.js'
 
 // Client admins are regular users: refresh cookie `fbos_rt`, CSRF cookie `fbos_csrf`.
 configureSession({
@@ -227,7 +228,20 @@ async function sendWithRetry(method, path, opts) {
   return send(method, path, opts)
 }
 
-async function request(method, path, { body, auth = true, headers = {}, signal, background = false, asBlob = false } = {}) {
+async function request(method, path, opts = {}) {
+  if (method === 'GET') {
+    noteRead(opts.signal, path, opts.headers?.['X-Organization-Id'])
+    return exchange(method, path, isQuietRead(opts.signal) ? { ...opts, background: true } : opts)
+  }
+  writeStarted()
+  try {
+    return await exchange(method, path, opts)
+  } finally {
+    writeFinished()
+  }
+}
+
+async function exchange(method, path, { body, auth = true, headers = {}, signal, background = false, asBlob = false }) {
   // The signal only cancels this call's own fetches: the token refresh below is shared by
   // every caller and must never be aborted on one page's behalf.
   let res = await sendWithRetry(method, path, { body, auth, headers, signal, background })

@@ -14,7 +14,7 @@ export default function MySalary() {
   const { worker, missing, error: workerError } = useMyWorker()
   const query = useQuery(
     ['my-salary-structure', user?.organization?.id, user?.id],
-    () => getMySalaryStructure(),
+    ({ signal }) => getMySalaryStructure({ signal }),
     { enabled: Boolean(worker) },
   )
   const salary = query.data ?? null

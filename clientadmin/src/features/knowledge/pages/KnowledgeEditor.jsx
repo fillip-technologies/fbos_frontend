@@ -60,7 +60,7 @@ export default function KnowledgeEditor() {
   const detail = useQuery(
     ['kb-article', orgId, id],
     ({ signal }) => knowledgeApi.article(orgId, id, { signal }),
-    { enabled: Boolean(orgId && isEdit) },
+    { enabled: Boolean(orgId && isEdit), live: false },
   )
 
   const categoriesQuery = useQuery(

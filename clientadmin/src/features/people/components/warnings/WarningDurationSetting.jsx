@@ -14,7 +14,7 @@ export default function WarningDurationSetting({ orgId }) {
   const query = useQuery(
     ['job-description-settings', orgId],
     ({ signal }) => getJobDescriptionSettings({ signal }),
-    { enabled: Boolean(orgId) },
+    { enabled: Boolean(orgId), live: false },
   )
   const current = query.data?.warning_active_months
 

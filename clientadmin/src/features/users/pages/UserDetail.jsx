@@ -5,6 +5,7 @@ import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { usersApi } from '@/features/users/api.js'
 import { getWorkerByUser } from '@/features/people/api.js'
 import MakeEmployeeDialog, { canBecomeEmployee } from '@/features/people/components/MakeEmployeeDialog.jsx'
+import { useHoldLive } from '@/shared/api/liveHold.js'
 import { friendlyMessage, getFieldErrors } from '@/shared/api/errors.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
@@ -57,7 +58,7 @@ export default function UserDetail() {
   const accessQuery = useQuery(['user-permissions', orgId, id], ({ signal }) =>
     usersApi.permissions(orgId, id, { signal }).catch(() => null), { enabled: enabled && hasAccess(me, ACCESS.viewUserAccess) }
   )
-  const presetsQuery = useQuery(['user-roles', orgId, id], () => usersApi.roleAssignments(orgId, id).catch(() => null), {
+  const presetsQuery = useQuery(['user-roles', orgId, id], ({ signal }) => usersApi.roleAssignments(orgId, id, { signal }).catch(() => null), {
     enabled: enabled && hasAccess(me, ACCESS.viewRolePresets),
   })
   const activesQuery = useLookup(
@@ -578,6 +579,7 @@ function GrantsTable({ grants, unitsById, describe, jobRoleCodes = null }) {
 }
 
 function ProfileForm({ orgId, user, units, managers, onCancel, onSaved }) {
+  useHoldLive()
   const [form, setForm] = useState({
     name: user.name,
     phone: user.phone || '',

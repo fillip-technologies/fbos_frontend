@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { opportunitiesApi, quotationsApi } from '@/features/sales/api.js'
 import { OPEN_QUOTATION_STATUSES, WITHDRAWAL_REASONS, needsDiscountApproval, quotationTitle } from '@/features/sales/utils.js'
+import { useHoldLive } from '@/shared/api/liveHold.js'
 import { useQuery } from '@/shared/api/useQuery.js'
 import AddressNeeded from '@/features/customers/components/AddressNeeded.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
@@ -172,6 +173,7 @@ const FORM_TITLES = {
  * `onDone` gets the saved quotation, which for a duplicate is the new one.
  */
 export function QuotationActionForm({ orgId, quote, action, onDone, onCancel }) {
+  useHoldLive()
   const today = todayIso()
   // Accepting closes the opportunity's other open options: list them (shared with the opportunity page).
   const { data: siblings } = useQuery(

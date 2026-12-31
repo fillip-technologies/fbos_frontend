@@ -99,6 +99,11 @@ export default defineConfig({
         target: CONTROL_URL,
         changeOrigin: true,
       },
+      // Live updates: a WebSocket. The gateway compares Origin with Host, so Host stays the page's own.
+      '/api/live': {
+        target: GATEWAY_URL,
+        ws: true,
+      },
       '/api/bff': {
         target: GATEWAY_URL,
         changeOrigin: true,

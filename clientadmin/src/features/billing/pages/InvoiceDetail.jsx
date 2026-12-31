@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { invoicesApi } from '@/features/billing/api.js'
 import PayLink from '@/features/billing/components/PayLink.jsx'
+import { useHoldLive } from '@/shared/api/liveHold.js'
 import SentEmails from '@/shared/components/SentEmails.jsx'
 import { isEmailable } from '@/features/billing/onlinePayments.js'
 import CustomerEmailForm from '@/features/sales/components/CustomerEmailForm.jsx'
@@ -177,6 +178,7 @@ export default function InvoiceDetail() {
   const [error, setError] = useState(null)
   // null | { kind: 'issue' | 'credit' | 'debit' | 'write_off' | 'convert' | 'cancel', key, ...fields }
   const [panel, setPanel] = useState(null)
+  useHoldLive(panel !== null)
   const [emailedTo, setEmailedTo] = useState(null)
   const emailable = Boolean(invoice) && isEmailable(invoice)
   const emails = useQuery(

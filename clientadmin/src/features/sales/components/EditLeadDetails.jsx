@@ -2,12 +2,14 @@ import { useState } from 'react'
 import { leadsApi } from '@/features/sales/api.js'
 import { leadDetailsBody, leadDetailsForm } from '@/features/sales/leadDetails.js'
 import { LEAD_SOURCES, leadSourceLabel } from '@/features/sales/utils.js'
+import { useHoldLive } from '@/shared/api/liveHold.js'
 import { getFieldErrors } from '@/shared/api/errors.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 
 // Fix a mistyped name, email, phone or company (and its business line and source) instead of adding
 // a second lead. Sends only what changed; the change goes on the lead's history.
 export default function EditLeadDetails({ orgId, lead, verticals, segments = [], onSaved, onCancel }) {
+  useHoldLive()
   const [form, setForm] = useState(() => leadDetailsForm(lead))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)

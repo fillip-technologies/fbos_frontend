@@ -21,6 +21,7 @@ import HeaderCheckIn from '@/features/people/components/HeaderCheckIn.jsx'
 import { preloadPage } from '@/app/pages.js'
 import { PageSkeleton } from '@/shared/components/Skeleton.jsx'
 import TopProgress from '@/shared/components/TopProgress.jsx'
+import { useLiveUpdates } from '@/shared/api/useLiveUpdates.js'
 import { useTheme } from '@/shared/utils/theme.js'
 import ErrorBoundary from '@/shared/components/ErrorBoundary.jsx'
 import fillipMark from '@/assets/brand/fillip-mark.png'
@@ -100,6 +101,7 @@ export default function Layout() {
   const [palette, setPalette] = useState(false)
   const mainRef = useRef(null)
   const firstRender = useRef(true)
+  useLiveUpdates()
   useUnreadCountPolling()
   usePaletteShortcut(setPalette)
 

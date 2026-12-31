@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { calendarsApi } from '@/features/calendars/api.js'
 import { orgUnitsApi } from '@/features/org-units/api.js'
 import { usersApi } from '@/features/users/api.js'
+import { useHoldLive } from '@/shared/api/liveHold.js'
 import { friendlyMessage, getFieldErrors } from '@/shared/api/errors.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
@@ -244,6 +245,7 @@ export default function OrgUnitDetail() {
 }
 
 function EditForm({ orgId, unit, people, calendars, onCancel, onSaved }) {
+  useHoldLive()
   const [name, setName] = useState(unit.name)
   const [headId, setHeadId] = useState(unit.head_user?.id || '')
   const [calendarId, setCalendarId] = useState(unit.calendar_id || '')

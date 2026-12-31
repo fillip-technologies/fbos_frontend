@@ -17,6 +17,7 @@ import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { orgUnitsApi } from '@/features/org-units/api.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
+import { useHoldLive } from '@/shared/api/liveHold.js'
 import { invalidate, useLookup, useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { DetailSkeleton } from '@/shared/components/Skeleton.jsx'
@@ -151,6 +152,7 @@ export default function AssetDetail() {
 }
 
 function EditAssetForm({ orgId, asset, onDone, onCancel }) {
+  useHoldLive()
   const [name, setName] = useState(asset.name || '')
   const [criticality, setCriticality] = useState(asset.criticality || 'medium')
   const [serialNo, setSerialNo] = useState(asset.serial_no || '')

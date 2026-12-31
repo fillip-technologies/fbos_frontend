@@ -50,14 +50,14 @@ export default function WorkflowBuilder({ subject = 'task' }) {
   const definitions = useQuery(
     ['workflow-definitions', orgId, kind.type],
     ({ signal }) => workflowsApi.definitions(orgId, { subject_type: kind.type }, { signal }),
-    { enabled }
+    { enabled, live: false }
   )
   const definition = (definitions.data ?? []).find((d) => d.code === code)
   const versionNo = definition?.current_version_no
   const current = useQuery(
     ['workflow-version', orgId, code, versionNo],
     ({ signal }) => workflowsApi.version(orgId, code, versionNo, { signal }),
-    { enabled: enabled && Boolean(versionNo) }
+    { enabled: enabled && Boolean(versionNo), live: false }
   )
 
   if (definitions.loading || (versionNo && current.loading)) return <PanelSkeleton />
