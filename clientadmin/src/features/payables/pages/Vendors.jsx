@@ -78,7 +78,7 @@ export default function Vendors() {
             <tr>
               <th>Name</th>
               <th>Code</th>
-              <th>GSTIN</th>
+              <th>Note</th>
               <th>TDS</th>
               <th className="pb-num">Owed</th>
               <th className="pb-num">Advance</th>
@@ -106,7 +106,7 @@ export default function Vendors() {
                     {v.is_msme && <span className="badge pb-badge-gap">MSME</span>}
                   </td>
                   <td className="mono pb-nowrap">{v.code}</td>
-                  <td className="mono pb-nowrap">{v.gstin || '—'}</td>
+                  <td><div className="pb-note" title={v.notes || undefined}>{v.notes || '—'}</div></td>
                   <td>{v.default_tds_section ? tdsSectionLabel(v.default_tds_section) : '—'}</td>
                   <td className="mono pb-num">{money(v.balance_owed, 'INR')}</td>
                   <td className="mono pb-num">{money(v.advance_balance, 'INR')}</td>

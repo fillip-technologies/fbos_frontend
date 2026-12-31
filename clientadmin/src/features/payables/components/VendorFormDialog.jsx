@@ -24,14 +24,17 @@ const toForm = (v) => ({
   phone: v?.phone ?? '',
   address: v?.address ?? '',
   website: v?.website ?? '',
+  account_holder_name: v?.account_holder_name ?? '',
+  bank_name: v?.bank_name ?? '',
+  account_number: '',
+  remove_account_number: false,
   ifsc: v?.ifsc ?? '',
-  account_last4: v?.account_last4 ?? '',
   notes: v?.notes ?? '',
   status: v?.status ?? 'active',
 })
 
-function toBody(form) {
-  return {
+function toBody(form, { editing, hasSavedDigits }) {
+  const body = {
     code: form.code.trim() || null,
     name: form.name.trim(),
     vendor_type: form.vendor_type.trim() || 'supplier',
@@ -49,14 +52,22 @@ function toBody(form) {
     phone: form.phone.trim() || null,
     address: form.address.trim() || null,
     website: form.website.trim() || null,
+    account_holder_name: form.account_holder_name.trim() || null,
+    bank_name: form.bank_name.trim() || null,
     ifsc: form.ifsc.trim() || null,
-    account_last4: form.account_last4.trim() || null,
     notes: form.notes.trim() || null,
   }
+  if (editing && hasSavedDigits && form.remove_account_number) {
+    body.account_number = null
+  } else if (form.account_number.trim() !== '') {
+    body.account_number = form.account_number.trim()
+  }
+  return body
 }
 
 export default function VendorFormDialog({ orgId, vendor, onClose, onSaved }) {
   const editing = Boolean(vendor)
+  const hasSavedDigits = editing && Boolean(vendor.has_account_number || vendor.account_last4)
   const [form, setForm] = useState(() => toForm(vendor))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
@@ -68,7 +79,7 @@ export default function VendorFormDialog({ orgId, vendor, onClose, onSaved }) {
     setSaving(true)
     setError(null)
     try {
-      const body = toBody(form)
+      const body = toBody(form, { editing, hasSavedDigits })
       if (editing) body.status = form.status
       const saved = editing
         ? await vendorsApi.update(orgId, vendor.id, body, vendor.version)
@@ -177,12 +188,45 @@ export default function VendorFormDialog({ orgId, vendor, onClose, onSaved }) {
             <input id="v-website" value={form.website} onChange={set('website')} />
           </div>
           <div className="field">
-            <label htmlFor="v-ifsc">Bank IFSC</label>
-            <input id="v-ifsc" value={form.ifsc} onChange={set('ifsc')} maxLength={20} />
+            <label htmlFor="v-account-holder">Account holder name</label>
+            <input id="v-account-holder" value={form.account_holder_name} onChange={set('account_holder_name')} maxLength={255} />
           </div>
           <div className="field">
-            <label htmlFor="v-last4">Bank account last 4 digits</label>
-            <input id="v-last4" value={form.account_last4} onChange={set('account_last4')} maxLength={4} pattern="\d{4}" placeholder="1234" />
+            <label htmlFor="v-bank-name">Bank name</label>
+            <input id="v-bank-name" value={form.bank_name} onChange={set('bank_name')} maxLength={255} />
+          </div>
+          <div className="field">
+            <label htmlFor="v-account-number">Account number</label>
+            <input
+              id="v-account-number"
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
+              maxLength={30}
+              disabled={hasSavedDigits && form.remove_account_number}
+              value={form.account_number}
+              onChange={set('account_number')}
+              placeholder={
+                hasSavedDigits
+                  ? (vendor.account_last4 ? `•••• ${vendor.account_last4} (leave blank to keep)` : 'Leave blank to keep')
+                  : '9 to 18 digits'
+              }
+            />
+            {fields.account_number && <div className="field-error">{fields.account_number}</div>}
+            {hasSavedDigits && !vendor.has_account_number && (
+              <div className="muted small">Only the last 4 digits are saved. Enter the full number to replace them.</div>
+            )}
+            {hasSavedDigits && (
+              <label className="pb-check-label">
+                <input type="checkbox" checked={form.remove_account_number} onChange={set('remove_account_number')} />
+                Remove saved account number
+              </label>
+            )}
+          </div>
+          <div className="field">
+            <label htmlFor="v-ifsc">Bank IFSC</label>
+            <input id="v-ifsc" value={form.ifsc} onChange={set('ifsc')} maxLength={20} />
+            {fields.ifsc && <div className="field-error">{fields.ifsc}</div>}
           </div>
           {editing && (
             <div className="field">

@@ -9,6 +9,8 @@ export const vendorsApi = {
     api.get(`${FINANCE}/vendors?${pageQuery(opts)}`, { headers: inOrg(orgId), signal }),
   get: (orgId, id, { signal } = {}) =>
     api.get(`${FINANCE}/vendors/${id}`, { headers: inOrg(orgId), signal }),
+  accountNumber: (orgId, id, { signal } = {}) =>
+    api.get(`${FINANCE}/vendors/${id}/account-number`, { headers: inOrg(orgId), signal }),
   create: (orgId, body) =>
     api.post(`${FINANCE}/vendors`, body, { headers: inOrg(orgId) }),
   update: (orgId, id, body, version) =>
