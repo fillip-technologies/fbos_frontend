@@ -20,6 +20,14 @@
   white-space: nowrap;
 }
 
+/* A long note stays on one line in the vendors list; the full text is in its tooltip */
+.pb-note {
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .pb-section-title {
   margin: 0 0 12px;
   font-size: 16px;
