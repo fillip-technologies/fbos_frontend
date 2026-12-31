@@ -89,7 +89,7 @@ export default function DesignationDetail() {
   )
   const bandsQuery = useLookup(
     ['pay-bands', orgId],
-    () => getPayBands(),
+    ({ signal }) => getPayBands({ signal }),
     { enabled: Boolean(orgId && canManage && canSeePayBands) },
   )
   const roleOptionsQuery = useLookup(

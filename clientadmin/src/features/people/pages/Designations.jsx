@@ -59,7 +59,7 @@ export default function Designations() {
   const profiles = useQuery(['job-profiles', orgId], ({ signal }) => getJobProfiles({ signal }), {
     enabled: Boolean(orgId),
   })
-  const bands = useQuery(['pay-bands', orgId], () => getPayBands(), {
+  const bands = useQuery(['pay-bands', orgId], ({ signal }) => getPayBands({ signal }), {
     enabled: Boolean(orgId) && canSeePayBands,
   })
   const settings = useQuery(
@@ -346,7 +346,7 @@ export default function Designations() {
                       key={p.id}
                       className="clickable"
                       onClick={() => navigate(`/people/designations/${p.id}`)}
-                      onMouseEnter={() => prefetch(['job-profile', orgId, p.id], () => getJobProfile(p.id))}
+                      onMouseEnter={() => prefetch(['job-profile', orgId, p.id], ({ signal }) => getJobProfile(p.id, { signal }))}
                     >
                       <td>
                         <Link

@@ -17,11 +17,11 @@ function toQuery(params = {}) {
 }
 
 // Every page of a cursor-paged list (at most 20 pages).
-export async function allPages(fetchPage, params) {
+export async function allPages(fetchPage, params, opts) {
   const rows = []
   let cursor = null
   for (let i = 0; i < 20; i += 1) {
-    const res = await fetchPage(cursor ? { ...params, cursor } : params)
+    const res = await fetchPage(cursor ? { ...params, cursor } : params, opts)
     rows.push(...toList(res))
     if (!res?.page?.has_more || !res.page.next_cursor) break
     cursor = res.page.next_cursor
@@ -43,9 +43,9 @@ export const getMyOnboarding = () => api.get(`${PEOPLE}/workers/me/onboarding`)
 // { url, expires_at, file_name }: the Photograph on the caller's own file, a link valid for 60 s; 404 PHOTO_NOT_FOUND when none.
 export const getMyPhoto = (opts) => api.get(`${PEOPLE}/workers/me/photo`, opts)
 export const getMyBankAccounts = () => api.get(`${PEOPLE}/workers/me/bank-accounts`)
-export const getMyPayslips = () => api.get(`${PEOPLE}/workers/me/payslips`)
-export const getMySalaryStructure = () => api.get(`${PEOPLE}/workers/me/salary-structure`)
-export const getWorker = (id) => api.get(`${PEOPLE}/workers/${id}`)
+export const getMyPayslips = (opts) => api.get(`${PEOPLE}/workers/me/payslips`, opts)
+export const getMySalaryStructure = (opts) => api.get(`${PEOPLE}/workers/me/salary-structure`, opts)
+export const getWorker = (id, opts) => api.get(`${PEOPLE}/workers/${id}`, opts)
 export const createWorker = (data) => api.post(`${PEOPLE}/workers`, data)
 export const updateWorker = (id, data) => api.patch(`${PEOPLE}/workers/${id}`, data)
 // Active employee users of identity that have no employee record yet, and creating records from them.
@@ -82,11 +82,11 @@ export const verifyBankAccount = (id, accountId) => api.post(`${PEOPLE}/workers/
 export const deactivateBankAccount = (id, accountId) => api.post(`${PEOPLE}/workers/${id}/bank-accounts/${accountId}/deactivate`)
 export const revealBankAccountNumber = (id, accountId) => api.get(`${PEOPLE}/workers/${id}/bank-accounts/${accountId}/number`)
 
-export const getPositions = (params = {}) => api.get(`${PEOPLE}/positions${toQuery(params)}`)
+export const getPositions = (params = {}, opts) => api.get(`${PEOPLE}/positions${toQuery(params)}`, opts)
 export const createPosition = (data) => api.post(`${PEOPLE}/positions`, data)
 export const getJobProfiles = (opts) => api.get(`${PEOPLE}/job-profiles`, opts)
 export const createJobProfile = (data) => api.post(`${PEOPLE}/job-profiles`, data)
-export const getPayBands = () => api.get(`${PEOPLE}/pay-bands`)
+export const getPayBands = (opts) => api.get(`${PEOPLE}/pay-bands`, opts)
 export const createPayBand = (data) => api.post(`${PEOPLE}/pay-bands`, data)
 
 // -------------------------------------------------------------
@@ -118,7 +118,7 @@ export const acceptAndOnboardCandidate = (id, data) => api.post(`${PEOPLE}/offer
 // -------------------------------------------------------------
 // Attendance, Shifts & Overtime
 // -------------------------------------------------------------
-export const getShifts = () => api.get(`${PEOPLE}/shifts`)
+export const getShifts = (opts) => api.get(`${PEOPLE}/shifts`, opts)
 export const createShift = (data) => api.post(`${PEOPLE}/shifts`, data)
 
 export const getAttendance = (params = {}, opts) => api.get(`${PEOPLE}/attendance${toQuery(params)}`, opts)
@@ -129,7 +129,7 @@ export const getAttendanceImportDefaults = (params = {}) =>
   api.get(`${PEOPLE}/worker-imports/attendance/defaults${toQuery(params)}`)
 export const checkAttendanceImport = (data) => api.post(`${PEOPLE}/worker-imports/attendance/check`, data)
 export const runWorkerImport = (id, data = {}) => api.post(`${PEOPLE}/worker-imports/${id}/run`, data)
-export const getWorkerImports = (params = {}) => api.get(`${PEOPLE}/worker-imports${toQuery(params)}`)
+export const getWorkerImports = (params = {}, opts) => api.get(`${PEOPLE}/worker-imports${toQuery(params)}`, opts)
 
 export const claimOvertime = (data) => api.post(`${PEOPLE}/overtime/claims`, data)
 export const approveOvertime = (id, approved = true) => api.patch(`${PEOPLE}/overtime/claims/${id}/approve?approved=${approved}`)
@@ -158,7 +158,7 @@ export const cancelLeaveRequest = (id) => api.post(`${PEOPLE}/leaves/requests/${
 export const getSalaryStructure = (workerId) => api.get(`${PEOPLE}/salary-structures/${workerId}`)
 export const createSalaryStructure = (data) => api.post(`${PEOPLE}/salary-structures`, data)
 
-export const getReimbursements = (params = {}) => api.get(`${PEOPLE}/reimbursements${toQuery(params)}`)
+export const getReimbursements = (params = {}, opts) => api.get(`${PEOPLE}/reimbursements${toQuery(params)}`, opts)
 export const submitReimbursement = (data) => api.post(`${PEOPLE}/reimbursements`, data)
 export const approveReimbursement = (id, approved = true) => api.patch(`${PEOPLE}/reimbursements/${id}/approve?approved=${approved}`)
 

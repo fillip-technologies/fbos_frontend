@@ -13,7 +13,7 @@ export default function ExitAssets({ workerId }) {
   const { user } = useAuth()
   const orgId = user.organization?.id
   const canSee = hasAccess(user, ACCESS.assets)
-  const worker = useQuery(['worker', orgId, workerId], () => getWorker(workerId), { enabled: canSee })
+  const worker = useQuery(['worker', orgId, workerId], ({ signal }) => getWorker(workerId, { signal }), { enabled: canSee })
   const userId = worker.data?.user_id
   const held = useQuery(
     ['exit-assets', orgId, userId],

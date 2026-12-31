@@ -38,7 +38,7 @@ export default function useApprovals() {
   )
   const claims = useQuery(
     ['attention', orgId, 'claims'],
-    () => getReimbursements({ status: 'submitted' }),
+    ({ signal }) => getReimbursements({ status: 'submitted' }, { signal }),
     { ...options, enabled: on.claims },
   )
 

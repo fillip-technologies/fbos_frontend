@@ -5,6 +5,7 @@ import { canSeeReport } from '@/features/delivery/components/PersonReport.jsx'
 import { manualTeamRows, teamHoursText, teamSourceText } from '@/features/delivery/projectTeam.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useAuth } from '@/features/auth/AuthContext.jsx'
+import { useHoldLive } from '@/shared/api/liveHold.js'
 import { useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { TableSkeleton } from '@/shared/components/Skeleton.jsx'
@@ -27,6 +28,7 @@ export default function ProjectTeam({ orgId, project, setProject, names }) {
     { enabled: Boolean(orgId) }
   )
   const [rows, setRows] = useState(null) // the team being edited, or null
+  useHoldLive(rows !== null)
   const [busy, setBusy] = useState(false)
   const [saveError, setSaveError] = useState(null)
   const people = names.people || [me].filter(Boolean)

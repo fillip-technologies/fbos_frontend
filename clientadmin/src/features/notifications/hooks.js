@@ -17,9 +17,9 @@ export function useUnreadCount() {
   })
 }
 
-// Keeps the unread count current: checked every minute while the tab is visible and as
-// soon as it becomes visible again; a hidden tab doesn't poll. Mount it once (Layout):
-// each extra copy would add its own requests.
+// Keeps the unread count current even without live updates: checked every minute while the
+// tab is visible (useLiveUpdates checks when it becomes visible again); a hidden tab doesn't
+// poll. Mount it once (Layout): each extra copy would add its own requests.
 export function useUnreadCountPolling() {
   const { reload } = useUnreadCount()
 
@@ -28,11 +28,7 @@ export function useUnreadCountPolling() {
       if (document.visibilityState === 'visible') reload()
     }
     const timer = setInterval(check, POLL_MS)
-    document.addEventListener('visibilitychange', check)
-    return () => {
-      clearInterval(timer)
-      document.removeEventListener('visibilitychange', check)
-    }
+    return () => clearInterval(timer)
   }, [reload])
 }
 

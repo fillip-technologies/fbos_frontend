@@ -9,6 +9,7 @@ import { planCounts } from '@/features/delivery/templatePlan.js'
 import useDeliveryNames from '@/features/delivery/useDeliveryNames.js'
 import { formatDateTime, isOngoingType, projectTypeName } from '@/features/delivery/utils.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
+import { useHoldLive } from '@/shared/api/liveHold.js'
 import { getFieldErrors } from '@/shared/api/errors.js'
 import { invalidate, useLookup, useQuery } from '@/shared/api/useQuery.js'
 import DeleteRecordDialog from '@/shared/components/DeleteRecordDialog.jsx'
@@ -140,6 +141,7 @@ function TemplateSettings({ orgId, template, names }) {
   const fieldErrors = getFieldErrors(error)
   const retired = template.status === 'retired'
   const changed = form.name.trim() !== template.name || form.owning_unit_id !== team
+  useHoldLive(changed)
 
   async function update(body, which) {
     setBusy(which)

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { tasksApi } from '@/features/delivery/api.js'
+import { useHoldLive } from '@/shared/api/liveHold.js'
 import CustomFieldInputs from '@/shared/components/CustomFieldInputs.jsx'
 import CustomFieldValues from '@/shared/components/CustomFieldValues.jsx'
 import {
@@ -37,6 +38,7 @@ export default function TaskAttributes({ orgId, task, setTask, taskType, fields 
     (task.assignee?.id === me?.id || hasAccess(me, ACCESS.manageTasks)) &&
     !['done', 'cancelled'].includes(task.status)
   const [editing, setEditing] = useState(false)
+  useHoldLive(editing)
   const [values, setValues] = useState({})
   const [customFields, setCustomFields] = useState([])
   const [customEntries, setCustomEntries] = useState([])

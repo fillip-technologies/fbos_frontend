@@ -3,6 +3,7 @@ import { projectsApi } from '@/features/delivery/api.js'
 import CustomFieldsSection, { CustomizeFormLink } from '@/features/custom-fields/components/CustomFieldsSection.jsx'
 import { useFormCategories } from '@/features/custom-fields/useFormFields.js'
 import useFormFields from '@/features/custom-fields/useFormFields.js'
+import { useHoldLive } from '@/shared/api/liveHold.js'
 import { getFieldErrors } from '@/shared/api/errors.js'
 import { invalidate } from '@/shared/api/useQuery.js'
 import CustomFieldValues from '@/shared/components/CustomFieldValues.jsx'
@@ -55,6 +56,7 @@ export default function ProjectCategoryCards({ orgId, project, setProject, names
 
 function ProjectCategoryCard({ orgId, project, setProject, names, card, canManage }) {
   const [editing, setEditing] = useState(false)
+  useHoldLive(editing)
   const [saved, setSaved] = useState(false)
   const [values, setValues] = useState({})
   const [problems, setProblems] = useState({})

@@ -50,7 +50,7 @@ export default function BillForm() {
   const canAssets = hasAccess(user, ACCESS.assets)
   const canSubs = hasAccess(user, ACCESS.subscriptions)
 
-  const existingQ = useQuery(['bill', orgId, id], ({ signal }) => billsApi.get(orgId, id, { signal }), { enabled: Boolean(orgId && id) })
+  const existingQ = useQuery(['bill', orgId, id], ({ signal }) => billsApi.get(orgId, id, { signal }), { enabled: Boolean(orgId && id), live: false })
   const vendorsQ = useLookup(['vendors', orgId, 'options'], ({ signal }) => vendorsApi.list(orgId, { status: 'active', limit: 100 }, { signal }), { enabled: Boolean(orgId) })
   const accountsQ = useLookup(['finance-ledger-accounts', orgId], ({ signal }) => ledgerApi.accounts(orgId, { activeOnly: true }, { signal }), { enabled: Boolean(orgId) })
   const assetsQ = useLookup(['assets', orgId, 'options'], ({ signal }) => assetsApi.list(orgId, { limit: 100 }, { signal }), { enabled: Boolean(orgId && canAssets) })

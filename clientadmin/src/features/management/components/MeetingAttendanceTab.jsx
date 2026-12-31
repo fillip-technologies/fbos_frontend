@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { meetingsApi } from '@/features/management/api.js'
 import { useMeetingUsers } from '@/features/management/useMeetingUsers.js'
 import { ATTENDANCE_LABELS, personName } from '@/features/management/utils.js'
+import { useHoldLive } from '@/shared/api/liveHold.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import StatusBadge from '@/shared/components/StatusBadge.jsx'
 
@@ -32,6 +33,9 @@ export default function MeetingAttendanceTab({ orgId, meeting, onUpdated }) {
         .map((a) => ({ external_name: a.external_name || '', external_email: a.external_email || '', external_company: a.external_company || '' })),
     )
   }, [meeting])
+
+  const marksChanged = attendees.some((a) => (marks[a.id] || 'invited') !== (a.attendance || 'invited'))
+  useHoldLive(editingPeople || marksChanged)
 
   async function saveAttendance(e) {
     e.preventDefault()

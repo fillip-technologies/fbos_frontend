@@ -126,7 +126,7 @@ function InviteForm({ orgId, roleId, canGive, onDone }) {
 }
 
 function RemoveDialog({ orgId, roleId, person, onClose, onDone }) {
-  const query = useQuery(['role-assignments', orgId, person.id], () => usersApi.roleAssignments(orgId, person.id))
+  const query = useQuery(['role-assignments', orgId, person.id], ({ signal }) => usersApi.roleAssignments(orgId, person.id, { signal }))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
   const { removable, fromJob } = accountantAssignments(query.data, roleId)

@@ -3,6 +3,7 @@ import '@/features/access/access.css'
 import { accessApi } from '@/features/access/api.js'
 import AccessChips, { Abilities, AccessLevel } from '@/features/access/components/AccessChips.jsx'
 import PeopleAccess from '@/features/access/components/PeopleAccess.jsx'
+import { useHoldLive } from '@/shared/api/liveHold.js'
 import { friendlyMessage, getFieldErrors } from '@/shared/api/errors.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
@@ -107,6 +108,7 @@ export default function Roles() {
 }
 
 function RoleForm({ orgId, catalog, role, takenCodes = [], onCancel, onSaved }) {
+  useHoldLive()
   const isNew = !role
   const [code, setCode] = useState('')
   const [name, setName] = useState('')

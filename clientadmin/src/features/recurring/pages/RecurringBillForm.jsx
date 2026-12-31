@@ -28,11 +28,11 @@ export default function RecurringBillForm() {
   const existingQ = useQuery(
     ['recurring-bill', orgId, id],
     ({ signal }) => recurringBillsApi.get(orgId, id, { signal }),
-    { enabled: Boolean(orgId && isEdit) },
+    { enabled: Boolean(orgId && isEdit), live: false },
   )
   const vendorsQ = useQuery(['vendors-picker', orgId], ({ signal }) => vendorsApi.list(orgId, { limit: 100 }, { signal }), { enabled: Boolean(orgId) })
   const accountsQ = useQuery(['ledger-accounts-picker', orgId], ({ signal }) => ledgerApi.accounts(orgId, { activeOnly: true }, { signal }), { enabled: Boolean(orgId) })
-  const categoriesQ = useQuery(['expense-categories-picker', orgId], ({ signal }) => expenseCategoriesApi.list(orgId, { signal }), { enabled: Boolean(orgId) })
+  const categoriesQ = useQuery(['expense-categories-picker', orgId], ({ signal }) => expenseCategoriesApi.list(orgId, {}, { signal }), { enabled: Boolean(orgId) })
   const subsQ = useQuery(['subscriptions-picker', orgId], ({ signal }) => subscriptionsApi.list(orgId, { limit: 100 }, { signal }), { enabled: Boolean(orgId) })
 
   const [form, setForm] = useState({

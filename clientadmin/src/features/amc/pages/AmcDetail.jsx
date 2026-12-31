@@ -16,6 +16,7 @@ import { formatMoney } from '@/features/customers/utils.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import { supportApi } from '@/features/support/api.js'
 import { usersApi } from '@/features/users/api.js'
+import { useHoldLive } from '@/shared/api/liveHold.js'
 import CustomFieldValues from '@/shared/components/CustomFieldValues.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { DetailSkeleton, PanelSkeleton } from '@/shared/components/Skeleton.jsx'
@@ -285,6 +286,7 @@ export default function AmcDetail() {
 
   const [editing, setEditing] = useState(false)
   const [editForm, setEditForm] = useState({ owner_user_id: '', start_date: '', price: '' })
+  useHoldLive(editing)
   const [customValues, setCustomValues] = useState({})
   const [fieldProblems, setFieldProblems] = useState({})
   const [saving, setSaving] = useState(false)

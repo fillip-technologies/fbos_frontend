@@ -6,6 +6,7 @@ import { useAuth } from '@/features/auth/AuthContext.jsx'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
 import { formatMoney } from '@/features/customers/utils.js'
 import { inclusionsLine, splitTotals, termsLine } from '@/features/sales/sellingTerms.js'
+import { useHoldLive } from '@/shared/api/liveHold.js'
 import { invalidate, useLookup, useQuery } from '@/shared/api/useQuery.js'
 import AddressNeeded from '@/features/customers/components/AddressNeeded.jsx'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
@@ -89,6 +90,9 @@ export default function QuotationDetail() {
   const [emailed, setEmailed] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
+
+  // Changed lines stay on screen until saved, also if the quotation leaves draft meanwhile.
+  useHoldLive(Boolean(lines) && JSON.stringify(lines.rows) !== JSON.stringify(base.items.map(itemToRow)))
 
   const show = (q) => {
     setData(q)

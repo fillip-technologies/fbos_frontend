@@ -17,6 +17,7 @@ import {
 import useTaskTypes from '@/features/delivery/useTaskTypes.js'
 import { STARTER_TEMPLATES, starterStructureFor } from '@/features/delivery/starterTemplates.js'
 import { TASK_PRIORITY_LABELS } from '@/features/delivery/utils.js'
+import { useHoldLive } from '@/shared/api/liveHold.js'
 import { invalidate, useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import TemplateTaskRepeat from '@/features/delivery/components/TemplateTaskRepeat.jsx'
@@ -30,6 +31,8 @@ export default function TemplatePlanEditor({ orgId, template, ongoing = false, s
   const [milestones, setMilestones] = useState(() => withKeys(planRows(start?.structure ?? example)))
   const [selected, setSelected] = useState(null) // { milestoneId, taskId }
   const [dirty, setDirty] = useState(() => Boolean(!start && example))
+  // A new version published elsewhere remounts this editor.
+  useHoldLive(dirty)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const { active: taskTypes } = useTaskTypes(orgId)

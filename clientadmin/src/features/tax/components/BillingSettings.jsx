@@ -74,7 +74,7 @@ export default function BillingSettings({ orgId, canManage }) {
   } = useQuery(
     ['money-billing-settings', orgId],
     ({ signal }) => moneyBillingSettingsApi.get(orgId, { signal }),
-    { enabled: Boolean(orgId) }
+    { enabled: Boolean(orgId), live: false }
   )
   const {
     data: crmSettings,
@@ -85,7 +85,7 @@ export default function BillingSettings({ orgId, canManage }) {
   } = useQuery(
     ['billing-settings', orgId],
     ({ signal }) => billingSettingsApi.get(orgId, { signal }),
-    { enabled: Boolean(orgId) }
+    { enabled: Boolean(orgId), live: false }
   )
   const { categories } = useTaxCategories(orgId)
   const { entries: regimes } = useTaxEntries(orgId, 'regime')

@@ -22,7 +22,7 @@ export default function HeaderCheckIn() {
   const day = attendanceDay()
   const today = useQuery(
     ['my-attendance', worker?.id, day],
-    () => getAttendance({ worker_id: worker.id, start_date: day, end_date: day }),
+    ({ signal }) => getAttendance({ worker_id: worker.id, start_date: day, end_date: day }, { signal }),
     { enabled: canCheck && Boolean(worker) },
   )
   const [open, setOpen] = useState(false)

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { customersApi } from '@/features/customers/api.js'
 import { useTaxEntries } from '@/features/tax/useTaxConfig.js'
+import { useHoldLive } from '@/shared/api/liveHold.js'
 import { useQuery } from '@/shared/api/useQuery.js'
 import ErrorBanner from '@/shared/components/ErrorBanner.jsx'
 import { PanelSkeleton } from '@/shared/components/Skeleton.jsx'
@@ -38,6 +39,7 @@ export default function CustomerTaxProfile({ orgId, customerId, canManage }) {
   const { entries: jurisdictions } = useTaxEntries(orgId, 'jurisdiction')
   const registrationTypes = [...new Set(regimes.flatMap((regime) => regime.data.party_registration_types || []))]
   const [form, setForm] = useState(null)
+  useHoldLive(form !== null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
   const [saved, setSaved] = useState(false)

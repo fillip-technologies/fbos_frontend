@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react'
 import { isAbortError } from '@/shared/api/http.js'
+import { pageIsBusy } from '@/shared/api/liveHold.js'
+import { createLiveQueue, sameData } from '@/shared/api/liveQueue.js'
+import { trackReads } from '@/shared/api/reads.js'
 import { onSessionChange } from '@/shared/api/session.js'
 
 // A small read cache over the API modules: one entry per query key.
@@ -20,6 +23,9 @@ import { onSessionChange } from '@/shared/api/session.js'
 //   and organization, so another org's data never shows.
 // - After a write: `setData(saved)` when the response is the new record, or
 //   `invalidate(['invoices', orgId])` to refetch everything under that prefix.
+// - Live updates: when someone else changes what a query on screen read, it is fetched again
+//   quietly (useLiveUpdates). That needs the fetcher to pass `signal` on to every API call.
+//   `live: false` leaves a query alone: for a page that is itself a form filled from the data.
 // - Signing out (here or in another tab) empties the cache.
 
 const DEFAULT_STALE_MS = 30_000
@@ -42,6 +48,13 @@ function entryFor(hash, key) {
       version: 0,
       listeners: new Set(),
       gcTimer: null,
+      staleTime: DEFAULT_STALE_MS,
+      frozen: 0, // how many users asked for `live: false`
+      reads: [], // the API paths the last finished fetch read
+      tracker: null, // those of the running fetch
+      startedAt: 0, // of the last fetch
+      duration: 0,
+      changedAt: 0, // someone changed what it read (liveQueue)
     }
     cache.set(hash, entry)
   }
@@ -57,34 +70,51 @@ function isFresh(entry, staleTime) {
   return entry.data !== undefined && !entry.error && Date.now() - entry.updatedAt < staleTime
 }
 
-// Starts a request for the entry unless one is already running.
-function run(entry) {
+// The record is gone, or no longer this user's to see: the only failures a quiet refetch shows.
+const GONE_STATUSES = new Set([403, 404, 410])
+
+// Starts a request for the entry unless one is already running. `quiet`: a refetch nobody here
+// asked for. The page hears of it only if the data really changed, and a failure keeps the old rows.
+function run(entry, { quiet = false } = {}) {
   if (entry.promise) return entry.promise
   const controller = new AbortController()
+  const tracker = trackReads(controller.signal, { quiet })
   entry.controller = controller
-  entry.error = null // a retry shows the skeleton (or the stale rows), not the old error
+  entry.tracker = tracker
+  entry.startedAt = Date.now()
+  if (quiet) entry.updatedAt = 0 // out of date until it answers, also if the page is left meanwhile
+  else entry.error = null // a retry shows the skeleton (or the stale rows), not the old error
+  let news = !quiet
   const promise = Promise.resolve()
     .then(() => entry.fetcher({ signal: controller.signal }))
     .then(
       (data) => {
         if (entry.promise !== promise) return
-        entry.data = data
+        if (!quiet || entry.error || !sameData(entry.data, data)) {
+          entry.data = data
+          news = true
+        }
         entry.error = null
+        entry.reads = tracker.reads
         entry.updatedAt = Date.now()
       },
       (err) => {
         if (entry.promise !== promise || isAbortError(err)) return
+        if (quiet && !GONE_STATUSES.has(err?.status)) return
         entry.error = err
+        news = true
       }
     )
     .finally(() => {
       if (entry.promise !== promise) return
       entry.promise = null
       entry.controller = null
-      notify(entry)
+      entry.tracker = null
+      entry.duration = Date.now() - entry.startedAt
+      if (news) notify(entry)
     })
   entry.promise = promise
-  notify(entry)
+  if (!quiet) notify(entry)
   return promise
 }
 
@@ -93,7 +123,16 @@ function cancel(entry) {
   entry.controller?.abort()
   entry.promise = null
   entry.controller = null
+  entry.tracker = null
 }
+
+// What changed elsewhere, waiting to be read again (fed by useLiveUpdates).
+export const liveQueue = createLiveQueue({
+  entries: () => cache.values(),
+  refetch: (entry) => run(entry, { quiet: entry.data !== undefined && !entry.error }),
+  blocked: pageIsBusy,
+  hidden: () => document.visibilityState !== 'visible',
+})
 
 function release(hash, entry) {
   entry.users -= 1
@@ -146,10 +185,13 @@ onSessionChange((event) => {
   if (event.type === 'logout' || event.type === 'login') clearCache()
 })
 
-export function useQuery(key, fetcher, { enabled = true, staleTime = DEFAULT_STALE_MS, keepPrevious = false } = {}) {
+export function useQuery(key, fetcher, { enabled = true, staleTime = DEFAULT_STALE_MS, keepPrevious = false, live = true } = {}) {
   const hash = enabled ? JSON.stringify(key) : null
   const entry = hash ? entryFor(hash, key) : null
-  if (entry) entry.fetcher = fetcher // always the latest closure
+  if (entry) {
+    entry.fetcher = fetcher // always the latest closure
+    entry.staleTime = staleTime
+  }
 
   const subscribe = useCallback(
     (onChange) => {
@@ -168,6 +210,14 @@ export function useQuery(key, fetcher, { enabled = true, staleTime = DEFAULT_STA
     if (!isFresh(entry, staleTime)) run(entry).catch(() => {})
     return () => release(hash, entry)
   }, [hash, entry, staleTime])
+
+  useEffect(() => {
+    if (!entry || live) return undefined
+    entry.frozen += 1
+    return () => {
+      entry.frozen -= 1
+    }
+  }, [entry, live])
 
   // Last data shown, so the next key can keep it on screen while it loads.
   const shown = useRef({ scope: null, data: undefined })
@@ -190,6 +240,11 @@ export function useQuery(key, fetcher, { enabled = true, staleTime = DEFAULT_STA
   const setData = useCallback(
     (next) => {
       if (!entry) return
+      if (entry.tracker?.quiet) {
+        // It may have read the values from before this change: drop it and read again.
+        cancel(entry)
+        liveQueue.again(entry)
+      }
       entry.data = typeof next === 'function' ? next(entry.data) : next
       entry.error = null
       entry.updatedAt = Date.now()
@@ -199,7 +254,7 @@ export function useQuery(key, fetcher, { enabled = true, staleTime = DEFAULT_STA
   )
 
   const error = entry?.error ?? null
-  const fetching = Boolean(entry?.promise)
+  const fetching = Boolean(entry?.promise) && !entry.tracker?.quiet
   return {
     data,
     error,

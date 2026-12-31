@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { calendarsApi } from '@/features/calendars/api.js'
 import { orgUnitsApi } from '@/features/org-units/api.js'
 import { organizationsApi } from '@/features/organizations/api.js'
+import { useHoldLive } from '@/shared/api/liveHold.js'
 import { friendlyMessage, getFieldErrors } from '@/shared/api/errors.js'
 import { ACCESS, hasAccess } from '@/features/auth/access.js'
 import { useActiveOrg } from '@/features/organizations/ActiveOrg.jsx'
@@ -326,6 +327,7 @@ function repeatedDates(rows) {
 // Holidays (days off) and extra working days (days worked with their own hours, usually ones the
 // week leaves off, such as a working Saturday). Saving replaces both lists.
 function HolidayEditor({ orgId, calendar, onCancel, onSaved }) {
+  useHoldLive()
   const [rows, setRows] = useState(() => withKeys([...calendar.holidays].sort(byDate)))
   // `touched`: the hours were set by hand, so picking another date doesn't replace them.
   const [workRows, setWorkRows] = useState(() => withKeys([...(calendar.working_days || [])].sort(byDate), { touched: true }))

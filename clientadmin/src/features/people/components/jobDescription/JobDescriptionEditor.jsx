@@ -6,6 +6,7 @@ import {
 } from '@/features/people/api.js'
 import '@/features/people/jobDescriptions.css'
 import { draftChanged, draftProblems, toDraftBody, toDraftForm } from '@/features/people/jobDescriptions.js'
+import { useHoldLive } from '@/shared/api/liveHold.js'
 import { getFieldErrors } from '@/shared/api/errors.js'
 import { invalidate, useQuery } from '@/shared/api/useQuery.js'
 import Dialog from '@/shared/components/Dialog.jsx'
@@ -72,6 +73,7 @@ export default function JobDescriptionEditor({
   }, [draft?.id, draft?.updated_at])
 
   const dirty = useMemo(() => draftChanged(form, base), [form, base])
+  useHoldLive(dirty)
 
   useEffect(() => {
     onDirtyChange?.(dirty)

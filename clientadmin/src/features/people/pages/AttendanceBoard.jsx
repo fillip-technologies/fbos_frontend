@@ -78,11 +78,11 @@ export default function AttendanceBoard() {
   const [error, setError] = useState(null)
   const fieldErrors = getFieldErrors(error)
 
-  const workersQuery = useQuery(['workers', orgId, 'active-all'], () => allPages(getWorkers, { status: 'active', limit: 100 }), {
+  const workersQuery = useQuery(['workers', orgId, 'active-all'], ({ signal }) => allPages(getWorkers, { status: 'active', limit: 100 }, { signal }), {
     enabled: Boolean(orgId) && canManage,
   })
   const workers = workersQuery.data ?? []
-  const imports = useQuery(['attendance-imports', orgId], () => getWorkerImports({ kind: 'attendance', limit: 10 }).then(toList), {
+  const imports = useQuery(['attendance-imports', orgId], ({ signal }) => getWorkerImports({ kind: 'attendance', limit: 10 }, { signal }).then(toList), {
     enabled: Boolean(orgId) && canManage,
   })
   const pastImports = imports.data ?? []
@@ -319,7 +319,7 @@ function MonthView({ orgId, workerId, nobody }) {
   const { start, end } = monthRange(month)
   const query = useQuery(
     ['attendance', orgId, { worker: workerId, month }],
-    () => allPages(getAttendance, { worker_id: workerId, start_date: start, end_date: end }),
+    ({ signal }) => allPages(getAttendance, { worker_id: workerId, start_date: start, end_date: end }, { signal }),
     { enabled: Boolean(orgId && workerId), keepPrevious: true },
   )
   const days = monthDays(query.data ?? [])
@@ -390,7 +390,7 @@ function DayRegister({ orgId, workers, workersError, workersLoading, onOpenEmplo
   const [q, setQ] = useState('')
   const records = useQuery(
     ['attendance', orgId, { day }],
-    () => allPages(getAttendance, { start_date: day, end_date: day }),
+    ({ signal }) => allPages(getAttendance, { start_date: day, end_date: day }, { signal }),
     { enabled: Boolean(orgId), keepPrevious: true },
   )
   const nameOf = (w) => (w.first_name || w.last_name || w.worker_code ? workerLabel(w) : '')

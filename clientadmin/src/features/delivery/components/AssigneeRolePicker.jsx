@@ -25,7 +25,7 @@ export default function AssigneeRolePicker({
 }) {
   const { data: posData } = useLookup(
     ['people-positions', orgId],
-    () => getPositions({ limit: 100 }).catch(() => ({ data: [] })),
+    ({ signal }) => getPositions({ limit: 100 }, { signal }).catch(() => ({ data: [] })),
     { enabled: Boolean(orgId) }
   )
   const positions = Array.isArray(posData) ? posData : (posData?.data ?? posData?.items ?? [])
